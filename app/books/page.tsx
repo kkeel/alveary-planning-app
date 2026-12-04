@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlignJustify, ArrowLeft, BookOpen, BookOpenText, List, ListTree, NotebookPen, Search } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronDown, List, NotebookPen, Search, SlidersHorizontal } from "lucide-react";
 import courses from "../courses/catalog-preview.json";
 import resources from "./catalog-resources-preview.json";
 import { buildBookCourseGroups } from "./book-course-groups.mjs";
@@ -12,6 +12,8 @@ import PlanningDesk from "../components/PlanningDesk";
 import { usePlanningDesk } from "../components/PlanningDeskContext";
 import { usePlannerAuth } from "../components/PlannerAuthProvider";
 import { useDemoPlan } from "../components/DemoPlanContext";
+import DetailViewSwitch from "../components/DetailViewSwitch";
+import "../courses/course-explorer.css";
 import "./book-planning.css";
 
 const coursesById = new Map(courses.courses.map(c => [c.id,c]));
@@ -35,6 +37,28 @@ function BookListContent() {
   const params = useSearchParams();
   const router = useRouter();
   const [query,setQuery] = useState("");
+  const [gradesOpen,setGradesOpen] = useState(false);
+  const [mobileFiltersOpen,setMobileFiltersOpen] = useState(false);
+  const [detailRevision,setDetailRevision] = useState(0);
+  const gradeButtonRef=useRef<HTMLButtonElement>(null);
+  const gradePanelRef=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if (!gradesOpen) return;
+    function closeOutside(event:PointerEvent) {
+      const target=event.target;
+      if (target instanceof Node && !gradeButtonRef.current?.contains(target) &&
+          !gradePanelRef.current?.contains(target)) setGradesOpen(false);
+    }
+    function closeEscape(event:KeyboardEvent) {
+      if (event.key==="Escape") { setGradesOpen(false); gradeButtonRef.current?.focus(); }
+    }
+    document.addEventListener("pointerdown",closeOutside);
+    document.addEventListener("keydown",closeEscape);
+    return ()=>{
+      document.removeEventListener("pointerdown",closeOutside);
+      document.removeEventListener("keydown",closeEscape);
+    };
+  },[gradesOpen]);
   const [subject,setSubject] = useState("");
   const [term,setTerm] = useState<"all"|"1"|"2"|"3">("all");
   // Public Explore starts with the complete book details regardless of any
@@ -78,59 +102,107 @@ function BookListContent() {
     desk.country,query,term,requestedId,validTopic?.id,focusError]);
   const density=signedIn ? desk.bookDetails : publicDensity;
   const changeDensity=(next:typeof density)=>{
+    setDetailRevision(value=>value+1);
     if (signedIn) desk.setBookDetails(next);
     else setPublicDensity(next);
   };
   const hasCourseFilters=desk.grades.length>0||desk.country!=="all";
+  const gradeSummary=desk.grades.length===0?"All grades":
+    desk.grades.length===1?"Grade "+desk.grades[0]:"Grades "+desk.grades.join(", ");
+  const countrySummary=desk.country==="all"?"":desk.country==="us"?"U.S.":"Canada";
 
   return <div className="bk-page">
-    <header className="bk-heading">
-      <div className="bk-heading-top">
+    <header className="cx-heading bk-list-heading">
+      <div className="bk-list-heading-top">
         <div>
           <h1>{signedIn && mode==="plan" ? "Book Planning" :
             requestedId ? "Course Books" :
             signedIn ? signedInScope==="school" ? "My School Books" : "All Books" :
             "Explore Books"}</h1>
-          {mode==="plan" && <p>Organize your school books and budget in one place.</p>}
-          {!signedIn && <p>Browse the books and resources used in Alveary.</p>}
+          <p className="cx-lead">{mode==="plan" ? "Organize your school books and budget in one place." :
+            signedIn ? "Explore and prepare the books for your school year." :
+            "Browse the books and resources used in Alveary."}</p>
         </div>
-        {signedIn && <Link className="bk-back-link" href="/courses"
-          onClick={()=>desk.setCourseMode("browse")}>
-          <ArrowLeft size={14}/> Course List
-        </Link>}
-      </div>
-      <div className="bk-toolbar" aria-label="Book List views">
-        {signedIn && <div className="bk-mode-switch" role="group" aria-label="Book views">
-          <button type="button" className={mode==="browse"?"is-current":""}
-            aria-pressed={mode==="browse"} onClick={()=>desk.setBookMode("browse")}>
-            <List size={14}/> List
-          </button>
-          <button type="button" className={mode==="plan"?"is-current":""}
-            aria-pressed={mode==="plan"} onClick={()=>desk.setBookMode("plan")}>
-            <NotebookPen size={14}/> Planning
-          </button>
+        {signedIn && <div className="bk-list-heading-links">
+          {mode==="browse" && !requestedId && <button type="button" className="bk-browse-switch"
+            onClick={()=>desk.setBookScope(signedInScope==="school"?"all":"school")}>
+            {signedInScope==="school" ? "Browse all books" : "Return to My School Books"}
+          </button>}
+          <Link className="bk-back-link" href="/courses" onClick={()=>desk.setCourseMode("browse")}>
+            <ArrowLeft size={14}/> Course List
+          </Link>
         </div>}
-        {signedIn && mode==="browse" && !requestedId && <button type="button"
-          className="bk-browse-switch"
-          onClick={()=>desk.setBookScope(signedInScope==="school"?"all":"school")}>
-          {signedInScope==="school" ? "Browse all books" : "Return to My School Books"}
-        </button>}
-        {mode==="browse" && <div className="bk-display-switch" role="group" aria-label="Book details">
-            <button type="button" className={density==="compact"?"is-current":""}
-              aria-pressed={density==="compact"} onClick={()=>changeDensity("compact")}>
-              <AlignJustify size={14}/> Compact
-            </button>
-            <button type="button" className={density==="topics"?"is-current":""}
-              aria-pressed={density==="topics"} onClick={()=>changeDensity("topics")}>
-              <ListTree size={14}/> Expanded
-            </button>
-            <button type="button" className={density==="detailed"?"is-current":""}
-              aria-pressed={density==="detailed"} onClick={()=>changeDensity("detailed")}>
-              <BookOpenText size={14}/> Detailed
-            </button>
-          </div>}
       </div>
     </header>
+    <div className="cx-toolbar-sticky bk-list-toolbar">
+      <div className="cx-toolbar" aria-label="Book List tools">
+        {signedIn && <div className="cx-mode-switch" role="group" aria-label="Book views">
+          <button type="button" className={mode==="browse"?"is-current":""}
+            aria-pressed={mode==="browse"} onClick={()=>desk.setBookMode("browse")}><List size={14}/> List</button>
+          <button type="button" className={mode==="plan"?"is-current":""}
+            aria-pressed={mode==="plan"} onClick={()=>{setGradesOpen(false);desk.setBookMode("plan");}}><NotebookPen size={14}/> Planning</button>
+        </div>}
+        {mode==="browse" && <>
+          <DetailViewSwitch label="Book List" value={density} onChange={changeDensity} resourceMode/>
+          <button type="button" className="cx-mobile-filter-toggle"
+            aria-controls="bk-toolbar-filter-tools" aria-expanded={mobileFiltersOpen}
+            onClick={()=>{setMobileFiltersOpen(value=>!value);setGradesOpen(false);}}>
+            <SlidersHorizontal size={15}/> Filters <ChevronDown size={13} aria-hidden="true"/>
+          </button>
+          <div className={"cx-toolbar-tools"+(mobileFiltersOpen?" is-mobile-expanded":"")} id="bk-toolbar-filter-tools">
+            {!requestedId && <>
+              <button type="button" className={"cx-filter-control"+(hasCourseFilters?" has-value":"")}
+                ref={gradeButtonRef} onClick={()=>setGradesOpen(value=>!value)}
+                aria-expanded={gradesOpen} aria-controls="bk-grade-options">
+                <SlidersHorizontal size={14}/> {gradeSummary}{countrySummary?" · "+countrySummary:""} <ChevronDown size={13}/>
+              </button>
+              <label className="sr-only" htmlFor="bk-subject-filter">Filter by subject</label>
+              <select id="bk-subject-filter" className={"cx-subject-select"+(subject?" has-value":"")}
+                value={subject} onChange={e=>setSubject(e.target.value)}>
+                <option value="">All subjects</option>
+                {courseSubjects.map(item=><option key={item} value={item}>{item}</option>)}
+              </select>
+            </>}
+            <label className="sr-only" htmlFor="bk-term-filter">Filter by term</label>
+            <select id="bk-term-filter" className={"cx-subject-select"+(term!=="all"?" has-value":"")}
+              value={term} onChange={e=>setTerm(e.target.value as typeof term)}>
+              <option value="all">All terms</option>
+              <option value="1">Term 1</option><option value="2">Term 2</option><option value="3">Term 3</option>
+            </select>
+            <label className="cx-search">
+              <Search size={15} aria-hidden="true"/><span className="sr-only">Search books, courses, or topics</span>
+              <input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find a book"/>
+            </label>
+          </div>
+        </>}
+      </div>
+      {mode==="browse" && <div className="cx-mobile-filter-summary" aria-label="Current book filters">
+        {!requestedId && <><span>{gradeSummary}</span>{countrySummary && <span>{countrySummary}</span>}{subject && <span>{subject}</span>}</>}
+        {term!=="all" && <span>Term {term}</span>}{query && <span>Search active</span>}
+      </div>}
+      {mode==="browse" && !requestedId && gradesOpen && <div ref={gradePanelRef} className="cx-grade-panel" id="bk-grade-options">
+        <div className="cx-grade-panel-heading">
+          <span>Show books for</span>
+          <button type="button" onClick={()=>{desk.setGrades([]);setGradesOpen(false);gradeButtonRef.current?.focus();}}>All grades</button>
+        </div>
+        <div className="cx-grade-choices">
+          {Array.from({length:12},(_,i)=>i+1).map(grade=><label key={grade} className={desk.grades.includes(grade)?"is-checked":""}>
+            <input type="checkbox" checked={desk.grades.includes(grade)}
+              onChange={()=>desk.setGrades(current=>current.includes(grade)?current.filter(x=>x!==grade):[...current,grade].sort((a,b)=>a-b))}/>{grade}
+          </label>)}
+        </div>
+        <p>Grade and country preferences are shared with the Course List.</p>
+        <div className="cx-country-filter" role="group" aria-label="Filter books by country">
+          <span className="cx-country-label">Country</span>
+          <div className="cx-country-options">
+            {([{id:"all",label:"All"},{id:"us",label:"U.S."},{id:"canada",label:"Canada"}] as const).map(option=>
+              <button type="button" key={option.id} className={desk.country===option.id?"is-selected":""}
+                aria-pressed={desk.country===option.id} onClick={()=>desk.setCountry(option.id)}>{option.label}</button>)}
+          </div>
+          <span className="cx-country-hint">Shared courses stay visible in both.</span>
+        </div>
+      </div>}
+    </div>
     {mode==="plan" ? <PlanningDesk variant="full"/> : <>
       {requestedId && <section className="bk-focused" aria-label="Book List course focus">
         <div className="bk-focused-header">
@@ -151,46 +223,13 @@ function BookListContent() {
         </Link>
       </section>}
 
-      <div className="bk-catalog-toolbar" aria-label="Find and filter books">
-        <div className="bk-catalog-primary">
-          <label className="bk-course-search">
-            <Search size={15} aria-hidden="true"/>
-            <span className="sr-only">Search books</span>
-            <input type="search" value={query} onChange={event=>setQuery(event.target.value)}
-              placeholder="Search books, courses, or topics"/>
-          </label>
-          <div className="bk-filters">
-            {!requestedId && <label className="bk-select-label">Subject
-              <select value={subject} onChange={e=>setSubject(e.target.value)}>
-                <option value="">All subjects</option>
-                {courseSubjects.map(s=><option key={s} value={s}>{s}</option>)}
-              </select>
-            </label>}
-            <label className="bk-select-label">Term
-              <select value={term} onChange={e=>setTerm(e.target.value as typeof term)}>
-                <option value="all">All terms</option>
-                <option value="1">Term 1</option><option value="2">Term 2</option><option value="3">Term 3</option>
-              </select>
-            </label>
-            {!requestedId && hasCourseFilters && <button type="button" className="bk-grade-chip"
-              title="Clear Course List grade and country filters"
-              onClick={()=>{desk.setGrades([]);desk.setCountry("all");}}>
-              {desk.grades.length===1 ? "Grade "+desk.grades[0] : desk.grades.length>1 ? desk.grades.length+" grades" : "All grades"}
-              {desk.country!=="all" ? " · "+(desk.country==="us"?"U.S.":"Canada") : ""} ×
-            </button>}
-          </div>
-
-        </div>
-      </div>
       {grouped.sections.length ?
         <BookCourseHierarchy
           key={[signedInScope,requestedId,validTopic?.id,query,term,subject,
-            desk.grades.join(","),desk.country,!signedIn?density:""].join("|")}
+            desk.grades.join(","),desk.country,density,detailRevision,signedIn].join("|")}
           grouped={grouped} density={density} courseByEdition={coursesByEdition}
           memberView={signedIn}
-          openCourses={(!signedIn&&density==="detailed")||
-            signedInScope==="school"||Boolean(requestedId)||
-            Boolean(query.trim())||Boolean(subject)}/>
+          openCourses={density!=="compact"}/>
         : <div className="bk-notice">
           <h2>{signedInScope==="school"&&plannedCount===0&&!requestedId ?
             "Start with your courses" : "No books match this view"}</h2>

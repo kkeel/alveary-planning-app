@@ -30,16 +30,18 @@ assert.ok(row.includes("book.rationale"));
 assert.ok(row.includes("ResourceCover book={book}"));
 assert.ok(row.includes('local ? "/book-covers/"'));
 assert.ok(row.includes('loading="lazy"'));
-assert.ok(css.includes(".bk-mode-switch button.is-current"));
-assert.ok(page.includes('className="bk-mode-switch"'));
-assert.ok(!page.includes('className="cx-mode-switch"'),
-  "Book List cannot rely on visiting Courses to load its toggle styles");
-assert.ok(page.includes("bk-catalog-primary"));
-assert.ok(page.includes('className="bk-filters"'));
-assert.ok(page.includes('className="bk-display-switch"'));
-assert.ok(page.indexOf('className="bk-display-switch"') <
-  page.indexOf('className="bk-catalog-toolbar"'),
+assert.ok(page.includes('import "../courses/course-explorer.css";'),
+  "Book List directly loads shared controls even on a fresh visit");
+assert.ok(page.includes('className="cx-mode-switch"'));
+assert.ok(page.includes('className="cx-toolbar-sticky bk-list-toolbar"'));
+assert.ok(page.includes('<DetailViewSwitch label="Book List"'));
+assert.ok(page.includes('className={"cx-toolbar-tools"'));
+assert.ok(page.indexOf('<DetailViewSwitch label="Book List"') <
+  page.indexOf('id="bk-toolbar-filter-tools"'),
   "Density belongs beside List/Planning, before the search filters");
+assert.ok(page.includes('desk.setGrades(current=>'));
+assert.ok(page.includes('desk.setCountry(option.id)'));
+assert.ok(page.includes('aria-expanded={gradesOpen}'));
 assert.ok(!page.includes('bk-results-note'),
   "Do not confront members with a daunting total before their books");
 assert.ok(!page.includes("bk-catalog-secondary"),"Avoid a second tier of Book List controls");
