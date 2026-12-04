@@ -154,7 +154,7 @@ export default function BookResourceRow({
             <LockKeyhole size={14} aria-hidden="true"/>
             <span className="sr-only">Member-only resource links</span>
           </span>}
-          {showSummary && !mini && visibleLinks.length>0 &&
+          {!mini && visibleLinks.length>0 &&
             <div className="bk-book-heading-links bk-book-links" aria-label="Resource links">
               {visibleLinks.map((link,i)=><a key={i} href={link.url}
                 target="_blank" rel="noopener noreferrer">
@@ -173,15 +173,13 @@ export default function BookResourceRow({
           </div>}
         {showSummary && !showDetails && !hasRationale &&
           <p className="bk-book-scope-only">Scope: {bookTermSummary(book)}</p>}
-        {showSummary && !showDetails && (hasSummaryPrimary||sharedDetails) &&
-          <div className={"bk-book-facts" + (sharedDetails?" has-shared":"") +
-            (hasSummaryPrimary?" has-primary":"")}>
+        {showSummary && !showDetails && hasSummaryPrimary &&
+          <div className="bk-book-facts has-primary">
             {hasSummaryPrimary && <div className="bk-book-facts-primary">
               {publicNote && <div className="bk-book-planning-note is-summary">
                 <strong>Note</strong><p>{publicNote}</p>
               </div>}
             </div>}
-            {sharedDetails}
           </div>}
         {showSummary && (mini && role || !mini && showLocation && locations.length>0) &&
           <div className="bk-book-meta">
@@ -259,6 +257,11 @@ export default function BookResourceRow({
         </div>}
       {/* When a field or link is absent, it takes up no space at all. */}
       </div>}
+      {!mini && density !== "detailed" && <button type="button" className="bk-view-details"
+        aria-expanded={showDetails} aria-label={(showDetails?"Hide":"View")+" details for "+book.title}
+        onClick={()=>setOpened(value=>!(value??defaultDetails))}>
+        {showDetails?"Hide Details":"View Details"}
+      </button>}
       </div>
     </div>
   </article>;

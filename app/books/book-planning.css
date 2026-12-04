@@ -650,3 +650,7 @@
   .bk-list-heading-links { gap:6px 12px; }
 }
 @media print { .bk-list-heading-links { display:none !important; } }
+
+/* Explicit secondary disclosure on browse rows only; Detailed stays unchanged. */
+.bk-view-details { border:0; background:transparent; color:var(--bk-sage); padding:3px 0; margin-top:5px; font:inherit; font-size:11px; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.bk-view-details:focus-visible { outline:2px solid var(--bk-sage); outline-offset:2px; }

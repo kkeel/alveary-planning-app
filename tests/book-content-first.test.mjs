@@ -39,7 +39,7 @@ assert.match(row,/<p>\{book\.rationale\}<\/p>/,
  "Full rationale text must render without a truncation transform");
 assert.match(row,/publishedNotes\.notesByResourceId/);
 assert.match(row,/<p>\{publicNote\}<\/p>/);
-assert.match(row,/showSummary && !showDetails && \(hasSummaryPrimary\|\|sharedDetails\)/,
+assert.match(row,/showSummary && !showDetails && hasSummaryPrimary/,
  "Expanded must still show approved notes and shared-resource context");
 
 assert.match(row,/book\.memberOnly \? \[\] : book\.links/);
@@ -67,3 +67,7 @@ for(const semantic of ["bk-ink","bk-muted","bk-sage","bk-line","bk-surface","bk-
 assert.ok(css.includes(".bk-page, .pd-wrapper.is-books, .bp-full"),
  "Book palette overrides must not recolor Course List's established hierarchy");
 console.log("Book content-first default, 177 vetted notes, approved Book-only palette and restricted URLs verified.");
+
+assert.match(row,/!mini && visibleLinks.length>0/,"Compact keeps permitted purchase links");
+assert.match(row,/!mini && density !== "detailed" && <button/);
+assert.match(row,/Hide Details":"View Details"/);

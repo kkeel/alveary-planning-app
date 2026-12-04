@@ -105,3 +105,7 @@ const mini=read("app/books/BookPlanningContent.tsx");
 assert.match(mini,/booksForMyPlan/);
 assert.match(mini,/desk\.bookTerm/);
 console.log("Public Book Explorer: 345 visible titles, member-only link stripping and course contexts verified.");
+
+assert.match(page,/const subject=desk.subjectFilter/);
+assert.match(page,/subject:requestedId\?"":subject/);
+assert.match(page,/captureListPosition\(\)/);

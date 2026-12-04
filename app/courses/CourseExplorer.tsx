@@ -16,6 +16,7 @@ import { usePlanningDesk } from "../components/PlanningDeskContext";
 import { usePlannerAuth } from "../components/PlannerAuthProvider";
 import PlanningDesk from "../components/PlanningDesk";
 import DetailViewSwitch, { type DetailMode } from "../components/DetailViewSwitch";
+import { useListPosition } from "../components/useListPosition";
 import StudentAssignmentEditor from "../components/StudentAssignmentEditor";
 import SharedTopicStudentEditor from "../components/SharedTopicStudentEditor";
 import SharedPriorityEditor from "../components/SharedPriorityEditor";
@@ -271,7 +272,7 @@ function CourseRow({
     onStartPlan, onEndPlan,
   };
 
-  return <div style={subjectVars} className={"cx-course" +
+  return <div style={subjectVars} data-list-anchor={nested?undefined:course.id} className={"cx-course" +
     (nested ? " cx-course--topic" : "") +
     (isExpanded ? " is-expanded" : "") +
     (visibleMode === "topics" ? " is-topics-only" : "") +
@@ -420,8 +421,10 @@ export default function CourseExplorer() {
   const planned = signedIn ? [] : desk.thinkTankIds;
   const topicPresence = useMemo(() => buildTopicPresenceIndex(
     cloud.courses,cloud.students),[cloud.courses,cloud.students]);
+  const captureListPosition=useListPosition(detailRevision,".cx-toolbar-sticky");
   function updateDetailMode(next: DetailMode) {
     if (desk.listDetails === next) return;
+    captureListPosition();
     desk.setListDetails(next);
     setDetailRevision(revision => revision + 1);
   }
