@@ -628,3 +628,25 @@
   .bk-book-facts.has-shared.has-primary>.bk-book-shared {
     min-height:0; }
 }
+
+/* Shared list chrome: the Course List stylesheet is explicitly imported by
+   Books, including its sticky toolbar, mode switch and responsive filters.
+   Keep book rows and resource-specific typography intact. */
+.bk-list-heading-top { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px 16px; }
+.bk-list-heading-links { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
+.bk-list-toolbar .cx-toolbar { max-width:100%; }
+.bk-list-toolbar .cx-toolbar-tools { min-width:0; }
+.bk-list-toolbar .cx-search { min-width:0; }
+.bk-list-toolbar .cx-search input { min-width:0; }
+.bk-course-hierarchy > .bk-book-subject { margin-top:26px; }
+.bk-course-hierarchy > .bk-book-subject:first-child { margin-top:33px; }
+.bk-course-hierarchy .bk-subject-heading { padding:0; margin:0 0 13px; border:0; }
+.bk-course-hierarchy .bk-subject-heading h2 { font-size:29px; line-height:1.23; color:var(--bk-ink); margin:0 0 0 13px; }
+.bk-course-hierarchy .bk-course-group>summary { min-height:47px; padding-left:13px; }
+.bk-course-hierarchy .bk-course-title { font-size:14px; }
+.bk-focused { margin-top:17px; }
+@media (max-width:600px) {
+  .bk-course-hierarchy .bk-subject-heading h2 { font-size:25px; margin-left:3px; }
+  .bk-list-heading-links { gap:6px 12px; }
+}
+@media print { .bk-list-heading-links { display:none !important; } }
