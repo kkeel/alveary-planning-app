@@ -39,14 +39,16 @@ assert.match(row,/<p>\{book\.rationale\}<\/p>/,
  "Full rationale text must render without a truncation transform");
 assert.match(row,/publishedNotes\.notesByResourceId/);
 assert.match(row,/<p>\{publicNote\}<\/p>/);
-assert.match(row,/showSummary && !showDetails && \(hasSummaryPrimary\|\|sharedDetails\)/,
- "Expanded must still show approved notes and shared-resource context");
+assert.match(row,/const showSummary = showDetails;/,
+ "Compact and Expanded use identical book rows until full details are opened");
+assert.doesNotMatch(row,/showSummary && !showDetails/,
+ "Neither mode should automatically reveal rationale or notes");
 
 assert.match(row,/book\.memberOnly \? \[\] : book\.links/);
 assert.match(css,/\.bk-book-planning-note/);
 assert.match(css,/\.bk-book-rationale p \{ line-height:1\.7; \}/);
 assert.doesNotMatch(css,/-webkit-line-clamp/,
- "Even Expanded must show the complete rationale, not a two-line clip");
+ "Full details must show the complete rationale, not a two-line clip");
 assert.match(css,/\.bk-book-rationale-preview[^}]*white-space:pre-line/s);
 
 assert.doesNotMatch(css,/\.bk-book-rationale p[^}]*-webkit-line-clamp/s,
@@ -67,3 +69,7 @@ for(const semantic of ["bk-ink","bk-muted","bk-sage","bk-line","bk-surface","bk-
 assert.ok(css.includes(".bk-page, .pd-wrapper.is-books, .bp-full"),
  "Book palette overrides must not recolor Course List's established hierarchy");
 console.log("Book content-first default, 177 vetted notes, approved Book-only palette and restricted URLs verified.");
+
+assert.match(row,/!mini && visibleLinks.length>0/,"Compact keeps permitted purchase links");
+assert.match(row,/!mini && density !== "detailed" && <button/);
+assert.match(row,/Hide Details":"View Details"/);

@@ -49,7 +49,7 @@ export default function BookResourceRow({
   const hasMemberAccessNote = noteExplainsMemberAccess(publicNote);
   const defaultDetails = density === "detailed";
   const showDetails = opened ?? defaultDetails;
-  const showSummary = density !== "compact" && !mini || showDetails;
+  const showSummary = showDetails;
   // The alphabetical By Book view carries full parent › topic breadcrumbs.
   // Mini My Books and older views can still fall back to edition titles.
   const locations = book.coursePaths?.length ? book.coursePaths :
@@ -114,7 +114,6 @@ export default function BookResourceRow({
   const hasPublicMemberNote=Boolean(book.memberOnly&&!memberView&&!hasMemberAccessNote);
   const hasDetailedPrimary=Boolean(publicNote||hasGuidance||hasPublicMemberNote||
     (mini&&book.isbn)||(mini&&visibleLinks.length));
-  const hasSummaryPrimary=Boolean(publicNote);
 
   return <article className={"bk-book-row" + (mini ? " is-mini" : "")}>
 
@@ -154,7 +153,7 @@ export default function BookResourceRow({
             <LockKeyhole size={14} aria-hidden="true"/>
             <span className="sr-only">Member-only resource links</span>
           </span>}
-          {showSummary && !mini && visibleLinks.length>0 &&
+          {!mini && visibleLinks.length>0 &&
             <div className="bk-book-heading-links bk-book-links" aria-label="Resource links">
               {visibleLinks.map((link,i)=><a key={i} href={link.url}
                 target="_blank" rel="noopener noreferrer">
@@ -162,27 +161,6 @@ export default function BookResourceRow({
               </a>)}
             </div>}
         </div>
-        {showSummary && !showDetails && hasRationale &&
-          <div className="bk-book-rationale bk-book-rationale-brief">
-            <div className="bk-book-rationale-head">
-              <strong>Why we recommend it</strong>
-              <span className="bk-book-scope">Scope: {bookTermSummary(book)}</span>
-            </div>
-            {book.rationale && <p className="bk-book-rationale-preview">{book.rationale}</p>}
-            {additionalRationales.map((text,i)=><p key={i} className="bk-book-extra-rationale">{text}</p>)}
-          </div>}
-        {showSummary && !showDetails && !hasRationale &&
-          <p className="bk-book-scope-only">Scope: {bookTermSummary(book)}</p>}
-        {showSummary && !showDetails && (hasSummaryPrimary||sharedDetails) &&
-          <div className={"bk-book-facts" + (sharedDetails?" has-shared":"") +
-            (hasSummaryPrimary?" has-primary":"")}>
-            {hasSummaryPrimary && <div className="bk-book-facts-primary">
-              {publicNote && <div className="bk-book-planning-note is-summary">
-                <strong>Note</strong><p>{publicNote}</p>
-              </div>}
-            </div>}
-            {sharedDetails}
-          </div>}
         {showSummary && (mini && role || !mini && showLocation && locations.length>0) &&
           <div className="bk-book-meta">
             {mini && role && <span>{role}</span>}
@@ -259,6 +237,11 @@ export default function BookResourceRow({
         </div>}
       {/* When a field or link is absent, it takes up no space at all. */}
       </div>}
+      {!mini && density !== "detailed" && <button type="button" className="bk-view-details"
+        aria-expanded={showDetails} aria-label={(showDetails?"Hide":"View")+" details for "+book.title}
+        onClick={()=>setOpened(value=>!(value??defaultDetails))}>
+        {showDetails?"Hide Details":"View Details"}
+      </button>}
       </div>
     </div>
   </article>;

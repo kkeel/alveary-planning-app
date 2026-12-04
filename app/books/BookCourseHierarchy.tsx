@@ -10,12 +10,12 @@ type Density = "compact"|"topics"|"detailed";
 /** Native summary remains keyboard-friendly; React remembers whether the
  * member expanded or collapsed this course/topic while they work. */
 function Disclosure({
-  startOpen,className,summary,children,
+  startOpen,className,summary,children,anchor,
 }:{
-  startOpen:boolean;className:string;summary:ReactNode;children:ReactNode;
+  startOpen:boolean;className:string;summary:ReactNode;children:ReactNode;anchor?:string;
 }) {
   const [open,setOpen]=useState(startOpen);
-  return <details className={className} open={open}
+  return <details className={className} open={open} data-list-anchor={anchor}
     onToggle={event=>setOpen(event.currentTarget.open)}>
     <summary>{summary}</summary>
     {children}
@@ -72,7 +72,7 @@ export default function BookCourseHierarchy({
       </div>
       <div className="bk-course-list">
         {section.courses.map(group=><Disclosure key={group.course.id}
-          className="bk-course-group" startOpen={openCourses}
+          className="bk-course-group" startOpen={openCourses} anchor={group.course.id}
           summary={<>
             <span className="bk-course-title">{group.course.title}</span>
             <span className="bk-course-meta">

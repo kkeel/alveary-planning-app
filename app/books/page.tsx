@@ -13,6 +13,7 @@ import { usePlanningDesk } from "../components/PlanningDeskContext";
 import { usePlannerAuth } from "../components/PlannerAuthProvider";
 import { useDemoPlan } from "../components/DemoPlanContext";
 import DetailViewSwitch from "../components/DetailViewSwitch";
+import { useListPosition } from "../components/useListPosition";
 import "../courses/course-explorer.css";
 import "./book-planning.css";
 
@@ -59,7 +60,8 @@ function BookListContent() {
       document.removeEventListener("keydown",closeEscape);
     };
   },[gradesOpen]);
-  const [subject,setSubject] = useState("");
+  const subject=desk.subjectFilter;
+  const setSubject=desk.setSubjectFilter;
   const [term,setTerm] = useState<"all"|"1"|"2"|"3">("all");
   // Public Explore starts with the complete book details regardless of any
   // member preference previously stored in this browser.
@@ -95,13 +97,15 @@ function BookListContent() {
     scope:requestedId?"all":signedInScope,
     savedCourses:plan.courses,
     students:plan.students,
-    subject,grades:desk.grades,country:desk.country,query,term,
+    subject:requestedId?"":subject,grades:desk.grades,country:desk.country,query,term,
     focusCourseId:focusError?"unknown-course-focus":requestedId,
     focusTopicId:validTopic?.id??null,
   }),[signedInScope,plan.courses,plan.students,subject,desk.grades,
     desk.country,query,term,requestedId,validTopic?.id,focusError]);
   const density=signedIn ? desk.bookDetails : publicDensity;
+  const captureListPosition=useListPosition(detailRevision,".bk-list-toolbar");
   const changeDensity=(next:typeof density)=>{
+    captureListPosition();
     setDetailRevision(value=>value+1);
     if (signedIn) desk.setBookDetails(next);
     else setPublicDensity(next);

@@ -24,7 +24,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
   const desk = usePlanningDesk();
   const plan = useDemoPlan();
   const {status}=usePlannerAuth();
-  const [relatedOpen,setRelatedOpen] = useState(false);
+  const [relatedOpen,setRelatedOpen] = useState(true);
   const plannedCourses = plan.courses.filter(saved=>saved.stage==="planned")
     .flatMap(saved=>{const c=courseById.get(saved.courseId);return c?[c]:[];});
   const allSchoolBooks=useMemo(() =>
