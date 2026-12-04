@@ -654,3 +654,13 @@
 /* Explicit secondary disclosure on browse rows only; Detailed stays unchanged. */
 .bk-view-details { border:0; background:transparent; color:var(--bk-sage); padding:3px 0; margin-top:5px; font:inherit; font-size:11px; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
 .bk-view-details:focus-visible { outline:2px solid var(--bk-sage); outline-offset:2px; }
+
+/* Resource categories belong to the course/topic, not a separate catalog. */
+.bk-resource-category,.bk-reference-resources { margin:10px 0 5px; border-top:1px solid var(--bk-line); }
+.bk-resource-category h4,.bk-reference-resources>summary { color:var(--bk-sage); font-size:12px; font-weight:600; padding:9px 0 5px; margin:0; }
+.bk-reference-resources>summary { display:flex; align-items:center; gap:10px; cursor:pointer; list-style:none; }
+.bk-reference-resources>summary::-webkit-details-marker { display:none; }
+.bk-reference-show,.bk-reference-hide { text-decoration:underline; text-underline-offset:3px; font-size:11px; font-weight:500; }
+.bk-reference-hide,.bk-reference-resources[open] .bk-reference-show { display:none; }
+.bk-reference-resources[open] .bk-reference-hide { display:inline; }
+.bk-reference-resources>summary:focus-visible { outline:2px solid var(--bk-sage); outline-offset:2px; }
