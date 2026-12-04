@@ -49,7 +49,7 @@ export default function BookResourceRow({
   const hasMemberAccessNote = noteExplainsMemberAccess(publicNote);
   const defaultDetails = density === "detailed";
   const showDetails = opened ?? defaultDetails;
-  const showSummary = density !== "compact" && !mini || showDetails;
+  const showSummary = showDetails;
   // The alphabetical By Book view carries full parent › topic breadcrumbs.
   // Mini My Books and older views can still fall back to edition titles.
   const locations = book.coursePaths?.length ? book.coursePaths :
@@ -114,7 +114,6 @@ export default function BookResourceRow({
   const hasPublicMemberNote=Boolean(book.memberOnly&&!memberView&&!hasMemberAccessNote);
   const hasDetailedPrimary=Boolean(publicNote||hasGuidance||hasPublicMemberNote||
     (mini&&book.isbn)||(mini&&visibleLinks.length));
-  const hasSummaryPrimary=Boolean(publicNote);
 
   return <article className={"bk-book-row" + (mini ? " is-mini" : "")}>
 
@@ -162,25 +161,6 @@ export default function BookResourceRow({
               </a>)}
             </div>}
         </div>
-        {showSummary && !showDetails && hasRationale &&
-          <div className="bk-book-rationale bk-book-rationale-brief">
-            <div className="bk-book-rationale-head">
-              <strong>Why we recommend it</strong>
-              <span className="bk-book-scope">Scope: {bookTermSummary(book)}</span>
-            </div>
-            {book.rationale && <p className="bk-book-rationale-preview">{book.rationale}</p>}
-            {additionalRationales.map((text,i)=><p key={i} className="bk-book-extra-rationale">{text}</p>)}
-          </div>}
-        {showSummary && !showDetails && !hasRationale &&
-          <p className="bk-book-scope-only">Scope: {bookTermSummary(book)}</p>}
-        {showSummary && !showDetails && hasSummaryPrimary &&
-          <div className="bk-book-facts has-primary">
-            {hasSummaryPrimary && <div className="bk-book-facts-primary">
-              {publicNote && <div className="bk-book-planning-note is-summary">
-                <strong>Note</strong><p>{publicNote}</p>
-              </div>}
-            </div>}
-          </div>}
         {showSummary && (mini && role || !mini && showLocation && locations.length>0) &&
           <div className="bk-book-meta">
             {mini && role && <span>{role}</span>}

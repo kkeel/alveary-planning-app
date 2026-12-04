@@ -39,14 +39,16 @@ assert.match(row,/<p>\{book\.rationale\}<\/p>/,
  "Full rationale text must render without a truncation transform");
 assert.match(row,/publishedNotes\.notesByResourceId/);
 assert.match(row,/<p>\{publicNote\}<\/p>/);
-assert.match(row,/showSummary && !showDetails && hasSummaryPrimary/,
- "Expanded must still show approved notes and shared-resource context");
+assert.match(row,/const showSummary = showDetails;/,
+ "Compact and Expanded use identical book rows until full details are opened");
+assert.doesNotMatch(row,/showSummary && !showDetails/,
+ "Neither mode should automatically reveal rationale or notes");
 
 assert.match(row,/book\.memberOnly \? \[\] : book\.links/);
 assert.match(css,/\.bk-book-planning-note/);
 assert.match(css,/\.bk-book-rationale p \{ line-height:1\.7; \}/);
 assert.doesNotMatch(css,/-webkit-line-clamp/,
- "Even Expanded must show the complete rationale, not a two-line clip");
+ "Full details must show the complete rationale, not a two-line clip");
 assert.match(css,/\.bk-book-rationale-preview[^}]*white-space:pre-line/s);
 
 assert.doesNotMatch(css,/\.bk-book-rationale p[^}]*-webkit-line-clamp/s,
