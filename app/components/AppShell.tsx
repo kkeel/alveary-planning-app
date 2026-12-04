@@ -87,7 +87,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
     (status === "checking" || !deskReady || !companionReady);
   const showDesk = signedIn && ((activePath === "/books" && bookMode === "browse") ||
     (activePath === "/courses" && courseMode === "browse"));
-  const showCompanionRail = showDesk && activePath === "/courses";
+  const showCompanionRail = showDesk;
 
   const allRoutes = [...navigation, ...planningItems, companionItem]
     .filter(item => signedIn || !memberOnlyPaths.has(item.href));
