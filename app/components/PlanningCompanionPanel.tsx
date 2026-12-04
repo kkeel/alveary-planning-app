@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, BookOpen, ChevronRight, Compass, Minimize2, Sparkles, X } from "lucide-react";
 import { usePlanningCompanion } from "./PlanningCompanionContext";
 import { usePlanningDesk } from "./PlanningDeskContext";
@@ -13,6 +13,7 @@ export default function PlanningCompanionPanel() {
   const companion = usePlanningCompanion();
   const desk = usePlanningDesk();
   const router = useRouter();
+  const onBooks = usePathname().replace(/\/$/, "") === "/books";
   if (!companion.ready) return null;
 
   if (companion.visibility === "closed") {
@@ -26,15 +27,15 @@ export default function PlanningCompanionPanel() {
 
   if (companion.visibility === "minimized") {
     return <button type="button" className={"pc-minimized" +
-      (companion.tipPending ? " has-tip" : "")}
-      aria-label={companion.tipPending
+      (!onBooks && companion.tipPending ? " has-tip" : "")}
+      aria-label={!onBooks && companion.tipPending
         ? "Planning Companion: a new planning tip is available"
         : "Open Planning Companion"}
-      onClick={companion.openCompanion}>
+      onClick={onBooks ? () => companion.openGuide() : companion.openCompanion}>
       <Compass size={18} aria-hidden="true"/>
       <span className="pc-mini-long">Planning Companion</span>
       <span className="pc-mini-short" aria-hidden="true">Help</span>
-      {companion.tipPending
+      {!onBooks && companion.tipPending
         ? <span className="pc-tip-indicator"><Sparkles size={13} aria-hidden="true"/> Tip available</span>
         : <ChevronRight size={15} aria-hidden="true"/>}
     </button>;
@@ -50,6 +51,7 @@ export default function PlanningCompanionPanel() {
     desk.setCourseMode("browse");
     desk.setTab("plan");
     desk.setQuiet(false);
+    if (onBooks) router.push("/courses");
   }
 
   return <aside className="pc-panel is-open" aria-label="Planning Companion guidance">
@@ -63,11 +65,15 @@ export default function PlanningCompanionPanel() {
       </div>
     </header>
     <div className="pc-panel-body">
-      {!companion.tipOpen && companion.section !== "welcome" && <button type="button"
+      {!onBooks && !companion.tipOpen && companion.section !== "welcome" && <button type="button"
         className="pc-back pc-panel-back" onClick={() => companion.chooseSection("welcome")}>
         <ArrowLeft size={13} aria-hidden="true"/> Companion home
       </button>}
-      {companion.tipOpen ? <div className="pc-current-tip">
+      {onBooks ? <div className="pc-current-tip">
+        <h3>Preparing your books</h3>
+        <p>My School Books follows the courses and topics in My Plan. Review recommendations, alternatives and books you already have before deciding what to obtain.</p>
+        <p>Use the term filter to focus on the resources you need first.</p>
+      </div> : companion.tipOpen ? <div className="pc-current-tip">
         <span className="pc-eyebrow"><Sparkles size={14} aria-hidden="true"/> A gentle planning tip</span>
         <h3>Start with what you know</h3>
         <p>You can choose a course or topic now and decide whether it's Core, High Interest, or Additional later. Your plan can grow a little at a time.</p>

@@ -131,3 +131,14 @@ Existing behavior references (read these before editing):
 The current `app/globals.css` contains provisional tokens such as `--ink: #282c28`, `--surface: #fffdfa`, `--muted: #69716b`; other CSS files have close-but-not-approved variants. They are **not retroactively approved** by their presence in the code. This document establishes the target design palette for **new work and a future deliberate palette audit**, not a license to sweep-replace existing styles without design and contrast review. Any CSS normalization should be handled in a separate PR with visual regression checks.
 
 **Review principle:** Rationale/description visibility and established selection meaning are required functionality. Uniform-looking pages are a secondary goal.
+
+## 6. Shared planning workspace shell (December 2026)
+
+- Course List is the master pattern for page heading, toolbar spacing, sticky controls and responsive behavior; Books and future Supplies reuse the shell, not independent layouts.
+- Keep the approved horizontal rail clamps (370–465px expanded navigation, 370–520px collapsed) and the 810px available-workspace drawer breakpoint. Vertical changes are not a reason to change those widths.
+- On signed-in list pages the optional contextual Companion sits above the portable desk. Preserve minimized/closed preferences across pages. Public browsing has neither private desk nor Companion. Full Planning is an intentional workspace, not a duplicate portable rail.
+- A single sticky right rail owns the available viewport height; the Companion has a bounded share, the desk takes the remaining space, and only panel bodies scroll. Headers/tabs stay accessible. Short content need not stretch. Closing/minimizing guidance releases space. On narrow screens only one overlay is open, and scroll locks must release when the drawer closes or becomes inline.
+- The primary personal tab comes first and is the first-visit default: Courses My Plan / Think Tank; Books My Books / Budget; Supplies My Supplies / Budget (future). Preserve deliberate saved preferences and the full Course Planning comparison.
+- Future follow-up: shared sticky list toolbar, consistent display modes, shared curriculum order, and actual book preparation/budget decisions. These are not delivered by the rail foundation alone.
+
+Browser acceptance: long Courses and Books lists; long and empty desk contents; Companion open/minimized/closed; last desk item reachable without moving the page; navigation expanded/collapsed; short desktop window; narrow drawer open/close and resize; keyboard focus; public views and full Planning remain unaffected.

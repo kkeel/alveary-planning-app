@@ -59,8 +59,13 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
   const [drawerOpen, setDrawerOpen] = useState(false);
   useEffect(() => {
     // Only one portable help drawer should be open on narrow screens.
-    if (!onBooks && companion.visibility === "open" && drawerOpen) setDrawerOpen(false);
-  }, [onBooks, companion.visibility, drawerOpen]);
+    if (variant === "portable" && companion.visibility === "open" && drawerOpen) {
+      const launcher = document.querySelector<HTMLElement>(".pd-mobile-scrim");
+      if (launcher && window.getComputedStyle(launcher).display !== "none") {
+        setDrawerOpen(false);
+      }
+    }
+  }, [variant, companion.visibility, drawerOpen]);
   const [assigningId, setAssigningId] = useState<string | null>(null);
   const [justPlannedId, setJustPlannedId] = useState<string | null>(null);
   // Keep My Plan focus independent from the temporary Think Tank row pin.
@@ -189,6 +194,11 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
     setJustPlannedId(null);
   }
 
+  function openDrawerIfNarrow() {
+    const launcher = document.querySelector<HTMLElement>(".pd-mobile-launcher");
+    if (launcher && window.getComputedStyle(launcher).display !== "none") setDrawerOpen(true);
+  }
+
   function selectTab(tab: "think" | "plan") {
     if (tab === "plan") {
       setJustPlannedId(null);
@@ -196,7 +206,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
     }
     desk.setTab(tab);
     desk.setQuiet(false);
-    setDrawerOpen(true);
+    openDrawerIfNarrow();
   }
   function closeMobileDrawer() { setDrawerOpen(false); setOpenMenu(null); }
   function openFullPlanningDesk() {
@@ -207,18 +217,18 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
   }
 
   const summaries = onBooks ? <div className="pd-quiet-summary">
-    <button type="button" onClick={() => {desk.setBookTab("books"); desk.setQuiet(false); setDrawerOpen(true);}}>
+    <button type="button" onClick={() => {desk.setBookTab("books"); desk.setQuiet(false); openDrawerIfNarrow();}}>
       <BookOpen size={14} aria-hidden="true"/> My Books
     </button>
-    <button type="button" onClick={() => {desk.setBookTab("budget"); desk.setQuiet(false); setDrawerOpen(true);}}>
+    <button type="button" onClick={() => {desk.setBookTab("budget"); desk.setQuiet(false); openDrawerIfNarrow();}}>
       <Wallet size={14} aria-hidden="true"/> Budget
     </button>
   </div> : <div className="pd-quiet-summary">
-    <button type="button" onClick={() => selectTab("think")}>
-      <Lightbulb size={14} aria-hidden="true"/> Think Tank · {ideas.length} {ideas.length === 1 ? "idea" : "ideas"}
-    </button>
     <button type="button" onClick={() => selectTab("plan")}>
       <SquareCheckBig size={14} aria-hidden="true"/> My Plan · {plannedIds.size} selections
+    </button>
+    <button type="button" onClick={() => selectTab("think")}>
+      <Lightbulb size={14} aria-hidden="true"/> Think Tank · {ideas.length} {ideas.length === 1 ? "idea" : "ideas"}
     </button>
   </div>;
 
@@ -508,22 +518,22 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
           {onBooks ? <>
             <button role="tab" type="button" aria-selected={desk.bookTab === "books"}
               className={desk.bookTab === "books" ? "is-active" : ""}
-              onClick={() => {desk.setBookTab("books"); setDrawerOpen(true);}}>
+              onClick={() => {desk.setBookTab("books"); openDrawerIfNarrow();}}>
               <BookOpen size={14} aria-hidden="true"/> My Books
             </button>
             <button role="tab" type="button" aria-selected={desk.bookTab === "budget"}
               className={desk.bookTab === "budget" ? "is-active" : ""}
-              onClick={() => {desk.setBookTab("budget"); setDrawerOpen(true);}}>
+              onClick={() => {desk.setBookTab("budget"); openDrawerIfNarrow();}}>
               <Wallet size={14} aria-hidden="true"/> Budget
             </button>
           </> : <>
-          <button role="tab" type="button" aria-selected={desk.tab === "think"}
-            className={desk.tab === "think" ? "is-active" : ""} onClick={() => selectTab("think")}>
-            <Lightbulb size={14} aria-hidden="true"/> Think Tank <span>{ideas.length}</span>
-          </button>
           <button role="tab" type="button" aria-selected={desk.tab === "plan"}
             className={desk.tab === "plan" ? "is-active" : ""} onClick={() => selectTab("plan")}>
             <SquareCheckBig size={14} aria-hidden="true"/> My Plan <span>{plannedIds.size}</span>
+          </button>
+          <button role="tab" type="button" aria-selected={desk.tab === "think"}
+            className={desk.tab === "think" ? "is-active" : ""} onClick={() => selectTab("think")}>
+            <Lightbulb size={14} aria-hidden="true"/> Think Tank <span>{ideas.length}</span>
           </button>
           </>}
         </div>

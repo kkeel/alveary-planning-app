@@ -242,3 +242,19 @@ test("Plan Your Year integrates My Plan, Think Tank and Scheduling with saved na
   assert.match(css,/\.pc-plan-year-steps\s*\{/);
   assert.match(css,/\.pc-tip-library\s*\{/);
 });
+
+
+test("Course and Book List share the same authenticated portable rail", () => {
+  assert.match(shell, /const showCompanionRail = showDesk;/);
+  assert.match(shell, /const showDesk = signedIn &&/);
+  assert.match(shell, /activePath === "\/books" && bookMode === "browse"/);
+  assert.match(shell, /activePath === "\/courses" && courseMode === "browse"/);
+  assert.match(css, /max-height:calc\(100dvh - 103px\)/);
+  assert.match(css, /\.shell-planning-rail > \.pd-wrapper > \.pd-desk \{ flex:1 1 auto; min-height:0; max-height:none;/);
+  assert.match(css, /\.pc-panel-body \{ flex:1 1 auto;/);
+  assert.match(desk, /function openDrawerIfNarrow\(/);
+  const tabs = desk.slice(desk.indexOf('className="pd-tabs" role="tablist"'));
+  assert.ok(tabs.indexOf('aria-selected={desk.tab === "plan"}') < tabs.indexOf('aria-selected={desk.tab === "think"}'));
+  assert.match(listPreferences, /tab: "plan", tabExplicit: false/);
+  assert.match(panel, /onBooks \? <div className="pc-current-tip">/);
+});
