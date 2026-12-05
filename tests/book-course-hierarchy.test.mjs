@@ -204,3 +204,13 @@ assert.ok(literature.indexOf("Literature: Grade 11")<literature.indexOf("Literat
 assert.match(markup,/Reference Resources \(\{references.length\}\)/);
 assert.match(markup,/startOpen=\{density==="detailed"\}/);
 assert.match(markup,/Optional Resources/);
+
+const new3=buildBookCourseGroups(fakeResources,fakeCourses,{scope:"school",savedCourses:saved,students:[{id:"child"}],term:"new3"});
+assert.deepEqual(booksFromCourseGroups(new3).map(b=>b.id),["bookA"]);
+const both=[{...saved,studentIds:["child"],overrides:[]}];
+const newLater=buildBookCourseGroups(fakeResources,fakeCourses,{scope:"school",savedCourses:both,students:[{id:"child"}],term:"new3"});
+assert.equal(newLater.appearances,0,"An earlier assigned use prevents repeat household acquisition");
+const excludedEarlier={resources:[],contexts:[{courseId:"p1",topicId:"t1",resourceId:"bookA",decision:"not_using"}]};
+const laterAfterExclusion=buildBookCourseGroups(fakeResources,fakeCourses,{scope:"school",savedCourses:both,students:[{id:"child"}],term:"new3",bookDecisions:excludedEarlier});
+assert.deepEqual(booksFromCourseGroups(laterAfterExclusion).map(b=>b.id),["bookA"]);
+assert.equal(buildBookCourseGroups(fakeResources,fakeCourses,{scope:"school",savedCourses:both,students:[{id:"child"}],term:"new3",query:"Second Topic"}).appearances,0);

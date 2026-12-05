@@ -1,3 +1,5 @@
+import {firstBookTerms} from "./book-term-filter.mjs";
+import {bookDecision} from "./book-decisions.mjs";
 import { topicHasAssignedStudent } from "../components/topic-assignment.mjs";
 import { comparePlan, compareText, curriculumSubjects, sortTopicsForCourse } from "../courses/curriculum-order.mjs";
 import { matchesCountry } from "../courses/country-filter.mjs";
@@ -14,8 +16,17 @@ import { buildBookSharedContexts,buildBookSharedGroups } from "./book-shared-con
 export function buildBookCourseGroups(bookCatalog,courseCatalog,options={}) {
   const {
     scope="all",savedCourses=[],students=[],subject="",grades=[],country="all",
-    query="",term="all",focusCourseId=null,focusTopicId=null,
+    query="",term="all",focusCourseId=null,focusTopicId=null,bookDecisions=null,confirmedOnly=false,
   }=options;
+  const newTerm=term.startsWith("new")?Number(term.slice(3)):null;
+  const firstTerms=newTerm!==null&&scope==="school"&&!focusCourseId?firstBookTerms(
+    buildBookCourseGroups(bookCatalog,courseCatalog,{scope:"school",savedCourses,students}),
+    (book,courseId,topicId)=>{
+      if(!bookDecisions)return true;
+      const status=bookDecision(bookDecisions,book,courseId,topicId);
+      return status!=="not_using"&&(!confirmedOnly||status!=="unreviewed")&&
+        (status!=="unreviewed"||book.uses.some(use=>!use.optional&&!use.chooseOne));
+    }):null;
   const search=query.trim().toLocaleLowerCase();
   const byEdition=new Map(courseCatalog.courses.map(course=>[course.editionId,course]));
   const byId=new Map(courseCatalog.courses.map(course=>[course.id,course]));
@@ -71,10 +82,10 @@ export function buildBookCourseGroups(bookCatalog,courseCatalog,options={}) {
   const compareAssignmentOrder=(a,b)=>compareOrder(resourceOrder(a),resourceOrder(b)) ||
     assignmentTitle(a).localeCompare(assignmentTitle(b),undefined,{numeric:true}) ||
     compareText(a.id,b.id);
-  const directFor=(editionId,contextMatches)=>{
+  const directFor=(editionId,contextMatches,courseId,topicId=null)=>{
     const bookRows=new Map();
     const candidates=(byEditionAssignment.get(editionId)??[])
-      .filter(a=>term==="all"||Boolean(a["term"+term]))
+      .filter(a=>term==="all"||newTerm!==null||Boolean(a["term"+term]))
       .sort(compareAssignmentOrder);
     for(const assignment of candidates) {
       for(const resourceId of assignment.resourceIds) {
@@ -108,7 +119,17 @@ export function buildBookCourseGroups(bookCatalog,courseCatalog,options={}) {
     }
     return [...bookRows.values()].sort((a,b)=>
       compareOrder(a._order,b._order) || a._position-b._position)
-      .map(({_order,_position,...book})=>book);
+      .map(({_order,_position,...book})=>book)
+      .filter(book=>{
+        if(newTerm===null)return true;
+        const localFirst=[1,2,3].find(n=>book.uses.some(use=>Boolean(use["term"+n])));
+        const status=bookDecisions&&scope==="school"?bookDecision(bookDecisions,book,courseId,topicId):null;
+        if(status==="not_using")return false;
+        if(confirmedOnly&&status==="unreviewed")return false;
+        // Unreviewed optional/alternative uses are still discoverable at their
+        // local first term, but never push household timing earlier.
+        return (firstTerms?.get(book.id)??localFirst)===newTerm&&localFirst===newTerm;
+      });
   };
 
   let appearances=0;
@@ -135,11 +156,11 @@ export function buildBookCourseGroups(bookCatalog,courseCatalog,options={}) {
     });
     const focusedTopic=children.find(child=>child.id===focusTopicId);
     const directBooks=directFor(root.editionId,
-      rootMatch||Boolean(focusedTopic?.title.toLocaleLowerCase().includes(search)));
+      rootMatch||Boolean(focusedTopic?.title.toLocaleLowerCase().includes(search)),root.id);
     const topics=children.map(child=>({
       topic:child,
       books:directFor(child.editionId,
-        rootMatch||child.title.toLocaleLowerCase().includes(search)),
+        rootMatch||child.title.toLocaleLowerCase().includes(search),root.id,child.id),
     })).filter(group=>group.books.length);
 
     const count=directBooks.length+

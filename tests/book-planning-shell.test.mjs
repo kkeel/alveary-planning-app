@@ -60,7 +60,7 @@ console.log("Book List planning shell and shared-topic deep-link contract checks
 
 assert.match(desk,/data-book-controls/);
 assert.match(desk,/bp-header-term-filter/);
-assert.match(desk,/desk\.setBookTerm\(event.target.value/);
+assert.match(desk,/onChange=\{desk.setBookTerm\}/);
 assert.ok(desk.indexOf("bp-header-term-filter") < desk.indexOf('<div className="pd-body">'));
 assert.doesNotMatch(bookContent,/if\(variant==="portable"\)return <div className="bp-mini-content">\s*\{termControl\}/);
 
