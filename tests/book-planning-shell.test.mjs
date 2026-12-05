@@ -30,7 +30,11 @@ assert.match(desk, /<BookPlanningContent variant="full"/);
 assert.match(desk, /if \(onBooks\) desk\.setBookMode\("plan"\)/);
 assert.match(topics, /encodeURIComponent\(parent\.id\).*encodeURIComponent\(topic\.id\)/s);
 assert.match(bookContent, /plan\.courses\.filter\(saved=>saved\.stage==="planned"\)/);
-assert.match(bookContent, /booksForMyPlan\(resources,courses/);
+assert.match(bookContent, /buildBookCourseGroups\(resources,courses/);
+assert.match(bookContent, /booksFromCourseGroups\(grouped\)/);
+assert.match(bookContent, /pd-subject-heading/);
+assert.match(bookContent, /subjectColor\(section.subject\)/);
+assert.match(bookContent, /group\.topics\.map/);
 assert.match(bookContent, /won't show \$0/i);
 assert.doesNotMatch(bookContent, /Math\.random|mockPurchase|fakePrice/);
 

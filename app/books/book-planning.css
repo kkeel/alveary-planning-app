@@ -673,3 +673,18 @@
 .bk-detail-scope-controls { display:flex; align-items:center; flex-wrap:wrap; gap:7px 12px; min-width:0; max-width:100%; margin-right:auto; }
 .bk-detail-scope-controls .pd-detail-switch { margin-right:0; }
 .bk-detail-scope-controls .bk-browse-switch { min-height:33px; padding:4px 0; }
+
+/* The desk shares Course List subject containers; only book nesting is new. */
+.bp-desk-subject .bp-desk-course { min-width:0; border-bottom:1px solid var(--bk-line); }
+.bp-desk-subject .bp-desk-course:last-child { border-bottom:0; }
+.bp-desk-subject .bp-desk-course>summary,
+.bp-desk-subject .bp-desk-topic>summary,
+.bp-desk-subject .bp-desk-reference>summary {
+  padding:7px 2px; cursor:pointer; font-size:12px; font-weight:600;
+  color:var(--bk-ink); overflow-wrap:anywhere;
+}
+.bp-desk-subject .bp-desk-topic { padding-inline-start:8px; }
+.bp-desk-subject .bp-desk-reference { padding-inline-start:4px; }
+.bp-desk-subject .bp-desk-reference>summary { font-size:11px; font-weight:500; }
+.bp-desk-subject summary:hover { color:color-mix(in srgb,var(--pd-subject-color) 75%,#262b26); text-decoration:underline; }
+.bp-desk-subject summary:focus-visible { outline:2px solid var(--bk-sage); outline-offset:2px; }
