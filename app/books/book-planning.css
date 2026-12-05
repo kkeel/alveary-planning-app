@@ -696,11 +696,11 @@
 .bp-desk-subject .bp-desk-course>summary,
 .bp-desk-subject .bp-desk-topic>summary,
 .bp-desk-subject .bp-desk-reference>summary {
-  list-style:none; font-weight:500; color:#465b47; padding:12px 4px;
+  list-style:none; font-weight:500; color:var(--bk-sage); padding:12px 4px;
 }
 .bp-desk-subject summary::-webkit-details-marker { display:none; }
 .bp-desk-subject .bp-desk-course>summary small {
-  display:block; color:#768676; font-size:10px; font-weight:400; margin-top:3px;
+  display:block; color:#7b8b7f; font-size:10px; font-weight:400; margin-top:3px;
 }
 .bp-desk-subject .bp-desk-course { padding-block:2px; }
 .bp-desk-subject .bk-book-row:last-child { border-bottom:0; }
