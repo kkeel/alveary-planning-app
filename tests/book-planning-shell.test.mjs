@@ -57,3 +57,9 @@ for (const link of catalog.topicLinks) {
 assert.ok([...connections.values()].some(parents => parents.size >= 2),
   "Shared-topic parent context must be preserved");
 console.log("Book List planning shell and shared-topic deep-link contract checks passed.");
+
+assert.match(desk,/pd-book-header-controls/);
+assert.match(desk,/bp-header-term-filter/);
+assert.match(desk,/desk\.setBookTerm\(event.target.value/);
+assert.ok(desk.indexOf("bp-header-term-filter") < desk.indexOf('<div className="pd-body">'));
+assert.doesNotMatch(bookContent,/if\(variant==="portable"\)return <div className="bp-mini-content">\s*\{termControl\}/);

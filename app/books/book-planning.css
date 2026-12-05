@@ -709,3 +709,14 @@
 .bp-mini-content .bk-book-heading { flex-wrap:wrap; }
 .bp-mini-content .bk-book-heading .bk-book-heading-links { flex-wrap:wrap; }
 .bp-mini-content .bk-book-role { max-width:28px; font-size:9px; }
+
+/* Append the term filter to the fixed desk header, never redistribute or
+   resize the common density switch. Wrap only when space actually runs out. */
+.pd-desk .pd-book-header-controls { flex-wrap:wrap; gap:6px 10px; }
+.pd-book-header-controls .pd-detail-switch { flex:0 0 auto; }
+.pd-book-header-controls .bp-header-term-filter { margin:0; margin-left:auto; flex:0 0 auto; }
+.pd-book-header-controls .bp-header-term-filter select { max-width:100%; }
+.bp-mini-content .bk-book-heading.pd-idea-heading { padding:0; align-items:flex-start; }
+.bp-mini-content .bk-book-heading>.bk-book-expand { min-width:0; }
+.bp-mini-content .bk-book-heading>.bk-mini-info { margin:0; }
+.bp-mini-content .bk-book-heading .bk-book-heading-links { flex-basis:100%; justify-content:flex-start; }

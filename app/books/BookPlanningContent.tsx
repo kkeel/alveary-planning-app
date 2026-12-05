@@ -132,7 +132,6 @@ export default function BookPlanningContent({ variant = "portable" }: {
   </label>;
 
   if(variant==="portable")return <div className="bp-mini-content">
-    {termControl}
     {desk.bookTab==="books"?bookContent:budgetContent}
     <Link className="bp-open-list" href="/books"
       onClick={()=>{desk.setBookScope("school");desk.setBookMode("browse");}}>

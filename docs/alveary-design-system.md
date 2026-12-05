@@ -168,3 +168,6 @@ The Course List is the master visual and interaction pattern for every shell reg
 
 ### Book desk density parity
 Keep subject chevrons only; course/topic titles themselves toggle disclosure. Match Book List density semantics in My Books: Compact collapses courses; Expanded reveals course/topic resource summaries including covers, authors, scope and safe links; Detailed reveals full resource information. Manual title disclosure is available in every mode. Desk density preference is independent of browsing, default Compact, and uses the same shared header switch. Retain covers until separately reviewed. Group alternatives rather than repeat their lists; keep the read-only recommendations until secure decisions are delivered.
+
+### Mini book desk refinement
+Keep covers, but place resource roles inside opened details only in the mini desk. The title and familiar neutral info icon toggle the same detail state; no View Details text in mini rows. Append the term selector to the existing fixed density header, without moving or resizing the density switch; wrap when needed. Budget retains term access. Main browsing and full workspace controls remain unchanged.
