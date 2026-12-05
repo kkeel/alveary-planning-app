@@ -33,15 +33,15 @@ The acquisition icons used a neutral background rgba(222,225,210,0.58). Legacy k
 
 Member-approved labels: Use, Have, Need, Borrow, Not Using. Unreviewed is the default/no decision, with a separate Clear decision action for reversal.
 
-| Choice | Meaning | Proposed icon mapping (review before UI implementation) |
+| Choice | Meaning | Approved outline icon mapping (Lucide) |
 | --- | --- | --- |
-| Use | Confirm; leave acquisition unchanged/undecided | Check (new) |
-| Have | Confirm; resource available | House, reuse legacy own concept |
-| Need | Confirm; resource must be obtained, not necessarily purchased | Shopping cart legacy purchase concept is only an analogy; prefer neutral book-plus to avoid implying purchase |
-| Borrow | Confirm; borrowing intended | Books/library legacy concept |
-| Not Using | Exclude current curricular use, retain other contexts | X (new) |
+| Use | Confirm; leave acquisition unchanged/undecided | `Check` |
+| Have | Confirm; resource available | `House` (legacy own concept) |
+| Need | Confirm; resource must be obtained, not necessarily purchased | `ClipboardList` (checklist of resources to obtain; not necessarily purchase) |
+| Borrow | Confirm; borrowing intended | `Library` (legacy borrowing concept) |
+| Not Using | Exclude current curricular use, retain other contexts | `X` |
 
-Reuse the compact SharedPriorityEditor / FloatingChoiceMenu pattern: single icon-sized trigger, menu heading, one short label and icon per row, selected checkmark, clear decision separated; no Done button. Persist on selection with accessible pending/error handling. Exact new icon/selection colors are proposals, not claims about legacy assets. Preserve subject-based confirmation tones, use legacy readiness palette only for actual readiness states.
+Reuse the compact SharedPriorityEditor / FloatingChoiceMenu pattern: single icon-sized trigger, menu heading, one short label and icon per row, selected checkmark, clear decision separated; no Done button. Persist on selection with accessible pending/error handling. The outline icon set was approved December 4, 2026. Selection colors still require visual review; these icons are not claims about legacy assets. Reserve ShoppingCart for purchase, Printer for print, and Save for digital saving. The neutral unreviewed trigger uses Plus; Clear decision returns to unreviewed. Reuse this decision vocabulary and icon mapping for Supplies when appropriate. Preserve subject-based confirmation tones, use legacy readiness palette only for actual readiness states.
 
 Main My Books includes unreviewed and excluded recommendations; excluded rows reduce to struck-through title, reversible status and expandable details. Mini desk shows confirmed uses in subject/course/topic hierarchy and permits the same edits. Shared ordinary resources recognize confirmation across eligible planned contexts; optional/Choose One uses require deliberate contextual choices. Contextual exclusion never deletes other uses. Budget later deduplicates resource acquisitions. Add All fills unreviewed regular resources without overriding choices. No toolbar/filter changes without explicit design approval. Student editor compactness is deferred.
 
