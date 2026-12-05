@@ -3,7 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ChevronDown, Info, Lightbulb, List, NotebookPen, Plus, Printer, Search, SlidersHorizontal } from "lucide-react";
 import sourceCatalog from "./catalog-preview.json";
-import { sortTopicsForCourse } from "./topic-order.mjs";
+import { sortTopicsForCourse, comparePlan, compareText, curriculumSubjects } from "./curriculum-order.mjs";
 import { matchesCountry } from "./country-filter.mjs";
 import { guidanceSegments, matchesCourseGrades } from "./choice-display.mjs";
 import { sourceChoiceForRow } from "./course-list-actions.mjs";
@@ -100,11 +100,6 @@ const sharedTopicParentTitles = (() => {
   return new Map([...titles].map(([editionId, names]) =>
     [editionId, [...names].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))] as const));
 })();
-const compareText = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
-const comparePlan = (a: Plan, b: Plan) =>
-  compareText(a.presentationSort, b.presentationSort) ||
-  compareText(a.sort, b.sort) ||
-  compareText(a.id, b.id);
 const allGrades = Array.from({ length: 12 }, (_, i) => i + 1);
 
 function gradeLabel(grades: number[]): string {
@@ -476,11 +471,7 @@ export default function CourseExplorer() {
     catalog.choiceGroups.flatMap(group => group.tags.flatMap(tag => tag.courseIds))
   ), []);
   const courses = useMemo(() => catalog.courses.filter(c => c.type !== "Topic"), []);
-  const subjects = useMemo(() => {
-    const unique = new Map<string, number>();
-    for (const course of courses) unique.set(course.subject, Math.min(unique.get(course.subject) ?? 9999, course.subjectSort ?? 9999));
-    return [...unique].sort((a, b) => a[1] - b[1] || compareText(a[0], b[0])).map(x => x[0]);
-  }, [courses]);
+  const subjects = useMemo(() => curriculumSubjects(courses), [courses]);
 
   const normalizedQuery = query.trim().toLocaleLowerCase();
   function matchesText(course: Plan) {

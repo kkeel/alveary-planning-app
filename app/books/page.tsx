@@ -13,6 +13,7 @@ import { usePlanningDesk } from "../components/PlanningDeskContext";
 import { usePlannerAuth } from "../components/PlannerAuthProvider";
 import { useDemoPlan } from "../components/DemoPlanContext";
 import DetailViewSwitch from "../components/DetailViewSwitch";
+import { curriculumSubjects } from "../courses/curriculum-order.mjs";
 import { useListPosition } from "../components/useListPosition";
 import "../courses/course-explorer.css";
 import "./book-planning.css";
@@ -27,8 +28,7 @@ for (const link of courses.topicLinks) {
   if (!siblings.some(candidate => candidate.id === topic.id)) siblings.push(topic);
   linkedTopics.set(link.parentEditionId,siblings);
 }
-const courseSubjects = [...new Set(courses.courses.map(c => c.subject))]
-  .sort((a,b) => a.localeCompare(b));
+const courseSubjects = curriculumSubjects(courses.courses.filter(c=>c.type!=="Topic"));
 
 function BookListContent() {
   const desk = usePlanningDesk();

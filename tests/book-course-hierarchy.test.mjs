@@ -164,7 +164,7 @@ const sortedCatalog={
 const sortedResult=buildBookCourseGroups(sortedCatalog,fakeCourses);
 const sortedBooks=sortedResult.sections[0].courses[0].directBooks;
 assert.deepEqual(sortedBooks.map(b=>b.id),
-  ["explicit","main-t1","main-t2","support-t3","optional-t1","reference-t1"]);
+  ["main-t1","main-t2","support-t3","optional-t1","explicit","reference-t1"]);
 assert.equal(sortedBooks.find(b=>b.id==="main-t1").uses[0].gradeLevelTag,
   "Grades 9-12 ONLY");
 const choiceCatalog={resources:["chosen-a","chosen-b","regular"].map(makeBook),
@@ -195,3 +195,12 @@ for(const assignment of bookCatalog.assignments) {
     assert.ok(!Object.hasOwn(assignment,key),"Unpublished guidance must stay private: "+key);
 }
 console.log("Book List source guidance, explicit editor sort, and choice grouping passed.");
+
+// Grade 9/10 share a presentation anchor; source Plan Sort is the tie-breaker.
+const literature=all.sections.find(s=>s.subject==="Literature").courses.map(c=>c.course.title);
+assert.ok(literature.indexOf("Literature: Grade 9")>=0);
+assert.ok(literature.indexOf("Literature: Grade 9")<literature.indexOf("Literature: Grade 10"));
+assert.ok(literature.indexOf("Literature: Grade 11")<literature.indexOf("Literature: Grade 12"));
+assert.match(markup,/Reference Resources \(\{references.length\}\)/);
+assert.match(markup,/startOpen=\{density==="detailed"\}/);
+assert.match(markup,/Optional Resources/);

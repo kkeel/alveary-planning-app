@@ -1,4 +1,5 @@
 import { topicHasAssignedStudent } from "../components/topic-assignment.mjs";
+import { comparePlan, compareText, curriculumSubjects, sortTopicsForCourse } from "../courses/curriculum-order.mjs";
 import { matchesCountry } from "../courses/country-filter.mjs";
 import { buildBookSharedContexts,buildBookSharedGroups } from "./book-shared-contexts.mjs";
 
@@ -54,23 +55,22 @@ export function buildBookCourseGroups(bookCatalog,courseCatalog,options={}) {
         byEditionAssignment.has(course.editionId)));
   }
 
-  const sortCourse=(a,b)=>
-    (a.presentationSort??a.sort??"").localeCompare(b.presentationSort??b.sort??"") ||
-    a.title.localeCompare(b.title);
+  const subjectOrder=curriculumSubjects(courseCatalog.courses.filter(course=>course.type!=="Topic"));
+  const remainingSubjects=curriculumSubjects(courseCatalog.courses).filter(name=>!subjectOrder.includes(name));
+  subjectOrder.push(...remainingSubjects);
   const sections=new Map();
-  // An explicit Display Order is deliberate editorial placement. Otherwise
-  // Main/Supporting resources follow Term Sort, with Optional and Reference
-  // recommendations last regardless of when they are used.
-  const resourceOrder = (assignment) => {
-    if (assignment.sort != null) return [0, assignment.sort];
-    if (assignment.optional || assignment.role === "Reference")
-      return [2, assignment.termSort ?? 4];
-    return [1, assignment.termSort ?? 4];
-  };
-  const compareAssignmentOrder=(a,b)=>{
-    const left=resourceOrder(a),right=resourceOrder(b);
-    return left[0]-right[0] || left[1]-right[1];
-  };
+  // Resource category is contextual to its assignment, never the global book.
+  // Explicit Display Order overrides term order within its category.
+  const resourceOrder = (assignment) => [
+    assignment.role==="Reference"?2:assignment.optional?1:0,
+    assignment.sort!=null?0:1,
+    assignment.sort??assignment.termSort??(assignment.term1?1:assignment.term2?2:assignment.term3?3:4),
+  ];
+  const compareOrder=(a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2];
+  const assignmentTitle=assignment=>resources.get(assignment.resourceIds[0])?.title??"";
+  const compareAssignmentOrder=(a,b)=>compareOrder(resourceOrder(a),resourceOrder(b)) ||
+    assignmentTitle(a).localeCompare(assignmentTitle(b),undefined,{numeric:true}) ||
+    compareText(a.id,b.id);
   const directFor=(editionId,contextMatches)=>{
     const bookRows=new Map();
     const candidates=(byEditionAssignment.get(editionId)??[])
@@ -107,14 +107,13 @@ export function buildBookCourseGroups(bookCatalog,courseCatalog,options={}) {
       }
     }
     return [...bookRows.values()].sort((a,b)=>
-      a._order[0]-b._order[0] || a._order[1]-b._order[1] ||
-      a._position-b._position)
+      compareOrder(a._order,b._order) || a._position-b._position)
       .map(({_order,_position,...book})=>book);
   };
 
   let appearances=0;
   const seenIds=new Set();
-  for(const root of roots.sort(sortCourse)) {
+  for(const root of roots.sort(comparePlan)) {
     // An explicit View Books deep link wins over remembered country/grade
     // browsing filters, but never alters them.
     if(!focusCourseId) {
@@ -126,7 +125,7 @@ export function buildBookCourseGroups(bookCatalog,courseCatalog,options={}) {
     const planned=plannedById.get(root.id);
     const rootMatch=[root.title,root.subject].some(value=>
       String(value??"").toLocaleLowerCase().includes(search));
-    const allChildren=(linked.get(root.editionId)??[]).sort(sortCourse);
+    const allChildren=sortTopicsForCourse(root,linked.get(root.editionId)??[]);
     const children=allChildren.filter(child=>{
       if(focusTopicId&&child.id!==focusTopicId)return false;
       if(scope!=="school"||focusCourseId)return true;
@@ -158,8 +157,8 @@ export function buildBookCourseGroups(bookCatalog,courseCatalog,options={}) {
     sections.set(subjectName,list);
   }
   return {
-    sections:[...sections.values()].sort((a,b)=>a.subjectSort-b.subjectSort ||
-      a.subject.localeCompare(b.subject)),
+    sections:[...sections.values()].sort((a,b)=>subjectOrder.indexOf(a.subject)-subjectOrder.indexOf(b.subject) ||
+      compareText(a.subject,b.subject)),
     appearances,distinctResources:seenIds.size,
   };
 }
