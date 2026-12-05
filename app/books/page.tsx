@@ -7,6 +7,8 @@ import { ArrowLeft, BookOpen, ChevronDown, List, NotebookPen, Search, SlidersHor
 import courses from "../courses/catalog-preview.json";
 import resources from "./catalog-resources-preview.json";
 import { buildBookCourseGroups } from "./book-course-groups.mjs";
+import BookTermPicker from "./BookTermPicker";
+import {bookTermLabel,type BookTerm} from "./book-term-filter.mjs";
 import BookCourseHierarchy from "./BookCourseHierarchy";
 import PlanningDesk from "../components/PlanningDesk";
 import { usePlanningDesk } from "../components/PlanningDeskContext";
@@ -62,7 +64,7 @@ function BookListContent() {
   },[gradesOpen]);
   const subject=desk.subjectFilter;
   const setSubject=desk.setSubjectFilter;
-  const [term,setTerm] = useState<"all"|"1"|"2"|"3">("all");
+  const [term,setTerm] = useState<BookTerm>("all");
   // Public Explore starts with the complete book details regardless of any
   // member preference previously stored in this browser.
   const [publicDensity,setPublicDensity] = useState<"compact"|"topics"|"detailed">("detailed");
@@ -127,11 +129,11 @@ function BookListContent() {
   const grouped=useMemo(()=>buildBookCourseGroups(resources,courses,{
     scope:requestedId?"all":signedInScope,
     savedCourses:plan.courses,
-    students:plan.students,
+    students:plan.students,bookDecisions:plan.bookDecisions,
     subject:requestedId?"":subject,grades:desk.grades,country:desk.country,query,term,
     focusCourseId:focusError?"unknown-course-focus":requestedId,
     focusTopicId:validTopic?.id??null,
-  }),[signedInScope,plan.courses,plan.students,subject,desk.grades,
+  }),[signedInScope,plan.courses,plan.students,plan.bookDecisions,subject,desk.grades,
     desk.country,query,term,requestedId,validTopic?.id,focusError]);
   const density=signedIn ? desk.bookDetails : publicDensity;
   const captureListPosition=useListPosition(detailRevision,".bk-list-toolbar");
@@ -195,12 +197,7 @@ function BookListContent() {
                 {courseSubjects.map(item=><option key={item} value={item}>{item}</option>)}
               </select>
             </>}
-            <label className="sr-only" htmlFor="bk-term-filter">Filter by term</label>
-            <select id="bk-term-filter" className={"cx-subject-select"+(term!=="all"?" has-value":"")}
-              value={term} onChange={e=>setTerm(e.target.value as typeof term)}>
-              <option value="all">All terms</option>
-              <option value="1">Term 1</option><option value="2">Term 2</option><option value="3">Term 3</option>
-            </select>
+            <BookTermPicker value={term} onChange={setTerm}/>
             <label className="cx-search">
               <Search size={15} aria-hidden="true"/><span className="sr-only">Search books, courses, or topics</span>
               <input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find a book"/>
@@ -210,7 +207,7 @@ function BookListContent() {
       </div>
       {mode==="browse" && <div className="cx-mobile-filter-summary" aria-label="Current book filters">
         {!requestedId && <><span>{gradeSummary}</span>{countrySummary && <span>{countrySummary}</span>}{subject && <span>{subject}</span>}</>}
-        {term!=="all" && <span>Term {term}</span>}{query && <span>Search active</span>}
+        {term!=="all" && <span>{bookTermLabel(term)}</span>}{query && <span>Search active</span>}
       </div>}
       {mode==="browse" && !requestedId && gradesOpen && <div ref={gradePanelRef} className="cx-grade-panel" id="bk-grade-options">
         <div className="cx-grade-panel-heading">

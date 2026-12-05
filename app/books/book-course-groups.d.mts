@@ -1,3 +1,4 @@
+import type {BookDecisions} from "./book-decisions.mjs";
 import type {ResourceBook} from "./book-relationships.mjs";
 
 export type CourseContext = {
@@ -17,6 +18,7 @@ export type GroupedBookCourses = {
 export declare function buildBookCourseGroups(bookCatalog:any,courseCatalog:any,options?:{
   scope?:"all"|"school";savedCourses?:any[];students?:any[];
   subject?:string;grades?:number[];country?:string;
+  bookDecisions?:BookDecisions|null;confirmedOnly?:boolean;
   query?:string;term?:string;focusCourseId?:string|null;focusTopicId?:string|null;
 }):GroupedBookCourses;
 export declare function booksFromCourseGroups(grouped:GroupedBookCourses):ResourceBook[];

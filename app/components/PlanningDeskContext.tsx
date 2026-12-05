@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import {normalizeBookTerm,type BookTerm} from "../books/book-term-filter.mjs";
 import type { CountryFilter } from "../courses/country-filter.mjs";
 import type { DetailMode as CourseDetailMode } from "./DetailViewSwitch";
 import { useDemoPlan } from "./DemoPlanContext";
@@ -23,7 +24,7 @@ type PlanningDeskState = {
   courseMode: "browse" | "plan";
   bookMode: "browse" | "plan";
   bookTab: "books" | "budget";
-  bookTerm: "all" | "1" | "2" | "3";
+  bookTerm: BookTerm;
   bookScope: "all" | "school";
   bookOrganize: "course" | "book";
   bookDetails: DetailMode;
@@ -39,7 +40,7 @@ type PlanningDeskContextValue = PlanningDeskState & {
   setCourseMode: (mode: "browse" | "plan") => void;
   setBookMode: (mode: "browse" | "plan") => void;
   setBookTab: (tab: "books" | "budget") => void;
-  setBookTerm: (term: "all" | "1" | "2" | "3") => void;
+  setBookTerm: (term: BookTerm) => void;
   setBookScope: (scope: "all" | "school") => void;
   setBookOrganize: (organize: "course" | "book") => void;
   setBookDetails: (detail: DetailMode) => void;
@@ -140,7 +141,7 @@ export function PlanningDeskProvider({ children, storageScope }: { children: Rea
           courseMode: saved.courseMode === "plan" ? "plan" : "browse",
           bookMode: saved.bookMode === "plan" ? "plan" : "browse",
           bookTab: saved.bookTab === "budget" ? "budget" : "books",
-          bookTerm: saved.bookTerm === "1" || saved.bookTerm === "2" || saved.bookTerm === "3" ? saved.bookTerm : "all",
+          bookTerm: normalizeBookTerm(saved.bookTerm),
           bookDetails: saved.bookDetails === "compact" ? "compact" : saved.bookDetails === "detailed" ? "detailed" : "topics",
           bookDeskDetails: saved.bookDeskDetails === "detailed" ? "detailed" : saved.bookDeskDetails === "topics" ? "topics" : "compact",
           bookScope: saved.bookScope === "all" ? "all" : "school",

@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import {firstBookTerms} from "../app/books/book-term-filter.mjs";
+import {bookDecision} from "../app/books/book-decisions.mjs";
 import {readFileSync} from "node:fs";
 import {
   buildBookCourseGroups,booksFromCourseGroups,
@@ -204,3 +206,17 @@ assert.ok(literature.indexOf("Literature: Grade 11")<literature.indexOf("Literat
 assert.match(markup,/Reference Resources \(\{references.length\}\)/);
 assert.match(markup,/startOpen=\{density==="detailed"\}/);
 assert.match(markup,/Optional Resources/);
+
+const new3=buildBookCourseGroups(fakeResources,fakeCourses,{scope:"school",savedCourses:saved,students:[{id:"child"}],term:"new3"});
+assert.deepEqual(booksFromCourseGroups(new3).map(b=>b.id),["bookA"]);
+const both=[{...saved[0],studentIds:["child"],overrides:[]}];
+assert.equal(both[0].courseId,"p1","Fixture must retain the planned course identity");
+assert.equal(buildBookCourseGroups(fakeResources,fakeCourses,{scope:"school",savedCourses:both,students:[{id:"child"}]}).appearances,3,"Both assigned topics must be present before testing term exclusions");
+const newLater=buildBookCourseGroups(fakeResources,fakeCourses,{scope:"school",savedCourses:both,students:[{id:"child"}],term:"new3"});
+assert.equal(newLater.appearances,0,"An earlier assigned use prevents repeat household acquisition");
+const excludedEarlier={resources:[],contexts:[{courseId:"p1",topicId:"t1",resourceId:"bookA",decision:"not_using"}]};
+const excludedFull=buildBookCourseGroups(fakeResources,fakeCourses,{scope:"school",savedCourses:both,students:[{id:"child"}],term:"all"});
+assert.equal(firstBookTerms(excludedFull,(book,courseId,topicId)=>bookDecision(excludedEarlier,book,courseId,topicId)!=="not_using").get("bookA"),3,"Exclude earlier context before calculating first use");
+const laterAfterExclusion=buildBookCourseGroups(fakeResources,fakeCourses,{scope:"school",savedCourses:both,students:[{id:"child"}],term:"new3",bookDecisions:excludedEarlier});
+assert.deepEqual(booksFromCourseGroups(laterAfterExclusion).map(b=>b.id),["bookA"]);
+assert.equal(buildBookCourseGroups(fakeResources,fakeCourses,{scope:"school",savedCourses:both,students:[{id:"child"}],term:"new3",query:"Second Topic"}).appearances,0);

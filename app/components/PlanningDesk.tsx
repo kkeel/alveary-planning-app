@@ -12,6 +12,7 @@ import { usePlanningDesk } from "./PlanningDeskContext";
 import { usePlanningCompanion } from "./PlanningCompanionContext";
 import { useDemoPlan } from "./DemoPlanContext";
 import MyPlanPanel from "./MyPlanPanel";
+import BookTermPicker from "../books/BookTermPicker";
 import BookPlanningContent from "../books/BookPlanningContent";
 import type { CSSProperties } from "react";
 import { subjectColor } from "../courses/legacy-subject-colors.mjs";
@@ -541,15 +542,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
           {onBooks ? <>
             {desk.bookTab==="books" && <DetailViewSwitch label="My Books" resourceMode value={desk.bookDeskDetails}
               onChange={desk.setBookDeskDetails}/>}
-            <label className="bp-term-filter bp-header-term-filter">
-              <span className="pd-sr-only">Show resources for term</span>
-              <select value={desk.bookTerm} onChange={event=>desk.setBookTerm(event.target.value as typeof desk.bookTerm)}>
-                <option value="all">All terms</option>
-                <option value="1">Term 1</option>
-                <option value="2">Term 2</option>
-                <option value="3">Term 3</option>
-              </select>
-            </label>
+            <BookTermPicker className="bp-header-term-filter" value={desk.bookTerm} onChange={desk.setBookTerm}/>
           </> : (desk.tab === "think"
             ? <DetailViewSwitch label="Think Tank" value={desk.thinkDetails}
                 onChange={changeThinkDensity}/>

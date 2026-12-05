@@ -8,6 +8,8 @@ import resources from "./catalog-resources-preview.json";
 import { buildBookCourseGroups, booksFromCourseGroups } from "./book-course-groups.mjs";
 import { subjectColor } from "../courses/legacy-subject-colors.mjs";
 import {confirmedBookGroups} from "./book-decisions.mjs";
+import BookTermPicker from "./BookTermPicker";
+import {bookTermLabel} from "./book-term-filter.mjs";
 import BookResourceRow from "./BookResourceRow";
 import { useDemoPlan } from "../components/DemoPlanContext";
 import { usePlanningDesk } from "../components/PlanningDeskContext";
@@ -29,8 +31,8 @@ export default function BookPlanningContent({ variant = "portable" }: {
     .flatMap(saved=>{const c=courseById.get(saved.courseId);return c?[c]:[];});
   const [collapsedSubjects,setCollapsedSubjects]=useState<string[]>([]);
   const recommended=useMemo(()=>buildBookCourseGroups(resources,courses,{
-    scope:"school",savedCourses:plan.courses,students:plan.students,term:desk.bookTerm,
-  }),[plan.courses,plan.students,desk.bookTerm]);
+    scope:"school",savedCourses:plan.courses,students:plan.students,term:desk.bookTerm,bookDecisions:plan.bookDecisions,confirmedOnly:Boolean(plan.bookDecisions),
+  }),[plan.courses,plan.students,desk.bookTerm,plan.bookDecisions]);
   const grouped=useMemo(()=>plan.bookDecisions?confirmedBookGroups(recommended,plan.bookDecisions):recommended,[recommended,plan.bookDecisions]);
   const schoolBooks=booksFromCourseGroups(grouped);
   const density=variant==="portable"?desk.bookDeskDetails:desk.bookDetails;
@@ -119,7 +121,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
 
   const budgetContent=<div className="bp-section">
     <header className="bp-section-heading"><h3>Book Budget</h3>
-      <span className="bp-subtle">{desk.bookTerm==="all"?"All terms":"Term "+desk.bookTerm}</span>
+      <span className="bp-subtle">{bookTermLabel(desk.bookTerm)}</span>
     </header>
     <p className="bp-notice">This view follows the same school-book and term selection as My Books.</p>
     <div className="bp-budget-item"><span>Resources in this view</span>
@@ -135,15 +137,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
       A book used in two courses is still one resource in this list.</p>
   </div>;
 
-  const termControl=<label className="bp-term-filter">Show resources for
-    <select value={desk.bookTerm}
-      onChange={e=>desk.setBookTerm(e.target.value as typeof desk.bookTerm)}>
-      <option value="all">All terms</option>
-      <option value="1">Term 1</option>
-      <option value="2">Term 2</option>
-      <option value="3">Term 3</option>
-    </select>
-  </label>;
+  const termControl=<BookTermPicker className="bp-term-filter" value={desk.bookTerm} onChange={desk.setBookTerm}/>;
 
   if(variant==="portable")return <div className="bp-mini-content">
     {desk.bookTab==="books"?bookContent:budgetContent}

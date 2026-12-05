@@ -771,3 +771,17 @@ button.planning-icon-control.bk-status-trigger.has-decision:hover:not(:disabled)
   .bk-book-line.has-book-actions { grid-template-columns:56px minmax(0,1fr) auto; gap:7px; }
   .bp-mini-content .bk-book-line.has-book-actions { grid-template-columns:28px minmax(0,1fr) auto; gap:5px; }
 }
+
+/* Same term selector slot; menu is portaled outside the scrolling desk. */
+.bk-term-picker { flex:0 0 auto; min-width:0; }
+.bk-term-trigger { display:inline-flex; align-items:center; justify-content:space-between; gap:5px; white-space:nowrap; }
+.bk-term-popover { width:210px; padding:9px; color:#505650; background:#fbfbf9; }
+.bk-term-popover .bk-term-group { margin-top:9px; }
+.bk-term-group-label { font-size:12px; font-weight:500; margin-bottom:4px; color:#596e5e; }
+.bk-term-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
+.bk-term-popover button { border:1px solid #d2d6d2; background:#fbfbf9; color:#596e5e; border-radius:3px; padding:6px; font-size:12px; }
+.bk-term-popover button[aria-pressed="true"] { background:#dee1d2; border-color:#9da89f; font-weight:600; }
+.bk-term-popover button:hover { background:#e8e9e2; }
+.bk-term-all { width:100%; }
+.bk-term-help { font-size:11px; line-height:1.45; margin:8px 0 0; }
+.pd-header-density[data-book-controls="true"] .bk-term-trigger { max-width:100%; font-size:11px; }
