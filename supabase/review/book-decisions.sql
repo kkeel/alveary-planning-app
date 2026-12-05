@@ -32,7 +32,7 @@ create function public.demo_plan_book_decisions(
 as $function$
 declare
  v_year uuid; v_release uuid; v_choice uuid; v_edition text;
- v_count int; v_regular boolean;
+ v_count int;
 begin
  if current_user <> 'service_role' or p_auth_user_id is null or p_workspace_id is null
    or p_member_id is null or p_member_id !~ '^[0-9a-f]{24}$'
@@ -53,6 +53,8 @@ begin
    if p_course_id is null or p_resource_id is null or p_status is null
      or p_status not in ('use','have','need','borrow','not_using','unreviewed')
    then raise exception 'invalid_book_decision'; end if;
+   -- Serialize book writes without granting UPDATE on the year table.
+   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('book-plan:'||v_year::text,0));
    select c.id into v_choice from public.plan_course_choices c
    where c.workspace_id=p_workspace_id and c.year_plan_id=v_year
      and c.catalog_release_id=v_release and c.source_plan_id=p_course_id and c.stage='planned'
@@ -70,14 +72,11 @@ begin
        and t.topic_source_plan_id=p_topic_id;
    end if;
    if v_count<>1 then raise exception 'book_context_not_assigned'; end if;
-   select count(*),coalesce(bool_or(not a.optional and not a.choose_one),false)
-     into v_count,v_regular
+   select count(*) into v_count
    from public.catalog_resource_assignments a
    join public.catalog_resource_assignment_items i using(release_id,source_assignment_id)
    where a.release_id=v_release and a.source_edition_id=v_edition and i.source_resource_id=p_resource_id;
    if v_count=0 then raise exception 'resource_not_in_context'; end if;
-   -- Serialize household decisions across separate course contexts.
-   perform 1 from public.workspace_year_plans y where y.id=v_year for update;
    if p_status in ('use','have','need','borrow') then
      insert into public.plan_book_resources(year_plan_id,workspace_id,resource_id,status)
      values(v_year,p_workspace_id,p_resource_id,p_status)
