@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {applyPreparation,validPreparationSnapshot,type BookPreparation,type PreparationCommand} from "../books/book-preparation.mjs";
 import type { BookDecisions,BookStatus } from "../books/book-decisions.mjs";
 import { usePlannerAuth } from "./PlannerAuthProvider";
 import { demoteIfNoAssignedTopics, isTopicAssigned } from "./topic-assignment.mjs";
@@ -47,6 +48,7 @@ export type DemoPlanSnapshot = {
   assignmentArrangements: AssignmentArrangement[];
   sharedArrangements: SharedArrangement[];
   bookDecisions?: BookDecisions;
+  bookPreparation?: BookPreparation[];
 };
 export type LegacyIdea = { courseId: string; excludedTopicIds: string[] };
 type Action = "load" | "import" | "set_choice" | "remove_choice" | "set_stage" |
@@ -54,7 +56,7 @@ type Action = "load" | "import" | "set_choice" | "remove_choice" | "set_stage" |
   "set_topic" | "set_course_student" | "set_topic_student" |
   "batch_assign" | "set_preference" | "set_assignment_priority" | "set_shared_priority" |
   "set_assignment_arrangement" | "set_shared_arrangement" |
-  "upsert_group" | "delete_group" | "set_book_decision";
+  "upsert_group" | "delete_group" | "set_book_decision" | "set_book_preparation";
 type DemoPlanContextValue = {
   ready: boolean; saving: boolean; error: string | null;
   confirmedSinceLoad: boolean;
@@ -65,6 +67,8 @@ type DemoPlanContextValue = {
   assignmentArrangements: AssignmentArrangement[];
   sharedArrangements: SharedArrangement[];
   bookDecisions?: BookDecisions;
+  bookPreparation?: BookPreparation[];
+  setBookPreparation: (resourceId:string,command:PreparationCommand)=>void;
   setBookDecision: (courseId:string,topicId:string|null,resourceId:string,status:BookStatus)=>void;
   importIdeas: (ideas: LegacyIdea[]) => Promise<void>;
   addChoice: (courseId: string) => void;
@@ -106,6 +110,7 @@ function isSnapshot(value: unknown): value is DemoPlanSnapshot {
     Array.isArray(v.sharedPriorities) &&
     Array.isArray(v.assignmentArrangements) &&
     Array.isArray(v.sharedArrangements) &&
+    (v.bookPreparation===undefined||validPreparationSnapshot(v.bookPreparation)) &&
     v.courses.every(c => typeof c.courseId === "string" &&
       (c.stage === "idea" || c.stage === "planned") &&
       typeof c.ideaAll === "boolean" &&
@@ -156,6 +161,7 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
     if (!response.ok) throw new Error(response.status === 403 ? "no_demo_access" : "request_failed");
     const data: unknown = await response.json();
     if (!isSnapshot(data)) throw new Error("invalid_response");
+    if(action==="set_book_preparation"&&!data.bookPreparation)throw new Error("preparation_response_missing");
     return data;
   }, [getAccessToken]);
 
@@ -548,6 +554,11 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
     });
   },[mutate,snapshot.bookDecisions]);
 
+  const setBookPreparation=useCallback((resourceId:string,command:PreparationCommand)=>{
+    if(!snapshot.bookPreparation)return;
+    void mutate("set_book_preparation",{resourceId,preparation:command},current=>current.bookPreparation?{...current,bookPreparation:applyPreparation(current.bookPreparation,resourceId,command)}:current);
+  },[mutate,snapshot.bookPreparation]);
+
   const saveGroup = useCallback((name: string, studentIds: string[], groupId?: string) =>
     mutate("upsert_group", { groupName: name, studentIds, ...(groupId ? { groupId } : {}) }),
   [mutate]);
@@ -562,6 +573,7 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
     assignmentArrangements: snapshot.assignmentArrangements,
     sharedArrangements: snapshot.sharedArrangements,
     bookDecisions:snapshot.bookDecisions,setBookDecision,
+    bookPreparation:snapshot.bookPreparation,setBookPreparation,
     importIdeas, addChoice, toggleListIdea, clearListPlan, prepareListPlan,
     addStudent, removeChoice, setStage, setTopic, assignCourse, assignTopic,
     assignStudents, setPreference, setAssignmentPriority, setSharedPriority, setAssignmentArrangement, setSharedArrangement,

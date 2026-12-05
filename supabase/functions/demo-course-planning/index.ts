@@ -213,7 +213,7 @@ Deno.serve(async (req: Request) => {
       "set_topic", "set_course_student", "set_topic_student",
       "toggle_idea", "clear_plan", "prepare_plan",
       "set_assignment_priority", "set_assignment_arrangement", "set_shared_priority",
-      "set_shared_arrangement", "set_book_decision", ...manageActions,
+      "set_shared_arrangement", "set_book_decision", "set_book_preparation", ...manageActions,
     ]);
     if (typeof p.action !== "string" || !actions.has(p.action)) {
       return response(req, 400, { error: "invalid_action" });
@@ -250,7 +250,7 @@ Deno.serve(async (req: Request) => {
         ? p.arrangement : undefined;
     if (
       (p.action !== "load" && p.action !== "import" &&
-        p.action !== "upsert_group" && p.action !== "delete_group" && !courseId) ||
+        p.action !== "upsert_group" && p.action !== "delete_group" && p.action !== "set_book_preparation" && !courseId) ||
       ((p.action === "set_topic" || p.action === "set_topic_student") && !topicId) ||
       (["toggle_idea","clear_plan","prepare_plan"].includes(p.action) &&
         p.topicId != null && !topicId) ||
@@ -292,6 +292,34 @@ Deno.serve(async (req: Request) => {
         p_resource_id:resourceId,p_status:bookStatus,
       });
       assertDatabase(error,"book_decision_save_failed");
+    }
+
+    if(p.action==="set_book_preparation"){
+      const raw=p.preparation;
+      if(!resourceId||!raw||typeof raw!=="object"||Array.isArray(raw))
+        return response(req,400,{error:"invalid_preparation"});
+      const c=raw as Record<string,unknown>;
+      const a=c.action;
+      const formatId=studentId(c.formatId);
+      const oneOf=(v:unknown,values:string[])=>typeof v==="string"&&values.includes(v);
+      const allowed=["add_format","remove_format","set_method","set_task","remove_task","format_ready","resource_ready"];
+      const states:Record<string,string[]>={purchase:["pending","ordered","received"],request:["pending","requested","received"],save:["pending","saved"],print:["pending","printed"]};
+      const validTask=typeof c.task==="string"&&Object.hasOwn(states,c.task);
+      if(!oneOf(a,allowed)||(a!=="resource_ready"&&!formatId)||
+         (a==="add_format"&&!oneOf(c.format,["physical","ebook","audio","pdf","unspecified"]))||
+         (a==="set_method"&&!oneOf(c.method,["undecided","have","purchase","borrow","free"]))||
+         ((a==="set_task"||a==="remove_task")&&!validTask)||
+         (a==="set_task"&&(!validTask||!oneOf(c.progress,states[c.task as string])))||
+         ((a==="format_ready"||a==="resource_ready")&&typeof c.ready!=="boolean"))
+        return response(req,400,{error:"invalid_preparation"});
+      const {error}=await admin.rpc("demo_plan_book_preparation",{
+        p_auth_user_id:caller.user.id,p_member_id:memberId,p_workspace_id:workspaceId,p_school_year:year,
+        p_action:a,p_resource_id:resourceId,p_format_id:formatId,
+        p_format:a==="add_format"?c.format:null,p_method:a==="set_method"?c.method:null,
+        p_task:a==="set_task"||a==="remove_task"?c.task:null,p_progress:a==="set_task"?c.progress:null,
+        p_ready:a==="format_ready"||a==="resource_ready"?c.ready:null,
+      });
+      assertDatabase(error,"book_preparation_save_failed");
     }
 
     // Only the same fully verified, entitled service-role path may write
@@ -377,7 +405,7 @@ Deno.serve(async (req: Request) => {
       : (manage || p.action === "set_assignment_priority" ||
           p.action === "set_assignment_arrangement" ||
           p.action === "set_shared_priority" ||
-          p.action === "set_shared_arrangement" || p.action === "set_book_decision")
+          p.action === "set_shared_arrangement" || p.action === "set_book_decision" || p.action === "set_book_preparation")
       ? await admin.rpc("demo_plan_manage", {
         p_auth_user_id: caller.user.id,
         p_member_id: memberId,
@@ -386,7 +414,7 @@ Deno.serve(async (req: Request) => {
         p_action: p.action === "set_assignment_priority" ||
           p.action === "set_assignment_arrangement" ||
           p.action === "set_shared_priority" ||
-          p.action === "set_shared_arrangement" || p.action === "set_book_decision" ? "load" : p.action,
+          p.action === "set_shared_arrangement" || p.action === "set_book_decision" || p.action === "set_book_preparation" ? "load" : p.action,
         p_course_id: courseId,
         p_student_ids: studentIds,
         p_student_id: student,
@@ -473,8 +501,14 @@ Deno.serve(async (req: Request) => {
     });
     const booksReady=!bookError && bookDecisions && Array.isArray(bookDecisions.resources) && Array.isArray(bookDecisions.contexts);
     if(p.action==="set_book_decision"&&!booksReady)throw new Error("book_decision_read_failed");
+    const {data:bookPreparation,error:preparationError}=await admin.rpc("demo_plan_book_preparation",{
+      p_auth_user_id:caller.user.id,p_member_id:memberId,p_workspace_id:workspaceId,p_school_year:year,p_action:"load",
+    });
+    const preparationReady=booksReady&&!preparationError&&Array.isArray(bookPreparation);
+    if(p.action==="set_book_preparation"&&!preparationReady)throw new Error("book_preparation_read_failed");
     return response(req, 200, {
       ...(plan as object),
+      ...(preparationReady?{bookPreparation}:{}),
       ...(booksReady?{bookDecisions}:{}),
       assignmentPriorities,
       sharedPriorities,

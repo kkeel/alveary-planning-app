@@ -4,3 +4,5 @@ Server-side authorization reuses demo book decision identity/workspace/year chec
 UI next: one preparation control, optional quick Ready, expandable independent format panels, concise tags; do not change existing widths, toolbar or book decision colors. No Add All. 
 
 Active eligibility checks now require a confirmed, currently assigned parent/course or effective topic in the exact release. Retained preparation is hidden and cannot be edited when all uses disappear; restoring an eligible use recovers it. Rollback verification executed against development; permanent migration and endpoint deployment remain pending.
+
+API/client candidate: existing authenticated demo-course-planning endpoint accepts validated patch commands, loads preparation in the common snapshot, and reuses DemoPlanContext's serialized optimistic queue and rollback. Older endpoints omit the preparation snapshot; UI must remain hidden until valid snapshot is present. No local-only persistence. Student assignment remains inherited.
