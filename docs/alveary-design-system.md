@@ -95,7 +95,7 @@ The owner's annotations “Audiobook,” “video,” and “ebook” are preser
 
 - The browsing surface is for understanding/exploring; the connected Planning Desk is for organizing. Familiarity, useful guidance and optional progressive disclosure should outweigh minimizing vertical page length.
 - Use content hierarchy and spacing rather than piling up rails, chevrons, outlines and badges. **But never remove established meaning or guidance to reduce visual noise.**
-- Compact / Expanded / Detailed describes information density; grouping By Course / By Book and scope My Plan / All Books are separate controls.
+- Compact / Expanded / Detailed describes information density; grouping By Course / By Book and scope My Plan / Book List are separate controls.
 - Do not introduce a redesign that silently changes course selection, shared-topic parent context, priority statuses, student assignment, ownership, or budget calculations.
 
 ## 4. Protect the existing Course List visual hierarchy
@@ -151,3 +151,8 @@ Compact retains collapsed course headings; opening a course shows covers, titles
 
 ### Shared curriculum and resource order (PR #150)
 Use `app/courses/curriculum-order.mjs` for subject ordering, course presentation sort with source Plan Sort and ID tie-breakers, and contextual topic order. This preserves approved Course List ordering without changing Airtable. Resource category takes precedence within each course/topic: regular (main/supporting), optional, reference. Within each category explicit Display Order comes first and overrides Term Sort; otherwise use Term Sort, first assigned term fallback, then title/ID. Preserve choice recommendations as groups and retain strongest contextual use when a resource repeats. Reference Resources is disclosed within each relevant course/topic (open in Detailed, collapsed in Expanded and opened Compact). Consolidated household preparation and reference grouping in My Books is a subsequent feature. Course-choice wrappers remain a Course List presentation feature.
+
+### Sticky scope navigation
+Keep My Books / Book List scope switching adjacent to the density controls inside the shared sticky list toolbar, with natural wrapping. Global left navigation replaces redundant ordinary page-header links; explicit course/topic focus may retain its contextual return link. Browse Book List explicitly clears grade, country, subject, term and search filters so the full catalog is visible. Return to My Books restores the previous filters during the same mounted page visit. Scope switching never changes saved curriculum selections or detail preferences.
+
+Member-facing book scope names are My Books (planned curriculum) and Book List (full catalog on entry, optionally filtered afterward); use Browse Book List / Return to My Books for reciprocal scope navigation. Public Explore Books and Book Planning retain their distinct titles.

@@ -76,7 +76,7 @@ if(catalog.assignments.some(a=>a.editionId===combined.editionId))
   assert.ok(actual.has(combined.editionId));
 assert.ok(actual.has(topic.editionId));
 for(const link of childLinks) if(link.childEditionId!==topic.editionId)
-  assert.ok(!actual.has(link.childEditionId),"Unassigned sibling topic leaked into My School Books");
+  assert.ok(!actual.has(link.childEditionId),"Unassigned sibling topic leaked into My Books");
 assert.equal(booksForMyPlan(catalog,courses,[{...saved,stage:"idea"}],[{id:"student1"}]).length,0,
   "Think Tank ideas must not become school purchasing commitments");
 assert.ok(all.some(book=>bookNeededInTerm(book,"1")));
@@ -100,7 +100,7 @@ assert.match(hierarchy,/className="bk-topic-group" startOpen=\{true\}/,
 assert.match(hierarchy,/className="bk-course-group" startOpen=\{openCourses\}/);
 assert.doesNotMatch(page,/bk-organize-switch|By Book/);
 assert.match(page,/BookCourseHierarchy/);
-assert.match(page,/All Books/);
+assert.match(page,/Book List/);
 const mini=read("app/books/BookPlanningContent.tsx");
 assert.match(mini,/booksForMyPlan/);
 assert.match(mini,/desk\.bookTerm/);

@@ -90,6 +90,37 @@ function BookListContent() {
   const focus=focusError ? undefined : validTopic??parent??topicOnly;
   const signedInScope = signedIn && desk.bookScope==="school" ? "school" : "all";
   const plannedCount=plan.courses.filter(choice=>choice.stage==="planned").length;
+  // Browsing the catalog is an explicit request for every book, not just
+  // the current filtered selection. Remember the prior filters for a return
+  // to My Books during this visit; do not alter curriculum selections.
+  const myBooksFilters=useRef<{
+    grades:number[]; country:typeof desk.country; subject:string;
+    query:string; term:typeof term;
+  }|null>(null);
+  function browseBookList() {
+    myBooksFilters.current={grades:[...desk.grades],country:desk.country,subject,query,term};
+    desk.setGrades([]);
+    desk.setCountry("all");
+    setSubject("");
+    setQuery("");
+    setTerm("all");
+    setGradesOpen(false);
+    desk.setBookScope("all");
+  }
+  function returnToMyBooks() {
+    const previous=myBooksFilters.current;
+    if(previous) {
+      desk.setGrades(previous.grades);
+      desk.setCountry(previous.country);
+      setSubject(previous.subject);
+      setQuery(previous.query);
+      setTerm(previous.term);
+      myBooksFilters.current=null;
+    }
+    setGradesOpen(false);
+    desk.setBookScope("school");
+  }
+
 
   // One course/topic-first view, filtering each assignment in its exact
   // edition context so that shared books and Choose One groups stay clear.
@@ -121,21 +152,12 @@ function BookListContent() {
         <div>
           <h1>{signedIn && mode==="plan" ? "Book Planning" :
             requestedId ? "Course Books" :
-            signedIn ? signedInScope==="school" ? "My School Books" : "All Books" :
+            signedIn ? signedInScope==="school" ? "My Books" : "Book List" :
             "Explore Books"}</h1>
           <p className="cx-lead">{mode==="plan" ? "Organize your school books and budget in one place." :
             signedIn ? "Explore and prepare the books for your school year." :
             "Browse the books and resources used in Alveary."}</p>
         </div>
-        {signedIn && <div className="bk-list-heading-links">
-          {mode==="browse" && !requestedId && <button type="button" className="bk-browse-switch"
-            onClick={()=>desk.setBookScope(signedInScope==="school"?"all":"school")}>
-            {signedInScope==="school" ? "Browse all books" : "Return to My School Books"}
-          </button>}
-          <Link className="bk-back-link" href="/courses" onClick={()=>desk.setCourseMode("browse")}>
-            <ArrowLeft size={14}/> Course List
-          </Link>
-        </div>}
       </div>
     </header>
     <div className="cx-toolbar-sticky bk-list-toolbar">
@@ -147,7 +169,13 @@ function BookListContent() {
             aria-pressed={mode==="plan"} onClick={()=>{setGradesOpen(false);desk.setBookMode("plan");}}><NotebookPen size={14}/> Planning</button>
         </div>}
         {mode==="browse" && <>
-          <DetailViewSwitch label="Book List" value={density} onChange={changeDensity} resourceMode/>
+          <div className="bk-detail-scope-controls">
+            <DetailViewSwitch label="Book List" value={density} onChange={changeDensity} resourceMode/>
+            {signedIn && !requestedId && <button type="button" className="bk-browse-switch"
+              onClick={signedInScope==="school"?browseBookList:returnToMyBooks}>
+              {signedInScope==="school" ? "Browse Book List" : "Return to My Books"}
+            </button>}
+          </div>
           <button type="button" className="cx-mobile-filter-toggle"
             aria-controls="bk-toolbar-filter-tools" aria-expanded={mobileFiltersOpen}
             onClick={()=>{setMobileFiltersOpen(value=>!value);setGradesOpen(false);}}>
@@ -241,7 +269,7 @@ function BookListContent() {
             "When you add courses to My Plan, their assigned resources will appear here automatically." :
             "Try a different course, term or search. You can also clear your course focus."}</p>
           {signedInScope==="school"&&!requestedId && <button type="button"
-            onClick={()=>desk.setBookScope("all")}>Browse all books</button>}
+            onClick={browseBookList}>Browse Book List</button>}
           {requestedId && <button type="button" onClick={()=>router.push("/books")}>
             Clear course focus</button>}
         </div>}

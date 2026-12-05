@@ -664,3 +664,8 @@
 .bk-reference-hide,.bk-reference-resources[open] .bk-reference-show { display:none; }
 .bk-reference-resources[open] .bk-reference-hide { display:inline; }
 .bk-reference-resources>summary:focus-visible { outline:2px solid var(--bk-sage); outline-offset:2px; }
+
+/* Scope is a list control, not page navigation. Keep it adjacent to density
+   and within the same sticky region, wrapping without changing rail widths. */
+.bk-detail-scope-controls { display:flex; align-items:center; flex-wrap:wrap; gap:7px 12px; min-width:0; max-width:100%; }
+.bk-detail-scope-controls .bk-browse-switch { min-height:33px; padding:4px 0; }
