@@ -721,13 +721,14 @@
 .bp-mini-content .bk-book-heading>.bk-mini-info { margin:0; }
 .bp-mini-content .bk-book-heading .bk-book-heading-links { flex-basis:100%; justify-content:flex-start; }
 
-/* Match the Course List open-content rail, not the course heading itself. */
+/* Each book group has exactly one rail at its immediate curricular parent.
+   Direct course books and topic books are siblings, never nested rails. */
 .bp-mini-content .bp-desk-course-content {
-  margin:0 0 7px 8px; padding:10px 8px 12px 12px;
-  border-left:4px solid var(--pd-subject-edge); min-width:0;
+  margin:0 0 7px; padding:2px 0 8px; min-width:0;
 }
+.bp-mini-content .bp-desk-direct-books,
 .bp-mini-content .bp-desk-topic-content {
-  margin:0 0 5px 3px; padding-inline-start:7px;
-  border-left:2px solid var(--pd-subject-edge); min-width:0;
+  margin:0 0 7px 8px; padding:8px 4px 10px 10px;
+  border-left:4px solid var(--pd-subject-edge); min-width:0;
 }
 .bp-mini-content .bp-desk-course>summary { cursor:pointer; }

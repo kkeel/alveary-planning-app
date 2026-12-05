@@ -68,3 +68,9 @@ assert.match(bookContent,/bp-desk-course-content/);
 assert.match(bookContent,/bp-desk-topic-content/);
 assert.match(bookContent,/openBook===key/);
 assert.match(bookContent,/density==="detailed"\?!hiddenBooks.includes\(key\)/);
+
+// Rails identify the closest curriculum parent, never an enclosing course plus topic.
+const bookCss=file("app/books/book-planning.css");
+assert.match(bookContent,/group\.directBooks\.length>0&&<div className="bp-desk-direct-books">/);
+assert.match(bookCss,/\.bp-mini-content \.bp-desk-direct-books,\s*\.bp-mini-content \.bp-desk-topic-content\s*\{[^}]*border-left:4px solid var\(--pd-subject-edge\)/);
+assert.doesNotMatch(bookCss,/\.bp-mini-content \.bp-desk-course-content\s*\{[^}]*border-left/);

@@ -93,7 +93,9 @@ export default function BookPlanningContent({ variant = "portable" }: {
               {section.courses.map(group=><details key={group.course.id} className="bp-desk-course" open={density!=="compact"||openCourse===group.course.id}>
                 <summary onClick={event=>{if(variant==="portable"&&density==="compact"){event.preventDefault();setOpenCourse(old=>old===group.course.id?null:group.course.id);setOpenBook(null);}}}>{group.course.title}<small>{group.count} {group.count===1?"book":"books"}</small></summary>
                 <div className="bp-desk-course-content">
-                {renderResourceGroups(group.directBooks,JSON.stringify([group.course.id]))}
+                {group.directBooks.length>0&&<div className="bp-desk-direct-books">
+                  {renderResourceGroups(group.directBooks,JSON.stringify([group.course.id]))}
+                </div>}
                 {group.topics.map(topic=><details key={topic.topic.id} className="bp-desk-topic" open>
                   <summary>{topic.topic.title}</summary>
                   <div className="bp-desk-topic-content">{renderResourceGroups(topic.books,JSON.stringify([group.course.id,topic.topic.id]))}</div>
