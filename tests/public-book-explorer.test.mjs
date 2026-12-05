@@ -102,7 +102,9 @@ assert.doesNotMatch(page,/bk-organize-switch|By Book/);
 assert.match(page,/BookCourseHierarchy/);
 assert.match(page,/Book List/);
 const mini=read("app/books/BookPlanningContent.tsx");
-assert.match(mini,/booksForMyPlan/);
+assert.match(mini,/buildBookCourseGroups\(resources,courses/);
+assert.match(mini,/scope:"school",savedCourses:plan.courses,students:plan.students/);
+assert.match(mini,/booksFromCourseGroups\(grouped\)/);
 assert.match(mini,/desk\.bookTerm/);
 console.log("Public Book Explorer: 345 visible titles, member-only link stripping and course contexts verified.");
 
