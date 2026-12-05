@@ -61,3 +61,10 @@ const heading=page.slice(page.indexOf('<header className="cx-heading bk-list-hea
 assert.doesNotMatch(heading,/bk-browse-switch|href="\/courses"/);
 assert.match(page,/className="bk-detail-scope-controls">\s*<DetailViewSwitch[^>]+\/>\s*\{signedIn && !requestedId && <button[^>]+className="bk-browse-switch"/);
 assert.match(page,/Return to My Books/);
+
+// Both entry points into the catalog intentionally reset all list filters.
+const browse=page.slice(page.indexOf("function browseBookList()"),page.indexOf("function returnToMyBooks()"));
+for(const reset of ['desk.setGrades([])','desk.setCountry("all")','setSubject("")','setQuery("")','setTerm("all")','desk.setBookScope("all")']) assert.ok(browse.includes(reset));
+assert.match(page,/onClick=\{browseBookList\}>Browse Book List/);
+assert.match(page,/onClick=\{signedInScope==="school"\?browseBookList:returnToMyBooks\}/);
+assert.match(page,/myBooksFilters\.current=null/);
