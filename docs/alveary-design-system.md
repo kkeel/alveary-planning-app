@@ -162,3 +162,6 @@ At the same available workspace width, keep List/Planning and Compact/Expanded/D
 
 ### Book decision menu and legacy status assets
 See [Resource status visual reference](resource-status-visual-reference.md) for the original acquisition symbols, readiness colors and copied SVG assets, and the proposed five-choice compact Book status menu. Reuse FloatingChoiceMenu and the priority menu's compact interaction pattern; do not alter shared toolbar placement or student assignment controls in this slice.
+
+### Shell-wide reuse first (December 4, 2026)
+The Course List is the master visual and interaction pattern for every shell region, including the mini desk. Reuse its subjectColor helper, pd-subject heading/toggle/wash/edge conventions, hierarchy, disclosure, independent hover targets and action/menu sizing. Prefer shared components over parallel styling; page-specific differences must serve functionality. Do not redistribute shared toolbar controls or change widths without explicit approval. Book decisions must use the same authenticated session, canonical family/year workspace, save feedback and secure persistence as course decisions; no browser-only simulated saving. The initial hierarchy/style slice preserves read-only recommendations until secure status writes are implemented and verified.

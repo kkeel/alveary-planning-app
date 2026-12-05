@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { BookOpen, ChevronRight, GraduationCap, PanelRightClose, PanelRightOpen, Wallet } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronRight, GraduationCap, PanelRightClose, PanelRightOpen, Wallet } from "lucide-react";
 import courses from "../courses/catalog-preview.json";
 import resources from "./catalog-resources-preview.json";
-import { booksForMyPlan, bookNeededInTerm } from "./book-relationships.mjs";
-import { buildBookSharedContexts,buildBookSharedGroups } from "./book-shared-contexts.mjs";
+import { buildBookCourseGroups, booksFromCourseGroups } from "./book-course-groups.mjs";
+import { subjectColor } from "../courses/legacy-subject-colors.mjs";
 import BookResourceRow from "./BookResourceRow";
 import { useDemoPlan } from "../components/DemoPlanContext";
 import { usePlanningDesk } from "../components/PlanningDeskContext";
@@ -14,8 +14,7 @@ import { usePlannerAuth } from "../components/PlannerAuthProvider";
 
 const courseById = new Map(courses.courses.map(course => [course.id,course]));
 const courseByEdition = new Map(courses.courses.map(course => [course.editionId,course]));
-const sharedLocations=buildBookSharedContexts(resources,courses);
-const sharedGroups=buildBookSharedGroups(resources,courses);
+
 
 /** Shared mini/full book view: same member course decisions, not fake purchase data. */
 export default function BookPlanningContent({ variant = "portable" }: {
@@ -27,22 +26,23 @@ export default function BookPlanningContent({ variant = "portable" }: {
   const [relatedOpen,setRelatedOpen] = useState(true);
   const plannedCourses = plan.courses.filter(saved=>saved.stage==="planned")
     .flatMap(saved=>{const c=courseById.get(saved.courseId);return c?[c]:[];});
-  const allSchoolBooks=useMemo(() =>
-    booksForMyPlan(resources,courses,plan.courses,plan.students)
-      .map(book=>({...book,sharedIn:sharedLocations.get(book.id)??[],
-        sharedGroups:sharedGroups.get(book.id)??[]})),
-    [plan.courses,plan.students]);
-  const schoolBooks=allSchoolBooks.filter(book=>bookNeededInTerm(book,desk.bookTerm));
-  const groupMap=new Map<string,typeof schoolBooks>();
-  for(const book of schoolBooks) {
-    const context=book.uses.map(use=>courseByEdition.get(use.editionId))
-      .filter(c=>Boolean(c)).sort((a,b)=>(a?.subjectSort??99)-(b?.subjectSort??99));
-    const subject=context[0]?.subject??"Other resources";
-    const entries=groupMap.get(subject)??[];entries.push(book);groupMap.set(subject,entries);
-  }
-  const grouped=[...groupMap.entries()].sort((a,b)=>
-    (courses.courses.find(c=>c.subject===a[0])?.subjectSort??99)-
-    (courses.courses.find(c=>c.subject===b[0])?.subjectSort??99));
+  const [collapsedSubjects,setCollapsedSubjects]=useState<string[]>([]);
+  const grouped=useMemo(()=>buildBookCourseGroups(resources,courses,{
+    scope:"school",savedCourses:plan.courses,students:plan.students,term:desk.bookTerm,
+  }),[plan.courses,plan.students,desk.bookTerm]);
+  const schoolBooks=booksFromCourseGroups(grouped);
+  const renderBooks=(books:typeof schoolBooks)=>books.map(book=>
+    <BookResourceRow key={book.id} book={book}
+      density={variant==="full" ? desk.bookDetails : "compact"}
+      courseByEdition={courseByEdition} mini={variant==="portable"}
+      showLocation={false} memberView={status==="signed-in"}/>);
+  const renderResourceGroups=(books:typeof schoolBooks)=>{
+    const references=books.filter(book=>book.uses.every(use=>use.role==="Reference"));
+    const regular=books.filter(book=>!references.includes(book));
+    return <>{renderBooks(regular)}{references.length>0&&
+      <details className="bp-desk-reference"><summary>Reference Resources ({references.length})</summary>
+        {renderBooks(references)}</details>}</>;
+  };
 
   const bookContent=<div className="bp-section">
     <header className="bp-section-heading">
@@ -55,14 +55,33 @@ export default function BookPlanningContent({ variant = "portable" }: {
       !plannedCourses.length ? <div className="bp-empty">
         <p>As you add courses to My Plan, their recommended books will appear here automatically.</p>
         <Link href="/courses" onClick={()=>desk.setCourseMode("browse")}>Browse courses</Link>
-      </div> : grouped.length ? <div className="bp-course-groups">
-        {grouped.map(([subject,books])=><section key={subject} className="bp-book-subject">
-          <h4>{subject}</h4>
-          {books.map(book=><BookResourceRow key={book.id} book={book}
-            density={variant==="full" ? desk.bookDetails : "compact"}
-            courseByEdition={courseByEdition} mini={variant==="portable"}
-            memberView={status==="signed-in"}/>)}
-        </section>)}
+      </div> : grouped.sections.length ? <div className="pd-subject-list bp-course-groups">
+        {grouped.sections.map(section=>{
+          const color=subjectColor(section.subject);
+          const collapsed=collapsedSubjects.includes(section.subject);
+          return <section key={section.subject} className="pd-subject bp-desk-subject"
+            style={{"--pd-subject-wash":color+"15","--pd-subject-edge":color+"66",
+              "--pd-subject-color":color} as CSSProperties}>
+            <div className="pd-subject-heading">
+              <button className="pd-subject-toggle" type="button" aria-expanded={!collapsed}
+                onClick={()=>setCollapsedSubjects(old=>old.includes(section.subject)?
+                  old.filter(value=>value!==section.subject):[...old,section.subject])}>
+                {collapsed?<ChevronRight size={15}/>:<ChevronDown size={15}/>}
+                <strong>{section.subject}</strong><span>{section.count}</span>
+              </button>
+            </div>
+            {!collapsed&&<div className="pd-subject-items">
+              {section.courses.map(group=><details key={group.course.id} className="bp-desk-course" open>
+                <summary>{group.course.title}</summary>
+                {renderResourceGroups(group.directBooks)}
+                {group.topics.map(topic=><details key={topic.topic.id} className="bp-desk-topic" open>
+                  <summary>{topic.topic.title}</summary>
+                  {renderResourceGroups(topic.books)}
+                </details>)}
+              </details>)}
+            </div>}
+          </section>;
+        })}
       </div> : <p className="bp-empty">No assigned books match this term.
         You can choose another term to see more resources.</p>}
     <div className="bp-library-summary">
