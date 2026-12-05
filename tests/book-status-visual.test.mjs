@@ -9,3 +9,6 @@ assert.match(editor,/data-book-status=\{status\}/);
 for(const status of ["use","have","need","borrow","not_using"])assert.ok(css.includes('[data-book-status="'+status+'"]'));
 assert.match(css,/\.bk-book-line\.has-book-actions\s*\{\s*grid-template-columns:64px minmax\(0,1fr\) auto/);
 assert.match(css,/\.bk-book-line\.has-book-actions \.bk-book-rationale\s*\{\s*max-width:none/);
+
+assert.match(css,/\.bk-book-line\.has-book-actions \.bk-book-heading-links\s*\{\s*margin-left:auto; justify-content:flex-end;/,"Main book list links stay right aligned");
+assert.match(css,/\.bp-mini-content \.bk-book-line\.has-book-actions \.bk-book-heading-links\s*\{\s*margin-left:0; justify-content:flex-start;/,"Mini desk links align left beneath book title");
