@@ -5,6 +5,7 @@ import { BookOpen, ExternalLink, Info, LockKeyhole } from "lucide-react";
 import type { ResourceBook } from "./book-relationships.mjs";
 import { bookTermSummary, noteExplainsMemberAccess } from "./book-relationships.mjs";
 import BookStatusEditor from "./BookStatusEditor";
+import BookPreparationEditor,{BookPreparationTags} from "./BookPreparationEditor";
 import {useDemoPlan} from "../components/DemoPlanContext";
 import {bookDecision} from "./book-decisions.mjs";
 import {topicHasAssignedStudent} from "../components/topic-assignment.mjs";
@@ -52,6 +53,9 @@ export default function BookResourceRow({
   const canDecide=Boolean(memberView&&plan.ready&&plan.bookDecisions&&decisionCourseId&&saved&&(!decisionTopicId||topicHasAssignedStudent(saved,decisionTopicId,plan.students)));
   const status=canDecide&&plan.bookDecisions&&decisionCourseId?bookDecision(plan.bookDecisions,book,decisionCourseId,decisionTopicId):"unreviewed";
   const statusControl=canDecide&&decisionCourseId?<BookStatusEditor status={status} title={book.title} onChange={value=>plan.setBookDecision(decisionCourseId,decisionTopicId,book.id,value)}/>:null;
+  const canPrepare=Boolean(canDecide&&plan.bookPreparation&&status!=="unreviewed"&&status!=="not_using"&&saved&&(decisionTopicId||saved.studentIds.some(id=>plan.students.some(student=>student.id===id))));
+  const preparation=canPrepare?plan.bookPreparation?.find(r=>r.resourceId===book.id):undefined;
+  const preparationControl=canPrepare?<BookPreparationEditor record={preparation} title={book.title} suggestSave={Boolean(book.save)} suggestPrint={Boolean(book.print)} onChange={command=>plan.setBookPreparation(book.id,command)}/>:null;
   const [excludedDetails,setExcludedDetails]=useState(false);
   const [opened,setOpened] = useState<boolean | null>(null);
   useEffect(() => setOpened(null),[density]);
@@ -184,6 +188,7 @@ export default function BookResourceRow({
               </a>)}
             </div>}
         </div>
+        {canPrepare&&<BookPreparationTags record={preparation}/>}
         {showSummary && (mini && role || !mini && showLocation && locations.length>0) &&
           <div className="bk-book-meta">
             {mini && role && <span>{role}</span>}
@@ -266,6 +271,7 @@ export default function BookResourceRow({
           title={showDetails?"Hide details":"View details"} onClick={toggleDetails}>
           <Info size={15} aria-hidden="true"/>
         </button>}
+        {preparationControl}
         {statusControl}
       </div>}
     </div>
