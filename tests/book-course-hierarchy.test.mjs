@@ -209,7 +209,9 @@ assert.match(markup,/Optional Resources/);
 
 const new3=buildBookCourseGroups(fakeResources,fakeCourses,{scope:"school",savedCourses:saved,students:[{id:"child"}],term:"new3"});
 assert.deepEqual(booksFromCourseGroups(new3).map(b=>b.id),["bookA"]);
-const both=[{...saved,studentIds:["child"],overrides:[]}];
+const both=[{...saved[0],studentIds:["child"],overrides:[]}];
+assert.equal(both[0].courseId,"p1","Fixture must retain the planned course identity");
+assert.equal(buildBookCourseGroups(fakeResources,fakeCourses,{scope:"school",savedCourses:both,students:[{id:"child"}]}).appearances,3,"Both assigned topics must be present before testing term exclusions");
 const newLater=buildBookCourseGroups(fakeResources,fakeCourses,{scope:"school",savedCourses:both,students:[{id:"child"}],term:"new3"});
 assert.equal(newLater.appearances,0,"An earlier assigned use prevents repeat household acquisition");
 const excludedEarlier={resources:[],contexts:[{courseId:"p1",topicId:"t1",resourceId:"bookA",decision:"not_using"}]};
