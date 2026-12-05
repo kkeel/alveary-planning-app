@@ -3,7 +3,7 @@ select r.resource_id,r.workspace_id,m.auth_user_id,l.memberstack_member_id as me
 from public.plan_book_resources r
 join public.workspace_year_plans y on y.id=r.year_plan_id and y.school_year='2027-28' and y.plan_kind='demo'
 join public.workspace_memberships m on m.workspace_id=r.workspace_id and m.role='family_owner' and m.status='active'
-join public.member_identity_links l on l.auth_user_id=m.auth_user_id limit 1;
+join public.member_identity_links l on l.auth_user_id=m.auth_user_id where public.demo_book_preparation_eligible(r.year_plan_id,r.workspace_id,r.resource_id) limit 1;
 grant select on prep_fixture to service_role;
 set local role service_role;
 do $test$
