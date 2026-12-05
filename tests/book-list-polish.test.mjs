@@ -68,3 +68,8 @@ for(const reset of ['desk.setGrades([])','desk.setCountry("all")','setSubject(""
 assert.match(page,/onClick=\{browseBookList\}>Browse Book List/);
 assert.match(page,/onClick=\{signedInScope==="school"\?browseBookList:returnToMyBooks\}/);
 assert.match(page,/myBooksFilters\.current=null/);
+
+// Adding scope must not redistribute the shared List/Planning and density
+// controls. Transfer the Course List's trailing auto margin to the wrapper.
+assert.match(css,/\.bk-detail-scope-controls\s*\{[^}]*margin-right:auto;/);
+assert.match(css,/\.bk-detail-scope-controls \.pd-detail-switch\s*\{\s*margin-right:0;/);

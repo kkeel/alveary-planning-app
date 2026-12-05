@@ -667,5 +667,9 @@
 
 /* Scope is a list control, not page navigation. Keep it adjacent to density
    and within the same sticky region, wrapping without changing rail widths. */
-.bk-detail-scope-controls { display:flex; align-items:center; flex-wrap:wrap; gap:7px 12px; min-width:0; max-width:100%; }
+/* The Course List's direct density switch owns the trailing auto margin.
+   On Books its wrapper must own that margin instead, so space-between
+   cannot move the density switch away from List/Planning. */
+.bk-detail-scope-controls { display:flex; align-items:center; flex-wrap:wrap; gap:7px 12px; min-width:0; max-width:100%; margin-right:auto; }
+.bk-detail-scope-controls .pd-detail-switch { margin-right:0; }
 .bk-detail-scope-controls .bk-browse-switch { min-height:33px; padding:4px 0; }
