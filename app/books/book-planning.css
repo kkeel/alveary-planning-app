@@ -765,7 +765,8 @@ button.planning-icon-control.bk-status-trigger.has-decision:hover:not(:disabled)
 .bk-book-line.has-book-actions .bk-book-rationale { max-width:none; }
 .bk-book-line.has-book-actions .bk-book-heading-links { margin-left:auto; justify-content:flex-end; }
 .bp-mini-content .bk-book-line.has-book-actions { grid-template-columns:28px minmax(0,1fr) auto; gap:5px; }
-.bp-mini-content .bk-book-line.has-book-actions .bk-book-heading-links { justify-content:flex-end; }
+/* In the narrow mini desk, links read naturally beneath the book title. */
+.bp-mini-content .bk-book-line.has-book-actions .bk-book-heading-links { margin-left:0; justify-content:flex-start; }
 @media (max-width:620px) {
   .bk-book-line.has-book-actions { grid-template-columns:56px minmax(0,1fr) auto; gap:7px; }
   .bp-mini-content .bk-book-line.has-book-actions { grid-template-columns:28px minmax(0,1fr) auto; gap:5px; }
