@@ -71,5 +71,7 @@ assert.ok(css.includes(".bk-page, .pd-wrapper.is-books, .bp-full"),
 console.log("Book content-first default, 177 vetted notes, approved Book-only palette and restricted URLs verified.");
 
 assert.match(row,/visibleLinks.length>0/,"Compact keeps permitted purchase links");
-assert.match(row,/density !== "detailed" && <button/);
+assert.match(row,/!mini && density !== "detailed" && <button/);
+assert.match(row,/!mini && coverRole/);
+assert.match(row,/mini && <button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action bk-mini-info"/);
 assert.match(row,/Hide Details":"View Details"/);

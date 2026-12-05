@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BookOpen, ExternalLink, LockKeyhole } from "lucide-react";
+import { BookOpen, ExternalLink, Info, LockKeyhole } from "lucide-react";
 import type { ResourceBook } from "./book-relationships.mjs";
 import { bookTermSummary, noteExplainsMemberAccess } from "./book-relationships.mjs";
 import covers from "./book-cover-map.json";
@@ -29,7 +29,7 @@ function ResourceCover({ book, mini }: { book:ResourceBook; mini:boolean }) {
  * with the same expand-on-click behavior as the Course List. */
 export default function BookResourceRow({
   book, density, courseByEdition, mini = false, showLocation = true,
-  groupedChoice = false, memberView = false,
+  groupedChoice = false, memberView = false, controlledDetails, onToggleDetails,
 }: {
   book: ResourceBook;
   density: Density;
@@ -38,6 +38,8 @@ export default function BookResourceRow({
   showLocation?: boolean;
   groupedChoice?: boolean;
   memberView?: boolean;
+  controlledDetails?: boolean;
+  onToggleDetails?: () => void;
 }) {
   const [opened,setOpened] = useState<boolean | null>(null);
   useEffect(() => setOpened(null),[density]);
@@ -48,7 +50,8 @@ export default function BookResourceRow({
   // don't repeat the generic public-link notice beneath it.
   const hasMemberAccessNote = noteExplainsMemberAccess(publicNote);
   const defaultDetails = density === "detailed";
-  const showDetails = opened ?? defaultDetails;
+  const showDetails = controlledDetails ?? opened ?? defaultDetails;
+  const toggleDetails = () => onToggleDetails ? onToggleDetails() : setOpened(value=>!(value??defaultDetails));
   const showSummary = showDetails;
   // The alphabetical By Book view carries full parent › topic breadcrumbs.
   // Mini My Books and older views can still fall back to edition titles.
@@ -120,13 +123,13 @@ export default function BookResourceRow({
     <div className="bk-book-line">
       <div className="bk-book-cover-column">
         <ResourceCover book={book} mini={mini}/>
-        {coverRole && <span className="bk-book-role" title={role}>{coverRole}</span>}
+        {!mini && coverRole && <span className="bk-book-role" title={role}>{coverRole}</span>}
       </div>
       <div className="bk-book-main">
-        <div className="bk-book-heading">
+        <div className={"bk-book-heading"+(mini?" pd-idea-heading":"")}>
           <button type="button" className="bk-book-expand" aria-expanded={showDetails}
             aria-label={(showDetails ? "Hide" : "Show") + " full details for " + book.title}
-            onClick={() => setOpened(value => !(value ?? defaultDetails))}>
+            onClick={toggleDetails}>
             <span className="bk-book-heading-text">
               <span className="bk-book-title-line">
                 <strong>{book.title}</strong>
@@ -153,6 +156,12 @@ export default function BookResourceRow({
             <LockKeyhole size={14} aria-hidden="true"/>
             <span className="sr-only">Member-only resource links</span>
           </span>}
+          {mini && <button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action bk-mini-info"
+            aria-expanded={showDetails} aria-label={(showDetails?"Hide":"View")+" details for "+book.title}
+            title={showDetails?"Hide details":"View details"}
+            onClick={toggleDetails}>
+            <Info size={15} aria-hidden="true"/>
+          </button>}
           {visibleLinks.length>0 &&
             <div className="bk-book-heading-links bk-book-links" aria-label="Resource links">
               {visibleLinks.map((link,i)=><a key={i} href={link.url}
@@ -231,9 +240,9 @@ export default function BookResourceRow({
         </div>}
       {/* When a field or link is absent, it takes up no space at all. */}
       </div>}
-      {density !== "detailed" && <button type="button" className="bk-view-details"
+      {!mini && density !== "detailed" && <button type="button" className="bk-view-details"
         aria-expanded={showDetails} aria-label={(showDetails?"Hide":"View")+" details for "+book.title}
-        onClick={()=>setOpened(value=>!(value??defaultDetails))}>
+        onClick={toggleDetails}>
         {showDetails?"Hide Details":"View Details"}
       </button>}
       </div>

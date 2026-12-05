@@ -537,9 +537,20 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
           </button>
           </>}
         </div>
-        <div className="pd-header-density" hidden={onBooks && desk.bookTab==="budget"}>
-          {onBooks ? <DetailViewSwitch label="My Books" resourceMode value={desk.bookDeskDetails}
-              onChange={desk.setBookDeskDetails}/> : (desk.tab === "think"
+        <div className="pd-header-density" data-book-controls={onBooks||undefined}>
+          {onBooks ? <>
+            {desk.bookTab==="books" && <DetailViewSwitch label="My Books" resourceMode value={desk.bookDeskDetails}
+              onChange={desk.setBookDeskDetails}/>}
+            <label className="bp-term-filter bp-header-term-filter">
+              <span className="pd-sr-only">Show resources for term</span>
+              <select value={desk.bookTerm} onChange={event=>desk.setBookTerm(event.target.value as typeof desk.bookTerm)}>
+                <option value="all">All terms</option>
+                <option value="1">Term 1</option>
+                <option value="2">Term 2</option>
+                <option value="3">Term 3</option>
+              </select>
+            </label>
+          </> : (desk.tab === "think"
             ? <DetailViewSwitch label="Think Tank" value={desk.thinkDetails}
                 onChange={changeThinkDensity}/>
             : <DetailViewSwitch label="My Plan" value={desk.planDetails}
