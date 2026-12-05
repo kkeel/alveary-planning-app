@@ -134,7 +134,7 @@ export default function BookResourceRow({
   if(excluded&&!showDetails)return <article className="bk-book-row bk-excluded-row"><button type="button" className="bk-book-expand" aria-expanded={false} onClick={toggleDetails}><strong>{book.title}</strong></button><button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" aria-label={"Show details for "+book.title} onClick={toggleDetails}><Info size={15}/></button>{statusControl}</article>;
   return <article className={"bk-book-row" + (mini ? " is-mini" : "")}>
 
-    <div className="bk-book-line">
+    <div className={"bk-book-line"+(statusControl?" has-book-actions":"")}>
       <div className="bk-book-cover-column">
         <ResourceCover book={book} mini={mini}/>
         {!mini && coverRole && <span className="bk-book-role" title={role}>{coverRole}</span>}
@@ -170,13 +170,12 @@ export default function BookResourceRow({
             <LockKeyhole size={14} aria-hidden="true"/>
             <span className="sr-only">Member-only resource links</span>
           </span>}
-          {mini && <button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action bk-mini-info"
+          {mini && !statusControl && <button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action bk-mini-info"
             aria-expanded={showDetails} aria-label={(showDetails?"Hide":"View")+" details for "+book.title}
             title={showDetails?"Hide details":"View details"}
             onClick={toggleDetails}>
             <Info size={15} aria-hidden="true"/>
           </button>}
-          {statusControl}
           {visibleLinks.length>0 &&
             <div className="bk-book-heading-links bk-book-links" aria-label="Resource links">
               {visibleLinks.map((link,i)=><a key={i} href={link.url}
@@ -261,6 +260,14 @@ export default function BookResourceRow({
         {showDetails?"Hide Details":"View Details"}
       </button>}
       </div>
+      {statusControl && <div className="bk-book-actions">
+        {mini && <button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action bk-mini-info"
+          aria-expanded={showDetails} aria-label={(showDetails?"Hide":"View")+" details for "+book.title}
+          title={showDetails?"Hide details":"View details"} onClick={toggleDetails}>
+          <Info size={15} aria-hidden="true"/>
+        </button>}
+        {statusControl}
+      </div>}
     </div>
   </article>;
 }
