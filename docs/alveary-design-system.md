@@ -159,3 +159,6 @@ Member-facing book scope names are My Books (planned curriculum) and Book List (
 
 ### Shared toolbar position invariance
 At the same available workspace width, keep List/Planning and Compact/Expanded/Detailed in the established Course List positions. Page-specific actions must append to the common controls, not redistribute them with space-between or move them toward the opposite edge. A wrapper around density and scope inherits the trailing auto margin of the original density control; its inner density switch has no auto margin. Permit natural wrapping where space genuinely runs out. Review both pages side by side at matching widths before approving toolbar changes.
+
+### Book decision menu and legacy status assets
+See [Resource status visual reference](resource-status-visual-reference.md) for the original acquisition symbols, readiness colors and copied SVG assets, and the proposed five-choice compact Book status menu. Reuse FloatingChoiceMenu and the priority menu's compact interaction pattern; do not alter shared toolbar placement or student assignment controls in this slice.
