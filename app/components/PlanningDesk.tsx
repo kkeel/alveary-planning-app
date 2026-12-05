@@ -537,7 +537,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
           </button>
           </>}
         </div>
-        <div className={"pd-header-density"+(onBooks?" pd-book-header-controls":"")}>
+        <div className="pd-header-density" data-book-controls={onBooks||undefined}>
           {onBooks ? <>
             {desk.bookTab==="books" && <DetailViewSwitch label="My Books" resourceMode value={desk.bookDeskDetails}
               onChange={desk.setBookDeskDetails}/>}

@@ -712,11 +712,22 @@
 
 /* Append the term filter to the fixed desk header, never redistribute or
    resize the common density switch. Wrap only when space actually runs out. */
-.pd-desk .pd-book-header-controls { flex-wrap:wrap; gap:6px 10px; }
-.pd-book-header-controls .pd-detail-switch { flex:0 0 auto; }
-.pd-book-header-controls .bp-header-term-filter { margin:0; margin-left:auto; flex:0 0 auto; }
-.pd-book-header-controls .bp-header-term-filter select { max-width:100%; }
+.pd-desk .pd-header-density[data-book-controls="true"] { flex-wrap:wrap; gap:6px 10px; }
+.pd-header-density[data-book-controls="true"] .pd-detail-switch { flex:0 0 auto; }
+.pd-header-density[data-book-controls="true"] .bp-header-term-filter { margin:0; margin-left:auto; flex:0 0 auto; }
+.pd-header-density[data-book-controls="true"] .bp-header-term-filter select { max-width:100%; }
 .bp-mini-content .bk-book-heading.pd-idea-heading { padding:0; align-items:flex-start; }
 .bp-mini-content .bk-book-heading>.bk-book-expand { min-width:0; }
 .bp-mini-content .bk-book-heading>.bk-mini-info { margin:0; }
 .bp-mini-content .bk-book-heading .bk-book-heading-links { flex-basis:100%; justify-content:flex-start; }
+
+/* Match the Course List open-content rail, not the course heading itself. */
+.bp-mini-content .bp-desk-course-content {
+  margin:0 0 7px 8px; padding:10px 8px 12px 12px;
+  border-left:4px solid var(--pd-subject-edge); min-width:0;
+}
+.bp-mini-content .bp-desk-topic-content {
+  margin:0 0 5px 3px; padding-inline-start:7px;
+  border-left:2px solid var(--pd-subject-edge); min-width:0;
+}
+.bp-mini-content .bp-desk-course>summary { cursor:pointer; }

@@ -171,3 +171,6 @@ Keep subject chevrons only; course/topic titles themselves toggle disclosure. Ma
 
 ### Mini book desk refinement
 Keep covers, but place resource roles inside opened details only in the mini desk. The title and familiar neutral info icon toggle the same detail state; no View Details text in mini rows. Append the term selector to the existing fixed density header, without moving or resizing the density switch; wrap when needed. Budget retains term access. Main browsing and full workspace controls remain unchanged.
+
+### Book desk contextual rails and single disclosure
+Reuse the Course List's subject-edge rail around open course contents; use a quieter nested rail for topic resources. No extra chevrons. In portable Compact, only one manually opened course at a time; in Compact and Expanded only one book's full details at a time across the desk, keyed by course/topic appearance rather than resource alone. Expanded retains all summary rows; Detailed allows all details with independent collapse. Leave main browsing and full workspace disclosure unchanged.
