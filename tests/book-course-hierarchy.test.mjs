@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import {firstBookTerms} from "../app/books/book-term-filter.mjs";
+import {bookDecision} from "../app/books/book-decisions.mjs";
 import {readFileSync} from "node:fs";
 import {
   buildBookCourseGroups,booksFromCourseGroups,
@@ -211,6 +213,8 @@ const both=[{...saved,studentIds:["child"],overrides:[]}];
 const newLater=buildBookCourseGroups(fakeResources,fakeCourses,{scope:"school",savedCourses:both,students:[{id:"child"}],term:"new3"});
 assert.equal(newLater.appearances,0,"An earlier assigned use prevents repeat household acquisition");
 const excludedEarlier={resources:[],contexts:[{courseId:"p1",topicId:"t1",resourceId:"bookA",decision:"not_using"}]};
+const excludedFull=buildBookCourseGroups(fakeResources,fakeCourses,{scope:"school",savedCourses:both,students:[{id:"child"}],term:"all"});
+assert.equal(firstBookTerms(excludedFull,(book,courseId,topicId)=>bookDecision(excludedEarlier,book,courseId,topicId)!=="not_using").get("bookA"),3,"Exclude earlier context before calculating first use");
 const laterAfterExclusion=buildBookCourseGroups(fakeResources,fakeCourses,{scope:"school",savedCourses:both,students:[{id:"child"}],term:"new3",bookDecisions:excludedEarlier});
 assert.deepEqual(booksFromCourseGroups(laterAfterExclusion).map(b=>b.id),["bookA"]);
 assert.equal(buildBookCourseGroups(fakeResources,fakeCourses,{scope:"school",savedCourses:both,students:[{id:"child"}],term:"new3",query:"Second Topic"}).appearances,0);

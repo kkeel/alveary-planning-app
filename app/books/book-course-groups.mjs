@@ -19,13 +19,18 @@ export function buildBookCourseGroups(bookCatalog,courseCatalog,options={}) {
     query="",term="all",focusCourseId=null,focusTopicId=null,bookDecisions=null,confirmedOnly=false,
   }=options;
   const newTerm=term.startsWith("new")?Number(term.slice(3)):null;
+  // Derive eligible uses from the complete unfiltered household plan.
+  // Explicit contextual exclusions must be removed before taking the minimum.
   const firstTerms=newTerm!==null&&scope==="school"&&!focusCourseId?firstBookTerms(
-    buildBookCourseGroups(bookCatalog,courseCatalog,{scope:"school",savedCourses,students}),
+    buildBookCourseGroups(bookCatalog,courseCatalog,{scope:"school",savedCourses,students,term:"all"}),
     (book,courseId,topicId)=>{
       if(!bookDecisions)return true;
+      const local=bookDecisions.contexts.find(entry=>entry.courseId===courseId&&
+        (entry.topicId??null)===(topicId??null)&&entry.resourceId===book.id);
+      if(local?.decision==="not_using")return false;
       const status=bookDecision(bookDecisions,book,courseId,topicId);
-      return status!=="not_using"&&(!confirmedOnly||status!=="unreviewed")&&
-        (status!=="unreviewed"||book.uses.some(use=>!use.optional&&!use.chooseOne));
+      if(confirmedOnly)return status!=="unreviewed"&&status!=="not_using";
+      return status!=="unreviewed"||book.uses.some(use=>!use.optional&&!use.chooseOne);
     }):null;
   const search=query.trim().toLocaleLowerCase();
   const byEdition=new Map(courseCatalog.courses.map(course=>[course.editionId,course]));
