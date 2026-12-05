@@ -117,15 +117,15 @@ assert.deepEqual(booksFromCourseGroups(school).map(b=>b.id).sort(),["bookA","boo
 const idea=buildBookCourseGroups(fakeResources,fakeCourses,{
   scope:"school",savedCourses:[{...saved,stage:"idea"}],students:[{id:"child"}]
 });
-assert.equal(idea.appearances,0,"Think Tank possibilities must not enter My School Books");
+assert.equal(idea.appearances,0,"Think Tank possibilities must not enter My Books");
 assert.equal(buildBookCourseGroups(fakeResources,fakeCourses,{grades:[9]}).appearances,0);
 assert.equal(buildBookCourseGroups(fakeResources,fakeCourses,{subject:"Art",term:"1"}).appearances,0);
 
 const page=readFileSync(new URL("../app/books/page.tsx",import.meta.url),"utf8");
 const desk=readFileSync(new URL("../app/components/PlanningDeskContext.tsx",import.meta.url),"utf8");
 const markup=readFileSync(new URL("../app/books/BookCourseHierarchy.tsx",import.meta.url),"utf8");
-assert.match(page,/"My School Books"/);
-assert.match(page,/Browse all books/);
+assert.match(page,/"My Books"/);
+assert.match(page,/Browse Book List/);
 assert.doesNotMatch(page,/By Book|bk-organize-switch|booksFromCourseGroups/);
 assert.match(page,/publicDensity/);
 assert.match(page,/signedIn \? desk\.bookDetails : publicDensity/);

@@ -60,4 +60,4 @@ console.log("Book List visual foundation, GitHub covers, mini margins and protec
 const heading=page.slice(page.indexOf('<header className="cx-heading bk-list-heading">'),page.indexOf('<div className="cx-toolbar-sticky bk-list-toolbar">'));
 assert.doesNotMatch(heading,/bk-browse-switch|href="\/courses"/);
 assert.match(page,/className="bk-detail-scope-controls">\s*<DetailViewSwitch[^>]+\/>\s*\{signedIn && !requestedId && <button[^>]+className="bk-browse-switch"/);
-assert.match(page,/Return to My School Books/);
+assert.match(page,/Return to My Books/);

@@ -46,7 +46,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
 
   const bookContent=<div className="bp-section">
     <header className="bp-section-heading">
-      <h3>My School Books</h3>
+      <h3>My Books</h3>
       <span className="bp-subtle">{schoolBooks.length} {schoolBooks.length===1?"resource":"resources"}</span>
     </header>
     <p className="bp-help">Books recommended by the courses and topics in My Plan.
@@ -106,7 +106,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
     {desk.bookTab==="books"?bookContent:budgetContent}
     <Link className="bp-open-list" href="/books"
       onClick={()=>{desk.setBookScope("school");desk.setBookMode("browse");}}>
-      View My School Books in the list <ChevronRight size={14}/>
+      View My Books in the list <ChevronRight size={14}/>
     </Link>
   </div>;
 

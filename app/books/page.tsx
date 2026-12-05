@@ -121,7 +121,7 @@ function BookListContent() {
         <div>
           <h1>{signedIn && mode==="plan" ? "Book Planning" :
             requestedId ? "Course Books" :
-            signedIn ? signedInScope==="school" ? "My School Books" : "All Books" :
+            signedIn ? signedInScope==="school" ? "My Books" : "Book List" :
             "Explore Books"}</h1>
           <p className="cx-lead">{mode==="plan" ? "Organize your school books and budget in one place." :
             signedIn ? "Explore and prepare the books for your school year." :
@@ -142,7 +142,7 @@ function BookListContent() {
             <DetailViewSwitch label="Book List" value={density} onChange={changeDensity} resourceMode/>
             {signedIn && !requestedId && <button type="button" className="bk-browse-switch"
               onClick={()=>desk.setBookScope(signedInScope==="school"?"all":"school")}>
-              {signedInScope==="school" ? "Browse all books" : "Return to My School Books"}
+              {signedInScope==="school" ? "Browse Book List" : "Return to My Books"}
             </button>}
           </div>
           <button type="button" className="cx-mobile-filter-toggle"
@@ -238,7 +238,7 @@ function BookListContent() {
             "When you add courses to My Plan, their assigned resources will appear here automatically." :
             "Try a different course, term or search. You can also clear your course focus."}</p>
           {signedInScope==="school"&&!requestedId && <button type="button"
-            onClick={()=>desk.setBookScope("all")}>Browse all books</button>}
+            onClick={()=>desk.setBookScope("all")}>Browse Book List</button>}
           {requestedId && <button type="button" onClick={()=>router.push("/books")}>
             Clear course focus</button>}
         </div>}
