@@ -29,3 +29,15 @@ assert.equal(taskComplete({action:"print",progress:"ordered"}),false);
 assert.equal(validPreparationSnapshot([{...rows[0],formats:[{...rows[0].formats[0],tasks:[{action:"print",progress:"ordered"}]}]}]),false);
 assert.equal(validPreparationSnapshot(null),false);
 console.log("Book preparation: independent formats, quick Ready, valid task states and reopening passed.");
+
+import {readFileSync} from "node:fs";
+const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
+const row=read("app/books/BookResourceRow.tsx");
+const editor=read("app/books/BookPreparationEditor.tsx");
+assert.match(row,/canPrepare=Boolean\(canDecide&&plan.bookPreparation&&status!=="unreviewed"&&status!=="not_using"/);
+assert.match(row,/\{preparationControl\}\s*\{statusControl\}/);
+assert.match(editor,/FloatingChoiceMenu/);
+assert.match(editor,/action:"resource_ready"/);
+assert.match(editor,/taskProgress\[action\]\.map/);
+assert.match(editor,/crypto\.randomUUID\(\)/);
+assert.doesNotMatch(editor,/studentIds|localStorage/);
