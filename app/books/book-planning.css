@@ -732,3 +732,10 @@
   border-left:4px solid var(--pd-subject-edge); min-width:0;
 }
 .bp-mini-content .bp-desk-course>summary { cursor:pointer; }
+
+/* Status is a row action, never a toolbar or layout-width change. */
+.bk-status-control { flex:0 0 auto; }
+.bk-status-trigger.has-decision { color:var(--bk-sage); }
+.bk-excluded-row { display:flex; align-items:center; gap:5px; padding-block:5px; }
+.bk-excluded-row .bk-book-expand { min-width:0; flex:1; color:var(--bk-muted); text-align:left; }
+.bk-excluded-row .bk-book-expand strong { text-decoration:line-through; font-weight:400; }

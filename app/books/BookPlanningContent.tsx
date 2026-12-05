@@ -7,6 +7,7 @@ import courses from "../courses/catalog-preview.json";
 import resources from "./catalog-resources-preview.json";
 import { buildBookCourseGroups, booksFromCourseGroups } from "./book-course-groups.mjs";
 import { subjectColor } from "../courses/legacy-subject-colors.mjs";
+import {confirmedBookGroups} from "./book-decisions.mjs";
 import BookResourceRow from "./BookResourceRow";
 import { useDemoPlan } from "../components/DemoPlanContext";
 import { usePlanningDesk } from "../components/PlanningDeskContext";
@@ -27,9 +28,10 @@ export default function BookPlanningContent({ variant = "portable" }: {
   const plannedCourses = plan.courses.filter(saved=>saved.stage==="planned")
     .flatMap(saved=>{const c=courseById.get(saved.courseId);return c?[c]:[];});
   const [collapsedSubjects,setCollapsedSubjects]=useState<string[]>([]);
-  const grouped=useMemo(()=>buildBookCourseGroups(resources,courses,{
+  const recommended=useMemo(()=>buildBookCourseGroups(resources,courses,{
     scope:"school",savedCourses:plan.courses,students:plan.students,term:desk.bookTerm,
   }),[plan.courses,plan.students,desk.bookTerm]);
+  const grouped=useMemo(()=>plan.bookDecisions?confirmedBookGroups(recommended,plan.bookDecisions):recommended,[recommended,plan.bookDecisions]);
   const schoolBooks=booksFromCourseGroups(grouped);
   const density=variant==="portable"?desk.bookDeskDetails:desk.bookDetails;
   const [openBook,setOpenBook]=useState<string|null>(null);
@@ -37,8 +39,9 @@ export default function BookPlanningContent({ variant = "portable" }: {
   const [hiddenBooks,setHiddenBooks]=useState<string[]>([]);
   useEffect(()=>{setOpenBook(null);setOpenCourse(null);setHiddenBooks([]);},[density,desk.bookTerm]);
   const renderBooks=(books:typeof schoolBooks,context:string,groupedChoice=false)=>books.map(book=>{
+    const [courseId,topicId=null]=JSON.parse(context) as [string,string?];
     const key=JSON.stringify([context,book.id]);
-    return <BookResourceRow key={book.id} book={book}
+    return <BookResourceRow key={book.id} book={book} decisionCourseId={courseId} decisionTopicId={topicId}
       controlledDetails={variant==="portable"?(density==="detailed"?!hiddenBooks.includes(key):openBook===key):undefined}
       onToggleDetails={variant==="portable"?()=>density==="detailed"?setHiddenBooks(old=>old.includes(key)?old.filter(id=>id!==key):[...old,key]):setOpenBook(old=>old===key?null:key):undefined}
       density={density}
@@ -69,7 +72,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
       <h3>My Books</h3>
       <span className="bp-subtle">{schoolBooks.length} {schoolBooks.length===1?"resource":"resources"}</span>
     </header>}
-    <p className="pd-intro pd-planning-guidance bp-book-guidance">Recommended books for your chosen courses, ready to review.</p>
+    <p className="pd-intro pd-planning-guidance bp-book-guidance">{plan.bookDecisions?"Books you’ve chosen to use in your school.":"Recommended books for your chosen courses, ready to review."}</p>
     {!plan.ready ? <p className="bp-empty">Loading your course selections…</p> :
       !plannedCourses.length ? <div className="bp-empty">
         <p>As you add courses to My Plan, their recommended books will appear here automatically.</p>
@@ -105,8 +108,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
             </div>}
           </section>;
         })}
-      </div> : <p className="bp-empty">No assigned books match this term.
-        You can choose another term to see more resources.</p>}
+      </div> : <p className="bp-empty">{plan.bookDecisions?"No confirmed books for this term yet. Choose books in the list to add them here.":"No assigned books match this term. You can choose another term to see more resources."}</p>}
     <div className="bp-library-summary">
       <BookOpen size={16} aria-hidden="true"/>
       <div><strong>My Library — Coming later</strong>

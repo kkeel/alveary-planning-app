@@ -4,6 +4,10 @@ import { useEffect, useState } from "react";
 import { BookOpen, ExternalLink, Info, LockKeyhole } from "lucide-react";
 import type { ResourceBook } from "./book-relationships.mjs";
 import { bookTermSummary, noteExplainsMemberAccess } from "./book-relationships.mjs";
+import BookStatusEditor from "./BookStatusEditor";
+import {useDemoPlan} from "../components/DemoPlanContext";
+import {bookDecision} from "./book-decisions.mjs";
+import {topicHasAssignedStudent} from "../components/topic-assignment.mjs";
 import covers from "./book-cover-map.json";
 import publishedNotes from "./public-resource-notes-preview.json";
 
@@ -29,7 +33,7 @@ function ResourceCover({ book, mini }: { book:ResourceBook; mini:boolean }) {
  * with the same expand-on-click behavior as the Course List. */
 export default function BookResourceRow({
   book, density, courseByEdition, mini = false, showLocation = true,
-  groupedChoice = false, memberView = false, controlledDetails, onToggleDetails,
+  groupedChoice = false, memberView = false, controlledDetails, onToggleDetails, decisionCourseId, decisionTopicId=null,
 }: {
   book: ResourceBook;
   density: Density;
@@ -40,7 +44,15 @@ export default function BookResourceRow({
   memberView?: boolean;
   controlledDetails?: boolean;
   onToggleDetails?: () => void;
+  decisionCourseId?:string;
+  decisionTopicId?:string|null;
 }) {
+  const plan=useDemoPlan();
+  const saved=plan.courses.find(c=>c.courseId===decisionCourseId&&c.stage==="planned");
+  const canDecide=Boolean(memberView&&plan.ready&&plan.bookDecisions&&decisionCourseId&&saved&&(!decisionTopicId||topicHasAssignedStudent(saved,decisionTopicId,plan.students)));
+  const status=canDecide&&plan.bookDecisions&&decisionCourseId?bookDecision(plan.bookDecisions,book,decisionCourseId,decisionTopicId):"unreviewed";
+  const statusControl=canDecide&&decisionCourseId?<BookStatusEditor status={status} title={book.title} onChange={value=>plan.setBookDecision(decisionCourseId,decisionTopicId,book.id,value)}/>:null;
+  const [excludedDetails,setExcludedDetails]=useState(false);
   const [opened,setOpened] = useState<boolean | null>(null);
   useEffect(() => setOpened(null),[density]);
   // Only source notes whose wording matches the previously published Alveary
@@ -50,8 +62,9 @@ export default function BookResourceRow({
   // don't repeat the generic public-link notice beneath it.
   const hasMemberAccessNote = noteExplainsMemberAccess(publicNote);
   const defaultDetails = density === "detailed";
-  const showDetails = controlledDetails ?? opened ?? defaultDetails;
-  const toggleDetails = () => onToggleDetails ? onToggleDetails() : setOpened(value=>!(value??defaultDetails));
+  const excluded=status==="not_using";
+  const showDetails = excluded?excludedDetails:(controlledDetails ?? opened ?? defaultDetails);
+  const toggleDetails = () => excluded?setExcludedDetails(v=>!v):onToggleDetails ? onToggleDetails() : setOpened(value=>!(value??defaultDetails));
   const showSummary = showDetails;
   // The alphabetical By Book view carries full parent › topic breadcrumbs.
   // Mini My Books and older views can still fall back to edition titles.
@@ -118,6 +131,7 @@ export default function BookResourceRow({
   const hasDetailedPrimary=Boolean(publicNote||hasGuidance||hasPublicMemberNote||
     false);
 
+  if(excluded&&!showDetails)return <article className="bk-book-row bk-excluded-row"><button type="button" className="bk-book-expand" aria-expanded={false} onClick={toggleDetails}><strong>{book.title}</strong></button><button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" aria-label={"Show details for "+book.title} onClick={toggleDetails}><Info size={15}/></button>{statusControl}</article>;
   return <article className={"bk-book-row" + (mini ? " is-mini" : "")}>
 
     <div className="bk-book-line">
@@ -162,6 +176,7 @@ export default function BookResourceRow({
             onClick={toggleDetails}>
             <Info size={15} aria-hidden="true"/>
           </button>}
+          {statusControl}
           {visibleLinks.length>0 &&
             <div className="bk-book-heading-links bk-book-links" aria-label="Resource links">
               {visibleLinks.map((link,i)=><a key={i} href={link.url}

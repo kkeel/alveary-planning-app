@@ -33,7 +33,7 @@ export default function BookCourseHierarchy({
   openCourses?:boolean;
   memberView?:boolean;
 }) {
-  const renderBooks=(books:ResourceBook[])=>{
+  const renderBooks=(books:ResourceBook[],courseId:string,topicId:string|null)=>{
     const placed=new Set<string>();
     return books.flatMap(book=>{
       if(placed.has(book.id))return [];
@@ -54,13 +54,13 @@ export default function BookCourseHierarchy({
           </div>
           <div className="bk-choice-books">
             {alternatives.map(item=><BookResourceRow key={item.id}
-              book={item} density={density} courseByEdition={courseByEdition}
+              book={item} decisionCourseId={courseId} decisionTopicId={topicId} density={density} courseByEdition={courseByEdition}
               showLocation={false} groupedChoice memberView={memberView}/>)}
           </div>
         </div>];
       }
       placed.add(book.id);
-      return [<BookResourceRow key={book.id} book={book} density={density}
+      return [<BookResourceRow key={book.id} book={book} decisionCourseId={courseId} decisionTopicId={topicId} density={density}
         courseByEdition={courseByEdition} showLocation={false}
         memberView={memberView}/>];
     });
@@ -68,7 +68,7 @@ export default function BookCourseHierarchy({
   // Use the strongest curricular use for a repeated resource. A reference
   // elsewhere must not hide a main/supporting book here. Keep linked choice
   // alternatives in the earliest category occupied by that recommendation.
-  const renderResourceGroups=(books:ResourceBook[])=>{
+  const renderResourceGroups=(books:ResourceBook[],courseId:string,topicId:string|null=null)=>{
     const category=(book:ResourceBook)=>Math.min(...book.uses.map(use=>
       use.role==="Reference"?2:use.optional?1:0));
     const categories=new Map(books.map(book=>[book.id,category(book)]));
@@ -92,13 +92,13 @@ export default function BookCourseHierarchy({
     const optional=books.filter(book=>categories.get(book.id)===1);
     const references=books.filter(book=>categories.get(book.id)===2);
     return <>
-      {renderBooks(regular)}
+      {renderBooks(regular,courseId,topicId)}
       {optional.length>0 && <section className="bk-resource-category" aria-label="Optional resources">
-        <h4>Optional Resources</h4>{renderBooks(optional)}
+        <h4>Optional Resources</h4>{renderBooks(optional,courseId,topicId)}
       </section>}
       {references.length>0 && <Disclosure startOpen={density==="detailed"} className="bk-reference-resources"
         summary={<><span>Reference Resources ({references.length})</span><span className="bk-reference-show">Show</span><span className="bk-reference-hide">Hide</span></>}>
-        {renderBooks(references)}
+        {renderBooks(references,courseId,topicId)}
       </Disclosure>}
     </>;
   };
@@ -125,7 +125,7 @@ export default function BookCourseHierarchy({
           <div className="bk-course-contents">
             {group.directBooks.length>0 && <div className="bk-course-direct">
               {group.topics.length>0 && <p className="bk-course-direct-label">Course resources</p>}
-              {renderResourceGroups(group.directBooks)}
+              {renderResourceGroups(group.directBooks,group.course.id)}
             </div>}
             {group.topics.map(topic=><Disclosure key={topic.topic.id}
               className="bk-topic-group" startOpen={true}
@@ -135,7 +135,7 @@ export default function BookCourseHierarchy({
                   {topic.books.length===1?" resource":" resources"}</span>
               </>}>
               <div className="bk-topic-books">
-                {renderResourceGroups(topic.books)}
+                {renderResourceGroups(topic.books,group.course.id,topic.topic.id)}
               </div>
             </Disclosure>)}
           </div>

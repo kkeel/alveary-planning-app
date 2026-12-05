@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import type { BookDecisions,BookStatus } from "../books/book-decisions.mjs";
 import { usePlannerAuth } from "./PlannerAuthProvider";
 import { demoteIfNoAssignedTopics, isTopicAssigned } from "./topic-assignment.mjs";
 import { nextCourseIdeaAll, isUnusedSavedCourse } from "../courses/list-row-status.mjs";
@@ -45,6 +46,7 @@ export type DemoPlanSnapshot = {
   sharedPriorities: SharedPriority[];
   assignmentArrangements: AssignmentArrangement[];
   sharedArrangements: SharedArrangement[];
+  bookDecisions?: BookDecisions;
 };
 export type LegacyIdea = { courseId: string; excludedTopicIds: string[] };
 type Action = "load" | "import" | "set_choice" | "remove_choice" | "set_stage" |
@@ -52,7 +54,7 @@ type Action = "load" | "import" | "set_choice" | "remove_choice" | "set_stage" |
   "set_topic" | "set_course_student" | "set_topic_student" |
   "batch_assign" | "set_preference" | "set_assignment_priority" | "set_shared_priority" |
   "set_assignment_arrangement" | "set_shared_arrangement" |
-  "upsert_group" | "delete_group";
+  "upsert_group" | "delete_group" | "set_book_decision";
 type DemoPlanContextValue = {
   ready: boolean; saving: boolean; error: string | null;
   confirmedSinceLoad: boolean;
@@ -62,6 +64,8 @@ type DemoPlanContextValue = {
   sharedPriorities: SharedPriority[];
   assignmentArrangements: AssignmentArrangement[];
   sharedArrangements: SharedArrangement[];
+  bookDecisions?: BookDecisions;
+  setBookDecision: (courseId:string,topicId:string|null,resourceId:string,status:BookStatus)=>void;
   importIdeas: (ideas: LegacyIdea[]) => Promise<void>;
   addChoice: (courseId: string) => void;
   toggleListIdea: (courseId:string,topicId:string|null) => void;
@@ -123,6 +127,7 @@ function withoutCourse(current:DemoPlanSnapshot,courseId:string):DemoPlanSnapsho
     sharedPriorities:current.sharedPriorities.filter(x=>x.courseId!==courseId),
     assignmentArrangements:current.assignmentArrangements.filter(x=>x.courseId!==courseId),
     sharedArrangements:current.sharedArrangements.filter(x=>x.courseId!==courseId),
+    bookDecisions:current.bookDecisions?{...current.bookDecisions,contexts:current.bookDecisions.contexts.filter(x=>x.courseId!==courseId)}:undefined,
   };
 }
 
@@ -531,6 +536,18 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
     });
   },[mutate]);
 
+  const setBookDecision = useCallback((courseId:string,topicId:string|null,resourceId:string,status:BookStatus)=>{
+    if(!snapshot.bookDecisions)return;
+    void mutate("set_book_decision",{courseId,topicId,resourceId,bookStatus:status},current=>{
+      const previous=current.bookDecisions;
+      if(!previous)return current;
+      const contexts=previous.contexts.filter(x=>!(x.courseId===courseId&&x.topicId===topicId&&x.resourceId===resourceId));
+      const decision=status==="not_using"||status==="unreviewed"?status:"include";
+      const resources=status==="not_using"||status==="unreviewed"?previous.resources:[...previous.resources.filter(x=>x.resourceId!==resourceId),{resourceId,status}];
+      return {...current,bookDecisions:{resources,contexts:[...contexts,{courseId,topicId,resourceId,decision}]}};
+    });
+  },[mutate,snapshot.bookDecisions]);
+
   const saveGroup = useCallback((name: string, studentIds: string[], groupId?: string) =>
     mutate("upsert_group", { groupName: name, studentIds, ...(groupId ? { groupId } : {}) }),
   [mutate]);
@@ -544,6 +561,7 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
     sharedPriorities: snapshot.sharedPriorities,
     assignmentArrangements: snapshot.assignmentArrangements,
     sharedArrangements: snapshot.sharedArrangements,
+    bookDecisions:snapshot.bookDecisions,setBookDecision,
     importIdeas, addChoice, toggleListIdea, clearListPlan, prepareListPlan,
     addStudent, removeChoice, setStage, setTopic, assignCourse, assignTopic,
     assignStudents, setPreference, setAssignmentPriority, setSharedPriority, setAssignmentArrangement, setSharedArrangement,

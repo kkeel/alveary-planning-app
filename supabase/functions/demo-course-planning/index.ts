@@ -213,7 +213,7 @@ Deno.serve(async (req: Request) => {
       "set_topic", "set_course_student", "set_topic_student",
       "toggle_idea", "clear_plan", "prepare_plan",
       "set_assignment_priority", "set_assignment_arrangement", "set_shared_priority",
-      "set_shared_arrangement", ...manageActions,
+      "set_shared_arrangement", "set_book_decision", ...manageActions,
     ]);
     if (typeof p.action !== "string" || !actions.has(p.action)) {
       return response(req, 400, { error: "invalid_action" });
@@ -278,6 +278,21 @@ Deno.serve(async (req: Request) => {
       (p.action === "set_shared_arrangement" &&
         (assignmentArrangement === undefined || (p.topicId != null && !topicId)))
     ) return response(req, 400, { error: "invalid_request" });
+
+    // Use the existing authenticated endpoint; never accept a workspace ID from the client.
+    const bookStatus=p.bookStatus;
+    const resourceId=typeof p.resourceId==="string" && /^[A-Za-z0-9_-]{1,80}$/.test(p.resourceId)?p.resourceId:null;
+    if(p.action==="set_book_decision" && (!courseId || (p.topicId!=null&&!topicId) || !resourceId ||
+       typeof bookStatus!=="string" || !["use","have","need","borrow","not_using","unreviewed"].includes(bookStatus)))
+      return response(req,400,{error:"invalid_book_decision"});
+    if(p.action==="set_book_decision"){
+      const {error}=await admin.rpc("demo_plan_book_decisions",{
+        p_auth_user_id:caller.user.id,p_member_id:memberId,p_workspace_id:workspaceId,
+        p_school_year:year,p_action:"set",p_course_id:courseId,p_topic_id:topicId,
+        p_resource_id:resourceId,p_status:bookStatus,
+      });
+      assertDatabase(error,"book_decision_save_failed");
+    }
 
     // Only the same fully verified, entitled service-role path may write
     // private per-course/per-topic priority preferences. This RPC validates
@@ -362,7 +377,7 @@ Deno.serve(async (req: Request) => {
       : (manage || p.action === "set_assignment_priority" ||
           p.action === "set_assignment_arrangement" ||
           p.action === "set_shared_priority" ||
-          p.action === "set_shared_arrangement")
+          p.action === "set_shared_arrangement" || p.action === "set_book_decision")
       ? await admin.rpc("demo_plan_manage", {
         p_auth_user_id: caller.user.id,
         p_member_id: memberId,
@@ -371,7 +386,7 @@ Deno.serve(async (req: Request) => {
         p_action: p.action === "set_assignment_priority" ||
           p.action === "set_assignment_arrangement" ||
           p.action === "set_shared_priority" ||
-          p.action === "set_shared_arrangement" ? "load" : p.action,
+          p.action === "set_shared_arrangement" || p.action === "set_book_decision" ? "load" : p.action,
         p_course_id: courseId,
         p_student_ids: studentIds,
         p_student_id: student,
@@ -450,8 +465,17 @@ Deno.serve(async (req: Request) => {
     if (!Array.isArray(sharedArrangements)) {
       throw new Error("shared_arrangement_response_unrecognized");
     }
+    // Older backend deployments may not have the book migration yet. Keep
+    // course planning available, and only expose book controls on a valid snapshot.
+    const {data:bookDecisions,error:bookError}=await admin.rpc("demo_plan_book_decisions",{
+      p_auth_user_id:caller.user.id,p_member_id:memberId,p_workspace_id:workspaceId,
+      p_school_year:year,p_action:"load",
+    });
+    const booksReady=!bookError && bookDecisions && Array.isArray(bookDecisions.resources) && Array.isArray(bookDecisions.contexts);
+    if(p.action==="set_book_decision"&&!booksReady)throw new Error("book_decision_read_failed");
     return response(req, 200, {
       ...(plan as object),
+      ...(booksReady?{bookDecisions}:{}),
       assignmentPriorities,
       sharedPriorities,
       assignmentArrangements,
