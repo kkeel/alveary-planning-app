@@ -127,15 +127,6 @@ function BookListContent() {
             signedIn ? "Explore and prepare the books for your school year." :
             "Browse the books and resources used in Alveary."}</p>
         </div>
-        {signedIn && <div className="bk-list-heading-links">
-          {mode==="browse" && !requestedId && <button type="button" className="bk-browse-switch"
-            onClick={()=>desk.setBookScope(signedInScope==="school"?"all":"school")}>
-            {signedInScope==="school" ? "Browse all books" : "Return to My School Books"}
-          </button>}
-          <Link className="bk-back-link" href="/courses" onClick={()=>desk.setCourseMode("browse")}>
-            <ArrowLeft size={14}/> Course List
-          </Link>
-        </div>}
       </div>
     </header>
     <div className="cx-toolbar-sticky bk-list-toolbar">
@@ -147,7 +138,13 @@ function BookListContent() {
             aria-pressed={mode==="plan"} onClick={()=>{setGradesOpen(false);desk.setBookMode("plan");}}><NotebookPen size={14}/> Planning</button>
         </div>}
         {mode==="browse" && <>
-          <DetailViewSwitch label="Book List" value={density} onChange={changeDensity} resourceMode/>
+          <div className="bk-detail-scope-controls">
+            <DetailViewSwitch label="Book List" value={density} onChange={changeDensity} resourceMode/>
+            {signedIn && !requestedId && <button type="button" className="bk-browse-switch"
+              onClick={()=>desk.setBookScope(signedInScope==="school"?"all":"school")}>
+              {signedInScope==="school" ? "Browse all books" : "Return to My School Books"}
+            </button>}
+          </div>
           <button type="button" className="cx-mobile-filter-toggle"
             aria-controls="bk-toolbar-filter-tools" aria-expanded={mobileFiltersOpen}
             onClick={()=>{setMobileFiltersOpen(value=>!value);setGradesOpen(false);}}>
