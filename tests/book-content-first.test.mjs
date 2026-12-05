@@ -61,7 +61,16 @@ const approved=new Set([
  "#f4eed9","#f6f2e1","#faf7ed","#fbfbf9",
  "#262b26","#3b413b","#505650","#666d66","#d2d6d2","#e5e8e5",
 ]);
-const solidColors=(css.match(/#[0-9a-fA-F]{6,8}\b/g)??[]).map(c=>c.toLowerCase());
+// Only the explicitly approved acquisition palette may extend core colors,
+// and only inside the corresponding status token declaration.
+const statusPalette={use:["#e3e9df","#596e5e"],have:["#dcece7","#38786e"],need:["#f4ecd3","#8d722e"],borrow:["#e7e7f0","#696b8e"],not_using:["#e5e8e5","#666d66"]};
+let coreCss=css;
+for(const [status,[bg,ink]] of Object.entries(statusPalette)) {
+ const declaration=`[data-book-status="${status}"] { --book-status-bg:${bg}; --book-status-ink:${ink}; }`;
+ assert.ok(coreCss.includes(declaration),`Approved ${status} token declaration must exist`);
+ coreCss=coreCss.replace(declaration,"");
+}
+const solidColors=(coreCss.match(/#[0-9a-fA-F]{6,8}\b/g)??[]).map(c=>c.toLowerCase());
 assert.ok(solidColors.every(c=>approved.has(c)||c==="#262b2614"),
  "Book CSS must use only approved Alveary colors or a derived-alpha swatch");
 for(const semantic of ["bk-ink","bk-muted","bk-sage","bk-line","bk-surface","bk-white","bk-olive"])
@@ -73,5 +82,6 @@ console.log("Book content-first default, 177 vetted notes, approved Book-only pa
 assert.match(row,/visibleLinks.length>0/,"Compact keeps permitted purchase links");
 assert.match(row,/!mini && density !== "detailed" && <button/);
 assert.match(row,/!mini && coverRole/);
+assert.match(row,/mini && !statusControl && <button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action bk-mini-info"/);
 assert.match(row,/mini && <button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action bk-mini-info"/);
 assert.match(row,/Hide Details":"View Details"/);
