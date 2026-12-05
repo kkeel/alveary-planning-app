@@ -45,7 +45,9 @@ assert.ok(page.includes('aria-expanded={gradesOpen}'));
 assert.ok(!page.includes('bk-results-note'),
   "Do not confront members with a daunting total before their books");
 assert.ok(!page.includes("bk-catalog-secondary"),"Avoid a second tier of Book List controls");
-assert.ok(css.includes(".pd-wrapper.is-books .pd-desk .pd-body"));
+assert.doesNotMatch(css,/\.pd-wrapper\.is-books \.pd-desk \.pd-body\s*\{/,
+  "Books must inherit the common desk body alignment");
+assert.match(desk, /<DetailViewSwitch label="My Books" resourceMode value=\{desk.bookDeskDetails\}/);
 assert.ok(desk.includes('onBooks ? " is-books" : ""'));
 assert.ok(!desk.includes('> Back to Course List'),
   "Do not render a duplicate course link inside the Book mini desk");

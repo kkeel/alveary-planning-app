@@ -27,6 +27,7 @@ type PlanningDeskState = {
   bookScope: "all" | "school";
   bookOrganize: "course" | "book";
   bookDetails: DetailMode;
+  bookDeskDetails: DetailMode;
   grades: number[];
   country: CountryFilter;
   subjectFilter: string;
@@ -42,6 +43,7 @@ type PlanningDeskContextValue = PlanningDeskState & {
   setBookScope: (scope: "all" | "school") => void;
   setBookOrganize: (organize: "course" | "book") => void;
   setBookDetails: (detail: DetailMode) => void;
+  setBookDeskDetails: (detail: DetailMode) => void;
   setListDetails: (mode: CourseDetailMode) => void;
   setThinkDetails: (mode: DetailMode) => void;
   setPlanDetails: (mode: DetailMode) => void;
@@ -69,7 +71,7 @@ const defaults: PlanningDeskState = {
   // The planning workspaces keep their calmer Expanded topic-first defaults.
   listDetails: "detailed", thinkDetails: "topics", planDetails: "topics",
   thinkTankIds: [], excludedTopicIdsByCourse: {}, subjectOrder: [], orderedIdsBySubject: {},
-  collapsedSubjects: [], quiet: false, tab: "plan", tabExplicit: false, courseMode: "browse", bookMode: "browse", bookTab: "books", bookTerm: "all", bookDetails: "detailed", bookScope: "school", bookOrganize: "course",
+  collapsedSubjects: [], quiet: false, tab: "plan", tabExplicit: false, courseMode: "browse", bookMode: "browse", bookTab: "books", bookTerm: "all", bookDetails: "detailed", bookDeskDetails: "compact", bookScope: "school", bookOrganize: "course",
   grades: [], country: "all", subjectFilter: "", courseSearch: "", notes: "",
 };
 // Keep user-view preferences valid even if old or manually edited local storage is malformed.
@@ -140,6 +142,7 @@ export function PlanningDeskProvider({ children, storageScope }: { children: Rea
           bookTab: saved.bookTab === "budget" ? "budget" : "books",
           bookTerm: saved.bookTerm === "1" || saved.bookTerm === "2" || saved.bookTerm === "3" ? saved.bookTerm : "all",
           bookDetails: saved.bookDetails === "compact" ? "compact" : saved.bookDetails === "detailed" ? "detailed" : "topics",
+          bookDeskDetails: saved.bookDeskDetails === "detailed" ? "detailed" : saved.bookDeskDetails === "topics" ? "topics" : "compact",
           bookScope: saved.bookScope === "all" ? "all" : "school",
           bookOrganize: saved.bookOrganize === "book" ? "book" : "course",
           grades: normalizeGrades(saved.grades),
@@ -190,6 +193,7 @@ export function PlanningDeskProvider({ children, storageScope }: { children: Rea
     setBookScope: scope => setValue(v => v.bookScope === scope ? v : {...v,bookScope:scope}),
     setBookOrganize: organize => setValue(v => v.bookOrganize === organize ? v : {...v,bookOrganize:organize}),
     setBookDetails: detail => setValue(v => v.bookDetails === detail ? v : {...v,bookDetails:detail}),
+    setBookDeskDetails: detail => setValue(v => v.bookDeskDetails === detail ? v : {...v,bookDeskDetails:detail}),
     setListDetails: mode => setValue(v => v.listDetails === mode ? v : {...v,listDetails:mode}),
     setThinkDetails: mode => setValue(v => v.thinkDetails === mode ? v : {...v,thinkDetails:mode}),
     setPlanDetails: mode => setValue(v => v.planDetails === mode ? v : {...v,planDetails:mode}),

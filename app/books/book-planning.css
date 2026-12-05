@@ -170,10 +170,8 @@
 
 /* Books mini desk: do not inherit the Course/Think Tank's full-bleed row hack.
    Content must align exactly beneath the desk header and tabs. */
-.pd-wrapper.is-books .pd-desk .pd-body {
-  margin-inline:0; padding:10px 0 16px; overflow-x:hidden; }
-.pd-wrapper.is-books .pd-desk .pd-header-density { display:none; }
-.pd-wrapper.is-books .pd-desk .pd-desk-controls { padding-bottom:12px; }
+/* Book desk uses the same body insets and header density placement as Courses. */
+.pd-wrapper.is-books .pd-header-density[hidden] { display:none; }
 .bp-mini-content { padding:0; min-width:0; }
 .bp-section { color:var(--bk-ink); min-width:0; padding:0 0 8px; }
 .bp-section-heading { display:flex; flex-wrap:wrap; align-items:baseline;
@@ -688,3 +686,26 @@
 .bp-desk-subject .bp-desk-reference>summary { font-size:11px; font-weight:500; }
 .bp-desk-subject summary:hover { color:color-mix(in srgb,var(--pd-subject-color) 75%,#262b26); text-decoration:underline; }
 .bp-desk-subject summary:focus-visible { outline:2px solid var(--bk-sage); outline-offset:2px; }
+
+/* Same light title disclosure as My Plan, without a second chevron layer. */
+.bp-mini-content .bp-term-filter,.bp-mini-content .bp-book-guidance,
+.bp-mini-content .bp-library-summary,.bp-mini-content .bp-open-list,
+.bp-mini-content .bp-empty,.bp-mini-content .bp-section-heading,
+.bp-mini-content .bp-notice,.bp-mini-content .bp-budget-item { margin-inline:12px; }
+.bp-course-groups { border-top:0; }
+.bp-desk-subject .bp-desk-course>summary,
+.bp-desk-subject .bp-desk-topic>summary,
+.bp-desk-subject .bp-desk-reference>summary {
+  list-style:none; font-weight:500; color:var(--bk-sage); padding:12px 4px;
+}
+.bp-desk-subject summary::-webkit-details-marker { display:none; }
+.bp-desk-subject .bp-desk-course>summary small {
+  display:block; color:#7b8b7f; font-size:10px; font-weight:400; margin-top:3px;
+}
+.bp-desk-subject .bp-desk-course { padding-block:2px; }
+.bp-desk-subject .bk-book-row:last-child { border-bottom:0; }
+.bp-desk-subject .bp-desk-topic>summary,.bp-desk-subject .bp-desk-reference>summary { padding-block:8px; }
+.bp-choice-label { font-size:11px; color:var(--bk-sage); margin:7px 0 3px; font-weight:500; }
+.bp-mini-content .bk-book-heading { flex-wrap:wrap; }
+.bp-mini-content .bk-book-heading .bk-book-heading-links { flex-wrap:wrap; }
+.bp-mini-content .bk-book-role { max-width:28px; font-size:9px; }
