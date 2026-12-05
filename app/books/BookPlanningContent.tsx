@@ -31,31 +31,42 @@ export default function BookPlanningContent({ variant = "portable" }: {
     scope:"school",savedCourses:plan.courses,students:plan.students,term:desk.bookTerm,
   }),[plan.courses,plan.students,desk.bookTerm]);
   const schoolBooks=booksFromCourseGroups(grouped);
-  const renderBooks=(books:typeof schoolBooks)=>books.map(book=>
+  const density=variant==="portable"?desk.bookDeskDetails:desk.bookDetails;
+  const renderBooks=(books:typeof schoolBooks,groupedChoice=false)=>books.map(book=>
     <BookResourceRow key={book.id} book={book}
-      density={variant==="full" ? desk.bookDetails : "compact"}
+      density={density}
       courseByEdition={courseByEdition} mini={variant==="portable"}
-      showLocation={false} memberView={status==="signed-in"}/>);
+      showLocation={false} groupedChoice={groupedChoice} memberView={status==="signed-in"}/>);
   const renderResourceGroups=(books:typeof schoolBooks)=>{
     const references=books.filter(book=>book.uses.every(use=>use.role==="Reference"));
     const regular=books.filter(book=>!references.includes(book));
-    return <>{renderBooks(regular)}{references.length>0&&
-      <details className="bp-desk-reference"><summary>Reference Resources ({references.length})</summary>
-        {renderBooks(references)}</details>}</>;
+    const renderChoices=(items:typeof schoolBooks)=>{
+      const placed=new Set<string>();
+      return items.flatMap(book=>{
+        if(placed.has(book.id))return [];
+        const choice=book.uses.find(use=>use.chooseOne&&items.some(other=>other.id!==book.id&&other.uses.some(candidate=>candidate.assignmentId===use.assignmentId)));
+        if(!choice){placed.add(book.id);return renderBooks([book]);}
+        const alternatives=items.filter(other=>!placed.has(other.id)&&other.uses.some(use=>use.assignmentId===choice.assignmentId));
+        alternatives.forEach(item=>placed.add(item.id));
+        return [<div className="bp-desk-choice" key={choice.assignmentId}><p className="bp-choice-label">Choose one</p>{renderBooks(alternatives,true)}</div>];
+      });
+    };
+    return <>{renderChoices(regular)}{references.length>0&&
+      <details key={density} className="bp-desk-reference" open={density==="detailed"}><summary>Reference Resources ({references.length})</summary>
+        {renderChoices(references)}</details>}</>;
   };
 
   const bookContent=<div className="bp-section">
-    <header className="bp-section-heading">
+    {variant==="full"&&<header className="bp-section-heading">
       <h3>My Books</h3>
       <span className="bp-subtle">{schoolBooks.length} {schoolBooks.length===1?"resource":"resources"}</span>
-    </header>
-    <p className="bp-help">Books recommended by the courses and topics in My Plan.
-      These are suggestions to review, not confirmed purchases.</p>
+    </header>}
+    <p className="pd-intro pd-planning-guidance bp-book-guidance">Recommended books for your chosen courses, ready to review.</p>
     {!plan.ready ? <p className="bp-empty">Loading your course selections…</p> :
       !plannedCourses.length ? <div className="bp-empty">
         <p>As you add courses to My Plan, their recommended books will appear here automatically.</p>
         <Link href="/courses" onClick={()=>desk.setCourseMode("browse")}>Browse courses</Link>
-      </div> : grouped.sections.length ? <div className="pd-subject-list bp-course-groups">
+      </div> : grouped.sections.length ? <div className="pd-subject-list bp-course-groups" key={density}>
         {grouped.sections.map(section=>{
           const color=subjectColor(section.subject);
           const collapsed=collapsedSubjects.includes(section.subject);
@@ -70,9 +81,9 @@ export default function BookPlanningContent({ variant = "portable" }: {
                 <strong>{section.subject}</strong><span>{section.count}</span>
               </button>
             </div>
-            {!collapsed&&<div className="pd-subject-items">
-              {section.courses.map(group=><details key={group.course.id} className="bp-desk-course" open>
-                <summary>{group.course.title}</summary>
+            {!collapsed&&<div className="pd-subject-items pd-think-course-list">
+              {section.courses.map(group=><details key={group.course.id} className="bp-desk-course" open={density!=="compact"}>
+                <summary>{group.course.title}<small>{group.count} {group.count===1?"book":"books"}</small></summary>
                 {renderResourceGroups(group.directBooks)}
                 {group.topics.map(topic=><details key={topic.topic.id} className="bp-desk-topic" open>
                   <summary>{topic.topic.title}</summary>

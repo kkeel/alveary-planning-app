@@ -81,7 +81,7 @@ export default function BookResourceRow({
   const showShared=sharedPaths.length>1;
   const sharedGroups=book.sharedGroups?.length ? book.sharedGroups :
     [{subject:"Other uses",paths:sharedPaths}];
-  const sharedDetails=showShared && !mini ? <details className="bk-book-shared">
+  const sharedDetails=showShared ? <details className="bk-book-shared">
     <summary>
       <span className="bk-shared-heading">
         <strong>↔ Shared</strong>
@@ -113,14 +113,14 @@ export default function BookResourceRow({
     book.discount||book.discountCode);
   const hasPublicMemberNote=Boolean(book.memberOnly&&!memberView&&!hasMemberAccessNote);
   const hasDetailedPrimary=Boolean(publicNote||hasGuidance||hasPublicMemberNote||
-    (mini&&book.isbn)||(mini&&visibleLinks.length));
+    false);
 
   return <article className={"bk-book-row" + (mini ? " is-mini" : "")}>
 
     <div className="bk-book-line">
       <div className="bk-book-cover-column">
         <ResourceCover book={book} mini={mini}/>
-        {!mini && coverRole && <span className="bk-book-role" title={role}>{coverRole}</span>}
+        {coverRole && <span className="bk-book-role" title={role}>{coverRole}</span>}
       </div>
       <div className="bk-book-main">
         <div className="bk-book-heading">
@@ -142,7 +142,7 @@ export default function BookResourceRow({
                     </span>}
                   </span>}
               </span>
-              {!mini && (book.author || book.isbn) && <span className="bk-book-byline">
+              {(book.author || book.isbn) && <span className="bk-book-byline">
                 {book.author ? "by "+book.author : ""}{book.author && book.isbn ? " · " : ""}
                 {book.isbn ? "ISBN/ASIN: "+book.isbn : ""}
               </span>}
@@ -153,7 +153,7 @@ export default function BookResourceRow({
             <LockKeyhole size={14} aria-hidden="true"/>
             <span className="sr-only">Member-only resource links</span>
           </span>}
-          {!mini && visibleLinks.length>0 &&
+          {visibleLinks.length>0 &&
             <div className="bk-book-heading-links bk-book-links" aria-label="Resource links">
               {visibleLinks.map((link,i)=><a key={i} href={link.url}
                 target="_blank" rel="noopener noreferrer">
@@ -171,7 +171,7 @@ export default function BookResourceRow({
         {chooseOne && !groupedChoice && alternateTitles.length>0 &&
           <p className="bk-book-choices-inline">Choose this or {alternateTitles.join(" / ")}</p>}
 
-        {!showSummary && !mini && <p className="bk-book-compact-scope">
+        {!showSummary && <p className="bk-book-compact-scope">
           Scope: {bookTermSummary(book)}
         </p>}
       {showDetails && <div className="bk-book-description">
@@ -219,12 +219,6 @@ export default function BookResourceRow({
                   </span>}
                 </div>}
             </div>}
-            {mini && book.isbn && <p className="bk-book-isbn">ISBN/ASIN: {book.isbn}</p>}
-            {mini && visibleLinks.length>0 && <div className="bk-book-links">
-              {visibleLinks.map((link,i)=><a key={i} href={link.url}
-                target="_blank" rel="noopener noreferrer">
-                <ExternalLink size={12} aria-hidden="true"/>{link.label}</a>)}
-            </div>}
             {hasPublicMemberNote && <p className="bk-book-member-note">
               Resource available to Alveary members only.
             </p>}
@@ -237,7 +231,7 @@ export default function BookResourceRow({
         </div>}
       {/* When a field or link is absent, it takes up no space at all. */}
       </div>}
-      {!mini && density !== "detailed" && <button type="button" className="bk-view-details"
+      {density !== "detailed" && <button type="button" className="bk-view-details"
         aria-expanded={showDetails} aria-label={(showDetails?"Hide":"View")+" details for "+book.title}
         onClick={()=>setOpened(value=>!(value??defaultDetails))}>
         {showDetails?"Hide Details":"View Details"}
