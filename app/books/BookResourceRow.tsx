@@ -37,7 +37,7 @@ function ResourceCover({ book, mini }: { book:ResourceBook; mini:boolean }) {
  * with the same expand-on-click behavior as the Course List. */
 export default function BookResourceRow({
   book, density, courseByEdition, mini = false, showLocation = true,
-  groupedChoice = false, memberView = false, controlledDetails, onToggleDetails, decisionCourseId, decisionTopicId=null, planningView=false, consolidatedContexts, schoolSharing,
+  groupedChoice = false, memberView = false, controlledDetails, onToggleDetails, decisionCourseId, decisionTopicId=null, planningView=false, consolidatedContexts, schoolSharing, preparationFormatIds,
 }: {
   book: ResourceBook;
   density: Density;
@@ -53,6 +53,7 @@ export default function BookResourceRow({
   planningView?:boolean;
   consolidatedContexts?:BookUseContext[];
   schoolSharing?:SharedBookConnections;
+  preparationFormatIds?:string[];
 }) {
   const plan=useDemoPlan();
   const desk=usePlanningDesk();
@@ -292,7 +293,7 @@ export default function BookResourceRow({
         {preparationControl}
         {statusControl}
       </div>}
-      {canPrepare&&ledger&&<div className="bk-ledger-preparation"><BookPreparationLines {...prepProps}/></div>}
+      {canPrepare&&ledger&&<div className="bk-ledger-preparation"><BookPreparationLines {...prepProps} formatIds={showDetails?undefined:preparationFormatIds}/></div>}
     </div>
   </article>;
 }

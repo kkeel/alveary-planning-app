@@ -549,8 +549,8 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
             {cloud.bookDecisions?<BookPersonalFilter className="bp-header-term-filter" value={effectiveBookFilters(desk.bookDeskFilters,cloud.students,true,Boolean(cloud.bookPreparation))} onChange={desk.setBookDeskFilters} students={cloud.students} preparationAvailable={Boolean(cloud.bookPreparation)} term={desk.bookTerm} onTermChange={desk.setBookTerm} confirmed/>:<BookTermPicker className="bp-header-term-filter" value={desk.bookTerm} onChange={desk.setBookTerm}/>}
             {desk.bookTab==="books"&&<label className="bp-header-organize">
               <span className="sr-only">Organize My Books</span>
-              <select className="cx-subject-select" value={desk.bookOrganize} onChange={e=>desk.setBookOrganize(e.target.value==="preparation"?"preparation":e.target.value==="student"?"student":e.target.value==="book"?"book":"course")}>
-                <option value="course">By Course</option><option value="book">By Book</option><option value="student">By Student</option><option value="preparation">By Preparation</option>
+              <select className="cx-subject-select" value={desk.bookOrganize} onChange={e=>desk.setBookOrganize(e.target.value==="status"?"status":e.target.value==="preparation"?"preparation":e.target.value==="student"?"student":e.target.value==="book"?"book":"course")}>
+                <option value="course">By Course</option><option value="book">By Book</option><option value="student">By Student</option><option value="preparation">By Preparation</option><option value="status">By Status</option>
               </select>
             </label>}
             </div>

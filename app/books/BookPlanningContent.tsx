@@ -49,7 +49,8 @@ export default function BookPlanningContent({ variant = "portable" }: {
   const studentGroups=useMemo(()=>byStudent?studentBookGroups(grouped,plan.courses,plan.students,filters.studentIds):[],[byStudent,grouped,plan.courses,plan.students,filters.studentIds]);
   const [collapsedStudents,setCollapsedStudents]=useState<string[]>([]);
   const byPreparation=variant==="portable"&&desk.bookOrganize==="preparation"&&!desk.bookPreparationFocus;
-  const preparationGroups=byPreparation&&plan.bookPreparation?preparationBookGroups(schoolBooks,plan.bookPreparation,filters):[];
+  const byStatus=variant==="portable"&&desk.bookOrganize==="status"&&!desk.bookPreparationFocus;
+  const preparationGroups=(byPreparation||byStatus)&&plan.bookPreparation?preparationBookGroups(schoolBooks,plan.bookPreparation,filters,byStatus?"status":"preparation"):[];
   const [collapsedPreparation,setCollapsedPreparation]=useState<string[]>(["ready"]);
   const density=variant==="portable"?desk.bookDeskDetails:desk.bookDetails;
   const [openBook,setOpenBook]=useState<string|null>(null);
@@ -148,8 +149,8 @@ export default function BookPlanningContent({ variant = "portable" }: {
           </section>;
         })}
         {!studentGroups.length&&<p className="bp-empty">No books match the selected students.</p>}
-      </div> : byPreparation ? <div className="pd-subject-list bp-preparation-groups" key={density}>
-        {!plan.bookPreparation?<p className="bp-empty">Preparation tracking is not available yet.</p>:preparationGroups.map(({id,label,books})=>{
+      </div> : (byPreparation||byStatus) ? <div className="pd-subject-list bp-preparation-groups" key={density}>
+        {!plan.bookPreparation?<p className="bp-empty">Preparation tracking is not available yet.</p>:preparationGroups.map(({id,label,books,formatIds})=>{
           const collapsed=collapsedPreparation.includes(id);
           return <section key={id} className="pd-subject bp-student-group">
             <div className="pd-subject-heading"><button type="button" className="pd-subject-toggle" aria-expanded={!collapsed} onClick={()=>setCollapsedPreparation(old=>old.includes(id)?old.filter(value=>value!==id):[...old,id])}>
@@ -158,8 +159,8 @@ export default function BookPlanningContent({ variant = "portable" }: {
             {!collapsed&&<div className="bp-consolidated-books">{books.map(book=>{
               const contexts=bookContexts.get(book.id)??[];
               const first=contexts.find(c=>c.topicId||plan.courses.some(saved=>saved.courseId===c.courseId&&saved.studentIds.some(id=>plan.students.some(student=>student.id===id))))??contexts[0];
-              const key=JSON.stringify(["preparation",id,book.id]);
-              return <BookResourceRow key={book.id} book={book} density={density} courseByEdition={courseByEdition}
+              const key=JSON.stringify([byStatus?"status":"preparation",id,book.id]);
+              return <BookResourceRow key={book.id} book={book} density={density} courseByEdition={courseByEdition} preparationFormatIds={formatIds.get(book.id)}
                 mini planningView showLocation={false} memberView={status==="signed-in"} consolidatedContexts={contexts} schoolSharing={sharing.get(book.id)}
                 decisionCourseId={first?.courseId} decisionTopicId={first?.topicId??null}
                 controlledDetails={density==="detailed"?!hiddenBooks.includes(key):openBook===key}

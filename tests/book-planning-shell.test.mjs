@@ -108,7 +108,15 @@ assert.match(bookContent,/annualConfirmed\?sharedBookConnections/);
 
 import {preparationBookGroups} from "../app/books/book-preparation-groups.mjs";
 const prepViewBooks=[{id:"a"},{id:"b"},{id:"c"}];
-const prepViewRecords=[{resourceId:"a",formats:[{format:"physical",method:"purchase",ready:false,tasks:[{action:"purchase",progress:"ordered"}]},{format:"pdf",method:"undecided",ready:false,tasks:[{action:"print",progress:"pending"}]}]},{resourceId:"b",quickReady:true,formats:[]}];
-assert.deepEqual(preparationBookGroups(prepViewBooks,prepViewRecords).map(g=>[g.id,g.books.map(b=>b.id)]),[["purchase",["a"]],["print",["a"]],["unset",["c"]],["ready",["b"]]]);
+const prepViewRecords=[{resourceId:"a",formats:[{id:"physical-a",format:"physical",method:"purchase",ready:false,tasks:[{action:"purchase",progress:"ordered"}]},{id:"pdf-a",format:"pdf",method:"undecided",ready:false,tasks:[{action:"print",progress:"pending"}]}]},{resourceId:"b",quickReady:true,formats:[]}];
+assert.deepEqual(preparationBookGroups(prepViewBooks,prepViewRecords).map(g=>[g.id,g.books.map(b=>b.id)]),[["purchase",["a"]],["print",["a"]],["unset",["b","c"]]]);
 assert.deepEqual(preparationBookGroups(prepViewBooks,prepViewRecords,{formats:["pdf"]}).map(g=>g.id),["print"]);
 assert.match(bookContent,/desk.bookOrganize==="preparation"/);
+
+assert.deepEqual(preparationBookGroups(prepViewBooks,prepViewRecords,{},"status").map(g=>[g.id,g.books.map(b=>b.id)]),[["unset",["c"]],["not-ready",["a"]],["ordered",["a"]],["ready",["b"]]]);
+assert.deepEqual(preparationBookGroups(prepViewBooks,prepViewRecords).find(g=>g.id==="purchase").formatIds.get("a"),["physical-a"]);
+assert.deepEqual(preparationBookGroups(prepViewBooks,prepViewRecords,{},"status").find(g=>g.id==="not-ready").formatIds.get("a"),["pdf-a"]);
+const readyPurchase=[{resourceId:"a",formats:[{...prepViewRecords[0].formats[0],ready:true}]}];
+assert.equal(preparationBookGroups([prepViewBooks[0]],readyPurchase)[0].id,"purchase");
+assert.equal(preparationBookGroups([prepViewBooks[0]],readyPurchase,{},"status")[0].id,"ready");
+assert.match(bookContent,/preparationFormatIds=\{formatIds.get\(book.id\)\}/);
