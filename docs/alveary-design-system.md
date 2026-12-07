@@ -243,3 +243,6 @@ Portable My Books adds By Student, saved independently of filters; group by real
 
 ### By Preparation organization
 Portable My Books groups by current preparation method, with unconfigured and ready sections. Deduplicate resources within each section; a resource with multiple format lines may appear in multiple groups. Apply active preparation filters to matching lines using existing method and readiness semantics. Ready starts collapsed. Preserve shared resource preparation, contextual decisions, term and student filters, existing toolbar geometry, and temporary preparation focus. No database or budget changes.
+
+### Mini desk ledger, first pass
+Mini My Books uses a leaner collapsed resource row across all four organizations: cover, title, author, existing decision/readiness controls, concise shared disclosure, and editable preparation lines spanning the remaining row width. Move ISBN, flags, purchase links, scope and consolidated context text into expanded details. Keep the main catalog, full planning view, existing density controls, filters, preparation focus and persisted data unchanged. Display presets and field toggles follow separately.
