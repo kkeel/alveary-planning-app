@@ -923,7 +923,7 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 
 /* Organization is a mini-desk-only view control, after existing filters. */
 .pd-header-density[data-book-controls="true"] .bp-header-organize { flex:0 0 auto; margin-left:auto; max-width:100%; }
-.bp-header-organize select { font-size:11px; min-height:29px; max-width:100%; padding:4px 18px 4px 6px; }
+.bp-header-organize select.cx-subject-select { font-size:11px; min-height:35px; max-width:100%; padding:6px 24px 6px 9px; }
 .bp-consolidated-books { margin-inline:12px; min-width:0; }
 .bp-consolidated-count { color:#596e5e; font-size:11px; margin:0 0 6px; }
 .bk-consolidated-contexts { display:flex; flex-direction:column; gap:2px; margin:6px 0; font-size:11px; line-height:1.4; color:#505650; overflow-wrap:anywhere; }

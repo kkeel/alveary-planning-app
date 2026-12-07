@@ -222,3 +222,6 @@ Reuse existing book decision symbols and semantic color tokens, preparation form
 
 ### Mini desk organization (owner approved December 7)
 Append compact By Course/By Book selector after My filters inside sticky My Books header; wrap without resizing shared controls or rail. Only portable My Books, not main list, full Planning or Budget. By Course default; saved view preference. By Book deduplicates canonical resource IDs after existing filters and lists exact filtered course/topic paths; shared preparation edits use existing authorized resource, contextual decisions require explicit use selection for multiple contexts. Temporary View Prep jump returns to course context without changing saved organization; return to selected view restores it. By Preparation follows separately.
+
+### Toolbar native select polish (December 7)
+Organization dropdown matches shared 35px toolbar height. Native subject and organization selects use one inset chevron in approved sage, right 8px with 24px text clearance; retain selected-state background and native keyboard behavior, restore native appearance in forced colors. Button-based popovers, existing toolbar order, width clamps and wrapping remain unchanged.
