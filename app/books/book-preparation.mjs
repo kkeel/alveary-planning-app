@@ -33,8 +33,8 @@ export function applyPreparation(records,resourceId,command){
    if(command.action==="set_format")return {...f,format:command.format,ready:false};
    if(command.action==="replace_task"){
     const task=command.method==="borrow"?"request":Object.hasOwn(taskProgress,command.method)?command.method:null;
-    const method=command.method==="borrow"?"borrow":command.method==="purchase"?"purchase":command.method==="request"?"undecided":command.method==="save"||command.method==="print"?f.method:command.method;
-    const tasks=f.tasks.filter(t=>t.action!==command.previousTask);
+    const method=command.method==="borrow"?"borrow":command.method==="purchase"?"purchase":command.method==="request"?"undecided":command.method==="save"||command.method==="print"?(command.previousTask==="purchase"||(command.previousTask==="request"&&f.method==="borrow")?"undecided":f.method):command.method;
+    const tasks=f.tasks.filter(t=>t.action!==command.previousTask||t.action===task);
     if(task&&!tasks.some(t=>t.action===task))tasks.push({action:task,progress:"pending"});
     return {...f,method,tasks,ready:false};
    }
