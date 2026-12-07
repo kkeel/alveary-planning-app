@@ -62,7 +62,7 @@ const row=readFileSync(new URL("../app/books/BookResourceRow.tsx",import.meta.ur
 const page=readFileSync(new URL("../app/books/page.tsx",import.meta.url),"utf8");
 const mini=readFileSync(new URL("../app/books/BookPlanningContent.tsx",import.meta.url),"utf8");
 assert.match(row,/const sharedPaths=book\.sharedIn\?\?\[\]/);
-assert.match(row,/const showShared=sharedPaths\.length>1/);
+assert.match(row,/const showShared=!schoolSharing&&sharedPaths\.length>1/);
 assert.match(page,/memberView=\{signedIn\}/);
 assert.match(mini,/memberView=\{status==="signed-in"\}/);
 assert.match(row,/book\.memberOnly \? \[\] : book\.links/,
