@@ -228,12 +228,7 @@ export default function BookResourceRow({
         {!ledgerClosed && chooseOne && !groupedChoice && alternateTitles.length>0 &&
           <p className="bk-book-choices-inline">Choose this or {alternateTitles.join(" / ")}</p>}
 
-        {ledger?<BookLedgerConnections connections={schoolSharing} fallbackPaths={consolidatedContexts?.map(c=>c.path)??[]} visible={showConnections||showDetails} trailing={showTerms&&<div className="bk-ledger-terms" role="group" aria-label={"Terms needed: "+bookTermSummary(book)}>
-              <CalendarDays size={14} aria-hidden="true"/>
-              <div className="bk-ledger-term-strip">
-                {["1","2","3"].map(t=>{const needed=bookNeededInTerm(book,t);return <span key={t} className={needed?"is-needed":""} aria-label={"Term "+t+(needed?": needed":": not needed")} title={"Term "+t+(needed?": needed":": not needed")}>T{t}</span>;})}
-              </div>
-            </div>}/>:<>
+        {!ledger&&<>
         {!ledgerClosed&&consolidatedContexts&&<div className="bk-consolidated-contexts"><strong>Used with</strong>{consolidatedContexts.map(c=><span key={JSON.stringify([c.courseId,c.topicId])}>{c.path}</span>)}</div>}
         {schoolSharing&&(schoolSharing.paths.length>1||schoolSharing.students.length>1)&&<details className="bk-school-shared">
           <summary><strong>↔ Shared</strong><span>{schoolSharing.paths.length} {schoolSharing.paths.length===1?"course/topic":"courses/topics"} · {schoolSharing.students.length} {schoolSharing.students.length===1?"student":"students"}</span></summary>
@@ -318,6 +313,12 @@ export default function BookResourceRow({
         {statusControl}
       </div>}
 
+      {ledger&&<div className="bk-ledger-metadata-row"><BookLedgerConnections connections={schoolSharing} fallbackPaths={consolidatedContexts?.map(c=>c.path)??[]} visible={showConnections||showDetails} trailing={showTerms&&<div className="bk-ledger-terms" role="group" aria-label={"Terms needed: "+bookTermSummary(book)}>
+              <CalendarDays size={14} aria-hidden="true"/>
+              <div className="bk-ledger-term-strip">
+                {["1","2","3"].map(t=>{const needed=bookNeededInTerm(book,t);return <span key={t} className={needed?"is-needed":""} aria-label={"Term "+t+(needed?": needed":": not needed")} title={"Term "+t+(needed?": needed":": not needed")}>T{t}</span>;})}
+              </div>
+            </div>}/></div>}
       {canPrepare&&ledger&&showPreparation&&<div className="bk-ledger-preparation"><BookPreparationLines {...prepProps} formatIds={showDetails?undefined:preparationFormatIds}/></div>}
     </div>
   </article>;

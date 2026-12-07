@@ -88,7 +88,7 @@ assert.match(row,/Hide Details":"View Details"/);
 
 assert.match(row,/const ledger=mini&&planningView/);
 assert.match(row,/\{visibleLinks\.length>0 &&\s*<div className="bk-book-heading-links/,"Ledger keeps purchase links accessible when collapsed");
-assert.match(row,/ledger\?<BookLedgerConnections/);
+assert.match(row,/ledger&&<div className="bk-ledger-metadata-row"><BookLedgerConnections/);
 assert.match(row,/visible=\{showConnections\|\|showDetails\}/);
 const connectionComponent=read("app/books/BookLedgerConnections.tsx");
 assert.match(connectionComponent,/paths.length>1\|\|students.length>1/);
@@ -104,3 +104,6 @@ assert.match(row,/bk-ledger-term-strip/);
 assert.match(row,/bookNeededInTerm\(book,t\)/);
 assert.match(css,/\.bk-ledger-metadata \{[^}]*flex-wrap:wrap/);
 assert.match(css,/\.bk-ledger-terms \{[^}]*margin-left:auto/);
+
+assert.match(css,/\.bk-ledger-metadata-row \{ grid-column:2 \/ -1; min-width:0; \}/);
+assert.ok(row.indexOf('className="bk-ledger-metadata-row"') < row.indexOf('className="bk-ledger-preparation"'));
