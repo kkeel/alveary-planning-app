@@ -946,3 +946,6 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bk-page .bk-personal-trigger.cx-subject-select { padding-right:8px; }
 .bk-page .bk-personal-trigger>svg { flex:none; }
 .bk-page .bk-personal-trigger>svg:last-child { margin-left:auto; color:#596e5e; }
+
+/* Match toolbar chevrons to the shared 13px Lucide shape and sage ink. */
+.bk-personal-trigger>svg:last-child,.bk-term-trigger>svg:last-child { color:#596e5e; flex:none; }
