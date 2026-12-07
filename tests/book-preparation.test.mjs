@@ -59,7 +59,8 @@ assert.equal(rows[0].formats.find(f=>f.id==="physical").tasks[0].progress,"order
 
 assert.doesNotMatch(editor,/window\.confirm|bk-prep-extra-task/);
 assert.match(editor,/View Prep/);
-assert.match(editor,/ListChecks/);
+assert.match(read("app/books/book-preparation-icons.ts"),/unset:ListChecks/);
+assert.match(editor,/import \{formatIcons,readinessIcons\}/);
 assert.equal((editor.match(/className="bk-prep-inline-small bk-prep-inline-add"/g)||[]).length,1);
 
 // Every row uses identical tracks regardless of its selected status text.
@@ -136,3 +137,9 @@ assert.equal(preparationMatches({quickReady:true,formats:[]},pf({readiness:["uns
 assert.equal(filterPersonalBookGroups(g,pf({readiness:["backordered"]}),coursesForFilters,decisionsForFilters,[mixedPrep]).appearances,1,"Excluded context does not inherit preparation filter match");
 assert.equal(personalFilterCount(effectiveBookFilters(pf({formats:["physical"],readiness:["ready"]}),[],false,false)),0,"Unavailable snapshot must not be interpreted as unspecified");
 assert.equal(personalFilterCount(pf({formats:["physical"],methods:["purchase"],readiness:["backordered"]})),3);
+
+assert.match(personalMenu,/resourceDecisionIcons\[s\]/);
+assert.match(personalMenu,/formatIcons\[v\]/);
+assert.match(personalMenu,/readinessIcons\[v\]/);
+assert.match(personalMenu,/data-book-status=\{s\}/);
+assert.match(personalMenu,/data-prep-progress=\{v\}/);

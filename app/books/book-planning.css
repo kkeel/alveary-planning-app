@@ -911,3 +911,12 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bp-empty-actions { display:flex; flex-wrap:wrap; align-items:center; margin:0 0 8px; }
 .bp-mini-content .bp-empty-actions { margin-inline:12px; }
 .bp-empty-actions .bk-browse-switch { margin:0; padding:5px 0; }
+
+/* Reuse existing semantic tokens on option symbols; selection stays neutral. */
+.bk-personal-responsive .bk-personal-options button.bk-filter-symbol-option { gap:6px; padding:3px 6px; }
+.bk-filter-symbol { display:inline-flex; flex:none; align-items:center; justify-content:center; box-sizing:border-box; width:22px; height:22px; border-radius:3px; }
+.bk-filter-symbol.bk-status-menu-symbol { color:var(--book-status-ink,#596e5e); background:var(--book-status-bg,#e8e9e2); }
+.bk-filter-format-symbol { color:#596e5e; }
+.bk-filter-readiness-symbol { background:var(--prep-bg); color:#596e5e; border:1px solid var(--prep-border); }
+.bk-filter-option-label { min-width:0; flex:1; }
+.bk-filter-selected-check { margin-left:auto; flex:none; color:#596e5e; }
