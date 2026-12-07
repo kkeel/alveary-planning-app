@@ -7,6 +7,7 @@ import type {BookUseContext} from "./book-course-groups.mjs";
 import type { ResourceBook } from "./book-relationships.mjs";
 import { bookTermSummary, noteExplainsMemberAccess } from "./book-relationships.mjs";
 import BookStatusEditor from "./BookStatusEditor";
+import {smartPreparationDefault} from "./book-smart-preparation.mjs";
 import BookPreparationEditor,{BookPreparationLines} from "./BookPreparationEditor";
 import {usePlanningDesk} from "../components/PlanningDeskContext";
 import {useDemoPlan} from "../components/DemoPlanContext";
@@ -60,12 +61,19 @@ export default function BookResourceRow({
   const saved=plan.courses.find(c=>c.courseId===decisionCourseId&&c.stage==="planned");
   const canDecide=Boolean(memberView&&plan.ready&&plan.bookDecisions&&decisionCourseId&&saved&&(!decisionTopicId||topicHasAssignedStudent(saved,decisionTopicId,plan.students)));
   const status=canDecide&&plan.bookDecisions&&decisionCourseId?bookDecision(plan.bookDecisions,consolidatedContexts?.find(c=>c.courseId===decisionCourseId&&c.topicId===decisionTopicId)?.book??book,decisionCourseId,decisionTopicId):"unreviewed";
-  const decisionContexts=consolidatedContexts?.map(c=>({key:JSON.stringify([c.courseId,c.topicId]),path:c.path,status:plan.bookDecisions?bookDecision(plan.bookDecisions,c.book,c.courseId,c.topicId):"unreviewed" as const,onChange:(value:import("./book-decisions.mjs").BookStatus)=>plan.setBookDecision(c.courseId,c.topicId,book.id,value)}));
-  const statusControl=canDecide&&decisionCourseId?<BookStatusEditor status={status} title={book.title} contexts={decisionContexts} onChange={value=>plan.setBookDecision(decisionCourseId,decisionTopicId,book.id,value)}/>:null;
+  const chooseBook=(courseId:string,topicId:string|null,value:import("./book-decisions.mjs").BookStatus)=>{
+    plan.setBookDecision(courseId,topicId,book.id,value);
+    if(plan.bookPreparation&&["need","have","borrow"].includes(value)){
+      const initial=smartPreparationDefault(book,value);
+      if(initial)plan.setBookPreparation(book.id,{action:"ensure_smart",formatId:crypto.randomUUID(),...initial});
+    }
+  };
+  const decisionContexts=consolidatedContexts?.map(c=>({key:JSON.stringify([c.courseId,c.topicId]),path:c.path,status:plan.bookDecisions?bookDecision(plan.bookDecisions,c.book,c.courseId,c.topicId):"unreviewed" as const,onChange:(value:import("./book-decisions.mjs").BookStatus)=>chooseBook(c.courseId,c.topicId,value)}));
+  const statusControl=canDecide&&decisionCourseId?<BookStatusEditor status={status} title={book.title} contexts={decisionContexts} onChange={value=>chooseBook(decisionCourseId,decisionTopicId,value)}/>:null;
   const canPrepare=Boolean(canDecide&&plan.bookPreparation&&status!=="unreviewed"&&status!=="not_using"&&saved&&(decisionTopicId||saved.studentIds.some(id=>plan.students.some(student=>student.id===id))));
   const preparation=canPrepare?plan.bookPreparation?.find(r=>r.resourceId===book.id):undefined;
   const changePreparation=(command:import("./book-preparation.mjs").PreparationCommand)=>plan.setBookPreparation(book.id,command);
-  const addPreparation=()=>{changePreparation({action:"add_default",formatId:crypto.randomUUID()});if(!planningView&&decisionCourseId)desk.focusBookPreparation(decisionCourseId,decisionTopicId,book.id);};
+  const addPreparation=()=>{changePreparation({action:"add_smart",formatId:crypto.randomUUID(),...smartPreparationDefault(book,status)});if(!planningView&&decisionCourseId)desk.focusBookPreparation(decisionCourseId,decisionTopicId,book.id);};
   const prepProps={record:preparation,title:book.title,onChange:changePreparation,onAdd:addPreparation,onView:!planningView&&decisionCourseId?()=>desk.focusBookPreparation(decisionCourseId,decisionTopicId,book.id):undefined};
   const preparationControl=canPrepare?<BookPreparationEditor {...prepProps}/>:null;
   const [excludedDetails,setExcludedDetails]=useState(false);

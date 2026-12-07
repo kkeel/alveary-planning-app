@@ -8,6 +8,7 @@ export type BookPreparation={resourceId:string;quickReady:boolean;revision:numbe
 export type PreparationCommand=
  | {action:"add_format";formatId:string;format:BookFormat}
  | {action:"add_default";formatId:string}
+ | {action:"ensure_smart"|"add_smart";formatId:string;format:BookFormat;method:"purchase"|"have"|"borrow"|"save"|"print"|"free"}
  | {action:"set_format";formatId:string;format:BookFormat}
  | {action:"replace_task";formatId:string;previousTask:PreparationAction|null;method:AcquisitionMethod|PreparationAction}
  | {action:"remove_format";formatId:string}
