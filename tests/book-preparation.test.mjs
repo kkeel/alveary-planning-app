@@ -50,7 +50,14 @@ change({action:"replace_task",formatId:"new",previousTask:"purchase",method:"sav
 assert.equal(rows[0].formats.find(f=>f.id==="new").method,"undecided");
 change({action:"set_task",formatId:"new",task:"save",progress:"saved"});
 change({action:"set_task",formatId:"new",task:"print",progress:"pending"});
-change({action:"replace_task",formatId:"new",previousTask:"print",method:"save"});
+assert.equal(rows[0].formats.find(f=>f.id==="new").tasks.length,1,"Second task is not added");
+assert.deepEqual(rows[0].formats.map(f=>f.id),["physical","new"]);
+change({action:"replace_task",formatId:"new",previousTask:"save",method:"save"});
 assert.equal(rows[0].formats.find(f=>f.id==="new").tasks.length,1);
 assert.equal(rows[0].formats.find(f=>f.id==="new").tasks[0].progress,"saved");
 assert.equal(rows[0].formats.find(f=>f.id==="physical").tasks[0].progress,"ordered");
+
+assert.doesNotMatch(editor,/window\.confirm|bk-prep-extra-task/);
+assert.match(editor,/View Prep/);
+assert.match(editor,/ListChecks/);
+assert.equal((editor.match(/className="bk-prep-inline-small bk-prep-inline-add"/g)||[]).length,1);
