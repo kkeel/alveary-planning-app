@@ -23,8 +23,8 @@ assert.ok(catalog.resources.filter(r=>r.memberOnly).every(r=>r.links.length===0)
 assert.ok(catalog.resources.every(r=>!Object.hasOwn(r,"notes")),
  "Do not leak the unreviewed staging notes field into the public preview");
 
-assert.match(state,/bookDetails: "detailed", bookDeskDetails: "compact", bookScope: "school"/,
- "Fresh Book List views should show complete rationales from the outset");
+assert.match(state,/bookDetails: "detailed", bookDeskDetails: "topics", bookScope: "school"/,
+ "Fresh Book List views show complete rationales; the mini desk starts Expanded");
 assert.match(state,/saved\.bookDetails === "compact" \? "compact"/,
  "Existing intentional compact preferences must survive");
 assert.match(state,/saved\.bookDetails === "detailed" \? "detailed"/,
