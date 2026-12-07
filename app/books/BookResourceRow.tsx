@@ -81,6 +81,8 @@ export default function BookResourceRow({
   const showDetails = excluded?excludedDetails:(controlledDetails ?? opened ?? defaultDetails);
   const toggleDetails = () => excluded?setExcludedDetails(v=>!v):onToggleDetails ? onToggleDetails() : setOpened(value=>!(value??defaultDetails));
   const showSummary = showDetails;
+  const ledger=mini&&planningView;
+  const ledgerClosed=ledger&&!showDetails;
   // The alphabetical By Book view carries full parent › topic breadcrumbs.
   // Mini My Books and older views can still fall back to edition titles.
   const locations = book.coursePaths?.length ? book.coursePaths :
@@ -147,7 +149,7 @@ export default function BookResourceRow({
     false);
 
   if(excluded&&!showDetails)return <article className="bk-book-row bk-excluded-row"><button type="button" className="bk-book-expand" aria-expanded={false} onClick={toggleDetails}><strong>{book.title}</strong></button><button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" aria-label={"Show details for "+book.title} onClick={toggleDetails}><Info size={15}/></button>{statusControl}</article>;
-  return <article data-preparation-book={planningView?book.id:undefined} data-preparation-course={planningView?decisionCourseId:undefined} data-preparation-topic={planningView?(decisionTopicId??""):undefined} className={"bk-book-row" + (mini ? " is-mini" : "")}>
+  return <article data-preparation-book={planningView?book.id:undefined} data-preparation-course={planningView?decisionCourseId:undefined} data-preparation-topic={planningView?(decisionTopicId??""):undefined} className={"bk-book-row" + (mini ? " is-mini" : "")+(ledger?" bk-ledger-row":"")+(ledgerClosed?" is-ledger-closed":"")}>
 
     <div className={"bk-book-line"+(statusControl?" has-book-actions":"")}>
       <div className="bk-book-cover-column">
@@ -162,7 +164,7 @@ export default function BookResourceRow({
             <span className="bk-book-heading-text">
               <span className="bk-book-title-line">
                 <strong>{book.title}</strong>
-                {(gradeTags.length>0 || optional || chooseOne&&!groupedChoice) &&
+                {(!ledgerClosed&&(gradeTags.length>0 || optional || chooseOne&&!groupedChoice)) &&
                   <span className="bk-book-flags" aria-label="Resource guidance">
                     {gradeTags.map(tag=><span key={tag} className="bk-book-flag is-grade">{tag}</span>)}
                     {optional && <span className="bk-book-flag is-optional"
@@ -174,9 +176,9 @@ export default function BookResourceRow({
                     </span>}
                   </span>}
               </span>
-              {(book.author || book.isbn) && <span className="bk-book-byline">
-                {book.author ? "by "+book.author : ""}{book.author && book.isbn ? " · " : ""}
-                {book.isbn ? "ISBN/ASIN: "+book.isbn : ""}
+              {(book.author || (!ledgerClosed&&book.isbn)) && <span className="bk-book-byline">
+                {book.author ? "by "+book.author : ""}{!ledgerClosed&&book.author && book.isbn ? " · " : ""}
+                {!ledgerClosed&&book.isbn ? "ISBN/ASIN: "+book.isbn : ""}
               </span>}
             </span>
           </button>
@@ -206,15 +208,15 @@ export default function BookResourceRow({
               <span className="bk-book-course-tag">{locations[0]}
                 {locations.length>1 ? " · shared in "+locations.length+" uses" : ""}</span>}
           </div>}
-        {chooseOne && !groupedChoice && alternateTitles.length>0 &&
+        {!ledgerClosed && chooseOne && !groupedChoice && alternateTitles.length>0 &&
           <p className="bk-book-choices-inline">Choose this or {alternateTitles.join(" / ")}</p>}
 
-        {consolidatedContexts&&<div className="bk-consolidated-contexts"><strong>Used with</strong>{consolidatedContexts.map(c=><span key={JSON.stringify([c.courseId,c.topicId])}>{c.path}</span>)}</div>}
+        {!ledgerClosed&&consolidatedContexts&&<div className="bk-consolidated-contexts"><strong>Used with</strong>{consolidatedContexts.map(c=><span key={JSON.stringify([c.courseId,c.topicId])}>{c.path}</span>)}</div>}
         {schoolSharing&&(schoolSharing.paths.length>1||schoolSharing.students.length>1)&&<details className="bk-school-shared">
           <summary><strong>↔ Shared</strong><span>{schoolSharing.paths.length} {schoolSharing.paths.length===1?"course/topic":"courses/topics"} · {schoolSharing.students.length} {schoolSharing.students.length===1?"student":"students"}</span></summary>
           <div className="bk-school-shared-details"><strong>Courses &amp; topics</strong>{schoolSharing.paths.map((path,i)=><span key={i}>{path}</span>)}<strong>Students</strong>{schoolSharing.students.map(student=><span key={student.id}>{student.displayName}</span>)}</div>
         </details>}
-        {!showSummary && <p className="bk-book-compact-scope">
+        {!ledger&& !showSummary && <p className="bk-book-compact-scope">
           Scope: {bookTermSummary(book)}
         </p>}
       {showDetails && <div className="bk-book-description">
@@ -274,7 +276,7 @@ export default function BookResourceRow({
         </div>}
       {/* When a field or link is absent, it takes up no space at all. */}
       </div>}
-      {canPrepare&&planningView&&<BookPreparationLines {...prepProps}/>}
+      {canPrepare&&planningView&&!ledger&&<BookPreparationLines {...prepProps}/>}
       {!mini && density !== "detailed" && <button type="button" className="bk-view-details"
         aria-expanded={showDetails} aria-label={(showDetails?"Hide":"View")+" details for "+book.title}
         onClick={toggleDetails}>
@@ -290,6 +292,7 @@ export default function BookResourceRow({
         {preparationControl}
         {statusControl}
       </div>}
+      {canPrepare&&ledger&&<div className="bk-ledger-preparation"><BookPreparationLines {...prepProps}/></div>}
     </div>
   </article>;
 }
