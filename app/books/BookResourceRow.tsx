@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BookOpen, ExternalLink, Info, LockKeyhole } from "lucide-react";
+import type {SharedBookConnections} from "./book-student-groups.mjs";
 import type {BookUseContext} from "./book-course-groups.mjs";
 import type { ResourceBook } from "./book-relationships.mjs";
 import { bookTermSummary, noteExplainsMemberAccess } from "./book-relationships.mjs";
@@ -36,7 +37,7 @@ function ResourceCover({ book, mini }: { book:ResourceBook; mini:boolean }) {
  * with the same expand-on-click behavior as the Course List. */
 export default function BookResourceRow({
   book, density, courseByEdition, mini = false, showLocation = true,
-  groupedChoice = false, memberView = false, controlledDetails, onToggleDetails, decisionCourseId, decisionTopicId=null, planningView=false, consolidatedContexts,
+  groupedChoice = false, memberView = false, controlledDetails, onToggleDetails, decisionCourseId, decisionTopicId=null, planningView=false, consolidatedContexts, schoolSharing,
 }: {
   book: ResourceBook;
   density: Density;
@@ -51,6 +52,7 @@ export default function BookResourceRow({
   decisionTopicId?:string|null;
   planningView?:boolean;
   consolidatedContexts?:BookUseContext[];
+  schoolSharing?:SharedBookConnections;
 }) {
   const plan=useDemoPlan();
   const desk=usePlanningDesk();
@@ -107,7 +109,7 @@ export default function BookResourceRow({
     .map(use=>use.additionalRationale?.trim()).filter(
       (text):text is string=>typeof text==="string" && text.length>0))];
   const sharedPaths=book.sharedIn??[];
-  const showShared=sharedPaths.length>1;
+  const showShared=!schoolSharing&&sharedPaths.length>1;
   const sharedGroups=book.sharedGroups?.length ? book.sharedGroups :
     [{subject:"Other uses",paths:sharedPaths}];
   const sharedDetails=showShared ? <details className="bk-book-shared">
@@ -208,6 +210,10 @@ export default function BookResourceRow({
           <p className="bk-book-choices-inline">Choose this or {alternateTitles.join(" / ")}</p>}
 
         {consolidatedContexts&&<div className="bk-consolidated-contexts"><strong>Used with</strong>{consolidatedContexts.map(c=><span key={JSON.stringify([c.courseId,c.topicId])}>{c.path}</span>)}</div>}
+        {schoolSharing&&(schoolSharing.paths.length>1||schoolSharing.students.length>1)&&<details className="bk-school-shared">
+          <summary><strong>↔ Shared</strong><span>{schoolSharing.paths.length} {schoolSharing.paths.length===1?"course/topic":"courses/topics"} · {schoolSharing.students.length} {schoolSharing.students.length===1?"student":"students"}</span></summary>
+          <div className="bk-school-shared-details"><strong>Courses &amp; topics</strong>{schoolSharing.paths.map((path,i)=><span key={i}>{path}</span>)}<strong>Students</strong>{schoolSharing.students.map(student=><span key={student.id}>{student.displayName}</span>)}</div>
+        </details>}
         {!showSummary && <p className="bk-book-compact-scope">
           Scope: {bookTermSummary(book)}
         </p>}

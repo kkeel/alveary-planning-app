@@ -95,3 +95,13 @@ assert.match(bookCss,/\.bp-header-view-pair\.has-organize \{ margin:0; --bp-view
 assert.match(bookCss,/\.bp-header-view-pair\.has-organize:has\(\.bk-personal-trigger\.has-value\) \{ --bp-view-width:118px; \}/);
 assert.match(bookCss,/width:var\(--bp-view-width\)/);
 assert.match(bookCss,/\.bp-header-view-pair\.has-organize[^\n]*white-space:nowrap/);
+
+import {studentBookGroups,sharedBookConnections} from "../app/books/book-student-groups.mjs";
+const studentFixture=[{id:"a",displayName:"A",gradeLevel:3},{id:"b",displayName:"B",gradeLevel:4}];
+const studentCourses=[{courseId:"c1",stage:"planned",studentIds:["a"],topics:[],overrides:[]},{courseId:"c2",stage:"planned",studentIds:["a"],topics:[{topicId:"t",included:true}],overrides:[{topicId:"t",studentId:"a",assigned:false},{topicId:"t",studentId:"b",assigned:true}]}];
+const studentCombined=studentBookGroups(combined,studentCourses,studentFixture);
+assert.deepEqual(studentCombined.map(g=>[g.student.id,g.books.length,g.contexts.get("one").map(c=>c.path)]),[["a",1,["First"]],["b",1,["Second › Topic"]]]);
+assert.deepEqual(studentBookGroups(combined,studentCourses,studentFixture,["b"]).map(g=>g.student.id),["b"]);
+assert.deepEqual(sharedBookConnections(combined,studentCourses,studentFixture).get("one").students.map(s=>s.id),["a","b"]);
+assert.match(bookContent,/variant==="portable"&&desk.bookOrganize==="student"/);
+assert.match(bookContent,/annualConfirmed\?sharedBookConnections/);
