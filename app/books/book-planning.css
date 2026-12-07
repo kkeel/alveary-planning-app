@@ -790,9 +790,9 @@ button.planning-icon-control.bk-status-trigger.has-decision:hover:not(:disabled)
    and subject palettes. Portaled editor uses explicit approved neutral ink. */
 [data-prep-progress="not-ready"],[data-prep-progress="pending"] { --prep-bg:rgba(160,166,190,.24); --prep-border:rgba(160,166,190,.62); }
 [data-prep-progress="requested"] { --prep-bg:rgba(192,118,105,.24); --prep-border:rgba(192,118,105,.62); }
-[data-prep-progress="ordered"] { --prep-bg:rgba(209,179,88,.32); --prep-border:rgba(209,179,88,.70); }
-[data-prep-progress="received"] { --prep-bg:rgba(127,58,130,.22); --prep-border:rgba(127,58,130,.58); }
-[data-prep-progress="ready"],[data-prep-progress="saved"],[data-prep-progress="printed"] { --prep-bg:rgba(109,180,178,.28); --prep-border:rgba(109,180,178,.70); }
+[data-prep-progress="ordered"],[data-prep-progress="backordered"],[data-prep-progress="waiting"] { --prep-bg:rgba(209,179,88,.32); --prep-border:rgba(209,179,88,.70); }
+[data-prep-progress="received"],[data-prep-progress="saved"],[data-prep-progress="printed"],[data-prep-progress="complete"] { --prep-bg:rgba(127,58,130,.22); --prep-border:rgba(127,58,130,.58); }
+[data-prep-progress="ready"] { --prep-bg:rgba(109,180,178,.28); --prep-border:rgba(109,180,178,.70); }
 /* Compact inline preparation; no extra space until a format exists. */
 .bk-prep-control { flex:0 0 auto; }
 button.planning-icon-control.bk-prep-trigger,.pd-desk button.planning-icon-control.bk-prep-trigger { background:var(--prep-bg); border-color:var(--prep-border); color:#505650; }
@@ -828,3 +828,7 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 :is(.bk-book-actions,.bk-excluded-row) button.planning-icon-control.bk-prep-trigger[data-prep-progress]:hover:not(:disabled) {
  background:var(--prep-border); border-color:var(--prep-border);
 }
+
+[data-prep-progress="unavailable"] { --prep-bg:rgba(183,93,85,.20); --prep-border:rgba(183,93,85,.66); }
+[data-prep-progress="mixed"] { --prep-bg:#fbfbf9; --prep-border:#bdc5bf; }
+.bk-prep-trigger[data-prep-progress="mixed"] svg { stroke:none; }

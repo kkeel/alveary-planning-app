@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {applyPreparation,isPreparationReady,taskComplete,preparationSummary,validPreparationSnapshot} from "../app/books/book-preparation.mjs";
+import {applyPreparation,isPreparationReady,taskComplete,preparationSummary,preparationDetails,validPreparationSnapshot} from "../app/books/book-preparation.mjs";
 let rows=[];
 const change=(command)=>{rows=applyPreparation(rows,"book",command);assert.ok(validPreparationSnapshot(rows));};
 change({action:"resource_ready",ready:true});
@@ -19,7 +19,7 @@ assert.equal(rows[0].formats[0].tasks[0].progress,"ordered","Ready must not inve
 change({action:"set_task",formatId:"audio",task:"request",progress:"received"});
 assert.equal(rows[0].formats[0].ready,true);
 assert.equal(rows[0].formats[1].ready,false);
-assert.equal(preparationSummary(rows[0]),"received");
+assert.equal(preparationSummary(rows[0]),"mixed");
 change({action:"format_ready",formatId:"audio",ready:true});
 assert.equal(isPreparationReady(rows[0]),true);
 change({action:"remove_format",formatId:"audio"});
@@ -66,3 +66,14 @@ assert.equal((editor.match(/className="bk-prep-inline-small bk-prep-inline-add"/
 const prepCss=read("app/books/book-planning.css");
 assert.match(prepCss,/\.bk-prep-inline-row \{[^}]*grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) min\(64px,28%\) 16px;/);
 assert.match(prepCss,/\.bk-prep-lines \{[^}]*width:100%; max-width:320px;/);
+
+const fixture=(...states)=>({resourceId:"example",quickReady:false,revision:0,formats:states.map((progress,i)=>({id:String(i),format:"physical",method:"purchase",quantity:null,ready:progress==="ready",tasks:[{action:"purchase",progress:progress==="ready"?"pending":progress}]}))});
+assert.equal(preparationSummary(undefined),"unset");
+assert.equal(preparationSummary(fixture("ordered","ordered")),"ordered");
+assert.equal(preparationSummary(fixture("ordered","requested")),"mixed");
+assert.equal(preparationSummary(fixture("received","saved","printed")),"complete");
+assert.equal(preparationSummary(fixture("ordered","backordered")),"waiting");
+assert.equal(preparationSummary(fixture("ready","ready")),"ready");
+assert.deepEqual(preparationDetails(fixture("unavailable","ready","ordered")).colors,["#d1b358","#6db4b2","#b75d55"]);
+assert.equal(taskComplete({action:"purchase",progress:"unavailable"}),false);
+assert.equal(taskComplete({action:"save",progress:"saved"}),true);
