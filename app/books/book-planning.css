@@ -985,3 +985,14 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bk-ledger-terms { grid-column:2/-1; display:flex; gap:4px; font-size:10px; }
 .bk-ledger-terms span { padding:2px 5px; color:#9da89f; border-radius:3px; }
 .bk-ledger-terms .is-needed { background:#e8e9e2; color:#596e5e; }
+
+/* One connection block in the mini ledger; wrap by available row width. */
+.bk-ledger-connections { margin:3px 0; font-size:11px; line-height:1.4; color:#505650; min-width:0; }
+.bk-ledger-shared-label { display:block; color:#596e5e; font-weight:600; margin-bottom:3px; }
+.bk-ledger-connection-fields { display:flex; flex-wrap:wrap; gap:3px 12px; align-items:flex-start; }
+.bk-ledger-connection-field { display:flex; align-items:flex-start; gap:5px; flex:1 1 95px; min-width:0; }
+.bk-ledger-connection-field:first-child { flex:2 1 170px; }
+.bk-ledger-connection-field svg { flex:none; color:#596e5e; margin-top:1px; }
+.bk-ledger-connection-field div { min-width:0; overflow-wrap:anywhere; }
+.bk-ledger-connection-field span { display:block; }
+.bk-ledger-connections[open] .bk-ledger-connection-fields { margin-top:4px; }

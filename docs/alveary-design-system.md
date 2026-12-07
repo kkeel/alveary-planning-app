@@ -260,3 +260,6 @@ New or invalid/missing saved organization preferences default to By Status; exis
 Replace portable book density switch with independently persisted Preparation, Connections and Terms toggles. Preparation is on initially; title expansion still reveals complete details. Preserve shared indicators and add-preparation shortcut. Main catalog and full desk retain density controls. Costs and focus presets follow once cost data is available.
 
 Preparation add affordance is visible only with preparation lines. A progress click on a mini ledger row reveals that row's preparation without duplicating existing formats; if no formats exist, the smart add reveals the new line. Global toggle changes reset the local reveal. No global preference change from a row action.
+
+### Compact ledger connections
+Mini ledger renders one connection component rather than Used with plus repeated Shared details. Annual confirmed paths and students are authoritative; visible connections use course and student icons, comma-separated names and responsive wrapping. Only truly shared resources retain an expandable count indicator when the toggle is off. Expanded book details reveal connections as well. Main catalog and full desk remain unchanged; context-specific suppression of the current group heading is deferred.
