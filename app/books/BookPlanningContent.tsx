@@ -42,15 +42,24 @@ export default function BookPlanningContent({ variant = "portable" }: {
   useEffect(()=>{setOpenBook(null);setOpenCourse(null);setHiddenBooks([]);},[density,desk.bookTerm]);
   const focusRoot=useRef<HTMLDivElement>(null);
   const focus=desk.bookPreparationFocus;
+  // The term override may outlive the jump; never steal focus on later saves.
+  const handledFocus=useRef<typeof focus>(null);
   useEffect(()=>{
-   if(!focus)return;
+   if(!focus){handledFocus.current=null;return;}
+   if(handledFocus.current===focus)return;
    const root=focusRoot.current;
    const row=Array.from(root?.querySelectorAll<HTMLElement>("[data-preparation-book]")??[]).find(el=>el.dataset.preparationBook===focus.resourceId&&el.dataset.preparationCourse===focus.courseId&&el.dataset.preparationTopic===(focus.topicId??""));
    if(!row)return;
+   const select=row.querySelector<HTMLSelectElement>(".bk-prep-inline-field select");
+   if(!select)return;
+   // Consume only once the requested book and preparation line are mounted.
+   handledFocus.current=focus;
+   setCollapsedSubjects(old=>old.filter(subject=>!grouped.sections.some(section=>section.subject===subject&&section.courses.some(g=>g.course.id===focus.courseId))));
+   setOpenCourse(focus.courseId);
    for(let el=row.parentElement;el&&el!==root;el=el.parentElement)if(el instanceof HTMLDetailsElement)el.open=true;
    row.scrollIntoView({block:"nearest"});
-   row.querySelector<HTMLSelectElement>(".bk-prep-inline-field select")?.focus({preventScroll:true});
-  },[focus,grouped]);
+   select.focus({preventScroll:true});
+  },[focus,grouped,plan.bookPreparation,desk.bookTab]);
   const renderBooks=(books:typeof schoolBooks,context:string,groupedChoice=false)=>books.map(book=>{
     const [courseId,topicId=null]=JSON.parse(context) as [string,string?];
     const key=JSON.stringify([context,book.id]);
@@ -94,7 +103,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
       </div> : grouped.sections.length ? <div className="pd-subject-list bp-course-groups" key={density}>
         {grouped.sections.map(section=>{
           const color=subjectColor(section.subject);
-          const collapsed=collapsedSubjects.includes(section.subject)&&!section.courses.some(g=>g.course.id===focus?.courseId);
+          const collapsed=collapsedSubjects.includes(section.subject)&&!(focus!==handledFocus.current&&section.courses.some(g=>g.course.id===focus?.courseId));
           return <section key={section.subject} className="pd-subject bp-desk-subject"
             style={{"--pd-subject-wash":color+"15","--pd-subject-edge":color+"66",
               "--pd-subject-color":color} as CSSProperties}>
@@ -107,7 +116,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
               </button>
             </div>
             {!collapsed&&<div className="pd-subject-items pd-think-course-list">
-              {section.courses.map(group=><details key={group.course.id} className="bp-desk-course" open={density!=="compact"||openCourse===group.course.id||focus?.courseId===group.course.id}>
+              {section.courses.map(group=><details key={group.course.id} className="bp-desk-course" open={density!=="compact"||openCourse===group.course.id||(focus!==handledFocus.current&&focus?.courseId===group.course.id)}>
                 <summary onClick={event=>{if(variant==="portable"&&density==="compact"){event.preventDefault();setOpenCourse(old=>old===group.course.id?null:group.course.id);setOpenBook(null);}}}>{group.course.title}<small>{group.count} {group.count===1?"book":"books"}</small></summary>
                 <div className="bp-desk-course-content">
                 {group.directBooks.length>0&&<div className="bp-desk-direct-books">
