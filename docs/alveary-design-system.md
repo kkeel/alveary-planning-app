@@ -234,3 +234,6 @@ Keep My filters and organization together as one flex item, after unchanged dens
 
 ### Book List filter chevron (December 7)
 Use the same 8px right inset as native subject selects for the main Book List My filters button; its inline SVG does not need the extra native-select padding. Leave portable desk paired sizing and wrapping intact.
+
+### Toolbar chevron geometry (December 7)
+Standardize top-level course/book grade, subject, term, personal filter and organization dropdown chevrons on 13px Lucide ChevronDown geometry (24-unit viewBox, path m6 9 6 6 6-6, stroke 2), sage #596e5e. Native select CSS uses equivalent SVG; forced-colors fallback remains native. Do not change section disclosure arrows, control heights, padding, width preferences or wrapping.

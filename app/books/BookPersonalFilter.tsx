@@ -68,7 +68,7 @@ export default function BookPersonalFilter({value,onChange,students,term,onTermC
  const selected=categories.find(c=>c.key===active);
  function back(){if(expanded)pendingFocus.current=expanded;setExpanded(null);}
  return <div className={"bk-personal-filter "+className}>
- <button type="button" ref={triggerRef} className={"cx-subject-select bk-personal-trigger"+(count?" has-value":"")} aria-label={"Personal book filters"+(count?", "+count+" selected":"")} aria-expanded={open} aria-controls={id} onClick={()=>{if(open)dismiss();else setOpen(true);}}><SlidersHorizontal size={13}/> My filters{count?" · "+count:""}<ChevronDown size={12}/></button>
+ <button type="button" ref={triggerRef} className={"cx-subject-select bk-personal-trigger"+(count?" has-value":"")} aria-label={"Personal book filters"+(count?", "+count+" selected":"")} aria-expanded={open} aria-controls={id} onClick={()=>{if(open)dismiss();else setOpen(true);}}><SlidersHorizontal size={13}/> My filters{count?" · "+count:""}<ChevronDown size={13} aria-hidden="true"/></button>
  <FloatingChoiceMenu open={open} triggerRef={triggerRef} onDismiss={dismiss} id={id} label="Personal book filters" className={"bk-personal-popover bk-personal-responsive "+(wide?"is-wide":"is-narrow")} fitContent>
  <div className="bk-personal-heading">{!wide&&selected?<button ref={backRef} type="button" className="bk-personal-back" onClick={back}><ChevronLeft size={14}/> Filters</button>:<strong>Filter My Books</strong>}<button type="button" onClick={()=>{onChange(emptyBookFilters());onTermChange("all");setExpanded(null);}}>Reset</button></div>
  <div className="bk-personal-panel-body">
