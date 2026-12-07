@@ -73,8 +73,12 @@ export default function BookResourceRow({
   const canPrepare=Boolean(canDecide&&plan.bookPreparation&&status!=="unreviewed"&&status!=="not_using"&&saved&&(decisionTopicId||saved.studentIds.some(id=>plan.students.some(student=>student.id===id))));
   const preparation=canPrepare?plan.bookPreparation?.find(r=>r.resourceId===book.id):undefined;
   const changePreparation=(command:import("./book-preparation.mjs").PreparationCommand)=>plan.setBookPreparation(book.id,command);
-  const addPreparation=()=>{changePreparation({action:"add_smart",formatId:crypto.randomUUID(),...smartPreparationDefault(book,status)});if(!planningView&&decisionCourseId)desk.focusBookPreparation(decisionCourseId,decisionTopicId,book.id);};
-  const prepProps={record:preparation,title:book.title,onChange:changePreparation,onAdd:addPreparation,onView:!planningView&&decisionCourseId?()=>desk.focusBookPreparation(decisionCourseId,decisionTopicId,book.id):undefined};
+  const [localPreparation,setLocalPreparation]=useState(false);
+  const displayPreparation=desk.bookDisplay.includes("preparation");
+  useEffect(()=>{setLocalPreparation(false);},[displayPreparation]);
+  const revealPreparation=()=>setLocalPreparation(true);
+  const addPreparation=()=>{if(mini&&planningView)revealPreparation();changePreparation({action:"add_smart",formatId:crypto.randomUUID(),...smartPreparationDefault(book,status)});if(!planningView&&decisionCourseId)desk.focusBookPreparation(decisionCourseId,decisionTopicId,book.id);};
+  const prepProps={record:preparation,title:book.title,onChange:changePreparation,onAdd:addPreparation,onView:mini&&planningView?revealPreparation:!planningView&&decisionCourseId?()=>desk.focusBookPreparation(decisionCourseId,decisionTopicId,book.id):undefined};
   const preparationControl=canPrepare?<BookPreparationEditor {...prepProps}/>:null;
   const [excludedDetails,setExcludedDetails]=useState(false);
   const [opened,setOpened] = useState<boolean | null>(null);
@@ -94,7 +98,7 @@ export default function BookResourceRow({
   const ledgerClosed=ledger&&!showDetails;
   const showConnections=ledger&&desk.bookDisplay.includes("connections");
   const showTerms=ledger&&desk.bookDisplay.includes("terms");
-  const showPreparation=!ledger||showDetails||Boolean(desk.bookPreparationFocus)||desk.bookDisplay.includes("preparation");
+  const showPreparation=!ledger||showDetails||Boolean(desk.bookPreparationFocus)||displayPreparation||localPreparation;
   // The alphabetical By Book view carries full parent › topic breadcrumbs.
   // Mini My Books and older views can still fall back to edition titles.
   const locations = book.coursePaths?.length ? book.coursePaths :
@@ -306,7 +310,6 @@ export default function BookResourceRow({
       </div>}
       {ledger&&showTerms&&<div className="bk-ledger-terms" aria-label="Terms needed">{["1","2","3"].map(t=><span key={t} className={bookNeededInTerm(book,t)?"is-needed":""}>T{t}</span>)}</div>}
       {canPrepare&&ledger&&showPreparation&&<div className="bk-ledger-preparation"><BookPreparationLines {...prepProps} formatIds={showDetails?undefined:preparationFormatIds}/></div>}
-      {canPrepare&&ledger&&!showPreparation&&<div className="bk-ledger-preparation"><button type="button" className="bk-prep-inline-small" aria-label="Add another preparation format" title="Add preparation" onClick={addPreparation}>+</button></div>}
     </div>
   </article>;
 }

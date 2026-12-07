@@ -56,7 +56,9 @@ assert.match(display,/aria-pressed=\{desk.bookDisplay.includes\(id\)\}/);
 assert.match(display,/desk.toggleBookDisplay\(/);
 assert.match(preferences,/bookDisplay:normalizeBookDisplay\(saved.bookDisplay\)/);
 assert.match(row,/showPreparation&&<div className="bk-ledger-preparation"/);
-assert.match(row,/!showPreparation&&<div className="bk-ledger-preparation"/);
+assert.doesNotMatch(row,/!showPreparation&&<div className="bk-ledger-preparation"/);
+assert.match(row,/displayPreparation\|\|localPreparation/);
+assert.match(row,/onView:mini&&planningView\?revealPreparation/);
 assert.ok(desk.includes('onBooks ? " is-books" : ""'));
 assert.ok(!desk.includes('> Back to Course List'),
   "Do not render a duplicate course link inside the Book mini desk");
