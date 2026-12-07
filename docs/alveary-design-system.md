@@ -237,3 +237,6 @@ Use the same 8px right inset as native subject selects for the main Book List My
 
 ### Toolbar chevron geometry (December 7)
 Standardize top-level course/book grade, subject, term, personal filter and organization dropdown chevrons on 13px Lucide ChevronDown geometry (24-unit viewBox, path m6 9 6 6 6-6, stroke 2), sage #596e5e. Native select CSS uses equivalent SVG; forced-colors fallback remains native. Do not change section disclosure arrows, control heights, padding, width preferences or wrapping.
+
+### By Student and shared household relationships (December 7)
+Portable My Books adds By Student, saved independently of filters; group by real assigned student, deduplicate resource within each student and preserve exact effective parent/topic assignments including overrides. Student filters limit visible groups. Shared indicator in planning rows uses all-term confirmed household connections independent of current filters, appears at all densities, opens paths and students; no student copy counts or preparation duplication. Contextual decisions still require explicit course/topic selection, not student-specific changes. Main browsing unchanged; By Preparation follows separately. Existing sticky pair geometry retained.

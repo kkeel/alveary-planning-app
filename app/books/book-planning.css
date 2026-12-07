@@ -949,3 +949,16 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 
 /* Match toolbar chevrons to the shared 13px Lucide shape and sage ink. */
 .bk-personal-trigger>svg:last-child,.bk-term-trigger>svg:last-child { color:#596e5e; flex:none; }
+
+/* Shared household relationships stay visible independently of detail density. */
+.bk-school-shared { margin:5px 0; font-size:11px; color:#505650; }
+.bk-school-shared summary { display:flex; flex-wrap:wrap; gap:3px 7px; align-items:baseline; list-style:none; cursor:pointer; }
+.bk-school-shared summary::-webkit-details-marker { display:none; }
+.bk-school-shared summary strong { color:#596e5e; font-weight:600; }
+.bk-school-shared summary:hover strong { text-decoration:underline; }
+.bk-school-shared summary:focus-visible { outline:2px solid #596e5e; outline-offset:2px; }
+.bk-school-shared-details { display:flex; flex-direction:column; gap:2px; margin:5px 0; padding-left:8px; border-left:2px solid #bdc5bf; overflow-wrap:anywhere; }
+.bk-school-shared-details strong { color:#596e5e; font-weight:600; margin-top:3px; }
+.bp-student-group { --pd-subject-wash:#e8e9e2; --pd-subject-edge:#bdc5bf; --pd-subject-color:#596e5e; }
+.bp-student-group .pd-subject-toggle small { color:#505650; font-size:10px; font-weight:400; }
+.bp-student-group .bp-consolidated-books { padding-block:5px; }

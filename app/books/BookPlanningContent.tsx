@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState, useRef, type CSSProperties } from "react";
 import Link from "next/link";
-import { BookOpen, ChevronDown, ChevronRight, GraduationCap, PanelRightClose, PanelRightOpen, Wallet } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronRight, GraduationCap, PanelRightClose, PanelRightOpen, Wallet, UserRound } from "lucide-react";
 import courses from "../courses/catalog-preview.json";
 import resources from "./catalog-resources-preview.json";
 import { buildBookCourseGroups, booksFromCourseGroups, bookContextsFromGroups } from "./book-course-groups.mjs";
+import {sharedBookConnections,studentBookGroups} from "./book-student-groups.mjs";
 import { subjectColor } from "../courses/legacy-subject-colors.mjs";
 import {confirmedBookGroups} from "./book-decisions.mjs";
 import BookPersonalFilter from "./BookPersonalFilter";
@@ -41,6 +42,11 @@ export default function BookPlanningContent({ variant = "portable" }: {
   const schoolBooks=booksFromCourseGroups(grouped);
   const byBook=variant==="portable"&&desk.bookOrganize==="book"&&!desk.bookPreparationFocus;
   const bookContexts=useMemo(()=>bookContextsFromGroups(grouped),[grouped]);
+  const byStudent=variant==="portable"&&desk.bookOrganize==="student"&&!desk.bookPreparationFocus;
+  const annualConfirmed=useMemo(()=>plan.bookDecisions?confirmedBookGroups(buildBookCourseGroups(resources,courses,{scope:"school",savedCourses:plan.courses,students:plan.students,term:"all",bookDecisions:plan.bookDecisions,confirmedOnly:true}),plan.bookDecisions):null,[plan.courses,plan.students,plan.bookDecisions]);
+  const sharing=useMemo(()=>annualConfirmed?sharedBookConnections(annualConfirmed,plan.courses,plan.students):new Map(),[annualConfirmed,plan.courses,plan.students]);
+  const studentGroups=useMemo(()=>byStudent?studentBookGroups(grouped,plan.courses,plan.students,filters.studentIds):[],[byStudent,grouped,plan.courses,plan.students,filters.studentIds]);
+  const [collapsedStudents,setCollapsedStudents]=useState<string[]>([]);
   const density=variant==="portable"?desk.bookDeskDetails:desk.bookDetails;
   const [openBook,setOpenBook]=useState<string|null>(null);
   const [openCourse,setOpenCourse]=useState<string|null>(null);
@@ -74,7 +80,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
       onToggleDetails={variant==="portable"?()=>density==="detailed"?setHiddenBooks(old=>old.includes(key)?old.filter(id=>id!==key):[...old,key]):setOpenBook(old=>old===key?null:key):undefined}
       density={density}
       courseByEdition={courseByEdition} mini={variant==="portable"}
-      planningView showLocation={false} groupedChoice={groupedChoice} memberView={status==="signed-in"}/>;
+      planningView schoolSharing={sharing.get(book.id)} showLocation={false} groupedChoice={groupedChoice} memberView={status==="signed-in"}/>;
   });
   const renderResourceGroups=(books:typeof schoolBooks,context:string)=>{
     const references=books.filter(book=>book.uses.every(use=>use.role==="Reference"));
@@ -113,11 +119,31 @@ export default function BookPlanningContent({ variant = "portable" }: {
           const first=contexts.find(c=>c.topicId||plan.courses.some(saved=>saved.courseId===c.courseId&&saved.studentIds.some(id=>plan.students.some(student=>student.id===id))))??contexts[0];
           const key=JSON.stringify(["book",book.id]);
           return <BookResourceRow key={book.id} book={book} density={density} courseByEdition={courseByEdition}
-            mini planningView showLocation={false} memberView={status==="signed-in"} consolidatedContexts={contexts}
+            mini planningView showLocation={false} memberView={status==="signed-in"} consolidatedContexts={contexts} schoolSharing={sharing.get(book.id)}
             decisionCourseId={first?.courseId} decisionTopicId={first?.topicId??null}
             controlledDetails={density==="detailed"?!hiddenBooks.includes(key):openBook===key}
             onToggleDetails={()=>density==="detailed"?setHiddenBooks(old=>old.includes(key)?old.filter(id=>id!==key):[...old,key]):setOpenBook(old=>old===key?null:key)}/>;
         })}
+      </div> : grouped.sections.length&&byStudent ? <div className="pd-subject-list bp-student-groups" key={density}>
+        {studentGroups.map(({student,books,contexts})=>{
+          const collapsed=collapsedStudents.includes(student.id);
+          return <section key={student.id} className="pd-subject bp-student-group">
+            <div className="pd-subject-heading"><button type="button" className="pd-subject-toggle" aria-expanded={!collapsed} onClick={()=>setCollapsedStudents(old=>old.includes(student.id)?old.filter(id=>id!==student.id):[...old,student.id])}>
+              {collapsed?<ChevronRight size={15}/>:<ChevronDown size={15}/>}<UserRound size={14}/><strong>{student.displayName}</strong>{student.gradeLevel!==null&&<small>{student.gradeLevel===0?"K":"Grade "+student.gradeLevel}</small>}<span>{books.length}</span>
+            </button></div>
+            {!collapsed&&<div className="bp-consolidated-books">{books.map(book=>{
+              const uses=contexts.get(book.id)??[];
+              const first=uses[0];
+              const key=JSON.stringify(["student",student.id,book.id]);
+              return <BookResourceRow key={book.id} book={book} density={density} courseByEdition={courseByEdition}
+                mini planningView showLocation={false} memberView={status==="signed-in"} consolidatedContexts={uses} schoolSharing={sharing.get(book.id)}
+                decisionCourseId={first?.courseId} decisionTopicId={first?.topicId??null}
+                controlledDetails={density==="detailed"?!hiddenBooks.includes(key):openBook===key}
+                onToggleDetails={()=>density==="detailed"?setHiddenBooks(old=>old.includes(key)?old.filter(id=>id!==key):[...old,key]):setOpenBook(old=>old===key?null:key)}/>;
+            })}</div>}
+          </section>;
+        })}
+        {!studentGroups.length&&<p className="bp-empty">No books match the selected students.</p>}
       </div> : grouped.sections.length ? <div className="pd-subject-list bp-course-groups" key={density}>
         {grouped.sections.map(section=>{
           const color=subjectColor(section.subject);
