@@ -45,7 +45,12 @@
   --planning-icon-glyph:15px;
   --planning-icon-art:18px;
 }
-.plan-student-tools,.bk-book-actions,.bk-excluded-row {
+.plan-student-tools {
+  --planning-icon-size:27px;
+  --planning-icon-glyph:15px;
+  --planning-icon-art:18px;
+}
+.bk-book-actions,.bk-excluded-row {
   --planning-icon-size:27px;
   --planning-icon-glyph:15px;
   --planning-icon-art:18px;
