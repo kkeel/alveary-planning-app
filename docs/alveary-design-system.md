@@ -186,3 +186,6 @@ Main list retains only readiness/decision buttons; portable and full Planning re
 
 ### Inline preparation polish (December 7, owner approved)
 One visible line per format record; no per-format add control or preparation rail; immediate remove; a single tiny plus after existing lines. Unspecified preparation uses muted checklist; tracked readiness retains current symbols until separate rollup review. Info is unboxed, and prep colors match across list and desk. Main list offers Ready/Prep when empty and Ready/View Prep when tracked; View Prep focuses without creating another format. Stable insertion order must survive refresh and device changes. Existing test data with multiple tasks is not required to be migrated losslessly, but do not delete unrelated records. No width changes.
+
+### Preparation column alignment (December 7)
+Use identical responsive grid tracks for all inline prep rows, with a fixed 64px status track capped at 28% of available width, equal format/method tracks, and 16px remove track. Cap the preparation block at 320px to keep full Planning compact. Never let selected status text resize neighboring columns; keep existing line heights and desk widths.

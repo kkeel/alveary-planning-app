@@ -61,3 +61,8 @@ assert.doesNotMatch(editor,/window\.confirm|bk-prep-extra-task/);
 assert.match(editor,/View Prep/);
 assert.match(editor,/ListChecks/);
 assert.equal((editor.match(/className="bk-prep-inline-small bk-prep-inline-add"/g)||[]).length,1);
+
+// Every row uses identical tracks regardless of its selected status text.
+const prepCss=read("app/books/book-planning.css");
+assert.match(prepCss,/\.bk-prep-inline-row \{[^}]*grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) min\(64px,28%\) 16px;/);
+assert.match(prepCss,/\.bk-prep-lines \{[^}]*width:100%; max-width:320px;/);
