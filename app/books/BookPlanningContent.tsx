@@ -136,7 +136,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
           </section>;
         })}
       </div> : <p className="bp-empty">{plan.bookDecisions?"No confirmed books match this view. Try adjusting your filters or choose books in the list.":"No assigned books match this term. You can choose another term to see more resources."}</p>}
-    {!focus&&(desk.bookTerm!=="all"||filters.studentIds.length>0||filters.decisions.length>0)&&!grouped.sections.length&&<button type="button" className="bk-browse-switch" onClick={()=>{desk.setBookDeskFilters(emptyBookFilters());desk.setBookTerm("all");}}>Clear personal filters</button>}
+    {!focus&&(desk.bookTerm!=="all"||filters.studentIds.length>0||filters.decisions.length>0)&&!grouped.sections.length&&<div className="bp-empty-actions"><button type="button" className="bk-browse-switch" onClick={()=>{desk.setBookDeskFilters(emptyBookFilters());desk.setBookTerm("all");}}>Clear personal filters</button></div>}
     <div className="bp-library-summary">
       <BookOpen size={16} aria-hidden="true"/>
       <div><strong>My Library — Coming later</strong>

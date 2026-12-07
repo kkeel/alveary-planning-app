@@ -899,3 +899,15 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bk-personal-responsive .bk-personal-back { display:inline-flex; align-items:center; gap:3px; text-decoration:none; }
 .bk-personal-footer { flex:none; padding-top:8px; margin-top:7px; border-top:1px solid #d2d6d2; }
 .bk-personal-footer button { width:100%; background:#dee1d2; color:#596e5e; border:1px solid #9da89f; border-radius:3px; padding:6px; font-size:12px; cursor:pointer; }
+
+/* Empty-state recovery: distinct, calm actions with the same desk inset as text. */
+.bk-empty-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.bk-empty-actions:empty { display:none; }
+.bk-notice .bk-empty-actions button { border:1px solid #bdc5bf; background:#fbfbf9; color:#596e5e; border-radius:3px; }
+.bk-notice .bk-empty-actions button.bk-empty-primary { background:#dee1d2; border-color:#9da89f; }
+.bk-notice .bk-empty-actions button:hover { background:#e8e9e2; border-color:#9da89f; }
+.bk-notice .bk-empty-actions button.bk-empty-primary:hover { background:#ced3bc; }
+.bk-notice .bk-empty-actions button:focus-visible,.bp-empty-actions .bk-browse-switch:focus-visible { outline:2px solid #596e5e; outline-offset:2px; }
+.bp-empty-actions { display:flex; flex-wrap:wrap; align-items:center; margin:0 0 8px; }
+.bp-mini-content .bp-empty-actions { margin-inline:12px; }
+.bp-empty-actions .bk-browse-switch { margin:0; padding:5px 0; }
