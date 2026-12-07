@@ -225,3 +225,6 @@ Append compact By Course/By Book selector after My filters inside sticky My Book
 
 ### Toolbar native select polish (December 7)
 Organization dropdown matches shared 35px toolbar height. Native subject and organization selects use one inset chevron in approved sage, right 8px with 24px text clearance; retain selected-state background and native keyboard behavior, restore native appearance in forced colors. Button-based popovers, existing toolbar order, width clamps and wrapping remain unchanged.
+
+### Mini desk paired view controls (December 7)
+Keep My filters and organization together as one flex item, after unchanged density switch. Pair wraps as a unit to the left edge; equal 118px preferred controls, 35px height, 8px gap, tighter filter padding, no text wrapping. Reserve room for active filter count and future By Preparation; validate actual font fit in browser. Budget single filter retains existing alignment. No other toolbar or rail sizing changes.

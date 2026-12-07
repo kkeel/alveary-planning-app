@@ -89,3 +89,8 @@ assert.match(file("app/books/BookStatusEditor.tsx"),/if\(needsContext&&!selected
 const explorerCss=file("app/courses/course-explorer.css");
 assert.match(explorerCss,/select\.cx-subject-select \{[^}]*appearance: none;[^}]*background-position: right 8px center;/);
 assert.match(bookCss,/\.bp-header-organize select\.cx-subject-select \{[^}]*min-height:35px/);
+
+assert.match(desk,/bp-header-view-pair/);
+assert.match(bookCss,/\.bp-header-view-pair\.has-organize \{ margin:0; \}/);
+assert.match(bookCss,/\.bp-header-view-pair\.has-organize[^\n]*width:118px/);
+assert.match(bookCss,/\.bp-header-view-pair\.has-organize[^\n]*white-space:nowrap/);
