@@ -87,3 +87,7 @@ assert.match(editor,/role="tooltip"/);
 assert.match(editor,/!open&&!dismissed&&\(hover\|\|focused\)/);
 assert.match(editor,/details\.counts\.map/);
 assert.match(editor,/createPortal/);
+
+const deskDefaults=read("app/components/PlanningDeskContext.tsx");
+assert.match(deskDefaults,/bookDetails: "detailed", bookDeskDetails: "topics"/);
+assert.match(deskDefaults,/bookDeskDetails: saved.bookDeskDetails === "detailed" \? "detailed" : saved.bookDeskDetails === "compact" \? "compact" : "topics"/);
