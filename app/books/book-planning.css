@@ -931,12 +931,13 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bk-context-choice { white-space:normal; text-align:left; overflow-wrap:anywhere; }
 .bk-context-choice-help { color:#505650; font-size:11px; margin:5px 8px; }
 
-/* Keep the two view controls together and align the wrapped row with density.
-   Equal widths reserve space for the active count and future By Preparation. */
+/* Keep the pair compact by default; grow only when the label needs it. */
 .pd-header-density[data-book-controls="true"] .bp-header-view-pair { display:flex; align-items:center; flex:0 0 auto; gap:8px; max-width:100%; min-width:0; }
 .pd-header-density[data-book-controls="true"] .bp-header-view-pair:not(.has-organize) { margin-left:auto; }
-.pd-header-density[data-book-controls="true"] .bp-header-view-pair.has-organize { margin:0; }
-.pd-header-density[data-book-controls="true"] .bp-header-view-pair.has-organize > :is(.bp-header-term-filter,.bp-header-organize) { flex:0 1 118px; width:118px; min-width:0; margin:0; }
+.pd-header-density[data-book-controls="true"] .bp-header-view-pair.has-organize { margin:0; --bp-view-width:104px; }
+.pd-header-density[data-book-controls="true"] .bp-header-view-pair.has-organize:has(.bk-personal-trigger.has-value) { --bp-view-width:118px; }
+.pd-header-density[data-book-controls="true"] .bp-header-view-pair.has-organize > :is(.bp-header-term-filter,.bp-header-organize) { flex:0 1 var(--bp-view-width); width:var(--bp-view-width); min-width:0; margin:0; }
 .bp-header-view-pair.has-organize .bk-personal-trigger,.bp-header-view-pair.has-organize .bk-term-trigger,.bp-header-view-pair.has-organize .bp-header-organize select { width:100%; max-width:100%; box-sizing:border-box; min-height:35px; white-space:nowrap; }
-.bp-header-view-pair.has-organize .bk-personal-trigger,.bp-header-view-pair.has-organize .bk-term-trigger { padding:6px 8px; gap:4px; justify-content:space-between; }
+.bp-header-view-pair.has-organize .bk-personal-trigger,.bp-header-view-pair.has-organize .bk-term-trigger { padding:6px 6px; gap:3px; justify-content:space-between; }
+.bp-header-view-pair.has-organize .bp-header-organize select.cx-subject-select { padding-left:8px; padding-right:22px; }
 .bp-header-view-pair.has-organize .bk-personal-trigger svg,.bp-header-view-pair.has-organize .bk-term-trigger svg { flex:none; }

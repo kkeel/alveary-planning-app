@@ -228,3 +228,6 @@ Organization dropdown matches shared 35px toolbar height. Native subject and org
 
 ### Mini desk paired view controls (December 7)
 Keep My filters and organization together as one flex item, after unchanged density switch. Pair wraps as a unit to the left edge; equal 118px preferred controls, 35px height, 8px gap, tighter filter padding, no text wrapping. Reserve room for active filter count and future By Preparation; validate actual font fit in browser. Budget single filter retains existing alignment. No other toolbar or rail sizing changes.
+
+### Compact paired controls follow-up (December 7)
+118px fixed widths forced a second header row even in the widest mini desk. Use 104px preferred equal widths when no personal filters are active, 118px when the active count is shown, with tighter internal padding. Keep the pair together and left-aligned on wrap, 35px height, no density or rail width changes. Recheck actual fit when By Preparation is introduced.
