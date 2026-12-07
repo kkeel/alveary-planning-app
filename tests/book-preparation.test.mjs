@@ -104,7 +104,11 @@ assert.deepEqual(effectiveBookFilters({studentIds:["a","missing"],decisions:["ha
 
 const personalMenu=read("app/books/BookPersonalFilter.tsx");
 assert.match(personalMenu,/useState<Section\|null>\(null\)/);
-assert.match(personalMenu,/expanded===key&&/);
+assert.match(personalMenu,/\(wide\|\|!selected\)&&/);
+assert.match(personalMenu,/fitContent/);
+assert.match(personalMenu,/bk-personal-detail-panel/);
+assert.match(personalMenu,/bk-personal-footer/);
 assert.match(personalMenu,/onTermChange\("all"\);setExpanded\(null\)/);
 assert.match(personalMenu,/section\("terms","Terms",bookTermLabel\(term\)/);
+assert.match(read("app/components/FloatingChoiceMenu.tsx"),/if\(fitContent\)menu!\.style\.maxHeight="none"/);
 assert.match(read("app/books/page.tsx"),/personalEnabled\?<BookPersonalFilter[^>]*term=\{term\}[^>]*>.*:<BookTermPicker/);
