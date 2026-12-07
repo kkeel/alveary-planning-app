@@ -11,3 +11,6 @@ Editor candidate: one legacy readiness icon opens a floating menu with immediate
 
 ## Development deployment — December 5, 2026
 GitHub build passed at 584149e. Hosted migration 20261205131745_private_book_preparation applied to Alveary Planning - Development. Re-ran rollback tests successfully against installed schema (including no direct browser privileges). Deployed demo-course-planning v11 with JWT verification enabled; security advisor reports intentional RLS-enabled/no-policy informational findings on service-role-only tables. Authenticated browser smoke test, cross-context removal/restoration and narrow desk review still pending. No production membership/provisioning or prior-year changes.
+
+## Inline preparation — December 7, 2026
+Full GitHub build passed at f139bcb. Applied development migration 20261207142800_inline_book_preparation, retaining existing tables and data. Rollback tests passed before and after deployment; browser access denied. Edge function demo-course-planning v12 deployed with JWT verification enabled. Security advisor retains intentional service-role-only RLS informational findings and a separate leaked-password-protection warning (not changed here). Authenticated browser review of inline rows, narrow layouts and desk focus remains pending. No prior-year app changes.

@@ -173,3 +173,8 @@ test("Full Planning columns keep density modes outside scrolling subject lists",
     /variant === "full" && <div className="pd-details-toolbar">/,
     "Think Tank should not inject a sticky switch inside its scrolling content");
 });
+
+test("Book actions join shared flat 27px geometry",()=>{
+  assert.match(css,/\.bk-book-actions,\.bk-excluded-row \{\s*--planning-icon-size:27px;\s*--planning-icon-glyph:15px;/);
+  assert.match(css,/\.bk-book-actions,\.bk-excluded-row\)\s*:is\(button\.planning-icon-control/);
+});

@@ -20,9 +20,9 @@ export function preparationSummary(record){
 export function applyPreparation(records,resourceId,command){
  const previous=records.find(r=>r.resourceId===resourceId)??{resourceId,quickReady:false,revision:0,formats:[]};
  let formats=previous.formats;
- if(command.action==="add_format"){
+ if(command.action==="add_format"||command.action==="add_default"){
   if(formats.some(f=>f.id===command.formatId))return records;
-  formats=[...formats,{id:command.formatId,format:command.format,method:"undecided",ready:false,quantity:null,tasks:[]}];
+  formats=[...formats,{id:command.formatId,format:command.action==="add_default"?"physical":command.format,method:command.action==="add_default"?"purchase":"undecided",ready:false,quantity:null,tasks:command.action==="add_default"?[{action:"purchase",progress:"pending"}]:[]}];
  }else if(command.action==="resource_ready"){
   formats=formats.map(f=>({...f,ready:command.ready}));
  }else{
@@ -30,6 +30,14 @@ export function applyPreparation(records,resourceId,command){
   if(command.action==="remove_format")formats=formats.filter(f=>f.id!==command.formatId);
   else formats=formats.map(f=>{
    if(f.id!==command.formatId)return f;
+   if(command.action==="set_format")return {...f,format:command.format,ready:false};
+   if(command.action==="replace_task"){
+    const task=command.method==="borrow"?"request":Object.hasOwn(taskProgress,command.method)?command.method:null;
+    const method=command.method==="borrow"?"borrow":command.method==="purchase"?"purchase":command.method==="request"?"undecided":command.method==="save"||command.method==="print"?(command.previousTask==="purchase"||(command.previousTask==="request"&&f.method==="borrow")?"undecided":f.method):command.method;
+    const tasks=f.tasks.filter(t=>t.action!==command.previousTask||t.action===task);
+    if(task&&!tasks.some(t=>t.action===task))tasks.push({action:task,progress:"pending"});
+    return {...f,method,tasks,ready:false};
+   }
    if(command.action==="set_method")return {...f,method:command.method,ready:false};
    if(command.action==="format_ready")return {...f,ready:command.ready};
    if(command.action==="set_task")return {...f,ready:false,tasks:[...f.tasks.filter(t=>t.action!==command.task),{action:command.task,progress:command.progress}]};

@@ -302,12 +302,13 @@ Deno.serve(async (req: Request) => {
       const a=c.action;
       const formatId=studentId(c.formatId);
       const oneOf=(v:unknown,values:string[])=>typeof v==="string"&&values.includes(v);
-      const allowed=["add_format","remove_format","set_method","set_task","remove_task","format_ready","resource_ready"];
+      const allowed=["add_format","add_default","set_format","replace_task","remove_format","set_method","set_task","remove_task","format_ready","resource_ready"];
       const states:Record<string,string[]>={purchase:["pending","ordered","received"],request:["pending","requested","received"],save:["pending","saved"],print:["pending","printed"]};
       const validTask=typeof c.task==="string"&&Object.hasOwn(states,c.task);
       if(!oneOf(a,allowed)||(a!=="resource_ready"&&!formatId)||
-         (a==="add_format"&&!oneOf(c.format,["physical","ebook","audio","pdf","unspecified"]))||
+         ((a==="add_format"||a==="set_format")&&!oneOf(c.format,["physical","ebook","audio","pdf","unspecified"]))||
          (a==="set_method"&&!oneOf(c.method,["undecided","have","purchase","borrow","free"]))||
+         (a==="replace_task"&&(!oneOf(c.method,["undecided","have","purchase","borrow","free","request","save","print"])||(c.previousTask!==null&&!oneOf(c.previousTask,Object.keys(states)))))||
          ((a==="set_task"||a==="remove_task")&&!validTask)||
          (a==="set_task"&&(!validTask||!oneOf(c.progress,states[c.task as string])))||
          ((a==="format_ready"||a==="resource_ready")&&typeof c.ready!=="boolean"))
@@ -315,8 +316,8 @@ Deno.serve(async (req: Request) => {
       const {error}=await admin.rpc("demo_plan_book_preparation",{
         p_auth_user_id:caller.user.id,p_member_id:memberId,p_workspace_id:workspaceId,p_school_year:year,
         p_action:a,p_resource_id:resourceId,p_format_id:formatId,
-        p_format:a==="add_format"?c.format:null,p_method:a==="set_method"?c.method:null,
-        p_task:a==="set_task"||a==="remove_task"?c.task:null,p_progress:a==="set_task"?c.progress:null,
+        p_format:a==="add_format"||a==="set_format"?c.format:null,p_method:a==="set_method"||a==="replace_task"?c.method:null,
+        p_task:a==="replace_task"?c.previousTask:a==="set_task"||a==="remove_task"?c.task:null,p_progress:a==="set_task"?c.progress:null,
         p_ready:a==="format_ready"||a==="resource_ready"?c.ready:null,
       });
       assertDatabase(error,"book_preparation_save_failed");

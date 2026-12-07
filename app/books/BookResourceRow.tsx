@@ -5,7 +5,8 @@ import { BookOpen, ExternalLink, Info, LockKeyhole } from "lucide-react";
 import type { ResourceBook } from "./book-relationships.mjs";
 import { bookTermSummary, noteExplainsMemberAccess } from "./book-relationships.mjs";
 import BookStatusEditor from "./BookStatusEditor";
-import BookPreparationEditor,{BookPreparationTags} from "./BookPreparationEditor";
+import BookPreparationEditor,{BookPreparationLines} from "./BookPreparationEditor";
+import {usePlanningDesk} from "../components/PlanningDeskContext";
 import {useDemoPlan} from "../components/DemoPlanContext";
 import {bookDecision} from "./book-decisions.mjs";
 import {topicHasAssignedStudent} from "../components/topic-assignment.mjs";
@@ -34,7 +35,7 @@ function ResourceCover({ book, mini }: { book:ResourceBook; mini:boolean }) {
  * with the same expand-on-click behavior as the Course List. */
 export default function BookResourceRow({
   book, density, courseByEdition, mini = false, showLocation = true,
-  groupedChoice = false, memberView = false, controlledDetails, onToggleDetails, decisionCourseId, decisionTopicId=null,
+  groupedChoice = false, memberView = false, controlledDetails, onToggleDetails, decisionCourseId, decisionTopicId=null, planningView=false,
 }: {
   book: ResourceBook;
   density: Density;
@@ -47,15 +48,20 @@ export default function BookResourceRow({
   onToggleDetails?: () => void;
   decisionCourseId?:string;
   decisionTopicId?:string|null;
+  planningView?:boolean;
 }) {
   const plan=useDemoPlan();
+  const desk=usePlanningDesk();
   const saved=plan.courses.find(c=>c.courseId===decisionCourseId&&c.stage==="planned");
   const canDecide=Boolean(memberView&&plan.ready&&plan.bookDecisions&&decisionCourseId&&saved&&(!decisionTopicId||topicHasAssignedStudent(saved,decisionTopicId,plan.students)));
   const status=canDecide&&plan.bookDecisions&&decisionCourseId?bookDecision(plan.bookDecisions,book,decisionCourseId,decisionTopicId):"unreviewed";
   const statusControl=canDecide&&decisionCourseId?<BookStatusEditor status={status} title={book.title} onChange={value=>plan.setBookDecision(decisionCourseId,decisionTopicId,book.id,value)}/>:null;
   const canPrepare=Boolean(canDecide&&plan.bookPreparation&&status!=="unreviewed"&&status!=="not_using"&&saved&&(decisionTopicId||saved.studentIds.some(id=>plan.students.some(student=>student.id===id))));
   const preparation=canPrepare?plan.bookPreparation?.find(r=>r.resourceId===book.id):undefined;
-  const preparationControl=canPrepare?<BookPreparationEditor record={preparation} title={book.title} suggestSave={Boolean(book.save)} suggestPrint={Boolean(book.print)} onChange={command=>plan.setBookPreparation(book.id,command)}/>:null;
+  const changePreparation=(command:import("./book-preparation.mjs").PreparationCommand)=>plan.setBookPreparation(book.id,command);
+  const addPreparation=()=>{changePreparation({action:"add_default",formatId:crypto.randomUUID()});if(!planningView&&decisionCourseId)desk.focusBookPreparation(decisionCourseId,decisionTopicId,book.id);};
+  const prepProps={record:preparation,title:book.title,onChange:changePreparation,onAdd:addPreparation};
+  const preparationControl=canPrepare?<BookPreparationEditor {...prepProps}/>:null;
   const [excludedDetails,setExcludedDetails]=useState(false);
   const [opened,setOpened] = useState<boolean | null>(null);
   useEffect(() => setOpened(null),[density]);
@@ -136,7 +142,7 @@ export default function BookResourceRow({
     false);
 
   if(excluded&&!showDetails)return <article className="bk-book-row bk-excluded-row"><button type="button" className="bk-book-expand" aria-expanded={false} onClick={toggleDetails}><strong>{book.title}</strong></button><button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" aria-label={"Show details for "+book.title} onClick={toggleDetails}><Info size={15}/></button>{statusControl}</article>;
-  return <article className={"bk-book-row" + (mini ? " is-mini" : "")}>
+  return <article data-preparation-book={planningView?book.id:undefined} data-preparation-course={planningView?decisionCourseId:undefined} data-preparation-topic={planningView?(decisionTopicId??""):undefined} className={"bk-book-row" + (mini ? " is-mini" : "")}>
 
     <div className={"bk-book-line"+(statusControl?" has-book-actions":"")}>
       <div className="bk-book-cover-column">
@@ -188,7 +194,6 @@ export default function BookResourceRow({
               </a>)}
             </div>}
         </div>
-        {canPrepare&&<BookPreparationTags record={preparation}/>}
         {showSummary && (mini && role || !mini && showLocation && locations.length>0) &&
           <div className="bk-book-meta">
             {mini && role && <span>{role}</span>}
@@ -259,6 +264,7 @@ export default function BookResourceRow({
         </div>}
       {/* When a field or link is absent, it takes up no space at all. */}
       </div>}
+      {canPrepare&&planningView&&<BookPreparationLines {...prepProps}/>}
       {!mini && density !== "detailed" && <button type="button" className="bk-view-details"
         aria-expanded={showDetails} aria-label={(showDetails?"Hide":"View")+" details for "+book.title}
         onClick={toggleDetails}>

@@ -195,6 +195,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
     setJustPlannedId(null);
   }
 
+  useEffect(()=>{if(onBooks&&desk.bookPreparationFocus&&variant==="portable")openDrawerIfNarrow();},[onBooks,desk.bookPreparationFocus,variant]);
   function openDrawerIfNarrow() {
     const launcher = document.querySelector<HTMLElement>(".pd-mobile-launcher");
     if (launcher && window.getComputedStyle(launcher).display !== "none") setDrawerOpen(true);

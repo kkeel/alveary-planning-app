@@ -50,10 +50,15 @@
   --planning-icon-glyph:15px;
   --planning-icon-art:18px;
 }
+.bk-book-actions,.bk-excluded-row {
+  --planning-icon-size:27px;
+  --planning-icon-glyph:15px;
+  --planning-icon-art:18px;
+}
 
 /* Grouping wrappers occupy exactly one action slot. */
-:is(.cx-course-actions,.pd-idea-heading,.pd-topic-row,.plan-group-shortcuts,.plan-student-tools)
-  :is(.priority-control,.shared-arrangement-control,.student-arrangement-control,.pd-more-anchor) {
+:is(.cx-course-actions,.pd-idea-heading,.pd-topic-row,.plan-group-shortcuts,.plan-student-tools,.bk-book-actions,.bk-excluded-row)
+  :is(.priority-control,.shared-arrangement-control,.student-arrangement-control,.pd-more-anchor,.bk-prep-control) {
   box-sizing:border-box;
   display:inline-flex;
   flex:0 0 var(--planning-icon-size);
@@ -66,7 +71,7 @@
   margin:0;
   padding:0;
 }
-:is(.cx-course-actions,.pd-idea-heading,.pd-topic-row,.plan-group-shortcuts,.plan-student-tools)
+:is(.cx-course-actions,.pd-idea-heading,.pd-topic-row,.plan-group-shortcuts,.plan-student-tools,.bk-book-actions,.bk-excluded-row)
   :is(button.planning-icon-control,.priority-control button.planning-icon-control) {
   box-sizing:border-box;
   display:inline-flex;
@@ -93,30 +98,30 @@
 
 /* Resting neutral controls share the same tint. :where() deliberately
  * adds no specificity so subject-tinted selection rules still win. */
-:is(.cx-course-actions,.pd-idea-heading,.pd-topic-row,.plan-group-shortcuts,.plan-student-tools)
+:is(.cx-course-actions,.pd-idea-heading,.pd-topic-row,.plan-group-shortcuts,.plan-student-tools,.bk-book-actions,.bk-excluded-row)
   :is(button.planning-icon-control,.priority-control button.planning-icon-control):where(:not(.is-tone-full):not(.is-tone-partial):not(.is-tone-inherited):not(.is-selected):not(.is-open):not(.is-member)) {
   border-color:var(--planning-icon-border);
   background:#fff;
   color:var(--planning-icon-foreground);
 }
-:is(.cx-course-actions,.pd-idea-heading,.pd-topic-row,.plan-group-shortcuts,.plan-student-tools)
+:is(.cx-course-actions,.pd-idea-heading,.pd-topic-row,.plan-group-shortcuts,.plan-student-tools,.bk-book-actions,.bk-excluded-row)
   :is(button.planning-icon-control,.priority-control button.planning-icon-control):where(:not(.is-tone-full):not(.is-tone-partial):not(.is-tone-inherited):not(.is-selected)):hover:not(:disabled) {
   border-color:var(--planning-icon-hover-border);
   background:var(--planning-icon-hover-background);
   color:var(--planning-icon-hover-foreground);
 }
-:is(.cx-course-actions,.pd-idea-heading,.pd-topic-row,.plan-group-shortcuts,.plan-student-tools)
+:is(.cx-course-actions,.pd-idea-heading,.pd-topic-row,.plan-group-shortcuts,.plan-student-tools,.bk-book-actions,.bk-excluded-row)
   :is(button.planning-icon-control,.priority-control button.planning-icon-control)[aria-expanded="true"]:where(:not(.is-selected):not(.is-tone-full):not(.is-tone-partial):not(.is-tone-inherited):not(.is-member)):not(:disabled) {
   border-color:var(--planning-icon-open-border);
   background:var(--planning-icon-open-background);
   color:var(--planning-icon-hover-foreground);
 }
-:is(.cx-course-actions,.pd-idea-heading,.pd-topic-row,.plan-group-shortcuts,.plan-student-tools)
+:is(.cx-course-actions,.pd-idea-heading,.pd-topic-row,.plan-group-shortcuts,.plan-student-tools,.bk-book-actions,.bk-excluded-row)
   :is(button.planning-icon-control,.priority-control button.planning-icon-control):focus-visible {
   outline:2px solid var(--planning-icon-focus-ring);
   outline-offset:2px;
 }
-:is(.cx-course-actions,.pd-idea-heading,.pd-topic-row,.plan-group-shortcuts,.plan-student-tools)
+:is(.cx-course-actions,.pd-idea-heading,.pd-topic-row,.plan-group-shortcuts,.plan-student-tools,.bk-book-actions,.bk-excluded-row)
   :is(button.planning-icon-control,.priority-control button.planning-icon-control) > svg {
   display:block;
   width:var(--planning-icon-glyph);
@@ -125,7 +130,7 @@
   margin:0;
   stroke-width:1.8;
 }
-:is(.cx-course-actions,.pd-idea-heading,.pd-topic-row,.plan-group-shortcuts,.plan-student-tools)
+:is(.cx-course-actions,.pd-idea-heading,.pd-topic-row,.plan-group-shortcuts,.plan-student-tools,.bk-book-actions,.bk-excluded-row)
   :is(button.planning-icon-control,.priority-control button.planning-icon-control) > img {
   display:block;
   width:var(--planning-icon-art);
@@ -134,7 +139,7 @@
   margin:0;
   object-fit:contain;
 }
-:is(.cx-course-actions,.pd-idea-heading,.pd-topic-row,.plan-group-shortcuts,.plan-student-tools)
+:is(.cx-course-actions,.pd-idea-heading,.pd-topic-row,.plan-group-shortcuts,.plan-student-tools,.bk-book-actions,.bk-excluded-row)
   :is(button.planning-icon-control,.priority-control button.planning-icon-control):disabled {
   cursor:default;
 }
