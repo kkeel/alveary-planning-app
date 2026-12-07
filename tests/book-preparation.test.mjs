@@ -64,7 +64,7 @@ assert.equal((editor.match(/className="bk-prep-inline-small bk-prep-inline-add"/
 
 // Every row uses identical tracks regardless of its selected status text.
 const prepCss=read("app/books/book-planning.css");
-assert.match(prepCss,/\.bk-prep-inline-row \{[^}]*grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) min\(64px,28%\) 16px;/);
+assert.match(prepCss,/\.bk-prep-inline-row \{[^}]*grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) min\(82px,34%\) 16px;/);
 assert.match(prepCss,/\.bk-prep-lines \{[^}]*width:100%; max-width:320px;/);
 
 const fixture=(...states)=>({resourceId:"example",quickReady:false,revision:0,formats:states.map((progress,i)=>({id:String(i),format:"physical",method:"purchase",quantity:null,ready:progress==="ready",tasks:[{action:"purchase",progress:progress==="ready"?"pending":progress}]}))});
@@ -77,3 +77,7 @@ assert.equal(preparationSummary(fixture("ready","ready")),"ready");
 assert.deepEqual(preparationDetails(fixture("unavailable","ready","ordered")).colors,["#d1b358","#6db4b2","#b75d55"]);
 assert.equal(taskComplete({action:"purchase",progress:"unavailable"}),false);
 assert.equal(taskComplete({action:"save",progress:"saved"}),true);
+
+const deskContent=read("app/books/BookPlanningContent.tsx");
+assert.match(deskContent,/if\(handledFocus.current===focus\)return;/);
+assert.match(deskContent,/if\(!select\)return;[\s\S]*?handledFocus.current=focus;[\s\S]*?select.focus/);

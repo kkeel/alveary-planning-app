@@ -192,3 +192,6 @@ Use identical responsive grid tracks for all inline prep rows, with a fixed 64px
 
 ### Preparation readiness family (owner approved December 7)
 Six visible methods: Purchase, Borrow, Have, Save, Print, Free Access. Request is internal borrow action; undecided remains internal compatibility only. Add Backordered (gold) for purchase and Unavailable (muted brick #b75d55) for purchase/borrow/save/free. Saved/Printed share Received purple, not Ready teal. Uniform statuses use consistent outline icons; mixed completed actions use purple double check, mixed Ordered/Backordered use gold package; different stage colors show distinct stable segments. Accessible hover title includes exact counts and ready total. Preserve existing layout and API authorization.
+
+### Preparation focus and long status labels (December 7)
+A Book List jump is consumed once the intended preparation select mounts. Subsequent optimistic saves and server snapshots do not steal focus. Preserve the temporary term override and manual course/subject disclosure. Status track increases to 82px, capped at 34% of available width; no change to overall 320px cap, row height, or desk dimensions.
