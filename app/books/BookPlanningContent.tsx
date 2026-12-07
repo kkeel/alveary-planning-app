@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, useRef, type CSSProperties } from "react";
 import Link from "next/link";
 import { BookOpen, ChevronDown, ChevronRight, GraduationCap, PanelRightClose, PanelRightOpen, Wallet } from "lucide-react";
 import courses from "../courses/catalog-preview.json";
@@ -31,8 +31,8 @@ export default function BookPlanningContent({ variant = "portable" }: {
     .flatMap(saved=>{const c=courseById.get(saved.courseId);return c?[c]:[];});
   const [collapsedSubjects,setCollapsedSubjects]=useState<string[]>([]);
   const recommended=useMemo(()=>buildBookCourseGroups(resources,courses,{
-    scope:"school",savedCourses:plan.courses,students:plan.students,term:desk.bookTerm,bookDecisions:plan.bookDecisions,confirmedOnly:Boolean(plan.bookDecisions),
-  }),[plan.courses,plan.students,desk.bookTerm,plan.bookDecisions]);
+    scope:"school",savedCourses:plan.courses,students:plan.students,term:desk.bookPreparationFocus?"all":desk.bookTerm,bookDecisions:plan.bookDecisions,confirmedOnly:Boolean(plan.bookDecisions),
+  }),[plan.courses,plan.students,desk.bookTerm,plan.bookDecisions,desk.bookPreparationFocus]);
   const grouped=useMemo(()=>plan.bookDecisions?confirmedBookGroups(recommended,plan.bookDecisions):recommended,[recommended,plan.bookDecisions]);
   const schoolBooks=booksFromCourseGroups(grouped);
   const density=variant==="portable"?desk.bookDeskDetails:desk.bookDetails;
@@ -40,6 +40,17 @@ export default function BookPlanningContent({ variant = "portable" }: {
   const [openCourse,setOpenCourse]=useState<string|null>(null);
   const [hiddenBooks,setHiddenBooks]=useState<string[]>([]);
   useEffect(()=>{setOpenBook(null);setOpenCourse(null);setHiddenBooks([]);},[density,desk.bookTerm]);
+  const focusRoot=useRef<HTMLDivElement>(null);
+  const focus=desk.bookPreparationFocus;
+  useEffect(()=>{
+   if(!focus)return;
+   const root=focusRoot.current;
+   const row=Array.from(root?.querySelectorAll<HTMLElement>("[data-preparation-book]")??[]).find(el=>el.dataset.preparationBook===focus.resourceId&&el.dataset.preparationCourse===focus.courseId&&el.dataset.preparationTopic===(focus.topicId??""));
+   if(!row)return;
+   for(let el=row.parentElement;el&&el!==root;el=el.parentElement)if(el instanceof HTMLDetailsElement)el.open=true;
+   row.scrollIntoView({block:"nearest"});
+   row.querySelector<HTMLSelectElement>(".bk-prep-inline-field select")?.focus({preventScroll:true});
+  },[focus,grouped]);
   const renderBooks=(books:typeof schoolBooks,context:string,groupedChoice=false)=>books.map(book=>{
     const [courseId,topicId=null]=JSON.parse(context) as [string,string?];
     const key=JSON.stringify([context,book.id]);
@@ -48,7 +59,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
       onToggleDetails={variant==="portable"?()=>density==="detailed"?setHiddenBooks(old=>old.includes(key)?old.filter(id=>id!==key):[...old,key]):setOpenBook(old=>old===key?null:key):undefined}
       density={density}
       courseByEdition={courseByEdition} mini={variant==="portable"}
-      showLocation={false} groupedChoice={groupedChoice} memberView={status==="signed-in"}/>;
+      planningView showLocation={false} groupedChoice={groupedChoice} memberView={status==="signed-in"}/>;
   });
   const renderResourceGroups=(books:typeof schoolBooks,context:string)=>{
     const references=books.filter(book=>book.uses.every(use=>use.role==="Reference"));
@@ -69,7 +80,8 @@ export default function BookPlanningContent({ variant = "portable" }: {
         {renderChoices(references)}</details>}</>;
   };
 
-  const bookContent=<div className="bp-section">
+  const bookContent=<div className="bp-section" ref={focusRoot}>
+    {focus&&<button type="button" className="bk-prep-inline-small" onClick={desk.clearBookPreparationFocus}>Return to selected term</button>}
     {variant==="full"&&<header className="bp-section-heading">
       <h3>My Books</h3>
       <span className="bp-subtle">{schoolBooks.length} {schoolBooks.length===1?"resource":"resources"}</span>
@@ -82,7 +94,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
       </div> : grouped.sections.length ? <div className="pd-subject-list bp-course-groups" key={density}>
         {grouped.sections.map(section=>{
           const color=subjectColor(section.subject);
-          const collapsed=collapsedSubjects.includes(section.subject);
+          const collapsed=collapsedSubjects.includes(section.subject)&&!section.courses.some(g=>g.course.id===focus?.courseId);
           return <section key={section.subject} className="pd-subject bp-desk-subject"
             style={{"--pd-subject-wash":color+"15","--pd-subject-edge":color+"66",
               "--pd-subject-color":color} as CSSProperties}>
@@ -95,7 +107,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
               </button>
             </div>
             {!collapsed&&<div className="pd-subject-items pd-think-course-list">
-              {section.courses.map(group=><details key={group.course.id} className="bp-desk-course" open={density!=="compact"||openCourse===group.course.id}>
+              {section.courses.map(group=><details key={group.course.id} className="bp-desk-course" open={density!=="compact"||openCourse===group.course.id||focus?.courseId===group.course.id}>
                 <summary onClick={event=>{if(variant==="portable"&&density==="compact"){event.preventDefault();setOpenCourse(old=>old===group.course.id?null:group.course.id);setOpenBook(null);}}}>{group.course.title}<small>{group.count} {group.count===1?"book":"books"}</small></summary>
                 <div className="bp-desk-course-content">
                 {group.directBooks.length>0&&<div className="bp-desk-direct-books">

@@ -37,6 +37,9 @@ type PlanningDeskState = {
 };
 type PlanningDeskContextValue = PlanningDeskState & {
   ready: boolean;
+  bookPreparationFocus:{courseId:string;topicId:string|null;resourceId:string;revision:number}|null;
+  focusBookPreparation:(courseId:string,topicId:string|null,resourceId:string)=>void;
+  clearBookPreparationFocus:()=>void;
   setCourseMode: (mode: "browse" | "plan") => void;
   setBookMode: (mode: "browse" | "plan") => void;
   setBookTab: (tab: "books" | "budget") => void;
@@ -108,6 +111,7 @@ export function PlanningDeskProvider({ children, storageScope }: { children: Rea
   const cloud = useDemoPlan();
   const storageKey = keyPrefix + storageScope;
   const [value, setValue] = useState<PlanningDeskState>(defaults);
+  const [bookPreparationFocus,setBookPreparationFocus]=useState<PlanningDeskContextValue["bookPreparationFocus"]>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => {
     try {
@@ -186,7 +190,9 @@ export function PlanningDeskProvider({ children, storageScope }: { children: Rea
   }, []);
 
   const api = useMemo<PlanningDeskContextValue>(() => ({
-    ...value, ready,
+    ...value, ready, bookPreparationFocus,
+    focusBookPreparation:(courseId,topicId,resourceId)=>{setBookPreparationFocus(old=>({courseId,topicId,resourceId,revision:(old?.revision??0)+1}));setValue(v=>({...v,quiet:false,bookTab:"books"}));},
+    clearBookPreparationFocus:()=>setBookPreparationFocus(null),
     setCourseMode,
     setBookMode: mode => setValue(v => v.bookMode === mode ? v : {...v,bookMode:mode}),
     setBookTab: tab => setValue(v => v.bookTab === tab ? v : {...v,bookTab:tab}),
@@ -307,7 +313,7 @@ export function PlanningDeskProvider({ children, storageScope }: { children: Rea
       delete ordered[subject];
       return { ...v, orderedIdsBySubject: ordered };
     }),
-  }), [value, ready, cloud, setCourseMode]);
+  }), [value, ready, cloud, setCourseMode,bookPreparationFocus]);
 
   return <PlanningDeskContext.Provider value={api}>{children}</PlanningDeskContext.Provider>;
 }

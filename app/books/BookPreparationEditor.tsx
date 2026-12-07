@@ -1,86 +1,50 @@
 "use client";
 import {useId,useRef,useState} from "react";
-import {BookOpen,Tablet,Headphones,FileText,Book,ShoppingCart,Library,Save,Printer,Plus,Check,ChevronDown,ChevronRight,Trash2} from "lucide-react";
+import {BookOpen,Tablet,Headphones,FileText,Book,Plus,Check,X} from "lucide-react";
 import FloatingChoiceMenu from "../components/FloatingChoiceMenu";
-import {formatLabels,methodLabels,taskLabels,taskProgress,progressLabels,preparationSummary,isPreparationReady,type BookPreparation,type BookFormat,type PreparationAction,type PreparationCommand,type AcquisitionMethod,type FormatPreparation} from "./book-preparation.mjs";
-
+import {formatLabels,taskLabels,taskProgress,progressLabels,preparationSummary,isPreparationReady,type BookPreparation,type BookFormat,type PreparationAction,type PreparationCommand,type PreparationProgress} from "./book-preparation.mjs";
 const formatIcons={physical:BookOpen,ebook:Tablet,audio:Headphones,pdf:FileText,unspecified:Book};
-const actionIcons={purchase:ShoppingCart,request:Library,save:Save,print:Printer};
-const formatChoices=Object.keys(formatLabels) as BookFormat[];
+const formats=Object.keys(formatLabels) as BookFormat[];
 const actions=Object.keys(taskLabels) as PreparationAction[];
-const readinessLabels={ready:"Ready", "not-ready":"Not Ready",ordered:"Ordered",requested:"Requested",received:"Received"};
-const taskLabel=(action:PreparationAction,progress:string)=>progress==="pending"?"To "+taskLabels[action]:progressLabels[progress as keyof typeof progressLabels];
-function ReadinessIcon({state}:{state:keyof typeof readinessLabels}){
- return <img className="bk-prep-readiness-icon" src={"/status-icons/status-"+state+".svg"} alt="" aria-hidden="true"/>;
-}
-function FormatTags({format}:{format:FormatPreparation}){
- return <span className="bk-prep-tags">
-  {format.tasks.map(task=>{const Icon=actionIcons[task.action];return <span className="bk-prep-tag" key={task.action} data-prep-progress={task.progress}><Icon size={12} aria-hidden="true"/>{taskLabel(task.action,task.progress)}</span>;})}
-  {format.ready&&<span className="bk-prep-tag" data-prep-progress="ready"><Check size={12} aria-hidden="true"/>Ready</span>}
-  {!format.tasks.length&&!format.ready&&<span className="bk-prep-method-text">{methodLabels[format.method]}</span>}
- </span>;
-}
-export function BookPreparationTags({record}:{record:BookPreparation|undefined}){
- if(!record)return null;
- if(!record.formats.length)return record.quickReady?<div className="bk-prep-summary"><span className="bk-prep-tag" data-prep-progress="ready"><Check size={12}/>Ready</span></div>:null;
- return <div className="bk-prep-summary" aria-label="Selected formats and preparation">
-  {record.formats.map(format=>{const Icon=formatIcons[format.format];return <div className="bk-prep-summary-format" key={format.id}><span className="bk-prep-format-name"><Icon size={13} aria-hidden="true"/>{formatLabels[format.format]}</span><FormatTags format={format}/></div>;})}
+const readinessLabels={ready:"Ready","not-ready":"Not Ready",ordered:"Ordered",requested:"Requested",received:"Received"};
+const shortFormat={...formatLabels,physical:"Physical"};
+const label=(p:string)=>p==="pending"?"Needed":p==="ready"?"Ready":progressLabels[p as PreparationProgress];
+type Props={record:BookPreparation|undefined;title:string;onChange:(command:PreparationCommand)=>void;onAdd:()=>void};
+export function BookPreparationLines({record,title,onChange,onAdd}:Props){
+ if(!record?.formats.length)return null;
+ return <div className="bk-prep-lines" aria-label={"Preparation for "+title}>
+ {record.formats.map(f=>{
+ const Icon=formatIcons[f.format];
+ const tasks=f.tasks.length?f.tasks:[{action:null,progress:"pending" as const}];
+ return <div className="bk-prep-inline-format" key={f.id}>
+ {tasks.map((t,i)=>{
+ const method=t.action==="request"&&f.method==="borrow"?"borrow":t.action??f.method;
+ const status=f.ready?"ready":t.progress;
+ const choices=t.action?taskProgress[t.action]:["pending"] as PreparationProgress[];
+ return <div className="bk-prep-inline-row" key={t.action??"method"}>
+ <span className="bk-prep-inline-field"><Icon size={12} aria-hidden="true"/><select aria-label={title+": format"} value={f.format} onChange={e=>onChange({action:"set_format",formatId:f.id,format:e.target.value as BookFormat})}>{formats.map(v=><option key={v} value={v}>{shortFormat[v]}</option>)}</select></span>
+ <span className="bk-prep-inline-field"><select aria-label={title+": preparation"} value={method} onChange={e=>onChange({action:"replace_task",formatId:f.id,previousTask:t.action,method:e.target.value as "purchase"|"borrow"|"request"|"save"|"print"|"have"|"free"|"undecided"})}>{["purchase","borrow","request","save","print","have","free","undecided"].map(v=><option key={v} value={v}>{({borrow:"Borrow",have:"Have",free:"Free access",undecided:"Undecided"} as Record<string,string>)[v]??taskLabels[v as PreparationAction]}</option>)}</select></span>
+ <select className="bk-prep-inline-status" data-prep-progress={status} aria-label={title+": readiness"} value={status} onChange={e=>{const v=e.target.value;if(v==="ready"||!t.action)onChange({action:"format_ready",formatId:f.id,ready:v==="ready"});else onChange({action:"set_task",formatId:f.id,task:t.action,progress:v as PreparationProgress});}}>{[...choices,"ready"].map(v=><option key={v} value={v}>{label(v)}</option>)}</select>
+ <button type="button" className="bk-prep-inline-small" aria-label="Remove preparation line" title="Remove preparation line" onClick={()=>{if(window.confirm("Remove this preparation line?"))onChange(t.action&&f.tasks.length>1?{action:"remove_task",formatId:f.id,task:t.action}:{action:"remove_format",formatId:f.id});}}><X size={11}/></button>
+ </div>;
+ })}
+ {f.tasks.length>0&&f.tasks.length<actions.length&&<button type="button" className="bk-prep-inline-small bk-prep-extra-task" title="Add preparation to this format" aria-label="Add preparation to this format" onClick={()=>{const task=actions.find(a=>!f.tasks.some(t=>t.action===a));if(task)onChange({action:"set_task",formatId:f.id,task,progress:"pending"});}}><Plus size={11}/></button>}
+ </div>;
+ })}
+ <button type="button" className="bk-prep-inline-small bk-prep-inline-add" title="Add format" aria-label="Add another preparation format" onClick={onAdd}><Plus size={12}/></button>
  </div>;
 }
-export default function BookPreparationEditor({record,title,onChange,suggestSave=false,suggestPrint=false}:{record:BookPreparation|undefined;title:string;onChange:(command:PreparationCommand)=>void;suggestSave?:boolean;suggestPrint?:boolean}){
+export default function BookPreparationEditor({record,title,onChange,onAdd}:Props){
  const [open,setOpen]=useState(false);
- const [expanded,setExpanded]=useState<string|null>(null);
- const [adding,setAdding]=useState(false);
- const [removing,setRemoving]=useState<string|null>(null);
  const id=useId(),triggerRef=useRef<HTMLButtonElement>(null);
  const state=preparationSummary(record),ready=isPreparationReady(record);
- const formats=record?.formats??[];
- const dismiss=()=>{setOpen(false);setAdding(false);setRemoving(null);};
- function add(format:BookFormat){
-  const formatId=crypto.randomUUID();
-  onChange({action:"add_format",formatId,format});
-  setExpanded(formatId);setAdding(false);
- }
- return <div className="bk-prep-control" onClick={event=>event.stopPropagation()}>
-  <button type="button" ref={triggerRef} className="planning-icon-control bk-prep-trigger" data-prep-progress={state} aria-expanded={open} aria-controls={id}
-   aria-label={title+": "+readinessLabels[state]+". Prepare resource"} title={"Preparation: "+readinessLabels[state]} onClick={()=>{if(open)dismiss();else setOpen(true);}}>
-   <ReadinessIcon state={state}/>
-  </button>
-  <FloatingChoiceMenu open={open} triggerRef={triggerRef} onDismiss={dismiss} id={id} label={"Preparation for "+title} className="bk-prep-popover">
-   <div className="bk-prep-editor-heading"><strong>Prepare Resource</strong><button type="button" className="bk-prep-choice" data-prep-progress={ready?"ready":undefined} aria-pressed={ready} onClick={()=>onChange({action:"resource_ready",ready:!ready})}><Check size={14}/>{ready?"Ready":formats.length?"Mark All Ready":"Mark Ready"}</button></div>
-   <p className="bk-prep-help">Track only what you need. No format is required to mark Ready.</p>
-   {(suggestSave||suggestPrint)&&<p className="bk-prep-help">Alveary suggests: {[suggestSave?"Save":"",suggestPrint?"Print":""].filter(Boolean).join(" · ")}</p>}
-   {formats.map(format=>{
-    const Icon=formatIcons[format.format],isOpen=expanded===format.id;
-    const suggested=format.method==="purchase"?"purchase":format.method==="borrow"?"request":null;
-    return <section className="bk-prep-format" key={format.id}>
-     <button type="button" className="bk-prep-format-heading" aria-expanded={isOpen} onClick={()=>{setExpanded(isOpen?null:format.id);setRemoving(null);}}>
-      {isOpen?<ChevronDown size={13}/>:<ChevronRight size={13}/>}<Icon size={17}/><span><strong>{formatLabels[format.format]}</strong><small>{methodLabels[format.method]}</small></span>{format.ready&&<Check size={16}/>}
-     </button>
-     {!isOpen?<FormatTags format={format}/>:<div className="bk-prep-format-body">
-      <label className="bk-prep-method">How will you obtain it?
-       <select value={format.method} onChange={event=>onChange({action:"set_method",formatId:format.id,method:event.target.value as AcquisitionMethod})}>
-        {(Object.keys(methodLabels) as AcquisitionMethod[]).map(method=><option key={method} value={method}>{methodLabels[method]}</option>)}
-       </select>
-      </label>
-      <div className="bk-prep-section-label">Preparation &amp; progress</div>
-      {actions.map(action=>{
-       const task=format.tasks.find(t=>t.action===action),TaskIcon=actionIcons[action];
-       return <div className="bk-prep-task" key={action}>
-        <label><input type="checkbox" checked={Boolean(task)} onChange={event=>onChange(event.target.checked?{action:"set_task",formatId:format.id,task:action,progress:"pending"}:{action:"remove_task",formatId:format.id,task:action})}/><TaskIcon size={14}/>{taskLabels[action]}{suggested===action&&!task&&<small>Suggested</small>}</label>
-        {task&&<div className="bk-prep-progress-options">{taskProgress[action].map(progress=><button type="button" className="bk-prep-choice" key={progress} data-prep-progress={task.progress===progress?progress:undefined} aria-pressed={task.progress===progress} onClick={()=>onChange({action:"set_task",formatId:format.id,task:action,progress})}>{taskLabel(action,progress)}</button>)}</div>}
-       </div>;
-      })}
-      <div className="bk-prep-format-footer">
-       {removing===format.id?<><span>Remove this format and its tasks?</span><button type="button" className="bk-prep-choice" onClick={()=>{onChange({action:"remove_format",formatId:format.id});setRemoving(null);setExpanded(null);}}>Remove</button><button type="button" className="bk-prep-choice" onClick={()=>setRemoving(null)}>Cancel</button></>:<>
-       <button type="button" className="bk-prep-remove" onClick={()=>setRemoving(format.id)}><Trash2 size={13}/>Remove format</button>
-       <button type="button" className="bk-prep-choice" aria-pressed={format.ready} data-prep-progress={format.ready?"ready":undefined} onClick={()=>onChange({action:"format_ready",formatId:format.id,ready:!format.ready})}><Check size={14}/>{format.ready?"Ready":"Mark Ready"}</button></>}
-      </div>
-     </div>}
-    </section>;
-   })}
-   <button type="button" className="bk-prep-choice bk-prep-add" aria-expanded={adding} onClick={()=>setAdding(v=>!v)}><Plus size={15}/>Add format</button>
-   {adding&&<div className="bk-prep-format-options">{formatChoices.map(format=>{const Icon=formatIcons[format];return <button type="button" key={format} className="bk-prep-choice" onClick={()=>add(format)}><Icon size={15}/>{formatLabels[format]}</button>;})}</div>}
-  </FloatingChoiceMenu>
+ return <div className="bk-prep-control" onClick={e=>e.stopPropagation()}>
+ <button type="button" ref={triggerRef} className="planning-icon-control bk-prep-trigger" data-prep-progress={state} aria-expanded={open} aria-controls={id} aria-label={title+": "+readinessLabels[state]+". Prepare resource"} title={readinessLabels[state]} onClick={()=>setOpen(v=>!v)}>
+ <img src={"/status-icons/status-"+state+".svg"} alt="" aria-hidden="true"/>
+ </button>
+ <FloatingChoiceMenu open={open} triggerRef={triggerRef} onDismiss={()=>setOpen(false)} id={id} label={"Preparation for "+title} className="bk-prep-popover">
+ <button type="button" className="priority-option" onClick={()=>{onChange({action:"resource_ready",ready:!ready});setOpen(false);}}><Check size={15}/><span>{ready?"Not Ready":"Ready"}</span></button>
+ <button type="button" className="priority-option" onClick={()=>{onAdd();setOpen(false);}}><Plus size={15}/><span>Prep</span></button>
+ </FloatingChoiceMenu>
  </div>;
 }
