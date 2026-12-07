@@ -90,3 +90,5 @@ assert.match(row,/const ledger=mini&&planningView/);
 assert.match(row,/\{visibleLinks\.length>0 &&\s*<div className="bk-book-heading-links/,"Ledger keeps purchase links accessible when collapsed");
 assert.match(row,/!ledgerClosed&&consolidatedContexts/);
 assert.match(row,/canPrepare&&ledger&&<div className="bk-ledger-preparation"><BookPreparationLines/);
+
+assert.match(row,/formatIds=\{showDetails\?undefined:preparationFormatIds\}/,"Expanded resource details restore all preparation lines");

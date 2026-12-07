@@ -29,7 +29,7 @@ type PlanningDeskState = {
   bookListFilters: BookPersonalFilters;
   bookDeskFilters: BookPersonalFilters;
   bookScope: "all" | "school";
-  bookOrganize: "course" | "book" | "student" | "preparation";
+  bookOrganize: "course" | "book" | "student" | "preparation" | "status";
   bookDetails: DetailMode;
   bookDeskDetails: DetailMode;
   grades: number[];
@@ -50,7 +50,7 @@ type PlanningDeskContextValue = PlanningDeskState & {
   setBookListFilters:(filters:BookPersonalFilters)=>void;
   setBookDeskFilters:(filters:BookPersonalFilters)=>void;
   setBookScope: (scope: "all" | "school") => void;
-  setBookOrganize: (organize: "course" | "book" | "student" | "preparation") => void;
+  setBookOrganize: (organize: "course" | "book" | "student" | "preparation" | "status") => void;
   setBookDetails: (detail: DetailMode) => void;
   setBookDeskDetails: (detail: DetailMode) => void;
   setListDetails: (mode: CourseDetailMode) => void;
@@ -156,7 +156,7 @@ export function PlanningDeskProvider({ children, storageScope }: { children: Rea
           bookDetails: saved.bookDetails === "compact" ? "compact" : saved.bookDetails === "detailed" ? "detailed" : "topics",
           bookDeskDetails: saved.bookDeskDetails === "detailed" ? "detailed" : saved.bookDeskDetails === "compact" ? "compact" : "topics",
           bookScope: saved.bookScope === "all" ? "all" : "school",
-          bookOrganize: saved.bookOrganize === "preparation" ? "preparation" : saved.bookOrganize === "student" ? "student" : saved.bookOrganize === "book" ? "book" : "course",
+          bookOrganize: saved.bookOrganize === "status" ? "status" : saved.bookOrganize === "preparation" ? "preparation" : saved.bookOrganize === "student" ? "student" : saved.bookOrganize === "book" ? "book" : "course",
           grades: normalizeGrades(saved.grades),
           country: saved.country === "us" || saved.country === "canada" ? saved.country : "all",
           subjectFilter: normalizeFilterText(saved.subjectFilter, 100),

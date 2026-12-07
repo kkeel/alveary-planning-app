@@ -1,22 +1,26 @@
 import {formatStatus} from "./book-preparation.mjs";
 import {normalizeBookFilters,preparationMatches} from "./book-personal-filters.mjs";
-const sections=[["purchase","Purchase"],["borrow","Borrow"],["save","Save"],["print","Print"],["have","Already Have"],["free","Free Access"],["unset","Preparation Not Specified"],["ready","Ready"]];
-export function preparationBookGroups(books,records,filters={}){
+const methods=[["purchase","Purchase"],["borrow","Borrow"],["save","Save"],["print","Print"],["have","Already Have"],["free","Free Access"],["unset","Preparation Not Specified"]];
+const statuses=[["unset","Preparation Not Specified"],["not-ready","Needed"],["ordered","Ordered"],["backordered","Backordered"],["requested","Requested"],["received","Received"],["saved","Saved"],["printed","Printed"],["unavailable","Unavailable"],["ready","Ready"]];
+export function preparationBookGroups(books,records,filters={},mode="preparation"){
  const f=normalizeBookFilters(filters);
  const byId=new Map(records.map(record=>[record.resourceId,record]));
- const groups=new Map(sections.map(([id,label])=>[id,{id,label,books:[]}]));
+ const groups=new Map((mode==="status"?statuses:methods).map(([id,label])=>[id,{id,label,books:[],formatIds:new Map()}]));
  for(const book of books){
   const record=byId.get(book.id);
-  const keys=new Set();
+  const keys=new Map();
   if(!record?.formats.length){
-   if(preparationMatches(record,f))keys.add(record?.quickReady?"ready":"unset");
+   if(preparationMatches(record,f))keys.set(mode==="status"&&record?.quickReady?"ready":"unset",[]);
   }else for(const line of record.formats){
    const action=line.tasks[0]?.action;
    const method=action==="request"?"borrow":action??line.method;
-   if(f.formats.length&&!f.formats.includes(line.format)||f.methods.length&&!f.methods.includes(method)||f.readiness.length&&!f.readiness.includes(formatStatus(line)))continue;
-   keys.add(line.ready||record.quickReady?"ready":groups.has(method)?method:"unset");
+   const status=formatStatus(line);
+   if(f.formats.length&&!f.formats.includes(line.format)||f.methods.length&&!f.methods.includes(method)||f.readiness.length&&!f.readiness.includes(status))continue;
+   const key=mode==="status"?status:groups.has(method)?method:"unset";
+   if(!keys.has(key))keys.set(key,[]);
+   keys.get(key).push(line.id);
   }
-  for(const key of keys)groups.get(key).books.push(book);
+  for(const [key,ids] of keys){const group=groups.get(key);group.books.push(book);group.formatIds.set(book.id,ids);}
  }
  return [...groups.values()].filter(group=>group.books.length);
 }
