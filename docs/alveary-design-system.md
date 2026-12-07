@@ -207,3 +207,6 @@ Append one compact My filters control after existing tools; preserve their order
 
 ### Consolidated personal filter menu (owner approved December 7)
 Replace standalone Terms with My filters in the same slot on member My Books and portable/full desk; public/catalog/course-focus retain public-safe term picker. Each category initially shows its current selection only (All by default); one expanded section at a time, options visible only on click, immediate selection, collapse on closing. Preserve single term Used in/New for semantics and multi-select students/decisions. Reset includes term. No toolbar reordering or desk resizing.
+
+### Responsive filter navigation (owner approved December 7)
+Replace vertical accordion with two-pane category/selection popover on roomy desktop surfaces (420px preferred width), single-pane overview/drill-down in narrow mini desk and mobile (250px preferred width). Preserve term logic and immediate selections. Category summaries always visible in desktop; narrow detail has Back and Done. Header/Reset stay outside scrolling content. Opt-in popup fitContent remeasures natural height and permits viewport-clamped overlay if neither anchored side fits; other choice menus unchanged. No changes to toolbar slots or desk dimensions. Review actual responsive fit before extending dimensions.

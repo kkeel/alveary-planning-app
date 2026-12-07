@@ -7,10 +7,10 @@ import { createPortal } from "react-dom";
  * The popup can never be clipped by the mini desk; it flips or scrolls within
  * the available viewport and stays anchored during scrolling and resize. */
 export default function FloatingChoiceMenu({
-  open, triggerRef, onDismiss, id, label, className="", children,
+  open, triggerRef, onDismiss, id, label, className="", children, fitContent=false,
 }:{
   open:boolean; triggerRef:RefObject<HTMLElement|null>; onDismiss:()=>void;
-  id:string; label:string; className?:string; children:ReactNode;
+  id:string; label:string; className?:string; children:ReactNode; fitContent?:boolean;
 }){
   const menuRef=useRef<HTMLDivElement>(null);
   useLayoutEffect(()=>{
@@ -23,17 +23,23 @@ export default function FloatingChoiceMenu({
       const vpWidth=window.innerWidth, vpHeight=window.innerHeight;
       const pad=8, gap=5;
       const width=Math.min(menu!.offsetWidth || 232,vpWidth-pad*2);
+      // A capped popup cannot report its natural height from offsetHeight.
+      // The filter layout uses an inner scroll area; measure its preferred
+      // height without the previous placement constraint before fitting again.
+      if(fitContent)menu!.style.maxHeight="none";
       const desired=Math.max(menu!.scrollHeight,menu!.offsetHeight);
+      const usable=Math.max(0,vpHeight-pad*2);
       const down=vpHeight-pad-anchor.bottom-gap;
       const up=anchor.top-pad-gap;
       const flip=down < desired && up>down;
-      const space=Math.max(72,flip?up:down);
-      const height=Math.min(desired,space,vpHeight-pad*2);
-      const top=flip ? anchor.top-gap-height:anchor.bottom+gap;
+      const space=fitContent?Math.max(0,flip?up:down):Math.max(72,flip?up:down);
+      const floating=fitContent&&space<Math.min(desired,220);
+      const height=Math.min(desired,floating?usable:space,usable);
+      const top=floating?Math.max(pad,Math.min(anchor.bottom+gap,vpHeight-pad-height)):flip ? anchor.top-gap-height:anchor.bottom+gap;
       const left=Math.max(pad,Math.min(vpWidth-pad-width,anchor.right-width));
       Object.assign(menu!.style,{
         left:left+"px",top:Math.max(pad,top)+"px",
-        maxHeight:Math.max(72,height)+"px",maxWidth:(vpWidth-pad*2)+"px",
+        maxHeight:(fitContent?Math.max(0,height):Math.max(72,height))+"px",maxWidth:(vpWidth-pad*2)+"px",
         visibility:"visible",
       });
     }
@@ -44,12 +50,13 @@ export default function FloatingChoiceMenu({
     const observer=typeof ResizeObserver!=="undefined"?
       new ResizeObserver(place):null;
     observer?.observe(menu);
+    if(fitContent)for(const child of menu.children)observer?.observe(child);
     return()=>{
       window.removeEventListener("scroll",place,true);
       window.removeEventListener("resize",place);
       observer?.disconnect();
     };
-  },[open,triggerRef]);
+  },[open,triggerRef,fitContent,className]);
   useEffect(()=>{
     if(!open) return;
     const outside=(event:PointerEvent)=>{
@@ -75,7 +82,7 @@ export default function FloatingChoiceMenu({
       role="group" aria-label={label}
       style={{position:"fixed",zIndex:10020,visibility:"hidden",
         right:"auto",bottom:"auto",top:0,left:0,
-        maxHeight:"calc(100vh - 16px)",overflowY:"auto",overscrollBehavior:"contain"}}
+        maxHeight:"calc(100vh - 16px)",overflowY:fitContent?"hidden":"auto",overscrollBehavior:"contain"}}
       onClick={event=>event.stopPropagation()}>
       {children}
     </div>,document.body
