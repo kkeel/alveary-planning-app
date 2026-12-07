@@ -87,6 +87,6 @@ assert.match(row,/mini && <button type="button" className="planning-icon-control
 assert.match(row,/Hide Details":"View Details"/);
 
 assert.match(row,/const ledger=mini&&planningView/);
-assert.match(row,/visibleLinks.length>0 && !ledgerClosed/);
+assert.match(row,/\{visibleLinks\.length>0 &&\s*<div className="bk-book-heading-links/,"Ledger keeps purchase links accessible when collapsed");
 assert.match(row,/!ledgerClosed&&consolidatedContexts/);
 assert.match(row,/canPrepare&&ledger&&<div className="bk-ledger-preparation"><BookPreparationLines/);

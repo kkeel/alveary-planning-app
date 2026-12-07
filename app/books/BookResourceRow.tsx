@@ -193,7 +193,7 @@ export default function BookResourceRow({
             onClick={toggleDetails}>
             <Info size={15} aria-hidden="true"/>
           </button>}
-          {visibleLinks.length>0 && !ledgerClosed &&
+          {visibleLinks.length>0 &&
             <div className="bk-book-heading-links bk-book-links" aria-label="Resource links">
               {visibleLinks.map((link,i)=><a key={i} href={link.url}
                 target="_blank" rel="noopener noreferrer">
