@@ -941,3 +941,8 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bp-header-view-pair.has-organize .bk-personal-trigger,.bp-header-view-pair.has-organize .bk-term-trigger { padding:6px 6px; gap:3px; justify-content:space-between; }
 .bp-header-view-pair.has-organize .bp-header-organize select.cx-subject-select { padding-left:8px; padding-right:22px; }
 .bp-header-view-pair.has-organize .bk-personal-trigger svg,.bp-header-view-pair.has-organize .bk-term-trigger svg { flex:none; }
+
+/* Main Book List filter has its own SVG, so it needs no native-select arrow reserve. */
+.bk-page .bk-personal-trigger.cx-subject-select { padding-right:8px; }
+.bk-page .bk-personal-trigger>svg { flex:none; }
+.bk-page .bk-personal-trigger>svg:last-child { margin-left:auto; color:#596e5e; }

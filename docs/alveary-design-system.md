@@ -231,3 +231,6 @@ Keep My filters and organization together as one flex item, after unchanged dens
 
 ### Compact paired controls follow-up (December 7)
 118px fixed widths forced a second header row even in the widest mini desk. Use 104px preferred equal widths when no personal filters are active, 118px when the active count is shown, with tighter internal padding. Keep the pair together and left-aligned on wrap, 35px height, no density or rail width changes. Recheck actual fit when By Preparation is introduced.
+
+### Book List filter chevron (December 7)
+Use the same 8px right inset as native subject selects for the main Book List My filters button; its inline SVG does not need the extra native-select padding. Leave portable desk paired sizing and wrapping intact.
