@@ -210,3 +210,6 @@ Replace standalone Terms with My filters in the same slot on member My Books and
 
 ### Responsive filter navigation (owner approved December 7)
 Replace vertical accordion with two-pane category/selection popover on roomy desktop surfaces (420px preferred width), single-pane overview/drill-down in narrow mini desk and mobile (250px preferred width). Preserve term logic and immediate selections. Category summaries always visible in desktop; narrow detail has Back and Done. Header/Reset stay outside scrolling content. Opt-in popup fitContent remeasures natural height and permits viewport-clamped overlay if neither anchored side fits; other choice menus unchanged. No changes to toolbar slots or desk dimensions. Review actual responsive fit before extending dimensions.
+
+### Filter empty-state recovery (December 7)
+Keep the existing recovery actions. Main list wraps them with 8px spacing; Clear personal filters uses approved sage wash #dee1d2 and #9da89f border; secondary navigation uses #fbfbf9 and #bdc5bf. Mini desk retains quiet underlined clear action with the same 12px text inset as its empty message. No changes to filter behavior or shared widths.

@@ -112,3 +112,8 @@ assert.match(personalMenu,/onTermChange\("all"\);setExpanded\(null\)/);
 assert.match(personalMenu,/section\("terms","Terms",bookTermLabel\(term\)/);
 assert.match(read("app/components/FloatingChoiceMenu.tsx"),/if\(fitContent\)menu!\.style\.maxHeight="none"/);
 assert.match(read("app/books/page.tsx"),/personalEnabled\?<BookPersonalFilter[^>]*term=\{term\}[^>]*>.*:<BookTermPicker/);
+
+assert.match(read("app/books/page.tsx"),/className="bk-empty-actions"/);
+assert.match(deskContent,/className="bp-empty-actions"><button/);
+assert.match(prepCss,/\.bk-empty-actions \{[^}]*gap:8px/);
+assert.match(prepCss,/\.bp-mini-content \.bp-empty-actions \{ margin-inline:12px; \}/);

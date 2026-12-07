@@ -270,11 +270,13 @@ function BookListContent() {
           <p>{signedInScope==="school"&&plannedCount===0&&!requestedId ?
             "When you add courses to My Plan, their assigned resources will appear here automatically." :
             "Try a different course, term, personal filter or search. You can also clear your course focus."}</p>
-          {personalEnabled&&(term!=="all"||personalFilters.studentIds.length>0||personalFilters.decisions.length>0)&&<button type="button" onClick={()=>{desk.setBookListFilters(emptyBookFilters());setTerm("all");}}>Clear personal filters</button>}
+          <div className="bk-empty-actions">
+          {personalEnabled&&(term!=="all"||personalFilters.studentIds.length>0||personalFilters.decisions.length>0)&&<button className="bk-empty-primary" type="button" onClick={()=>{desk.setBookListFilters(emptyBookFilters());setTerm("all");}}>Clear personal filters</button>}
           {signedInScope==="school"&&!requestedId && <button type="button"
             onClick={browseBookList}>Browse Book List</button>}
           {requestedId && <button type="button" onClick={()=>router.push("/books")}>
             Clear course focus</button>}
+          </div>
         </div>}
       <p className="bk-preview-footnote">
         2027–28 curriculum preview. Book recommendations are not confirmed purchases.
