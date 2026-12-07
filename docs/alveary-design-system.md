@@ -255,3 +255,8 @@ By Preparation groups by method even when ready; By Status groups by actual form
 
 ### Book ledger organization defaults and group color
 New or invalid/missing saved organization preferences default to By Status; existing valid explicit preferences remain honored. Readiness group headers use the existing preparation status palette with a light wash, colored edge, darkened readable text and existing readiness symbols. Still Planning remains neutral. Method groups use neutral sage and method-specific icons because methods are not progress states; student groups remain neutral until an authoritative student palette exists. Course subject colors remain unchanged.
+
+### Mini book ledger display controls
+Replace portable book density switch with independently persisted Preparation, Connections and Terms toggles. Preparation is on initially; title expansion still reveals complete details. Preserve shared indicators and add-preparation shortcut. Main catalog and full desk retain density controls. Costs and focus presets follow once cost data is available.
+
+Preparation add affordance is visible only with preparation lines. A progress click on a mini ledger row reveals that row's preparation without duplicating existing formats; if no formats exist, the smart add reveals the new line. Global toggle changes reset the local reveal. No global preference change from a row action.

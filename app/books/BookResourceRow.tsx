@@ -5,7 +5,7 @@ import { BookOpen, ExternalLink, Info, LockKeyhole } from "lucide-react";
 import type {SharedBookConnections} from "./book-student-groups.mjs";
 import type {BookUseContext} from "./book-course-groups.mjs";
 import type { ResourceBook } from "./book-relationships.mjs";
-import { bookTermSummary, noteExplainsMemberAccess } from "./book-relationships.mjs";
+import { bookNeededInTerm, bookTermSummary, noteExplainsMemberAccess } from "./book-relationships.mjs";
 import BookStatusEditor from "./BookStatusEditor";
 import {smartPreparationDefault} from "./book-smart-preparation.mjs";
 import BookPreparationEditor,{BookPreparationLines} from "./BookPreparationEditor";
@@ -73,8 +73,12 @@ export default function BookResourceRow({
   const canPrepare=Boolean(canDecide&&plan.bookPreparation&&status!=="unreviewed"&&status!=="not_using"&&saved&&(decisionTopicId||saved.studentIds.some(id=>plan.students.some(student=>student.id===id))));
   const preparation=canPrepare?plan.bookPreparation?.find(r=>r.resourceId===book.id):undefined;
   const changePreparation=(command:import("./book-preparation.mjs").PreparationCommand)=>plan.setBookPreparation(book.id,command);
-  const addPreparation=()=>{changePreparation({action:"add_smart",formatId:crypto.randomUUID(),...smartPreparationDefault(book,status)});if(!planningView&&decisionCourseId)desk.focusBookPreparation(decisionCourseId,decisionTopicId,book.id);};
-  const prepProps={record:preparation,title:book.title,onChange:changePreparation,onAdd:addPreparation,onView:!planningView&&decisionCourseId?()=>desk.focusBookPreparation(decisionCourseId,decisionTopicId,book.id):undefined};
+  const [localPreparation,setLocalPreparation]=useState(false);
+  const displayPreparation=desk.bookDisplay.includes("preparation");
+  useEffect(()=>{setLocalPreparation(false);},[displayPreparation]);
+  const revealPreparation=()=>setLocalPreparation(true);
+  const addPreparation=()=>{if(mini&&planningView)revealPreparation();changePreparation({action:"add_smart",formatId:crypto.randomUUID(),...smartPreparationDefault(book,status)});if(!planningView&&decisionCourseId)desk.focusBookPreparation(decisionCourseId,decisionTopicId,book.id);};
+  const prepProps={record:preparation,title:book.title,onChange:changePreparation,onAdd:addPreparation,onView:mini&&planningView?revealPreparation:!planningView&&decisionCourseId?()=>desk.focusBookPreparation(decisionCourseId,decisionTopicId,book.id):undefined};
   const preparationControl=canPrepare?<BookPreparationEditor {...prepProps}/>:null;
   const [excludedDetails,setExcludedDetails]=useState(false);
   const [opened,setOpened] = useState<boolean | null>(null);
@@ -92,6 +96,9 @@ export default function BookResourceRow({
   const showSummary = showDetails;
   const ledger=mini&&planningView;
   const ledgerClosed=ledger&&!showDetails;
+  const showConnections=ledger&&desk.bookDisplay.includes("connections");
+  const showTerms=ledger&&desk.bookDisplay.includes("terms");
+  const showPreparation=!ledger||showDetails||Boolean(desk.bookPreparationFocus)||displayPreparation||localPreparation;
   // The alphabetical By Book view carries full parent › topic breadcrumbs.
   // Mini My Books and older views can still fall back to edition titles.
   const locations = book.coursePaths?.length ? book.coursePaths :
@@ -220,8 +227,8 @@ export default function BookResourceRow({
         {!ledgerClosed && chooseOne && !groupedChoice && alternateTitles.length>0 &&
           <p className="bk-book-choices-inline">Choose this or {alternateTitles.join(" / ")}</p>}
 
-        {!ledgerClosed&&consolidatedContexts&&<div className="bk-consolidated-contexts"><strong>Used with</strong>{consolidatedContexts.map(c=><span key={JSON.stringify([c.courseId,c.topicId])}>{c.path}</span>)}</div>}
-        {schoolSharing&&(schoolSharing.paths.length>1||schoolSharing.students.length>1)&&<details className="bk-school-shared">
+        {(!ledgerClosed||showConnections)&&consolidatedContexts&&<div className="bk-consolidated-contexts"><strong>Used with</strong>{consolidatedContexts.map(c=><span key={JSON.stringify([c.courseId,c.topicId])}>{c.path}</span>)}</div>}
+        {schoolSharing&&(!ledger||showConnections||showDetails||schoolSharing.paths.length>1||schoolSharing.students.length>1)&&<details className="bk-school-shared" open={showConnections||undefined}>
           <summary><strong>↔ Shared</strong><span>{schoolSharing.paths.length} {schoolSharing.paths.length===1?"course/topic":"courses/topics"} · {schoolSharing.students.length} {schoolSharing.students.length===1?"student":"students"}</span></summary>
           <div className="bk-school-shared-details"><strong>Courses &amp; topics</strong>{schoolSharing.paths.map((path,i)=><span key={i}>{path}</span>)}<strong>Students</strong>{schoolSharing.students.map(student=><span key={student.id}>{student.displayName}</span>)}</div>
         </details>}
@@ -301,7 +308,8 @@ export default function BookResourceRow({
         {preparationControl}
         {statusControl}
       </div>}
-      {canPrepare&&ledger&&<div className="bk-ledger-preparation"><BookPreparationLines {...prepProps} formatIds={showDetails?undefined:preparationFormatIds}/></div>}
+      {ledger&&showTerms&&<div className="bk-ledger-terms" aria-label="Terms needed">{["1","2","3"].map(t=><span key={t} className={bookNeededInTerm(book,t)?"is-needed":""}>T{t}</span>)}</div>}
+      {canPrepare&&ledger&&showPreparation&&<div className="bk-ledger-preparation"><BookPreparationLines {...prepProps} formatIds={showDetails?undefined:preparationFormatIds}/></div>}
     </div>
   </article>;
 }

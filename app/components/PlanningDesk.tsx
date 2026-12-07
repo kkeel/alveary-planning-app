@@ -15,6 +15,7 @@ import MyPlanPanel from "./MyPlanPanel";
 import BookPersonalFilter from "../books/BookPersonalFilter";
 import {effectiveBookFilters} from "../books/book-personal-filters.mjs";
 import BookTermPicker from "../books/BookTermPicker";
+import BookDisplayControls from "../books/BookDisplayControls";
 import BookPlanningContent from "../books/BookPlanningContent";
 import type { CSSProperties } from "react";
 import { subjectColor } from "../courses/legacy-subject-colors.mjs";
@@ -543,8 +544,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
         </div>
         <div className="pd-header-density" data-book-controls={onBooks||undefined}>
           {onBooks ? <>
-            {desk.bookTab==="books" && <DetailViewSwitch label="My Books" resourceMode value={desk.bookDeskDetails}
-              onChange={desk.setBookDeskDetails}/>}
+            {desk.bookTab==="books" && <BookDisplayControls/>}
             <div className={"bp-header-view-pair"+(desk.bookTab==="books"?" has-organize":"")}>
             {cloud.bookDecisions?<BookPersonalFilter className="bp-header-term-filter" value={effectiveBookFilters(desk.bookDeskFilters,cloud.students,true,Boolean(cloud.bookPreparation))} onChange={desk.setBookDeskFilters} students={cloud.students} preparationAvailable={Boolean(cloud.bookPreparation)} term={desk.bookTerm} onTermChange={desk.setBookTerm} confirmed/>:<BookTermPicker className="bp-header-term-filter" value={desk.bookTerm} onChange={desk.setBookTerm}/>}
             {desk.bookTab==="books"&&<label className="bp-header-organize">

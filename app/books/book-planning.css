@@ -977,3 +977,11 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bp-status-group .pd-subject-toggle { color:color-mix(in srgb,var(--pd-subject-color) 46%,#262b26); }
 .bp-status-group .pd-subject-toggle > span { color:color-mix(in srgb,var(--pd-subject-color) 45%,#3b413b); }
 .bp-status-group .pd-subject-toggle:hover,.bp-status-group .pd-subject-toggle:focus-visible { color:color-mix(in srgb,var(--pd-subject-color) 60%,#262b26); }
+
+.bk-display-controls { display:flex; gap:3px; width:100%; min-width:0; }
+.bk-display-controls button { display:flex; flex:1; min-width:0; align-items:center; justify-content:center; gap:4px; flex-wrap:wrap; border:1px solid transparent; border-radius:4px; background:transparent; color:var(--bk-muted); padding:5px 2px; font:inherit; font-size:10px; cursor:pointer; }
+.bk-display-controls button[aria-pressed="true"] { background:#e8e9e2; color:#596e5e; border-color:#bdc5bf; }
+.bk-display-controls button:hover,.bk-display-controls button:focus-visible { color:#596e5e; border-color:#596e5e; }
+.bk-ledger-terms { grid-column:2/-1; display:flex; gap:4px; font-size:10px; }
+.bk-ledger-terms span { padding:2px 5px; color:#9da89f; border-radius:3px; }
+.bk-ledger-terms .is-needed { background:#e8e9e2; color:#596e5e; }
