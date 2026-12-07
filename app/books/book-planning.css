@@ -849,3 +849,19 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bk-prep-summary-swatch { width:9px; height:9px; border-radius:2px; flex:none; }
 .bk-prep-summary-total { border-top:1px solid #d2d6d2; margin-top:7px; padding-top:6px; font-size:11px; color:#596e5e; }
 @media print { .bk-prep-summary-tooltip { display:none!important; } }
+
+/* Personal filters extend existing controls; never resize shared switches. */
+.bk-personal-filter { flex:0 0 auto; min-width:0; }
+.bk-personal-trigger { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
+.bk-personal-popover { width:250px; padding:10px; background:#fbfbf9; color:#505650; }
+.bk-personal-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; }
+.bk-personal-heading button { border:0; background:transparent; color:#596e5e; text-decoration:underline; cursor:pointer; font:inherit; }
+.bk-personal-group { margin-top:10px; }
+.bk-personal-group>span { display:block; color:#596e5e; font-size:11px; font-weight:600; margin-bottom:5px; }
+.bk-personal-options { display:flex; flex-wrap:wrap; gap:4px; }
+.bk-personal-options button { display:inline-flex; align-items:center; gap:3px; border:1px solid #d2d6d2; border-radius:3px; padding:4px 6px; background:#fbfbf9; color:#505650; font-size:11px; cursor:pointer; }
+.bk-personal-options button[aria-pressed="true"] { background:#dee1d2; border-color:#9da89f; color:#596e5e; }
+.bk-personal-options button:hover { background:#e8e9e2; }
+.bk-personal-popover p { font-size:11px; margin:9px 0 0; }
+.pd-header-density[data-book-controls="true"] .bk-personal-trigger { font-size:11px; }
+.bk-full-filter-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }

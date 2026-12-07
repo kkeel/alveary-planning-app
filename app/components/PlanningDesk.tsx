@@ -12,6 +12,8 @@ import { usePlanningDesk } from "./PlanningDeskContext";
 import { usePlanningCompanion } from "./PlanningCompanionContext";
 import { useDemoPlan } from "./DemoPlanContext";
 import MyPlanPanel from "./MyPlanPanel";
+import BookPersonalFilter from "../books/BookPersonalFilter";
+import {effectiveBookFilters} from "../books/book-personal-filters.mjs";
 import BookTermPicker from "../books/BookTermPicker";
 import BookPlanningContent from "../books/BookPlanningContent";
 import type { CSSProperties } from "react";
@@ -544,6 +546,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
             {desk.bookTab==="books" && <DetailViewSwitch label="My Books" resourceMode value={desk.bookDeskDetails}
               onChange={desk.setBookDeskDetails}/>}
             <BookTermPicker className="bp-header-term-filter" value={desk.bookTerm} onChange={desk.setBookTerm}/>
+            {cloud.bookDecisions&&<BookPersonalFilter value={effectiveBookFilters(desk.bookDeskFilters,cloud.students,true)} onChange={desk.setBookDeskFilters} students={cloud.students} confirmed/>}
           </> : (desk.tab === "think"
             ? <DetailViewSwitch label="Think Tank" value={desk.thinkDetails}
                 onChange={changeThinkDensity}/>

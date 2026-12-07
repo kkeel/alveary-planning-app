@@ -8,6 +8,8 @@ import resources from "./catalog-resources-preview.json";
 import { buildBookCourseGroups, booksFromCourseGroups } from "./book-course-groups.mjs";
 import { subjectColor } from "../courses/legacy-subject-colors.mjs";
 import {confirmedBookGroups} from "./book-decisions.mjs";
+import BookPersonalFilter from "./BookPersonalFilter";
+import {effectiveBookFilters,filterPersonalBookGroups,emptyBookFilters} from "./book-personal-filters.mjs";
 import BookTermPicker from "./BookTermPicker";
 import {bookTermLabel} from "./book-term-filter.mjs";
 import BookResourceRow from "./BookResourceRow";
@@ -33,7 +35,9 @@ export default function BookPlanningContent({ variant = "portable" }: {
   const recommended=useMemo(()=>buildBookCourseGroups(resources,courses,{
     scope:"school",savedCourses:plan.courses,students:plan.students,term:desk.bookPreparationFocus?"all":desk.bookTerm,bookDecisions:plan.bookDecisions,confirmedOnly:Boolean(plan.bookDecisions),
   }),[plan.courses,plan.students,desk.bookTerm,plan.bookDecisions,desk.bookPreparationFocus]);
-  const grouped=useMemo(()=>plan.bookDecisions?confirmedBookGroups(recommended,plan.bookDecisions):recommended,[recommended,plan.bookDecisions]);
+  const confirmed=useMemo(()=>plan.bookDecisions?confirmedBookGroups(recommended,plan.bookDecisions):recommended,[recommended,plan.bookDecisions]);
+  const filters=useMemo(()=>effectiveBookFilters(desk.bookDeskFilters,plan.students,true),[desk.bookDeskFilters,plan.students]);
+  const grouped=useMemo(()=>desk.bookPreparationFocus||!plan.bookDecisions?confirmed:filterPersonalBookGroups(confirmed,filters,plan.courses,plan.bookDecisions),[confirmed,filters,plan.courses,plan.bookDecisions,desk.bookPreparationFocus]);
   const schoolBooks=booksFromCourseGroups(grouped);
   const density=variant==="portable"?desk.bookDeskDetails:desk.bookDetails;
   const [openBook,setOpenBook]=useState<string|null>(null);
@@ -90,7 +94,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
   };
 
   const bookContent=<div className="bp-section" ref={focusRoot}>
-    {focus&&<button type="button" className="bk-prep-inline-small" onClick={desk.clearBookPreparationFocus}>Return to selected term</button>}
+    {focus&&<button type="button" className="bk-prep-inline-small" onClick={desk.clearBookPreparationFocus}>Return to selected filters</button>}
     {variant==="full"&&<header className="bp-section-heading">
       <h3>My Books</h3>
       <span className="bp-subtle">{schoolBooks.length} {schoolBooks.length===1?"resource":"resources"}</span>
@@ -131,7 +135,8 @@ export default function BookPlanningContent({ variant = "portable" }: {
             </div>}
           </section>;
         })}
-      </div> : <p className="bp-empty">{plan.bookDecisions?"No confirmed books for this term yet. Choose books in the list to add them here.":"No assigned books match this term. You can choose another term to see more resources."}</p>}
+      </div> : <p className="bp-empty">{plan.bookDecisions?"No confirmed books match this view. Try adjusting your filters or choose books in the list.":"No assigned books match this term. You can choose another term to see more resources."}</p>}
+    {!focus&&(filters.studentIds.length>0||filters.decisions.length>0)&&!grouped.sections.length&&<button type="button" className="bk-browse-switch" onClick={()=>desk.setBookDeskFilters(emptyBookFilters())}>Clear personal filters</button>}
     <div className="bp-library-summary">
       <BookOpen size={16} aria-hidden="true"/>
       <div><strong>My Library — Coming later</strong>
@@ -185,7 +190,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
         </button>
       </div>
     </header>
-    {termControl}
+    <div className="bk-full-filter-row">{termControl}{plan.bookDecisions&&<BookPersonalFilter value={filters} onChange={desk.setBookDeskFilters} students={plan.students} confirmed/>}</div>
     <div className="bp-related-controls">
       <button type="button" aria-expanded={relatedOpen}
         onClick={()=>setRelatedOpen(open=>!open)}>

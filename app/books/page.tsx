@@ -7,6 +7,8 @@ import { ArrowLeft, BookOpen, ChevronDown, List, NotebookPen, Search, SlidersHor
 import courses from "../courses/catalog-preview.json";
 import resources from "./catalog-resources-preview.json";
 import { buildBookCourseGroups } from "./book-course-groups.mjs";
+import BookPersonalFilter from "./BookPersonalFilter";
+import {effectiveBookFilters,filterPersonalBookGroups,emptyBookFilters} from "./book-personal-filters.mjs";
 import BookTermPicker from "./BookTermPicker";
 import {bookTermLabel,type BookTerm} from "./book-term-filter.mjs";
 import BookCourseHierarchy from "./BookCourseHierarchy";
@@ -126,7 +128,7 @@ function BookListContent() {
 
   // One course/topic-first view, filtering each assignment in its exact
   // edition context so that shared books and Choose One groups stay clear.
-  const grouped=useMemo(()=>buildBookCourseGroups(resources,courses,{
+  const baseGrouped=useMemo(()=>buildBookCourseGroups(resources,courses,{
     scope:requestedId?"all":signedInScope,
     savedCourses:plan.courses,
     students:plan.students,bookDecisions:plan.bookDecisions,
@@ -135,6 +137,9 @@ function BookListContent() {
     focusTopicId:validTopic?.id??null,
   }),[signedInScope,plan.courses,plan.students,plan.bookDecisions,subject,desk.grades,
     desk.country,query,term,requestedId,validTopic?.id,focusError]);
+  const personalEnabled=signedIn&&signedInScope==="school"&&!requestedId&&Boolean(plan.bookDecisions);
+  const personalFilters=effectiveBookFilters(desk.bookListFilters,plan.students);
+  const grouped=personalEnabled?filterPersonalBookGroups(baseGrouped,personalFilters,plan.courses,plan.bookDecisions):baseGrouped;
   const density=signedIn ? desk.bookDetails : publicDensity;
   const captureListPosition=useListPosition(detailRevision,".bk-list-toolbar");
   const changeDensity=(next:typeof density)=>{
@@ -202,6 +207,7 @@ function BookListContent() {
               <Search size={15} aria-hidden="true"/><span className="sr-only">Search books, courses, or topics</span>
               <input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find a book"/>
             </label>
+            {personalEnabled&&<BookPersonalFilter value={personalFilters} onChange={desk.setBookListFilters} students={plan.students}/>}
           </div>
         </>}
       </div>
@@ -264,7 +270,8 @@ function BookListContent() {
             "Start with your courses" : "No books match this view"}</h2>
           <p>{signedInScope==="school"&&plannedCount===0&&!requestedId ?
             "When you add courses to My Plan, their assigned resources will appear here automatically." :
-            "Try a different course, term or search. You can also clear your course focus."}</p>
+            "Try a different course, term, personal filter or search. You can also clear your course focus."}</p>
+          {personalEnabled&&(personalFilters.studentIds.length>0||personalFilters.decisions.length>0)&&<button type="button" onClick={()=>desk.setBookListFilters(emptyBookFilters())}>Clear personal filters</button>}
           {signedInScope==="school"&&!requestedId && <button type="button"
             onClick={browseBookList}>Browse Book List</button>}
           {requestedId && <button type="button" onClick={()=>router.push("/books")}>
