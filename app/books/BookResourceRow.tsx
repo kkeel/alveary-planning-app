@@ -60,7 +60,7 @@ export default function BookResourceRow({
   const preparation=canPrepare?plan.bookPreparation?.find(r=>r.resourceId===book.id):undefined;
   const changePreparation=(command:import("./book-preparation.mjs").PreparationCommand)=>plan.setBookPreparation(book.id,command);
   const addPreparation=()=>{changePreparation({action:"add_default",formatId:crypto.randomUUID()});if(!planningView&&decisionCourseId)desk.focusBookPreparation(decisionCourseId,decisionTopicId,book.id);};
-  const prepProps={record:preparation,title:book.title,onChange:changePreparation,onAdd:addPreparation};
+  const prepProps={record:preparation,title:book.title,onChange:changePreparation,onAdd:addPreparation,onView:!planningView&&decisionCourseId?()=>desk.focusBookPreparation(decisionCourseId,decisionTopicId,book.id):undefined};
   const preparationControl=canPrepare?<BookPreparationEditor {...prepProps}/>:null;
   const [excludedDetails,setExcludedDetails]=useState(false);
   const [opened,setOpened] = useState<boolean | null>(null);

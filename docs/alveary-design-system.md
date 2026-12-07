@@ -183,3 +183,6 @@ One compact floating picker in the existing term slot: All terms, Used in (T1–
 
 ### Inline preparation (December 7, owner approved)
 Main list retains only readiness/decision buttons; portable and full Planning render editable lines below scope or all visible details. Shared 27px action geometry, flat two-choice Ready/Prep menu. Add default Physical/Purchase/Needed atomically. No empty inline plus; tiny plus only after a format exists. Keep format/task identity for budget, no student assignments. Temporary focus can show all terms in desk without altering saved term preference; explicit return. No rail width changes.
+
+### Inline preparation polish (December 7, owner approved)
+One visible line per format record; no per-format add control or preparation rail; immediate remove; a single tiny plus after existing lines. Unspecified preparation uses muted checklist; tracked readiness retains current symbols until separate rollup review. Info is unboxed, and prep colors match across list and desk. Main list offers Ready/Prep when empty and Ready/View Prep when tracked; View Prep focuses without creating another format. Stable insertion order must survive refresh and device changes. Existing test data with multiple tasks is not required to be migrated losslessly, but do not delete unrelated records. No width changes.
