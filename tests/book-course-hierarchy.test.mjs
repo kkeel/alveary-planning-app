@@ -220,3 +220,6 @@ assert.equal(firstBookTerms(excludedFull,(book,courseId,topicId)=>bookDecision(e
 const laterAfterExclusion=buildBookCourseGroups(fakeResources,fakeCourses,{scope:"school",savedCourses:both,students:[{id:"child"}],term:"new3",bookDecisions:excludedEarlier});
 assert.deepEqual(booksFromCourseGroups(laterAfterExclusion).map(b=>b.id),["bookA"]);
 assert.equal(buildBookCourseGroups(fakeResources,fakeCourses,{scope:"school",savedCourses:both,students:[{id:"child"}],term:"new3",query:"Second Topic"}).appearances,0);
+
+assert.match(desk,/bookScope: "school", bookOrganize: "status"/);
+assert.match(desk,/saved.bookOrganize === "course" \? "course" : "status"/);

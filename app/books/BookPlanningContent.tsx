@@ -2,11 +2,13 @@
 
 import { useEffect, useMemo, useState, useRef, type CSSProperties } from "react";
 import Link from "next/link";
-import { BookOpen, ChevronDown, ChevronRight, GraduationCap, PanelRightClose, PanelRightOpen, Wallet, UserRound } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronRight, GraduationCap, PanelRightClose, PanelRightOpen, Wallet, UserRound, ShoppingCart, Library, Save, Printer, House, Globe, ListChecks } from "lucide-react";
 import courses from "../courses/catalog-preview.json";
 import resources from "./catalog-resources-preview.json";
 import { buildBookCourseGroups, booksFromCourseGroups, bookContextsFromGroups } from "./book-course-groups.mjs";
 import {preparationBookGroups} from "./book-preparation-groups.mjs";
+import {statusColors,type ReadinessStatus} from "./book-preparation.mjs";
+import {readinessIcons} from "./book-preparation-icons";
 import {sharedBookConnections,studentBookGroups} from "./book-student-groups.mjs";
 import { subjectColor } from "../courses/legacy-subject-colors.mjs";
 import {confirmedBookGroups} from "./book-decisions.mjs";
@@ -18,6 +20,8 @@ import BookResourceRow from "./BookResourceRow";
 import { useDemoPlan } from "../components/DemoPlanContext";
 import { usePlanningDesk } from "../components/PlanningDeskContext";
 import { usePlannerAuth } from "../components/PlannerAuthProvider";
+
+const methodIcons:Record<string,typeof BookOpen>={purchase:ShoppingCart,borrow:Library,save:Save,print:Printer,have:House,free:Globe,unset:ListChecks};
 
 const courseById = new Map(courses.courses.map(course => [course.id,course]));
 const courseByEdition = new Map(courses.courses.map(course => [course.editionId,course]));
@@ -152,9 +156,12 @@ export default function BookPlanningContent({ variant = "portable" }: {
       </div> : (byPreparation||byStatus) ? <div className="pd-subject-list bp-preparation-groups" key={density}>
         {!plan.bookPreparation?<p className="bp-empty">Preparation tracking is not available yet.</p>:preparationGroups.map(({id,label,books,formatIds})=>{
           const collapsed=collapsedPreparation.includes(id);
-          return <section key={id} className="pd-subject bp-student-group">
+          const color=byStatus?statusColors[id as ReadinessStatus]:undefined;
+          const StatusIcon=byStatus?readinessIcons[id as ReadinessStatus]:methodIcons[id];
+          return <section key={id} className={"pd-subject bp-student-group"+(byStatus?" bp-status-group":"")}
+            style={color?{"--pd-subject-wash":color+"22","--pd-subject-edge":color+"99","--pd-subject-color":color} as CSSProperties:undefined}>
             <div className="pd-subject-heading"><button type="button" className="pd-subject-toggle" aria-expanded={!collapsed} onClick={()=>setCollapsedPreparation(old=>old.includes(id)?old.filter(value=>value!==id):[...old,id])}>
-              {collapsed?<ChevronRight size={15}/>:<ChevronDown size={15}/>}<strong>{label}</strong><span>{books.length}</span>
+              {collapsed?<ChevronRight size={15}/>:<ChevronDown size={15}/>} {StatusIcon&&<StatusIcon size={14} aria-hidden="true"/>}<strong>{label}</strong><span>{books.length}</span>
             </button></div>
             {!collapsed&&<div className="bp-consolidated-books">{books.map(book=>{
               const contexts=bookContexts.get(book.id)??[];

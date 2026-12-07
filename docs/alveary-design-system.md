@@ -252,3 +252,6 @@ Keep purchase links directly accessible in the mini and eventual full ledger. Pr
 
 ### Preparation and status organization
 By Preparation groups by method even when ready; By Status groups by actual format readiness. Resources without formats have no inferred method; quick Ready without a format belongs to unspecified method and Ready status. Group membership carries the matching format IDs as a view projection only. Closed ledger rows render only matching formats; expanded rows restore all formats and the add-format action. All edits target the original shared record and group membership updates from the plan. Keep current filters and density controls for now. In Cart remains a future data-model change.
+
+### Book ledger organization defaults and group color
+New or invalid/missing saved organization preferences default to By Status; existing valid explicit preferences remain honored. Readiness group headers use the existing preparation status palette with a light wash, colored edge, darkened readable text and existing readiness symbols. Still Planning remains neutral. Method groups use neutral sage and method-specific icons because methods are not progress states; student groups remain neutral until an authoritative student palette exists. Course subject colors remain unchanged.
