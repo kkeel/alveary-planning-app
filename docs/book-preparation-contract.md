@@ -17,3 +17,6 @@ Full GitHub build passed at f139bcb. Applied development migration 2026120714280
 
 ## Preparation polish — December 7, 2026
 Build passed at e8ba376. Development migration 20261207151003 applied; zero existing multi-task formats before migration, so no tasks removed. Existing display order backfilled; new rows persist insertion order. Rollback tests passed before/after; browser access denied. Existing v12 API contract unchanged. Aggregate readiness symbols intentionally deferred; browser visual review pending.
+
+## Readiness stages — December 7, 2026
+Development migration 20261207154629 applied and edge function v13 deployed with JWT verification enabled. Full build passed at 3d45e430; rollback tests before/after passed and direct browser RPC access denied. No existing method-only formats found. Internal legacy methods remain accepted for compatibility. Visual browser review pending. No layout changes.

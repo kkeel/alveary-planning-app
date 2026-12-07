@@ -1,21 +1,25 @@
 export const formatLabels=Object.freeze({physical:"Physical Book",ebook:"Ebook",audio:"Audiobook",pdf:"PDF",unspecified:"Unspecified"});
 export const methodLabels=Object.freeze({undecided:"Undecided",have:"Have",purchase:"Purchase",borrow:"Borrow",free:"Free access"});
-export const taskProgress=Object.freeze({purchase:["pending","ordered","received"],request:["pending","requested","received"],save:["pending","saved"],print:["pending","printed"]});
-export const progressLabels=Object.freeze({pending:"Not Ready",ordered:"Ordered",requested:"Requested",received:"Received",saved:"Saved",printed:"Printed"});
-export const taskLabels=Object.freeze({purchase:"Purchase",request:"Request",save:"Save",print:"Print"});
+export const taskProgress=Object.freeze({purchase:["pending","ordered","backordered","received","unavailable"],request:["pending","requested","received","unavailable"],save:["pending","saved","unavailable"],print:["pending","printed"],free:["pending","unavailable"]});
+export const progressLabels=Object.freeze({pending:"Not Ready",ordered:"Ordered",requested:"Requested",received:"Received",saved:"Saved",printed:"Printed",backordered:"Backordered",unavailable:"Unavailable"});
+export const taskLabels=Object.freeze({purchase:"Purchase",request:"Request",save:"Save",print:"Print",free:"Free access"});
 export function isPreparationReady(record){
  return Boolean(record&&(record.quickReady||(record.formats.length>0&&record.formats.every(f=>f.ready))));
 }
-export function taskComplete(task){return taskProgress[task.action]?.at(-1)===task.progress;}
-export function preparationSummary(record){
- if(isPreparationReady(record))return "ready";
- if(!record)return "not-ready";
- const open=record.formats.filter(f=>!f.ready);
- const pending=open.flatMap(f=>f.tasks.filter(t=>!taskComplete(t)));
- if(pending.length===1&&open.length===1&&["ordered","requested"].includes(pending[0].progress))return pending[0].progress;
- if(!pending.length&&open.length===1&&open[0].tasks.some(t=>t.progress==="received"))return "received";
- return "not-ready";
+export const statusColors=Object.freeze({"not-ready":"#a0a6be",ordered:"#d1b358",backordered:"#d1b358",requested:"#c07669",received:"#7F3A82",saved:"#7F3A82",printed:"#7F3A82",complete:"#7F3A82",ready:"#6db4b2",unavailable:"#b75d55",waiting:"#d1b358"});
+export const statusLabels=Object.freeze({unset:"Preparation not specified","not-ready":"Not Ready",ordered:"Ordered",backordered:"Backordered",requested:"Requested",received:"Received",saved:"Saved",printed:"Printed",complete:"Preparation Complete",ready:"Ready",unavailable:"Unavailable",waiting:"Waiting for purchase",mixed:"Mixed Preparation"});
+const order=["not-ready","ordered","backordered","requested","received","saved","printed","ready","unavailable"];
+export function taskComplete(task){return ["received","saved","printed"].includes(task.progress)&&taskProgress[task.action]?.includes(task.progress);}
+export function formatStatus(f){return f.ready?"ready":!f.tasks[0]||f.tasks[0].progress==="pending"?"not-ready":f.tasks[0].progress;}
+export function preparationDetails(record){
+ const formats=record?.formats??[];
+ const counts=order.map(status=>({status,count:formats.filter(f=>formatStatus(f)===status).length})).filter(x=>x.count);
+ const colors=[...new Set(counts.map(x=>statusColors[x.status]))];
+ const readyCount=formats.filter(f=>f.ready).length;
+ const state=isPreparationReady(record)?"ready":!formats.length?"unset":counts.length===1?counts[0].status:colors.length===1?(colors[0]===statusColors.received?"complete":"waiting"):"mixed";
+ return {state,counts,colors,readyCount,total:formats.length};
 }
+export function preparationSummary(record){return preparationDetails(record).state;}
 // Server owns persistence; this projection only provides immediate feedback.
 export function applyPreparation(records,resourceId,command){
  const previous=records.find(r=>r.resourceId===resourceId)??{resourceId,quickReady:false,revision:0,formats:[]};

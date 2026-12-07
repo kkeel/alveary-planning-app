@@ -189,3 +189,6 @@ One visible line per format record; no per-format add control or preparation rai
 
 ### Preparation column alignment (December 7)
 Use identical responsive grid tracks for all inline prep rows, with a fixed 64px status track capped at 28% of available width, equal format/method tracks, and 16px remove track. Cap the preparation block at 320px to keep full Planning compact. Never let selected status text resize neighboring columns; keep existing line heights and desk widths.
+
+### Preparation readiness family (owner approved December 7)
+Six visible methods: Purchase, Borrow, Have, Save, Print, Free Access. Request is internal borrow action; undecided remains internal compatibility only. Add Backordered (gold) for purchase and Unavailable (muted brick #b75d55) for purchase/borrow/save/free. Saved/Printed share Received purple, not Ready teal. Uniform statuses use consistent outline icons; mixed completed actions use purple double check, mixed Ordered/Backordered use gold package; different stage colors show distinct stable segments. Accessible hover title includes exact counts and ready total. Preserve existing layout and API authorization.

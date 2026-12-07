@@ -303,7 +303,7 @@ Deno.serve(async (req: Request) => {
       const formatId=studentId(c.formatId);
       const oneOf=(v:unknown,values:string[])=>typeof v==="string"&&values.includes(v);
       const allowed=["add_format","add_default","set_format","replace_task","remove_format","set_method","set_task","remove_task","format_ready","resource_ready"];
-      const states:Record<string,string[]>={purchase:["pending","ordered","received"],request:["pending","requested","received"],save:["pending","saved"],print:["pending","printed"]};
+      const states:Record<string,string[]>={purchase:["pending","ordered","backordered","received","unavailable"],request:["pending","requested","received","unavailable"],save:["pending","saved","unavailable"],print:["pending","printed"],free:["pending","unavailable"]};
       const validTask=typeof c.task==="string"&&Object.hasOwn(states,c.task);
       if(!oneOf(a,allowed)||(a!=="resource_ready"&&!formatId)||
          ((a==="add_format"||a==="set_format")&&!oneOf(c.format,["physical","ebook","audio","pdf","unspecified"]))||
