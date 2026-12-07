@@ -80,7 +80,7 @@ const defaults: PlanningDeskState = {
   // The planning workspaces keep their calmer Expanded topic-first defaults.
   listDetails: "detailed", thinkDetails: "topics", planDetails: "topics",
   thinkTankIds: [], excludedTopicIdsByCourse: {}, subjectOrder: [], orderedIdsBySubject: {},
-  collapsedSubjects: [], quiet: false, tab: "plan", tabExplicit: false, courseMode: "browse", bookMode: "browse", bookTab: "books", bookTerm: "all", bookDetails: "detailed", bookDeskDetails: "topics", bookScope: "school", bookOrganize: "course",
+  collapsedSubjects: [], quiet: false, tab: "plan", tabExplicit: false, courseMode: "browse", bookMode: "browse", bookTab: "books", bookTerm: "all", bookDetails: "detailed", bookDeskDetails: "topics", bookScope: "school", bookOrganize: "status",
   bookListFilters:emptyBookFilters(),bookDeskFilters:emptyBookFilters(),
   grades: [], country: "all", subjectFilter: "", courseSearch: "", notes: "",
 };
@@ -156,7 +156,7 @@ export function PlanningDeskProvider({ children, storageScope }: { children: Rea
           bookDetails: saved.bookDetails === "compact" ? "compact" : saved.bookDetails === "detailed" ? "detailed" : "topics",
           bookDeskDetails: saved.bookDeskDetails === "detailed" ? "detailed" : saved.bookDeskDetails === "compact" ? "compact" : "topics",
           bookScope: saved.bookScope === "all" ? "all" : "school",
-          bookOrganize: saved.bookOrganize === "status" ? "status" : saved.bookOrganize === "preparation" ? "preparation" : saved.bookOrganize === "student" ? "student" : saved.bookOrganize === "book" ? "book" : "course",
+          bookOrganize: saved.bookOrganize === "status" ? "status" : saved.bookOrganize === "preparation" ? "preparation" : saved.bookOrganize === "student" ? "student" : saved.bookOrganize === "book" ? "book" : saved.bookOrganize === "course" ? "course" : "status",
           grades: normalizeGrades(saved.grades),
           country: saved.country === "us" || saved.country === "canada" ? saved.country : "all",
           subjectFilter: normalizeFilterText(saved.subjectFilter, 100),

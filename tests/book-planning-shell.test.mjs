@@ -120,3 +120,6 @@ const readyPurchase=[{resourceId:"a",formats:[{...prepViewRecords[0].formats[0],
 assert.equal(preparationBookGroups([prepViewBooks[0]],readyPurchase)[0].id,"purchase");
 assert.equal(preparationBookGroups([prepViewBooks[0]],readyPurchase,{},"status")[0].id,"ready");
 assert.match(bookContent,/preparationFormatIds=\{formatIds.get\(book.id\)\}/);
+
+assert.match(bookContent,/byStatus\?statusColors\[id as ReadinessStatus\]/);
+assert.match(bookContent,/byStatus\?readinessIcons\[id as ReadinessStatus\]:methodIcons\[id\]/);
