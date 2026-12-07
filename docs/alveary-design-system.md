@@ -204,3 +204,6 @@ First-time and missing-preference Book mini desk starts Expanded; preserve expli
 
 ### Personal book filters (December 7)
 Append one compact My filters control after existing tools; preserve their order and geometry. Independent main My Books and portable/full desk preferences. Reuse portaled choice menu and neutral selected colors. Exact effective student and contextual decision matching; no change to first-needed term or saved plan. Confirmed desk omits unreviewed/excluded choices. No public filters tied to private records.
+
+### Consolidated personal filter menu (owner approved December 7)
+Replace standalone Terms with My filters in the same slot on member My Books and portable/full desk; public/catalog/course-focus retain public-safe term picker. Each category initially shows its current selection only (All by default); one expanded section at a time, options visible only on click, immediate selection, collapse on closing. Preserve single term Used in/New for semantics and multi-select students/decisions. Reset includes term. No toolbar reordering or desk resizing.

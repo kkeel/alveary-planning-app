@@ -136,7 +136,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
           </section>;
         })}
       </div> : <p className="bp-empty">{plan.bookDecisions?"No confirmed books match this view. Try adjusting your filters or choose books in the list.":"No assigned books match this term. You can choose another term to see more resources."}</p>}
-    {!focus&&(filters.studentIds.length>0||filters.decisions.length>0)&&!grouped.sections.length&&<button type="button" className="bk-browse-switch" onClick={()=>desk.setBookDeskFilters(emptyBookFilters())}>Clear personal filters</button>}
+    {!focus&&(desk.bookTerm!=="all"||filters.studentIds.length>0||filters.decisions.length>0)&&!grouped.sections.length&&<button type="button" className="bk-browse-switch" onClick={()=>{desk.setBookDeskFilters(emptyBookFilters());desk.setBookTerm("all");}}>Clear personal filters</button>}
     <div className="bp-library-summary">
       <BookOpen size={16} aria-hidden="true"/>
       <div><strong>My Library — Coming later</strong>
@@ -163,7 +163,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
       A book used in two courses is still one resource in this list.</p>
   </div>;
 
-  const termControl=<BookTermPicker className="bp-term-filter" value={desk.bookTerm} onChange={desk.setBookTerm}/>;
+  const filterControl=plan.bookDecisions?<BookPersonalFilter value={filters} onChange={desk.setBookDeskFilters} students={plan.students} term={desk.bookTerm} onTermChange={desk.setBookTerm} confirmed/>:<BookTermPicker className="bp-term-filter" value={desk.bookTerm} onChange={desk.setBookTerm}/>;
 
   if(variant==="portable")return <div className="bp-mini-content">
     {desk.bookTab==="books"?bookContent:budgetContent}
@@ -190,7 +190,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
         </button>
       </div>
     </header>
-    <div className="bk-full-filter-row">{termControl}{plan.bookDecisions&&<BookPersonalFilter value={filters} onChange={desk.setBookDeskFilters} students={plan.students} confirmed/>}</div>
+    <div className="bk-full-filter-row">{filterControl}</div>
     <div className="bp-related-controls">
       <button type="button" aria-expanded={relatedOpen}
         onClick={()=>setRelatedOpen(open=>!open)}>

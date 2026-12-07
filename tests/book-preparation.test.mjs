@@ -101,3 +101,10 @@ assert.equal(filterPersonalBookGroups(g,{studentIds:["a"],decisions:["have"]},co
 assert.equal(filterPersonalBookGroups(g,{studentIds:["b"],decisions:["have"]},coursesForFilters,decisionsForFilters).appearances,0);
 assert.equal(filterPersonalBookGroups(g,{studentIds:["b"],decisions:["not_using"]},coursesForFilters,decisionsForFilters).appearances,1);
 assert.deepEqual(effectiveBookFilters({studentIds:["a","missing"],decisions:["have","not_using"]},[{id:"a"}],true),{studentIds:["a"],decisions:["have"]});
+
+const personalMenu=read("app/books/BookPersonalFilter.tsx");
+assert.match(personalMenu,/useState<Section\|null>\(null\)/);
+assert.match(personalMenu,/expanded===key&&/);
+assert.match(personalMenu,/onTermChange\("all"\);setExpanded\(null\)/);
+assert.match(personalMenu,/section\("terms","Terms",bookTermLabel\(term\)/);
+assert.match(read("app/books/page.tsx"),/personalEnabled\?<BookPersonalFilter[^>]*term=\{term\}[^>]*>.*:<BookTermPicker/);

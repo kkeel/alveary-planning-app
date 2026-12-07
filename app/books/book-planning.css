@@ -865,3 +865,14 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bk-personal-popover p { font-size:11px; margin:9px 0 0; }
 .pd-header-density[data-book-controls="true"] .bk-personal-trigger { font-size:11px; }
 .bk-full-filter-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+
+/* Collapsed summaries keep the consolidated menu short as filter dimensions grow. */
+.bk-personal-section-trigger { display:flex; align-items:center; justify-content:space-between; gap:6px; width:100%; text-align:left; border:1px solid #d2d6d2; border-radius:3px; padding:6px 8px; background:#dee1d2; color:#505650; font:inherit; font-size:12px; cursor:pointer; }
+.bk-personal-section-trigger span { min-width:0; overflow-wrap:anywhere; }
+.bk-personal-section-trigger svg { flex:none; }
+.bk-personal-section-trigger[aria-expanded="true"] svg { transform:rotate(180deg); }
+.bk-personal-section-trigger:hover { background:#ced3bc; }
+.bk-personal-section-options { padding:6px 0 0; }
+.bk-personal-section-options .bk-term-all,.bk-personal-section-options .bk-term-grid button { border:1px solid #d2d6d2; background:#fbfbf9; color:#596e5e; border-radius:3px; padding:6px; font-size:12px; cursor:pointer; }
+.bk-personal-section-options .bk-term-group { margin-top:7px; }
+.bk-personal-section-options button[aria-pressed="true"] { background:#dee1d2; border-color:#9da89f; }
