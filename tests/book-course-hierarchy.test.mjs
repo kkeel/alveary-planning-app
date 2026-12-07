@@ -132,7 +132,7 @@ assert.doesNotMatch(page,/By Book|bk-organize-switch|booksFromCourseGroups/);
 assert.match(page,/publicDensity/);
 assert.match(page,/signedIn \? desk\.bookDetails : publicDensity/);
 assert.match(page,/BookCourseHierarchy/);
-assert.match(desk,/bookOrganize: saved\.bookOrganize === "student" \? "student" : saved\.bookOrganize === "book"/);
+assert.match(desk,/bookOrganize: saved\.bookOrganize === "preparation" \? "preparation" : saved\.bookOrganize === "student"/);
 assert.match(markup,/className="bk-topic-group"/);
 assert.match(markup,/showLocation=\{false\}/);
 console.log("Book course/topic hierarchy: exact use/term filters, shared contexts, and unique By Book verified.");

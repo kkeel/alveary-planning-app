@@ -105,3 +105,10 @@ assert.deepEqual(studentBookGroups(combined,studentCourses,studentFixture,["b"])
 assert.deepEqual(sharedBookConnections(combined,studentCourses,studentFixture).get("one").students.map(s=>s.id),["a","b"]);
 assert.match(bookContent,/variant==="portable"&&desk.bookOrganize==="student"/);
 assert.match(bookContent,/annualConfirmed\?sharedBookConnections/);
+
+import {preparationBookGroups} from "../app/books/book-preparation-groups.mjs";
+const prepViewBooks=[{id:"a"},{id:"b"},{id:"c"}];
+const prepViewRecords=[{resourceId:"a",formats:[{format:"physical",method:"purchase",ready:false,tasks:[{action:"purchase",progress:"ordered"}]},{format:"pdf",method:"undecided",ready:false,tasks:[{action:"print",progress:"pending"}]}]},{resourceId:"b",quickReady:true,formats:[]}];
+assert.deepEqual(preparationBookGroups(prepViewBooks,prepViewRecords).map(g=>[g.id,g.books.map(b=>b.id)]),[["purchase",["a"]],["print",["a"]],["unset",["c"]],["ready",["b"]]]);
+assert.deepEqual(preparationBookGroups(prepViewBooks,prepViewRecords,{formats:["pdf"]}).map(g=>g.id),["print"]);
+assert.match(bookContent,/desk.bookOrganize==="preparation"/);

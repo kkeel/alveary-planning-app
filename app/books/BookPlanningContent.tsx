@@ -6,6 +6,7 @@ import { BookOpen, ChevronDown, ChevronRight, GraduationCap, PanelRightClose, Pa
 import courses from "../courses/catalog-preview.json";
 import resources from "./catalog-resources-preview.json";
 import { buildBookCourseGroups, booksFromCourseGroups, bookContextsFromGroups } from "./book-course-groups.mjs";
+import {preparationBookGroups} from "./book-preparation-groups.mjs";
 import {sharedBookConnections,studentBookGroups} from "./book-student-groups.mjs";
 import { subjectColor } from "../courses/legacy-subject-colors.mjs";
 import {confirmedBookGroups} from "./book-decisions.mjs";
@@ -47,6 +48,9 @@ export default function BookPlanningContent({ variant = "portable" }: {
   const sharing=useMemo(()=>annualConfirmed?sharedBookConnections(annualConfirmed,plan.courses,plan.students):new Map(),[annualConfirmed,plan.courses,plan.students]);
   const studentGroups=useMemo(()=>byStudent?studentBookGroups(grouped,plan.courses,plan.students,filters.studentIds):[],[byStudent,grouped,plan.courses,plan.students,filters.studentIds]);
   const [collapsedStudents,setCollapsedStudents]=useState<string[]>([]);
+  const byPreparation=variant==="portable"&&desk.bookOrganize==="preparation"&&!desk.bookPreparationFocus;
+  const preparationGroups=byPreparation&&plan.bookPreparation?preparationBookGroups(schoolBooks,plan.bookPreparation,filters):[];
+  const [collapsedPreparation,setCollapsedPreparation]=useState<string[]>(["ready"]);
   const density=variant==="portable"?desk.bookDeskDetails:desk.bookDetails;
   const [openBook,setOpenBook]=useState<string|null>(null);
   const [openCourse,setOpenCourse]=useState<string|null>(null);
@@ -144,6 +148,26 @@ export default function BookPlanningContent({ variant = "portable" }: {
           </section>;
         })}
         {!studentGroups.length&&<p className="bp-empty">No books match the selected students.</p>}
+      </div> : byPreparation ? <div className="pd-subject-list bp-preparation-groups" key={density}>
+        {!plan.bookPreparation?<p className="bp-empty">Preparation tracking is not available yet.</p>:preparationGroups.map(({id,label,books})=>{
+          const collapsed=collapsedPreparation.includes(id);
+          return <section key={id} className="pd-subject bp-student-group">
+            <div className="pd-subject-heading"><button type="button" className="pd-subject-toggle" aria-expanded={!collapsed} onClick={()=>setCollapsedPreparation(old=>old.includes(id)?old.filter(value=>value!==id):[...old,id])}>
+              {collapsed?<ChevronRight size={15}/>:<ChevronDown size={15}/>}<strong>{label}</strong><span>{books.length}</span>
+            </button></div>
+            {!collapsed&&<div className="bp-consolidated-books">{books.map(book=>{
+              const contexts=bookContexts.get(book.id)??[];
+              const first=contexts.find(c=>c.topicId||plan.courses.some(saved=>saved.courseId===c.courseId&&saved.studentIds.some(id=>plan.students.some(student=>student.id===id))))??contexts[0];
+              const key=JSON.stringify(["preparation",id,book.id]);
+              return <BookResourceRow key={book.id} book={book} density={density} courseByEdition={courseByEdition}
+                mini planningView showLocation={false} memberView={status==="signed-in"} consolidatedContexts={contexts} schoolSharing={sharing.get(book.id)}
+                decisionCourseId={first?.courseId} decisionTopicId={first?.topicId??null}
+                controlledDetails={density==="detailed"?!hiddenBooks.includes(key):openBook===key}
+                onToggleDetails={()=>density==="detailed"?setHiddenBooks(old=>old.includes(key)?old.filter(value=>value!==key):[...old,key]):setOpenBook(old=>old===key?null:key)}/>;
+            })}</div>}
+          </section>;
+        })}
+        {plan.bookPreparation&&!preparationGroups.length&&<p className="bp-empty">No books match this preparation view.</p>}
       </div> : grouped.sections.length ? <div className="pd-subject-list bp-course-groups" key={density}>
         {grouped.sections.map(section=>{
           const color=subjectColor(section.subject);
