@@ -195,3 +195,6 @@ Six visible methods: Purchase, Borrow, Have, Save, Print, Free Access. Request i
 
 ### Preparation focus and long status labels (December 7)
 A Book List jump is consumed once the intended preparation select mounts. Subsequent optimistic saves and server snapshots do not steal focus. Preserve the temporary term override and manual course/subject disclosure. Status track increases to 82px, capped at 34% of available width; no change to overall 320px cap, row height, or desk dimensions.
+
+### Readiness hover summary (December 7)
+Replace native tooltip with compact portaled neutral progress preview: exact status colors, one count per status, ready/total footer. Unspecified and quick Ready use a simple label without invented counts. Keyboard focus opens preview; Escape dismisses; touch uses existing click menu. Hover and menu do not overlap; no changes to preparation logic or geometry.

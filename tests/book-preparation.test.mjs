@@ -81,3 +81,9 @@ assert.equal(taskComplete({action:"save",progress:"saved"}),true);
 const deskContent=read("app/books/BookPlanningContent.tsx");
 assert.match(deskContent,/if\(handledFocus.current===focus\)return;/);
 assert.match(deskContent,/if\(!select\)return;[\s\S]*?handledFocus.current=focus;[\s\S]*?select.focus/);
+
+assert.doesNotMatch(editor,/title=\{summary\}/);
+assert.match(editor,/role="tooltip"/);
+assert.match(editor,/!open&&!dismissed&&\(hover\|\|focused\)/);
+assert.match(editor,/details\.counts\.map/);
+assert.match(editor,/createPortal/);

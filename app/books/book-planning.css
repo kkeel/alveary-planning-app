@@ -832,3 +832,20 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 [data-prep-progress="unavailable"] { --prep-bg:rgba(183,93,85,.20); --prep-border:rgba(183,93,85,.66); }
 [data-prep-progress="mixed"] { --prep-bg:#fbfbf9; --prep-border:#bdc5bf; }
 .bk-prep-trigger[data-prep-progress="mixed"] svg { stroke:none; }
+
+/* Informational readiness preview, portaled above scrolling book surfaces.
+   The click menu is separate; this preview never intercepts pointer events. */
+.bk-prep-summary-tooltip {
+ position:fixed; z-index:10019; visibility:hidden; pointer-events:none;
+ box-sizing:border-box; width:174px; max-width:calc(100vw - 16px);
+ padding:9px 11px; border:1px solid #d2d6d2; border-radius:5px;
+ background:#fbfbf9; color:#505650; font-size:12px; line-height:1.4;
+ box-shadow:0 3px 10px rgba(58,81,67,.10);
+}
+.bk-prep-summary-tooltip>strong { display:block; font-size:11px; font-weight:600; color:#596e5e; margin-bottom:6px; }
+.bk-prep-summary-counts { display:grid; gap:4px; }
+.bk-prep-summary-row { display:flex; align-items:center; gap:7px; }
+.bk-prep-summary-row>span:last-child { margin-left:auto; font-variant-numeric:tabular-nums; }
+.bk-prep-summary-swatch { width:9px; height:9px; border-radius:2px; flex:none; }
+.bk-prep-summary-total { border-top:1px solid #d2d6d2; margin-top:7px; padding-top:6px; font-size:11px; color:#596e5e; }
+@media print { .bk-prep-summary-tooltip { display:none!important; } }
