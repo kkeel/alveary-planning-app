@@ -98,3 +98,9 @@ assert.match(css,/\.bk-ledger-connection-fields[^}]*flex-wrap:wrap/);
 assert.match(row,/canPrepare&&ledger&&showPreparation&&<div className="bk-ledger-preparation"><BookPreparationLines/);
 
 assert.match(row,/formatIds=\{showDetails\?undefined:preparationFormatIds\}/,"Expanded resource details restore all preparation lines");
+
+assert.match(row,/bk-ledger-link-term-row/);
+assert.match(row,/bk-ledger-term-strip/);
+assert.match(row,/bookNeededInTerm\(book,t\)/);
+assert.match(css,/\.bk-ledger-link-term-row \{[^}]*flex-wrap:wrap/);
+assert.match(css,/\.bk-ledger-terms \{[^}]*margin-left:auto/);

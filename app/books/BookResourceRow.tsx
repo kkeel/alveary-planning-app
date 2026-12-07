@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BookOpen, ExternalLink, Info, LockKeyhole } from "lucide-react";
+import { BookOpen, CalendarDays, ExternalLink, Info, LockKeyhole } from "lucide-react";
 import type {SharedBookConnections} from "./book-student-groups.mjs";
 import type {BookUseContext} from "./book-course-groups.mjs";
 import type { ResourceBook } from "./book-relationships.mjs";
@@ -210,13 +210,28 @@ export default function BookResourceRow({
             onClick={toggleDetails}>
             <Info size={15} aria-hidden="true"/>
           </button>}
-          {visibleLinks.length>0 &&
+          {ledger?(visibleLinks.length>0||showTerms)&&<div className="bk-ledger-link-term-row">
+            {visibleLinks.length>0 &&
             <div className="bk-book-heading-links bk-book-links" aria-label="Resource links">
               {visibleLinks.map((link,i)=><a key={i} href={link.url}
                 target="_blank" rel="noopener noreferrer">
                 <ExternalLink size={12} aria-hidden="true"/>{link.label}
               </a>)}
             </div>}
+            {showTerms&&<div className="bk-ledger-terms" role="group" aria-label={"Terms needed: "+bookTermSummary(book)}>
+              <CalendarDays size={14} aria-hidden="true"/>
+              <div className="bk-ledger-term-strip">
+                {["1","2","3"].map(t=>{const needed=bookNeededInTerm(book,t);return <span key={t} className={needed?"is-needed":""} aria-label={"Term "+t+(needed?": needed":": not needed")} title={"Term "+t+(needed?": needed":": not needed")}>T{t}</span>;})}
+              </div>
+            </div>}
+          </div>:visibleLinks.length>0 &&
+            <div className="bk-book-heading-links bk-book-links" aria-label="Resource links">
+              {visibleLinks.map((link,i)=><a key={i} href={link.url}
+                target="_blank" rel="noopener noreferrer">
+                <ExternalLink size={12} aria-hidden="true"/>{link.label}
+              </a>)}
+            </div>}
+
         </div>
         {showSummary && (mini && role || !mini && showLocation && locations.length>0) &&
           <div className="bk-book-meta">
@@ -312,7 +327,7 @@ export default function BookResourceRow({
         {preparationControl}
         {statusControl}
       </div>}
-      {ledger&&showTerms&&<div className="bk-ledger-terms" aria-label="Terms needed">{["1","2","3"].map(t=><span key={t} className={bookNeededInTerm(book,t)?"is-needed":""}>T{t}</span>)}</div>}
+
       {canPrepare&&ledger&&showPreparation&&<div className="bk-ledger-preparation"><BookPreparationLines {...prepProps} formatIds={showDetails?undefined:preparationFormatIds}/></div>}
     </div>
   </article>;

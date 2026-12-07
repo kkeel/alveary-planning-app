@@ -982,9 +982,12 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bk-display-controls button { display:flex; flex:1; min-width:0; align-items:center; justify-content:center; gap:4px; flex-wrap:wrap; border:1px solid transparent; border-radius:4px; background:transparent; color:var(--bk-muted); padding:5px 2px; font:inherit; font-size:10px; cursor:pointer; }
 .bk-display-controls button[aria-pressed="true"] { background:#e8e9e2; color:#596e5e; border-color:#bdc5bf; }
 .bk-display-controls button:hover,.bk-display-controls button:focus-visible { color:#596e5e; border-color:#596e5e; }
-.bk-ledger-terms { grid-column:2/-1; display:flex; gap:4px; font-size:10px; }
-.bk-ledger-terms span { padding:2px 5px; color:#9da89f; border-radius:3px; }
-.bk-ledger-terms .is-needed { background:#e8e9e2; color:#596e5e; }
+.bk-ledger-link-term-row { display:flex; flex:1 1 100%; min-width:0; align-items:center; flex-wrap:wrap; gap:4px 8px; }
+.bp-mini-content .bk-ledger-link-term-row .bk-book-heading-links { flex:0 1 auto; min-width:0; margin:0; }
+.bk-ledger-terms { display:flex; align-items:center; gap:4px; margin-left:auto; flex:none; font-size:10px; color:var(--bk-sage); }
+.bk-ledger-term-strip { display:flex; gap:2px; padding:2px; background:#e8e9e2; border-radius:4px; }
+.bk-ledger-term-strip span { padding:3px 6px; color:#666d66; border-radius:3px; font-weight:500; }
+.bk-ledger-term-strip .is-needed { background:#596e5e; color:var(--bk-white); }
 
 /* One connection block in the mini ledger; wrap by available row width. */
 .bk-ledger-connections { margin:3px 0; font-size:11px; line-height:1.4; color:#505650; min-width:0; }
