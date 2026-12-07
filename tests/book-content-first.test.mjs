@@ -92,9 +92,15 @@ assert.match(row,/ledger\?<BookLedgerConnections/);
 assert.match(row,/visible=\{showConnections\|\|showDetails\}/);
 const connectionComponent=read("app/books/BookLedgerConnections.tsx");
 assert.match(connectionComponent,/paths.length>1\|\|students.length>1/);
-assert.match(connectionComponent,/if\(!shared\)return null/);
+assert.match(connectionComponent,/if\(!shared\)return trailing\?<div className="bk-ledger-metadata">\{trailing\}<\/div>:null/,"Unshared resources retain terms when connections are hidden");
 assert.match(connectionComponent,/\.join\(", "\)/);
 assert.match(css,/\.bk-ledger-connection-fields[^}]*flex-wrap:wrap/);
 assert.match(row,/canPrepare&&ledger&&showPreparation&&<div className="bk-ledger-preparation"><BookPreparationLines/);
 
 assert.match(row,/formatIds=\{showDetails\?undefined:preparationFormatIds\}/,"Expanded resource details restore all preparation lines");
+
+assert.match(row,/trailing=\{showTerms&&/);
+assert.match(row,/bk-ledger-term-strip/);
+assert.match(row,/bookNeededInTerm\(book,t\)/);
+assert.match(css,/\.bk-ledger-metadata \{[^}]*flex-wrap:wrap/);
+assert.match(css,/\.bk-ledger-terms \{[^}]*margin-left:auto/);

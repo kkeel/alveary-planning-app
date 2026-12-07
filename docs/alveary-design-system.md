@@ -263,3 +263,6 @@ Preparation add affordance is visible only with preparation lines. A progress cl
 
 ### Compact ledger connections
 Mini ledger renders one connection component rather than Used with plus repeated Shared details. Annual confirmed paths and students are authoritative; visible connections use course and student icons, comma-separated names and responsive wrapping. Only truly shared resources retain an expandable count indicator when the toggle is off. Expanded book details reveal connections as well. Main catalog and full desk remain unchanged; context-specific suppression of the current group heading is deferred.
+
+### Mini ledger term indicators
+With Terms enabled, show a read-only calendar icon and cohesive T1/T2/T3 strip beside course and student connections in a single responsive metadata row above preparation. When connections are hidden, retain the right-aligned terms and any compact Shared disclosure. Needed terms use solid sage with light text. Preserve term data, filters, retailer link security, and all other views. Resources without links still display the term strip.
