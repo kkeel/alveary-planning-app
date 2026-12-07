@@ -240,3 +240,6 @@ Standardize top-level course/book grade, subject, term, personal filter and orga
 
 ### By Student and shared household relationships (December 7)
 Portable My Books adds By Student, saved independently of filters; group by real assigned student, deduplicate resource within each student and preserve exact effective parent/topic assignments including overrides. Student filters limit visible groups. Shared indicator in planning rows uses all-term confirmed household connections independent of current filters, appears at all densities, opens paths and students; no student copy counts or preparation duplication. Contextual decisions still require explicit course/topic selection, not student-specific changes. Main browsing unchanged; By Preparation follows separately. Existing sticky pair geometry retained.
+
+### By Preparation organization
+Portable My Books groups by current preparation method, with unconfigured and ready sections. Deduplicate resources within each section; a resource with multiple format lines may appear in multiple groups. Apply active preparation filters to matching lines using existing method and readiness semantics. Ready starts collapsed. Preserve shared resource preparation, contextual decisions, term and student filters, existing toolbar geometry, and temporary preparation focus. No database or budget changes.
