@@ -85,3 +85,7 @@ assert.match(desk,/desk.bookTab==="books"&&<label className="bp-header-organize"
 assert.ok(desk.indexOf("bp-header-term-filter")<desk.indexOf("bp-header-organize"));
 assert.doesNotMatch(books,/bp-header-organize/);
 assert.match(file("app/books/BookStatusEditor.tsx"),/if\(needsContext&&!selected\)return/);
+
+const explorerCss=file("app/courses/course-explorer.css");
+assert.match(explorerCss,/select\.cx-subject-select \{[^}]*appearance: none;[^}]*background-position: right 8px center;/);
+assert.match(bookCss,/\.bp-header-organize select\.cx-subject-select \{[^}]*min-height:35px/);
