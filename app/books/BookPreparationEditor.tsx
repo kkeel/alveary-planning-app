@@ -1,12 +1,11 @@
 "use client";
 import {useId,useRef,useState,useLayoutEffect,useEffect} from "react";
-import {BookOpen,Tablet,Headphones,FileText,Book,Plus,Check,X,ListChecks,ArrowRight,Minus,Package,House,Save,Printer,CheckCheck,SquareCheck,Clock,CircleAlert} from "lucide-react";
+import {Plus,Check,X,ArrowRight} from "lucide-react";
+import {formatIcons,readinessIcons} from "./book-preparation-icons";
 import {createPortal} from "react-dom";
 import FloatingChoiceMenu from "../components/FloatingChoiceMenu";
 import {formatLabels,taskLabels,taskProgress,progressLabels,preparationDetails,statusLabels,statusColors,isPreparationReady,type BookPreparation,type BookFormat,type PreparationAction,type PreparationCommand,type PreparationProgress} from "./book-preparation.mjs";
-const formatIcons={physical:BookOpen,ebook:Tablet,audio:Headphones,pdf:FileText,unspecified:Book};
 const formats=Object.keys(formatLabels) as BookFormat[];
-const readinessIcons={unset:ListChecks,"not-ready":Minus,ordered:Package,backordered:Clock,requested:BookOpen,received:House,saved:Save,printed:Printer,complete:CheckCheck,ready:SquareCheck,unavailable:CircleAlert,waiting:Package,mixed:ListChecks};
 const shortFormat={...formatLabels,physical:"Physical"};
 const label=(p:string)=>p==="pending"?"Needed":p==="ready"?"Ready":progressLabels[p as PreparationProgress];
 type Props={record:BookPreparation|undefined;title:string;onChange:(command:PreparationCommand)=>void;onAdd:()=>void;onView?:()=>void};
