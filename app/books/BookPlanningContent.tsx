@@ -9,7 +9,7 @@ import { buildBookCourseGroups, booksFromCourseGroups } from "./book-course-grou
 import { subjectColor } from "../courses/legacy-subject-colors.mjs";
 import {confirmedBookGroups} from "./book-decisions.mjs";
 import BookPersonalFilter from "./BookPersonalFilter";
-import {effectiveBookFilters,filterPersonalBookGroups,emptyBookFilters} from "./book-personal-filters.mjs";
+import {effectiveBookFilters,filterPersonalBookGroups,personalFilterCount,emptyBookFilters} from "./book-personal-filters.mjs";
 import BookTermPicker from "./BookTermPicker";
 import {bookTermLabel} from "./book-term-filter.mjs";
 import BookResourceRow from "./BookResourceRow";
@@ -36,8 +36,8 @@ export default function BookPlanningContent({ variant = "portable" }: {
     scope:"school",savedCourses:plan.courses,students:plan.students,term:desk.bookPreparationFocus?"all":desk.bookTerm,bookDecisions:plan.bookDecisions,confirmedOnly:Boolean(plan.bookDecisions),
   }),[plan.courses,plan.students,desk.bookTerm,plan.bookDecisions,desk.bookPreparationFocus]);
   const confirmed=useMemo(()=>plan.bookDecisions?confirmedBookGroups(recommended,plan.bookDecisions):recommended,[recommended,plan.bookDecisions]);
-  const filters=useMemo(()=>effectiveBookFilters(desk.bookDeskFilters,plan.students,true),[desk.bookDeskFilters,plan.students]);
-  const grouped=useMemo(()=>desk.bookPreparationFocus||!plan.bookDecisions?confirmed:filterPersonalBookGroups(confirmed,filters,plan.courses,plan.bookDecisions),[confirmed,filters,plan.courses,plan.bookDecisions,desk.bookPreparationFocus]);
+  const filters=useMemo(()=>effectiveBookFilters(desk.bookDeskFilters,plan.students,true,Boolean(plan.bookPreparation)),[desk.bookDeskFilters,plan.students,plan.bookPreparation]);
+  const grouped=useMemo(()=>desk.bookPreparationFocus||!plan.bookDecisions?confirmed:filterPersonalBookGroups(confirmed,filters,plan.courses,plan.bookDecisions,plan.bookPreparation),[confirmed,filters,plan.courses,plan.bookDecisions,plan.bookPreparation,desk.bookPreparationFocus]);
   const schoolBooks=booksFromCourseGroups(grouped);
   const density=variant==="portable"?desk.bookDeskDetails:desk.bookDetails;
   const [openBook,setOpenBook]=useState<string|null>(null);
@@ -136,7 +136,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
           </section>;
         })}
       </div> : <p className="bp-empty">{plan.bookDecisions?"No confirmed books match this view. Try adjusting your filters or choose books in the list.":"No assigned books match this term. You can choose another term to see more resources."}</p>}
-    {!focus&&(desk.bookTerm!=="all"||filters.studentIds.length>0||filters.decisions.length>0)&&!grouped.sections.length&&<div className="bp-empty-actions"><button type="button" className="bk-browse-switch" onClick={()=>{desk.setBookDeskFilters(emptyBookFilters());desk.setBookTerm("all");}}>Clear personal filters</button></div>}
+    {!focus&&(desk.bookTerm!=="all"||personalFilterCount(filters)>0)&&!grouped.sections.length&&<div className="bp-empty-actions"><button type="button" className="bk-browse-switch" onClick={()=>{desk.setBookDeskFilters(emptyBookFilters());desk.setBookTerm("all");}}>Clear personal filters</button></div>}
     <div className="bp-library-summary">
       <BookOpen size={16} aria-hidden="true"/>
       <div><strong>My Library — Coming later</strong>
@@ -163,7 +163,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
       A book used in two courses is still one resource in this list.</p>
   </div>;
 
-  const filterControl=plan.bookDecisions?<BookPersonalFilter value={filters} onChange={desk.setBookDeskFilters} students={plan.students} term={desk.bookTerm} onTermChange={desk.setBookTerm} confirmed/>:<BookTermPicker className="bp-term-filter" value={desk.bookTerm} onChange={desk.setBookTerm}/>;
+  const filterControl=plan.bookDecisions?<BookPersonalFilter value={filters} onChange={desk.setBookDeskFilters} students={plan.students} preparationAvailable={Boolean(plan.bookPreparation)} term={desk.bookTerm} onTermChange={desk.setBookTerm} confirmed/>:<BookTermPicker className="bp-term-filter" value={desk.bookTerm} onChange={desk.setBookTerm}/>;
 
   if(variant==="portable")return <div className="bp-mini-content">
     {desk.bookTab==="books"?bookContent:budgetContent}

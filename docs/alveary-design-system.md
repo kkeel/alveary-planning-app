@@ -213,3 +213,6 @@ Replace vertical accordion with two-pane category/selection popover on roomy des
 
 ### Filter empty-state recovery (December 7)
 Keep the existing recovery actions. Main list wraps them with 8px spacing; Clear personal filters uses approved sage wash #dee1d2 and #9da89f border; secondary navigation uses #fbfbf9 and #bdc5bf. Mini desk retains quiet underlined clear action with the same 12px text inset as its empty message. No changes to filter behavior or shared widths.
+
+### Preparation filter dimensions (December 7)
+Add Format, Preparation method, Readiness to responsive My Filters. OR within each category; AND across categories; all preparation dimensions must match the same saved format line. Ready overrides previous progress. Unspecified readiness means no format lines and not quick Ready; quick Ready matches Ready without inventing format/method. Only confirmed curricular uses match preparation filters; unreviewed/excluded appearances never inherit preparation. Hide preparation dimensions and ignore their saved preferences when authorized preparation snapshot unavailable. Keep full resource context and all prep lines visible when a resource matches; no data changes. Existing category navigation, reset, empty-state recovery and term allocation unchanged.

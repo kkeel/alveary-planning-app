@@ -8,7 +8,7 @@ import courses from "../courses/catalog-preview.json";
 import resources from "./catalog-resources-preview.json";
 import { buildBookCourseGroups } from "./book-course-groups.mjs";
 import BookPersonalFilter from "./BookPersonalFilter";
-import {effectiveBookFilters,filterPersonalBookGroups,emptyBookFilters} from "./book-personal-filters.mjs";
+import {effectiveBookFilters,filterPersonalBookGroups,personalFilterCount,emptyBookFilters} from "./book-personal-filters.mjs";
 import BookTermPicker from "./BookTermPicker";
 import {bookTermLabel,type BookTerm} from "./book-term-filter.mjs";
 import BookCourseHierarchy from "./BookCourseHierarchy";
@@ -138,8 +138,8 @@ function BookListContent() {
   }),[signedInScope,plan.courses,plan.students,plan.bookDecisions,subject,desk.grades,
     desk.country,query,term,requestedId,validTopic?.id,focusError]);
   const personalEnabled=signedIn&&signedInScope==="school"&&!requestedId&&Boolean(plan.bookDecisions);
-  const personalFilters=effectiveBookFilters(desk.bookListFilters,plan.students);
-  const grouped=personalEnabled?filterPersonalBookGroups(baseGrouped,personalFilters,plan.courses,plan.bookDecisions):baseGrouped;
+  const personalFilters=effectiveBookFilters(desk.bookListFilters,plan.students,false,Boolean(plan.bookPreparation));
+  const grouped=personalEnabled?filterPersonalBookGroups(baseGrouped,personalFilters,plan.courses,plan.bookDecisions,plan.bookPreparation):baseGrouped;
   const density=signedIn ? desk.bookDetails : publicDensity;
   const captureListPosition=useListPosition(detailRevision,".bk-list-toolbar");
   const changeDensity=(next:typeof density)=>{
@@ -202,7 +202,7 @@ function BookListContent() {
                 {courseSubjects.map(item=><option key={item} value={item}>{item}</option>)}
               </select>
             </>}
-            {personalEnabled?<BookPersonalFilter value={personalFilters} onChange={desk.setBookListFilters} students={plan.students} term={term} onTermChange={setTerm}/>:<BookTermPicker value={term} onChange={setTerm}/>}
+            {personalEnabled?<BookPersonalFilter value={personalFilters} onChange={desk.setBookListFilters} students={plan.students} preparationAvailable={Boolean(plan.bookPreparation)} term={term} onTermChange={setTerm}/>:<BookTermPicker value={term} onChange={setTerm}/>}
             <label className="cx-search">
               <Search size={15} aria-hidden="true"/><span className="sr-only">Search books, courses, or topics</span>
               <input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find a book"/>
@@ -271,7 +271,7 @@ function BookListContent() {
             "When you add courses to My Plan, their assigned resources will appear here automatically." :
             "Try a different course, term, personal filter or search. You can also clear your course focus."}</p>
           <div className="bk-empty-actions">
-          {personalEnabled&&(term!=="all"||personalFilters.studentIds.length>0||personalFilters.decisions.length>0)&&<button className="bk-empty-primary" type="button" onClick={()=>{desk.setBookListFilters(emptyBookFilters());setTerm("all");}}>Clear personal filters</button>}
+          {personalEnabled&&(term!=="all"||personalFilterCount(personalFilters)>0)&&<button className="bk-empty-primary" type="button" onClick={()=>{desk.setBookListFilters(emptyBookFilters());setTerm("all");}}>Clear personal filters</button>}
           {signedInScope==="school"&&!requestedId && <button type="button"
             onClick={browseBookList}>Browse Book List</button>}
           {requestedId && <button type="button" onClick={()=>router.push("/books")}>

@@ -92,7 +92,7 @@ const deskDefaults=read("app/components/PlanningDeskContext.tsx");
 assert.match(deskDefaults,/bookDetails: "detailed", bookDeskDetails: "topics"/);
 assert.match(deskDefaults,/bookDeskDetails: saved.bookDeskDetails === "detailed" \? "detailed" : saved.bookDeskDetails === "compact" \? "compact" : "topics"/);
 
-import {filterPersonalBookGroups,effectiveBookFilters} from "../app/books/book-personal-filters.mjs";
+import {filterPersonalBookGroups,effectiveBookFilters,emptyBookFilters,preparationMatches,personalFilterCount} from "../app/books/book-personal-filters.mjs";
 const book={id:"shared",uses:[{optional:false,chooseOne:false}]};
 const g={sections:[{subject:"Art",courses:[{course:{id:"c"},directBooks:[book],topics:[{topic:{id:"t"},books:[book]}],count:2}],count:2}],appearances:2,distinctResources:1};
 const coursesForFilters=[{courseId:"c",stage:"planned",studentIds:["a"],topics:[{topicId:"t",included:true}],overrides:[{topicId:"t",studentId:"a",assigned:false},{topicId:"t",studentId:"b",assigned:true}]}];
@@ -100,7 +100,7 @@ const decisionsForFilters={resources:[{resourceId:"shared",status:"have"}],conte
 assert.equal(filterPersonalBookGroups(g,{studentIds:["a"],decisions:["have"]},coursesForFilters,decisionsForFilters).appearances,1);
 assert.equal(filterPersonalBookGroups(g,{studentIds:["b"],decisions:["have"]},coursesForFilters,decisionsForFilters).appearances,0);
 assert.equal(filterPersonalBookGroups(g,{studentIds:["b"],decisions:["not_using"]},coursesForFilters,decisionsForFilters).appearances,1);
-assert.deepEqual(effectiveBookFilters({studentIds:["a","missing"],decisions:["have","not_using"]},[{id:"a"}],true),{studentIds:["a"],decisions:["have"]});
+assert.deepEqual(effectiveBookFilters({studentIds:["a","missing"],decisions:["have","not_using"]},[{id:"a"}],true),{...emptyBookFilters(),studentIds:["a"],decisions:["have"]});
 
 const personalMenu=read("app/books/BookPersonalFilter.tsx");
 assert.match(personalMenu,/useState<Section\|null>\(null\)/);
@@ -117,3 +117,22 @@ assert.match(read("app/books/page.tsx"),/className="bk-empty-actions"/);
 assert.match(deskContent,/className="bp-empty-actions"><button/);
 assert.match(prepCss,/\.bk-empty-actions \{[^}]*gap:8px/);
 assert.match(prepCss,/\.bp-mini-content \.bp-empty-actions \{ margin-inline:12px; \}/);
+
+const mixedPrep={resourceId:"shared",quickReady:false,revision:1,formats:[
+ {id:"p",format:"physical",method:"purchase",ready:false,quantity:null,tasks:[{action:"purchase",progress:"backordered"}]},
+ {id:"a",format:"audio",method:"undecided",ready:false,quantity:null,tasks:[{action:"save",progress:"saved"}]},
+ {id:"d",format:"pdf",method:"borrow",ready:true,quantity:null,tasks:[{action:"request",progress:"received"}]}
+]};
+const pf=v=>({...emptyBookFilters(),...v});
+assert.equal(preparationMatches(mixedPrep,pf({formats:["physical"],methods:["save"]})),false,"Different formats must not satisfy a combined filter");
+assert.equal(preparationMatches(mixedPrep,pf({formats:["physical"],methods:["purchase"],readiness:["backordered"]})),true);
+assert.equal(preparationMatches(mixedPrep,pf({formats:["audio"],readiness:["saved"]})),true);
+assert.equal(preparationMatches(mixedPrep,pf({methods:["borrow"],readiness:["ready"]})),true);
+assert.equal(preparationMatches(mixedPrep,pf({readiness:["received"]})),false,"Ready overrides previous progress");
+assert.equal(preparationMatches(undefined,pf({readiness:["unset"]})),true);
+assert.equal(preparationMatches(undefined,pf({formats:["physical"],readiness:["unset"]})),false);
+assert.equal(preparationMatches({quickReady:true,formats:[]},pf({readiness:["ready"]})),true);
+assert.equal(preparationMatches({quickReady:true,formats:[]},pf({readiness:["unset"]})),false);
+assert.equal(filterPersonalBookGroups(g,pf({readiness:["backordered"]}),coursesForFilters,decisionsForFilters,[mixedPrep]).appearances,1,"Excluded context does not inherit preparation filter match");
+assert.equal(personalFilterCount(effectiveBookFilters(pf({formats:["physical"],readiness:["ready"]}),[],false,false)),0,"Unavailable snapshot must not be interpreted as unspecified");
+assert.equal(personalFilterCount(pf({formats:["physical"],methods:["purchase"],readiness:["backordered"]})),3);

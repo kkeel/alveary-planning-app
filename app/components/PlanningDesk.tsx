@@ -545,7 +545,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
           {onBooks ? <>
             {desk.bookTab==="books" && <DetailViewSwitch label="My Books" resourceMode value={desk.bookDeskDetails}
               onChange={desk.setBookDeskDetails}/>}
-            {cloud.bookDecisions?<BookPersonalFilter className="bp-header-term-filter" value={effectiveBookFilters(desk.bookDeskFilters,cloud.students,true)} onChange={desk.setBookDeskFilters} students={cloud.students} term={desk.bookTerm} onTermChange={desk.setBookTerm} confirmed/>:<BookTermPicker className="bp-header-term-filter" value={desk.bookTerm} onChange={desk.setBookTerm}/>}
+            {cloud.bookDecisions?<BookPersonalFilter className="bp-header-term-filter" value={effectiveBookFilters(desk.bookDeskFilters,cloud.students,true,Boolean(cloud.bookPreparation))} onChange={desk.setBookDeskFilters} students={cloud.students} preparationAvailable={Boolean(cloud.bookPreparation)} term={desk.bookTerm} onTermChange={desk.setBookTerm} confirmed/>:<BookTermPicker className="bp-header-term-filter" value={desk.bookTerm} onChange={desk.setBookTerm}/>}
           </> : (desk.tab === "think"
             ? <DetailViewSwitch label="Think Tank" value={desk.thinkDetails}
                 onChange={changeThinkDensity}/>
