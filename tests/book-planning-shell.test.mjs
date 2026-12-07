@@ -74,3 +74,14 @@ const bookCss=file("app/books/book-planning.css");
 assert.match(bookContent,/group\.directBooks\.length>0&&<div className="bp-desk-direct-books">/);
 assert.match(bookCss,/\.bp-mini-content \.bp-desk-direct-books,\s*\.bp-mini-content \.bp-desk-topic-content\s*\{[^}]*border-left:4px solid var\(--pd-subject-edge\)/);
 assert.doesNotMatch(bookCss,/\.bp-mini-content \.bp-desk-course-content\s*\{[^}]*border-left/);
+
+import {bookContextsFromGroups,booksFromCourseGroups} from "../app/books/book-course-groups.mjs";
+const sharedBook={id:"one",title:"One",uses:[{assignmentId:"a"}]};
+const combined={sections:[{courses:[{course:{id:"c1",title:"First"},directBooks:[sharedBook],topics:[]},{course:{id:"c2",title:"Second"},directBooks:[],topics:[{topic:{id:"t",title:"Topic"},books:[sharedBook]}]}]}]};
+assert.equal(booksFromCourseGroups(combined).length,1);
+assert.deepEqual(bookContextsFromGroups(combined).get("one").map(c=>[c.courseId,c.topicId,c.path]),[["c1",null,"First"],["c2","t","Second › Topic"]]);
+assert.match(bookContent,/variant==="portable"&&desk.bookOrganize==="book"&&!desk.bookPreparationFocus/);
+assert.match(desk,/desk.bookTab==="books"&&<label className="bp-header-organize"/);
+assert.ok(desk.indexOf("bp-header-term-filter")<desk.indexOf("bp-header-organize"));
+assert.doesNotMatch(books,/bp-header-organize/);
+assert.match(file("app/books/BookStatusEditor.tsx"),/if\(needsContext&&!selected\)return/);

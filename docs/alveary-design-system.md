@@ -219,3 +219,6 @@ Add Format, Preparation method, Readiness to responsive My Filters. OR within ea
 
 ### Filter option visual language (December 7)
 Reuse existing book decision symbols and semantic color tokens, preparation format icons and readiness icons/tints inside filter options. Shared preparation icon map prevents drift between rows and filters. Keep category summaries, selected-row washes and checkmarks neutral; semantic color remains visible regardless of selection. Terms, students and methods retain text where no dedicated established symbol exists. No change to filters, popup dimensions or persisted data.
+
+### Mini desk organization (owner approved December 7)
+Append compact By Course/By Book selector after My filters inside sticky My Books header; wrap without resizing shared controls or rail. Only portable My Books, not main list, full Planning or Budget. By Course default; saved view preference. By Book deduplicates canonical resource IDs after existing filters and lists exact filtered course/topic paths; shared preparation edits use existing authorized resource, contextual decisions require explicit use selection for multiple contexts. Temporary View Prep jump returns to course context without changing saved organization; return to selected view restores it. By Preparation follows separately.

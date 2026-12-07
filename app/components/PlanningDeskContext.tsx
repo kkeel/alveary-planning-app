@@ -207,7 +207,7 @@ export function PlanningDeskProvider({ children, storageScope }: { children: Rea
     setBookDeskFilters: filters=>{setBookPreparationFocus(null);setValue(v=>({...v,bookDeskFilters:normalizeBookFilters(filters)}));},
     setBookTerm: term => {setBookPreparationFocus(null);setValue(v => v.bookTerm === term ? v : {...v,bookTerm:term});},
     setBookScope: scope => setValue(v => v.bookScope === scope ? v : {...v,bookScope:scope}),
-    setBookOrganize: organize => setValue(v => v.bookOrganize === organize ? v : {...v,bookOrganize:organize}),
+    setBookOrganize: organize => {setBookPreparationFocus(null);setValue(v => v.bookOrganize === organize ? v : {...v,bookOrganize:organize});},
     setBookDetails: detail => setValue(v => v.bookDetails === detail ? v : {...v,bookDetails:detail}),
     setBookDeskDetails: detail => setValue(v => v.bookDeskDetails === detail ? v : {...v,bookDeskDetails:detail}),
     setListDetails: mode => setValue(v => v.listDetails === mode ? v : {...v,listDetails:mode}),

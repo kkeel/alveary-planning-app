@@ -5,7 +5,7 @@ import Link from "next/link";
 import { BookOpen, ChevronDown, ChevronRight, GraduationCap, PanelRightClose, PanelRightOpen, Wallet } from "lucide-react";
 import courses from "../courses/catalog-preview.json";
 import resources from "./catalog-resources-preview.json";
-import { buildBookCourseGroups, booksFromCourseGroups } from "./book-course-groups.mjs";
+import { buildBookCourseGroups, booksFromCourseGroups, bookContextsFromGroups } from "./book-course-groups.mjs";
 import { subjectColor } from "../courses/legacy-subject-colors.mjs";
 import {confirmedBookGroups} from "./book-decisions.mjs";
 import BookPersonalFilter from "./BookPersonalFilter";
@@ -39,11 +39,13 @@ export default function BookPlanningContent({ variant = "portable" }: {
   const filters=useMemo(()=>effectiveBookFilters(desk.bookDeskFilters,plan.students,true,Boolean(plan.bookPreparation)),[desk.bookDeskFilters,plan.students,plan.bookPreparation]);
   const grouped=useMemo(()=>desk.bookPreparationFocus||!plan.bookDecisions?confirmed:filterPersonalBookGroups(confirmed,filters,plan.courses,plan.bookDecisions,plan.bookPreparation),[confirmed,filters,plan.courses,plan.bookDecisions,plan.bookPreparation,desk.bookPreparationFocus]);
   const schoolBooks=booksFromCourseGroups(grouped);
+  const byBook=variant==="portable"&&desk.bookOrganize==="book"&&!desk.bookPreparationFocus;
+  const bookContexts=useMemo(()=>bookContextsFromGroups(grouped),[grouped]);
   const density=variant==="portable"?desk.bookDeskDetails:desk.bookDetails;
   const [openBook,setOpenBook]=useState<string|null>(null);
   const [openCourse,setOpenCourse]=useState<string|null>(null);
   const [hiddenBooks,setHiddenBooks]=useState<string[]>([]);
-  useEffect(()=>{setOpenBook(null);setOpenCourse(null);setHiddenBooks([]);},[density,desk.bookTerm]);
+  useEffect(()=>{setOpenBook(null);setOpenCourse(null);setHiddenBooks([]);},[density,desk.bookTerm,desk.bookOrganize]);
   const focusRoot=useRef<HTMLDivElement>(null);
   const focus=desk.bookPreparationFocus;
   // The term override may outlive the jump; never steal focus on later saves.
@@ -94,7 +96,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
   };
 
   const bookContent=<div className="bp-section" ref={focusRoot}>
-    {focus&&<button type="button" className="bk-prep-inline-small" onClick={desk.clearBookPreparationFocus}>Return to selected filters</button>}
+    {focus&&<button type="button" className="bk-prep-inline-small" onClick={desk.clearBookPreparationFocus}>Return to selected view</button>}
     {variant==="full"&&<header className="bp-section-heading">
       <h3>My Books</h3>
       <span className="bp-subtle">{schoolBooks.length} {schoolBooks.length===1?"resource":"resources"}</span>
@@ -104,6 +106,18 @@ export default function BookPlanningContent({ variant = "portable" }: {
       !plannedCourses.length ? <div className="bp-empty">
         <p>As you add courses to My Plan, their recommended books will appear here automatically.</p>
         <Link href="/courses" onClick={()=>desk.setCourseMode("browse")}>Browse courses</Link>
+      </div> : grouped.sections.length&&byBook ? <div className="bp-consolidated-books" key={density}>
+        <p className="bp-consolidated-count">{schoolBooks.length} {schoolBooks.length===1?"resource":"resources"}</p>
+        {schoolBooks.map(book=>{
+          const contexts=bookContexts.get(book.id)??[];
+          const first=contexts.find(c=>c.topicId||plan.courses.some(saved=>saved.courseId===c.courseId&&saved.studentIds.some(id=>plan.students.some(student=>student.id===id))))??contexts[0];
+          const key=JSON.stringify(["book",book.id]);
+          return <BookResourceRow key={book.id} book={book} density={density} courseByEdition={courseByEdition}
+            mini planningView showLocation={false} memberView={status==="signed-in"} consolidatedContexts={contexts}
+            decisionCourseId={first?.courseId} decisionTopicId={first?.topicId??null}
+            controlledDetails={density==="detailed"?!hiddenBooks.includes(key):openBook===key}
+            onToggleDetails={()=>density==="detailed"?setHiddenBooks(old=>old.includes(key)?old.filter(id=>id!==key):[...old,key]):setOpenBook(old=>old===key?null:key)}/>;
+        })}
       </div> : grouped.sections.length ? <div className="pd-subject-list bp-course-groups" key={density}>
         {grouped.sections.map(section=>{
           const color=subjectColor(section.subject);

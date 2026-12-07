@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BookOpen, ExternalLink, Info, LockKeyhole } from "lucide-react";
+import type {BookUseContext} from "./book-course-groups.mjs";
 import type { ResourceBook } from "./book-relationships.mjs";
 import { bookTermSummary, noteExplainsMemberAccess } from "./book-relationships.mjs";
 import BookStatusEditor from "./BookStatusEditor";
@@ -35,7 +36,7 @@ function ResourceCover({ book, mini }: { book:ResourceBook; mini:boolean }) {
  * with the same expand-on-click behavior as the Course List. */
 export default function BookResourceRow({
   book, density, courseByEdition, mini = false, showLocation = true,
-  groupedChoice = false, memberView = false, controlledDetails, onToggleDetails, decisionCourseId, decisionTopicId=null, planningView=false,
+  groupedChoice = false, memberView = false, controlledDetails, onToggleDetails, decisionCourseId, decisionTopicId=null, planningView=false, consolidatedContexts,
 }: {
   book: ResourceBook;
   density: Density;
@@ -49,13 +50,15 @@ export default function BookResourceRow({
   decisionCourseId?:string;
   decisionTopicId?:string|null;
   planningView?:boolean;
+  consolidatedContexts?:BookUseContext[];
 }) {
   const plan=useDemoPlan();
   const desk=usePlanningDesk();
   const saved=plan.courses.find(c=>c.courseId===decisionCourseId&&c.stage==="planned");
   const canDecide=Boolean(memberView&&plan.ready&&plan.bookDecisions&&decisionCourseId&&saved&&(!decisionTopicId||topicHasAssignedStudent(saved,decisionTopicId,plan.students)));
-  const status=canDecide&&plan.bookDecisions&&decisionCourseId?bookDecision(plan.bookDecisions,book,decisionCourseId,decisionTopicId):"unreviewed";
-  const statusControl=canDecide&&decisionCourseId?<BookStatusEditor status={status} title={book.title} onChange={value=>plan.setBookDecision(decisionCourseId,decisionTopicId,book.id,value)}/>:null;
+  const status=canDecide&&plan.bookDecisions&&decisionCourseId?bookDecision(plan.bookDecisions,consolidatedContexts?.find(c=>c.courseId===decisionCourseId&&c.topicId===decisionTopicId)?.book??book,decisionCourseId,decisionTopicId):"unreviewed";
+  const decisionContexts=consolidatedContexts?.map(c=>({key:JSON.stringify([c.courseId,c.topicId]),path:c.path,status:plan.bookDecisions?bookDecision(plan.bookDecisions,c.book,c.courseId,c.topicId):"unreviewed" as const,onChange:(value:import("./book-decisions.mjs").BookStatus)=>plan.setBookDecision(c.courseId,c.topicId,book.id,value)}));
+  const statusControl=canDecide&&decisionCourseId?<BookStatusEditor status={status} title={book.title} contexts={decisionContexts} onChange={value=>plan.setBookDecision(decisionCourseId,decisionTopicId,book.id,value)}/>:null;
   const canPrepare=Boolean(canDecide&&plan.bookPreparation&&status!=="unreviewed"&&status!=="not_using"&&saved&&(decisionTopicId||saved.studentIds.some(id=>plan.students.some(student=>student.id===id))));
   const preparation=canPrepare?plan.bookPreparation?.find(r=>r.resourceId===book.id):undefined;
   const changePreparation=(command:import("./book-preparation.mjs").PreparationCommand)=>plan.setBookPreparation(book.id,command);
@@ -204,6 +207,7 @@ export default function BookResourceRow({
         {chooseOne && !groupedChoice && alternateTitles.length>0 &&
           <p className="bk-book-choices-inline">Choose this or {alternateTitles.join(" / ")}</p>}
 
+        {consolidatedContexts&&<div className="bk-consolidated-contexts"><strong>Used with</strong>{consolidatedContexts.map(c=><span key={JSON.stringify([c.courseId,c.topicId])}>{c.path}</span>)}</div>}
         {!showSummary && <p className="bk-book-compact-scope">
           Scope: {bookTermSummary(book)}
         </p>}
