@@ -6,6 +6,7 @@ import type {SharedBookConnections} from "./book-student-groups.mjs";
 import type {BookUseContext} from "./book-course-groups.mjs";
 import type { ResourceBook } from "./book-relationships.mjs";
 import { bookNeededInTerm, bookTermSummary, noteExplainsMemberAccess } from "./book-relationships.mjs";
+import BookLedgerConnections from "./BookLedgerConnections";
 import BookStatusEditor from "./BookStatusEditor";
 import {smartPreparationDefault} from "./book-smart-preparation.mjs";
 import BookPreparationEditor,{BookPreparationLines} from "./BookPreparationEditor";
@@ -227,11 +228,14 @@ export default function BookResourceRow({
         {!ledgerClosed && chooseOne && !groupedChoice && alternateTitles.length>0 &&
           <p className="bk-book-choices-inline">Choose this or {alternateTitles.join(" / ")}</p>}
 
-        {(!ledgerClosed||showConnections)&&consolidatedContexts&&<div className="bk-consolidated-contexts"><strong>Used with</strong>{consolidatedContexts.map(c=><span key={JSON.stringify([c.courseId,c.topicId])}>{c.path}</span>)}</div>}
-        {schoolSharing&&(!ledger||showConnections||showDetails||schoolSharing.paths.length>1||schoolSharing.students.length>1)&&<details className="bk-school-shared" open={showConnections||undefined}>
+        {ledger?<BookLedgerConnections connections={schoolSharing} fallbackPaths={consolidatedContexts?.map(c=>c.path)??[]} visible={showConnections||showDetails}/>:<>
+        {!ledgerClosed&&consolidatedContexts&&<div className="bk-consolidated-contexts"><strong>Used with</strong>{consolidatedContexts.map(c=><span key={JSON.stringify([c.courseId,c.topicId])}>{c.path}</span>)}</div>}
+        {schoolSharing&&(schoolSharing.paths.length>1||schoolSharing.students.length>1)&&<details className="bk-school-shared">
           <summary><strong>↔ Shared</strong><span>{schoolSharing.paths.length} {schoolSharing.paths.length===1?"course/topic":"courses/topics"} · {schoolSharing.students.length} {schoolSharing.students.length===1?"student":"students"}</span></summary>
           <div className="bk-school-shared-details"><strong>Courses &amp; topics</strong>{schoolSharing.paths.map((path,i)=><span key={i}>{path}</span>)}<strong>Students</strong>{schoolSharing.students.map(student=><span key={student.id}>{student.displayName}</span>)}</div>
         </details>}
+        
+        </>}
         {!ledger&& !showSummary && <p className="bk-book-compact-scope">
           Scope: {bookTermSummary(book)}
         </p>}

@@ -88,7 +88,13 @@ assert.match(row,/Hide Details":"View Details"/);
 
 assert.match(row,/const ledger=mini&&planningView/);
 assert.match(row,/\{visibleLinks\.length>0 &&\s*<div className="bk-book-heading-links/,"Ledger keeps purchase links accessible when collapsed");
-assert.match(row,/\(!ledgerClosed\|\|showConnections\)&&consolidatedContexts/);
+assert.match(row,/ledger\?<BookLedgerConnections/);
+assert.match(row,/visible=\{showConnections\|\|showDetails\}/);
+const connectionComponent=read("app/books/BookLedgerConnections.tsx");
+assert.match(connectionComponent,/paths.length>1\|\|students.length>1/);
+assert.match(connectionComponent,/if\(!shared\)return null/);
+assert.match(connectionComponent,/\.join\(", "\)/);
+assert.match(css,/\.bk-ledger-connection-fields[^}]*flex-wrap:wrap/);
 assert.match(row,/canPrepare&&ledger&&showPreparation&&<div className="bk-ledger-preparation"><BookPreparationLines/);
 
 assert.match(row,/formatIds=\{showDetails\?undefined:preparationFormatIds\}/,"Expanded resource details restore all preparation lines");
