@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import {emptyBookFilters,normalizeBookFilters,type BookPersonalFilters} from "../books/book-personal-filters.mjs";
 import {normalizeBookTerm,type BookTerm} from "../books/book-term-filter.mjs";
 import type { CountryFilter } from "../courses/country-filter.mjs";
 import type { DetailMode as CourseDetailMode } from "./DetailViewSwitch";
@@ -25,6 +26,8 @@ type PlanningDeskState = {
   bookMode: "browse" | "plan";
   bookTab: "books" | "budget";
   bookTerm: BookTerm;
+  bookListFilters: BookPersonalFilters;
+  bookDeskFilters: BookPersonalFilters;
   bookScope: "all" | "school";
   bookOrganize: "course" | "book";
   bookDetails: DetailMode;
@@ -44,6 +47,8 @@ type PlanningDeskContextValue = PlanningDeskState & {
   setBookMode: (mode: "browse" | "plan") => void;
   setBookTab: (tab: "books" | "budget") => void;
   setBookTerm: (term: BookTerm) => void;
+  setBookListFilters:(filters:BookPersonalFilters)=>void;
+  setBookDeskFilters:(filters:BookPersonalFilters)=>void;
   setBookScope: (scope: "all" | "school") => void;
   setBookOrganize: (organize: "course" | "book") => void;
   setBookDetails: (detail: DetailMode) => void;
@@ -76,6 +81,7 @@ const defaults: PlanningDeskState = {
   listDetails: "detailed", thinkDetails: "topics", planDetails: "topics",
   thinkTankIds: [], excludedTopicIdsByCourse: {}, subjectOrder: [], orderedIdsBySubject: {},
   collapsedSubjects: [], quiet: false, tab: "plan", tabExplicit: false, courseMode: "browse", bookMode: "browse", bookTab: "books", bookTerm: "all", bookDetails: "detailed", bookDeskDetails: "topics", bookScope: "school", bookOrganize: "course",
+  bookListFilters:emptyBookFilters(),bookDeskFilters:emptyBookFilters(),
   grades: [], country: "all", subjectFilter: "", courseSearch: "", notes: "",
 };
 // Keep user-view preferences valid even if old or manually edited local storage is malformed.
@@ -146,6 +152,7 @@ export function PlanningDeskProvider({ children, storageScope }: { children: Rea
           bookMode: saved.bookMode === "plan" ? "plan" : "browse",
           bookTab: saved.bookTab === "budget" ? "budget" : "books",
           bookTerm: normalizeBookTerm(saved.bookTerm),
+          bookListFilters:normalizeBookFilters(saved.bookListFilters),bookDeskFilters:normalizeBookFilters(saved.bookDeskFilters),
           bookDetails: saved.bookDetails === "compact" ? "compact" : saved.bookDetails === "detailed" ? "detailed" : "topics",
           bookDeskDetails: saved.bookDeskDetails === "detailed" ? "detailed" : saved.bookDeskDetails === "compact" ? "compact" : "topics",
           bookScope: saved.bookScope === "all" ? "all" : "school",
@@ -196,6 +203,8 @@ export function PlanningDeskProvider({ children, storageScope }: { children: Rea
     setCourseMode,
     setBookMode: mode => setValue(v => v.bookMode === mode ? v : {...v,bookMode:mode}),
     setBookTab: tab => setValue(v => v.bookTab === tab ? v : {...v,bookTab:tab}),
+    setBookListFilters: filters=>setValue(v=>({...v,bookListFilters:normalizeBookFilters(filters)})),
+    setBookDeskFilters: filters=>{setBookPreparationFocus(null);setValue(v=>({...v,bookDeskFilters:normalizeBookFilters(filters)}));},
     setBookTerm: term => setValue(v => v.bookTerm === term ? v : {...v,bookTerm:term}),
     setBookScope: scope => setValue(v => v.bookScope === scope ? v : {...v,bookScope:scope}),
     setBookOrganize: organize => setValue(v => v.bookOrganize === organize ? v : {...v,bookOrganize:organize}),

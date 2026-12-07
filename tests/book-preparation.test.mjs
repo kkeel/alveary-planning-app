@@ -91,3 +91,13 @@ assert.match(editor,/createPortal/);
 const deskDefaults=read("app/components/PlanningDeskContext.tsx");
 assert.match(deskDefaults,/bookDetails: "detailed", bookDeskDetails: "topics"/);
 assert.match(deskDefaults,/bookDeskDetails: saved.bookDeskDetails === "detailed" \? "detailed" : saved.bookDeskDetails === "compact" \? "compact" : "topics"/);
+
+import {filterPersonalBookGroups,effectiveBookFilters} from "../app/books/book-personal-filters.mjs";
+const book={id:"shared",uses:[{optional:false,chooseOne:false}]};
+const g={sections:[{subject:"Art",courses:[{course:{id:"c"},directBooks:[book],topics:[{topic:{id:"t"},books:[book]}],count:2}],count:2}],appearances:2,distinctResources:1};
+const coursesForFilters=[{courseId:"c",stage:"planned",studentIds:["a"],topics:[{topicId:"t",included:true}],overrides:[{topicId:"t",studentId:"a",assigned:false},{topicId:"t",studentId:"b",assigned:true}]}];
+const decisionsForFilters={resources:[{resourceId:"shared",status:"have"}],contexts:[{courseId:"c",topicId:"t",resourceId:"shared",decision:"not_using"}]};
+assert.equal(filterPersonalBookGroups(g,{studentIds:["a"],decisions:["have"]},coursesForFilters,decisionsForFilters).appearances,1);
+assert.equal(filterPersonalBookGroups(g,{studentIds:["b"],decisions:["have"]},coursesForFilters,decisionsForFilters).appearances,0);
+assert.equal(filterPersonalBookGroups(g,{studentIds:["b"],decisions:["not_using"]},coursesForFilters,decisionsForFilters).appearances,1);
+assert.deepEqual(effectiveBookFilters({studentIds:["a","missing"],decisions:["have","not_using"]},[{id:"a"}],true),{studentIds:["a"],decisions:["have"]});

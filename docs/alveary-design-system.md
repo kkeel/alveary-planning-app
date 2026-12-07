@@ -201,3 +201,6 @@ Replace native tooltip with compact portaled neutral progress preview: exact sta
 
 ### Book mini desk default density (December 7, owner approved)
 First-time and missing-preference Book mini desk starts Expanded; preserve explicit saved Compact, Expanded and Detailed preferences. Main Book List and course defaults remain unchanged.
+
+### Personal book filters (December 7)
+Append one compact My filters control after existing tools; preserve their order and geometry. Independent main My Books and portable/full desk preferences. Reuse portaled choice menu and neutral selected colors. Exact effective student and contextual decision matching; no change to first-needed term or saved plan. Confirmed desk omits unreviewed/excluded choices. No public filters tied to private records.
