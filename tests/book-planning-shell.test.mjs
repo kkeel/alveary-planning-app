@@ -91,6 +91,7 @@ assert.match(explorerCss,/select\.cx-subject-select \{[^}]*appearance: none;[^}]
 assert.match(bookCss,/\.bp-header-organize select\.cx-subject-select \{[^}]*min-height:35px/);
 
 assert.match(desk,/bp-header-view-pair/);
-assert.match(bookCss,/\.bp-header-view-pair\.has-organize \{ margin:0; \}/);
-assert.match(bookCss,/\.bp-header-view-pair\.has-organize[^\n]*width:118px/);
+assert.match(bookCss,/\.bp-header-view-pair\.has-organize \{ margin:0; --bp-view-width:104px; \}/);
+assert.match(bookCss,/\.bp-header-view-pair\.has-organize:has\(\.bk-personal-trigger\.has-value\) \{ --bp-view-width:118px; \}/);
+assert.match(bookCss,/width:var\(--bp-view-width\)/);
 assert.match(bookCss,/\.bp-header-view-pair\.has-organize[^\n]*white-space:nowrap/);
