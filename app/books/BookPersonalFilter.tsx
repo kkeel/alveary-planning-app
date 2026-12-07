@@ -2,11 +2,14 @@
 import {useId,useRef,useState,useLayoutEffect,type ReactNode} from "react";
 import {SlidersHorizontal,ChevronDown,ChevronRight,ChevronLeft,Check} from "lucide-react";
 import FloatingChoiceMenu from "../components/FloatingChoiceMenu";
-import {decisionOptions,emptyBookFilters,type BookPersonalFilters} from "./book-personal-filters.mjs";
+import {decisionOptions,formatOptions,methodOptions,readinessOptions,personalFilterCount,emptyBookFilters,type BookPersonalFilters} from "./book-personal-filters.mjs";
+import {formatLabels,statusLabels} from "./book-preparation.mjs";
 import {bookTermLabel,type BookTerm} from "./book-term-filter.mjs";
 const labels={unreviewed:"Unreviewed",use:"Use",have:"Have",need:"Need",borrow:"Borrow",not_using:"Not Using"};
-type Section="terms"|"students"|"decisions";
-export default function BookPersonalFilter({value,onChange,students,term,onTermChange,confirmed=false,className=""}:{value:BookPersonalFilters;onChange:(v:BookPersonalFilters)=>void;students:{id:string;displayName:string}[];term:BookTerm;onTermChange:(v:BookTerm)=>void;confirmed?:boolean;className?:string}){
+type Section="terms"|"students"|"decisions"|"formats"|"methods"|"readiness";
+const methodNames={purchase:"Purchase",borrow:"Borrow",have:"Have",save:"Save",print:"Print",free:"Free Access"};
+const readinessNames={...statusLabels,unset:"Unspecified","not-ready":"Needed"};
+export default function BookPersonalFilter({value,onChange,students,term,onTermChange,confirmed=false,className="",preparationAvailable=false}:{value:BookPersonalFilters;onChange:(v:BookPersonalFilters)=>void;students:{id:string;displayName:string}[];term:BookTerm;onTermChange:(v:BookTerm)=>void;confirmed?:boolean;className?:string;preparationAvailable?:boolean}){
  const [open,setOpen]=useState(false),[expanded,setExpanded]=useState<Section|null>(null),id=useId(),triggerRef=useRef<HTMLButtonElement>(null);
  const [wide,setWide]=useState(false);
  const categoryRefs=useRef<Partial<Record<Section,HTMLButtonElement|null>>>({});
@@ -30,7 +33,7 @@ export default function BookPersonalFilter({value,onChange,students,term,onTermC
   pendingFocus.current=null;
  },[expanded,wide]);
  const active=wide?(expanded??"terms"):expanded;
- const count=value.studentIds.length+value.decisions.length+(term==="all"?0:1);
+ const count=personalFilterCount(value)+(term==="all"?0:1);
  const decisions=decisionOptions.filter(s=>!confirmed||!["unreviewed","not_using"].includes(s));
  function dismiss(){setOpen(false);setExpanded(null);}
  const categories:{key:Section;label:string;summary:string;options:ReactNode}[]=[];
@@ -47,6 +50,19 @@ export default function BookPersonalFilter({value,onChange,students,term,onTermC
  <button type="button" aria-pressed={!value.decisions.length} onClick={()=>onChange({...value,decisions:[]})}>All decisions</button>
  {decisions.map(s=><button key={s} type="button" aria-pressed={value.decisions.includes(s)} onClick={()=>onChange({...value,decisions:value.decisions.includes(s)?value.decisions.filter(x=>x!==s):[...value.decisions,s]})}>{value.decisions.includes(s)&&<Check size={11}/>} {labels[s]}</button>)}
  </div>);
+ // All three preparation dimensions describe the same saved format line.
+ function prepSection<K extends "formats"|"methods"|"readiness">(key:K,label:string,all:string,choices:readonly BookPersonalFilters[K][number][],name:(v:BookPersonalFilters[K][number])=>string){
+  const current=value[key] as readonly BookPersonalFilters[K][number][];
+  section(key,label,current.length?current.map(name).join(", "):all,<div className="bk-personal-options">
+   <button type="button" aria-pressed={!current.length} onClick={()=>onChange({...value,[key]:[]})}>{all}</button>
+   {choices.map(v=><button key={v} type="button" aria-pressed={current.includes(v)} onClick={()=>onChange({...value,[key]:current.includes(v)?current.filter(x=>x!==v):[...current,v]})}>{current.includes(v)&&<Check size={11}/>} {name(v)}</button>)}
+  </div>);
+ }
+ if(preparationAvailable){
+  prepSection("formats","Format","All formats",formatOptions,v=>formatLabels[v]);
+  prepSection("methods","Preparation method","All methods",methodOptions,v=>methodNames[v]);
+  prepSection("readiness","Readiness","All statuses",readinessOptions,v=>readinessNames[v]);
+ }
  const selected=categories.find(c=>c.key===active);
  function back(){if(expanded)pendingFocus.current=expanded;setExpanded(null);}
  return <div className={"bk-personal-filter "+className}>
