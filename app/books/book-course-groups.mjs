@@ -217,3 +217,20 @@ export function booksFromCourseGroups(grouped) {
   return [...resources.values()].sort((a,b)=>
     a.title.localeCompare(b.title,undefined,{numeric:true}));
 }
+
+/** Preserve every exact parent/topic use for consolidated editing. */
+export function bookContextsFromGroups(grouped){
+ const byResource=new Map();
+ for(const section of grouped.sections)for(const group of section.courses){
+  const add=(book,topic=null)=>{
+   const contexts=byResource.get(book.id)??[];
+   if(!contexts.some(c=>c.courseId===group.course.id&&c.topicId===(topic?.id??null))){
+    contexts.push({courseId:group.course.id,topicId:topic?.id??null,path:group.course.title+(topic?" › "+topic.title:""),book});
+   }
+   byResource.set(book.id,contexts);
+  };
+  group.directBooks.forEach(book=>add(book));
+  group.topics.forEach(t=>t.books.forEach(book=>add(book,t.topic)));
+ }
+ return byResource;
+}

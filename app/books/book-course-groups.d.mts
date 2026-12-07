@@ -22,3 +22,6 @@ export declare function buildBookCourseGroups(bookCatalog:any,courseCatalog:any,
   query?:string;term?:string;focusCourseId?:string|null;focusTopicId?:string|null;
 }):GroupedBookCourses;
 export declare function booksFromCourseGroups(grouped:GroupedBookCourses):ResourceBook[];
+
+export type BookUseContext={courseId:string;topicId:string|null;path:string;book:ResourceBook};
+export declare function bookContextsFromGroups(grouped:GroupedBookCourses):Map<string,BookUseContext[]>;

@@ -920,3 +920,13 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bk-filter-readiness-symbol { background:var(--prep-bg); color:#596e5e; border:1px solid var(--prep-border); }
 .bk-filter-option-label { min-width:0; flex:1; }
 .bk-filter-selected-check { margin-left:auto; flex:none; color:#596e5e; }
+
+/* Organization is a mini-desk-only view control, after existing filters. */
+.pd-header-density[data-book-controls="true"] .bp-header-organize { flex:0 0 auto; margin-left:auto; max-width:100%; }
+.bp-header-organize select { font-size:11px; min-height:29px; max-width:100%; padding:4px 18px 4px 6px; }
+.bp-consolidated-books { margin-inline:12px; min-width:0; }
+.bp-consolidated-count { color:#596e5e; font-size:11px; margin:0 0 6px; }
+.bk-consolidated-contexts { display:flex; flex-direction:column; gap:2px; margin:6px 0; font-size:11px; line-height:1.4; color:#505650; overflow-wrap:anywhere; }
+.bk-consolidated-contexts strong { font-size:10px; font-weight:600; color:#596e5e; }
+.bk-context-choice { white-space:normal; text-align:left; overflow-wrap:anywhere; }
+.bk-context-choice-help { color:#505650; font-size:11px; margin:5px 8px; }
