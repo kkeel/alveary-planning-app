@@ -40,7 +40,7 @@ export function applyPreparation(records,resourceId,command){
    }
    if(command.action==="set_method")return {...f,method:command.method,ready:false};
    if(command.action==="format_ready")return {...f,ready:command.ready};
-   if(command.action==="set_task")return {...f,ready:false,tasks:[...f.tasks.filter(t=>t.action!==command.task),{action:command.task,progress:command.progress}]};
+   if(command.action==="set_task")return f.tasks.some(t=>t.action!==command.task)?f:{...f,ready:false,tasks:[{action:command.task,progress:command.progress}]};
    if(command.action==="remove_task")return {...f,ready:false,tasks:f.tasks.filter(t=>t.action!==command.task)};
    return f;
   });

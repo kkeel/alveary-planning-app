@@ -14,3 +14,6 @@ GitHub build passed at 584149e. Hosted migration 20261205131745_private_book_pre
 
 ## Inline preparation — December 7, 2026
 Full GitHub build passed at f139bcb. Applied development migration 20261207142800_inline_book_preparation, retaining existing tables and data. Rollback tests passed before and after deployment; browser access denied. Edge function demo-course-planning v12 deployed with JWT verification enabled. Security advisor retains intentional service-role-only RLS informational findings and a separate leaked-password-protection warning (not changed here). Authenticated browser review of inline rows, narrow layouts and desk focus remains pending. No prior-year app changes.
+
+## Preparation polish — December 7, 2026
+Build passed at e8ba376. Development migration 20261207151003 applied; zero existing multi-task formats before migration, so no tasks removed. Existing display order backfilled; new rows persist insertion order. Rollback tests passed before/after; browser access denied. Existing v12 API contract unchanged. Aggregate readiness symbols intentionally deferred; browser visual review pending.

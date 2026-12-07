@@ -798,7 +798,7 @@ button.planning-icon-control.bk-status-trigger.has-decision:hover:not(:disabled)
 button.planning-icon-control.bk-prep-trigger,.pd-desk button.planning-icon-control.bk-prep-trigger { background:var(--prep-bg); border-color:var(--prep-border); color:#505650; }
 button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk button.planning-icon-control.bk-prep-trigger:hover:not(:disabled) { background:var(--prep-border); border-color:var(--prep-border); }
 .bk-prep-popover { width:125px; padding:4px; background:#fbfbf9; box-shadow:none; }
-.bk-prep-lines { border-left:2px solid #bdc5bf; margin:5px 0 0; padding-left:6px; min-width:0; }
+.bk-prep-lines { margin:4px 0 0; min-width:0; }
 .bk-prep-inline-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(56px,auto) 16px; align-items:center; gap:3px; min-height:23px; font-size:11px; }
 .bk-prep-inline-field { display:flex; align-items:center; gap:3px; min-width:0; border-right:1px solid #d2d6d2; }
 .bk-prep-inline-field svg { flex:none; color:#596e5e; }
@@ -809,7 +809,22 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bk-prep-inline-small:hover { color:#596e5e; background:#e8e9e2; }
 .bk-prep-inline-row select:focus-visible,.bk-prep-inline-small:focus-visible { outline:2px solid #596e5e; outline-offset:1px; }
 .bk-prep-inline-format { position:relative; }
-.bk-prep-extra-task { margin-left:10px; }
 .bk-prep-inline-add { display:flex; }
 .bk-book-actions .pd-mini-info-action,.bk-excluded-row .pd-mini-info-action { background:transparent; border-color:transparent; color:#7b8b7f; }
 @media print { .bk-prep-inline-small,.bk-prep-control { display:none!important; } }
+
+/* Match the shared neutral info treatment and keep readiness semantic colors
+   identical in the list and desk, regardless of stylesheet import order. */
+:is(.bk-book-actions,.bk-excluded-row,.bk-book-heading) button.planning-icon-control.pd-mini-info-action {
+ border-color:transparent; background:transparent; color:var(--planning-icon-unset);
+}
+:is(.bk-book-actions,.bk-excluded-row,.bk-book-heading) button.planning-icon-control.pd-mini-info-action:is(:hover,:focus-visible) {
+ border-color:transparent; background:var(--planning-icon-hover-background); color:var(--planning-icon-hover-foreground);
+}
+[data-prep-progress="unset"] { --prep-bg:#e8e9e2; --prep-border:#d2d6d2; }
+:is(.bk-book-actions,.bk-excluded-row) button.planning-icon-control.bk-prep-trigger[data-prep-progress] {
+ background:var(--prep-bg); border-color:var(--prep-border); color:#596e5e;
+}
+:is(.bk-book-actions,.bk-excluded-row) button.planning-icon-control.bk-prep-trigger[data-prep-progress]:hover:not(:disabled) {
+ background:var(--prep-border); border-color:var(--prep-border);
+}
