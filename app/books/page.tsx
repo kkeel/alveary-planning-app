@@ -202,12 +202,11 @@ function BookListContent() {
                 {courseSubjects.map(item=><option key={item} value={item}>{item}</option>)}
               </select>
             </>}
-            <BookTermPicker value={term} onChange={setTerm}/>
+            {personalEnabled?<BookPersonalFilter value={personalFilters} onChange={desk.setBookListFilters} students={plan.students} term={term} onTermChange={setTerm}/>:<BookTermPicker value={term} onChange={setTerm}/>}
             <label className="cx-search">
               <Search size={15} aria-hidden="true"/><span className="sr-only">Search books, courses, or topics</span>
               <input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find a book"/>
             </label>
-            {personalEnabled&&<BookPersonalFilter value={personalFilters} onChange={desk.setBookListFilters} students={plan.students}/>}
           </div>
         </>}
       </div>
@@ -271,7 +270,7 @@ function BookListContent() {
           <p>{signedInScope==="school"&&plannedCount===0&&!requestedId ?
             "When you add courses to My Plan, their assigned resources will appear here automatically." :
             "Try a different course, term, personal filter or search. You can also clear your course focus."}</p>
-          {personalEnabled&&(personalFilters.studentIds.length>0||personalFilters.decisions.length>0)&&<button type="button" onClick={()=>desk.setBookListFilters(emptyBookFilters())}>Clear personal filters</button>}
+          {personalEnabled&&(term!=="all"||personalFilters.studentIds.length>0||personalFilters.decisions.length>0)&&<button type="button" onClick={()=>{desk.setBookListFilters(emptyBookFilters());setTerm("all");}}>Clear personal filters</button>}
           {signedInScope==="school"&&!requestedId && <button type="button"
             onClick={browseBookList}>Browse Book List</button>}
           {requestedId && <button type="button" onClick={()=>router.push("/books")}>
