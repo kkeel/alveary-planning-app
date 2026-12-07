@@ -24,7 +24,13 @@ export function preparationSummary(record){return preparationDetails(record).sta
 export function applyPreparation(records,resourceId,command){
  const previous=records.find(r=>r.resourceId===resourceId)??{resourceId,quickReady:false,revision:0,formats:[]};
  let formats=previous.formats;
- if(command.action==="add_format"||command.action==="add_default"){
+ if(command.action==="ensure_smart"||command.action==="add_smart"){
+  if(command.action==="ensure_smart"&&(formats.length||previous.quickReady))return records;
+  if(formats.some(f=>f.id===command.formatId))return records;
+  const task=command.method==="borrow"?"request":command.method==="have"?null:command.method;
+  const method=command.method==="save"||command.method==="print"?"undecided":command.method;
+  formats=[...formats,{id:command.formatId,format:command.format,method,ready:false,quantity:null,tasks:task?[{action:task,progress:"pending"}]:[]}];
+ }else if(command.action==="add_format"||command.action==="add_default"){
   if(formats.some(f=>f.id===command.formatId))return records;
   formats=[...formats,{id:command.formatId,format:command.action==="add_default"?"physical":command.format,method:command.action==="add_default"?"purchase":"undecided",ready:false,quantity:null,tasks:command.action==="add_default"?[{action:"purchase",progress:"pending"}]:[]}];
  }else if(command.action==="resource_ready"){

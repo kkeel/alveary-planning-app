@@ -36,8 +36,8 @@ const row=read("app/books/BookResourceRow.tsx");
 const editor=read("app/books/BookPreparationEditor.tsx");
 assert.match(row,/canPrepare=Boolean\(canDecide&&plan.bookPreparation&&status!=="unreviewed"&&status!=="not_using"/);
 assert.match(row,/\{preparationControl\}\s*\{statusControl\}/);
-assert.match(editor,/FloatingChoiceMenu/);
-assert.match(editor,/action:"resource_ready"/);
+assert.doesNotMatch(editor,/FloatingChoiceMenu/);
+assert.match(editor,/onView\(\);else onAdd\(\)/);
 assert.match(editor,/taskProgress\[t.action\]/);
 assert.match(row,/crypto\.randomUUID\(\)/);
 assert.doesNotMatch(editor,/studentIds|localStorage/);
@@ -58,7 +58,7 @@ assert.equal(rows[0].formats.find(f=>f.id==="new").tasks[0].progress,"saved");
 assert.equal(rows[0].formats.find(f=>f.id==="physical").tasks[0].progress,"ordered");
 
 assert.doesNotMatch(editor,/window\.confirm|bk-prep-extra-task/);
-assert.match(editor,/View Prep/);
+assert.match(editor,/View preparation/);
 assert.match(read("app/books/book-preparation-icons.ts"),/unset:ListChecks/);
 assert.match(editor,/import \{formatIcons,readinessIcons\}/);
 assert.equal((editor.match(/className="bk-prep-inline-small bk-prep-inline-add"/g)||[]).length,1);
@@ -85,7 +85,7 @@ assert.match(deskContent,/if\(!select\)return;[\s\S]*?handledFocus.current=focus
 
 assert.doesNotMatch(editor,/title=\{summary\}/);
 assert.match(editor,/role="tooltip"/);
-assert.match(editor,/!open&&!dismissed&&\(hover\|\|focused\)/);
+assert.match(editor,/!dismissed&&\(hover\|\|focused\)/);
 assert.match(editor,/details\.counts\.map/);
 assert.match(editor,/createPortal/);
 
@@ -143,3 +143,13 @@ assert.match(personalMenu,/formatIcons\[v\]/);
 assert.match(personalMenu,/readinessIcons\[v\]/);
 assert.match(personalMenu,/data-book-status=\{s\}/);
 assert.match(personalMenu,/data-prep-progress=\{v\}/);
+
+import {smartPreparationDefault} from "../app/books/book-smart-preparation.mjs";
+assert.deepEqual(smartPreparationDefault({id:"recVeOwNBE3xaEBx5",links:[],print:true,save:true},"need"),{format:"physical",method:"purchase"});
+assert.deepEqual(smartPreparationDefault({links:[],print:true,save:true},"need"),{format:"pdf",method:"print"});
+assert.deepEqual(smartPreparationDefault({links:[],save:true},"need"),{format:"pdf",method:"save"});
+assert.deepEqual(smartPreparationDefault({links:[],save:true},"borrow"),{format:"physical",method:"borrow"});
+const firstSmart=applyPreparation([],"smart",{action:"ensure_smart",formatId:"first",format:"physical",method:"borrow"});
+assert.deepEqual(firstSmart[0].formats[0].tasks,[{action:"request",progress:"pending"}]);
+assert.deepEqual(applyPreparation(firstSmart,"smart",{action:"ensure_smart",formatId:"second",format:"pdf",method:"print"}),firstSmart);
+assert.equal(applyPreparation(firstSmart,"smart",{action:"add_smart",formatId:"second",format:"pdf",method:"print"})[0].formats.length,2);
