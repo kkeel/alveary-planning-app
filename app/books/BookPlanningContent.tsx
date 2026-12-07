@@ -56,7 +56,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
   const byStatus=variant==="portable"&&desk.bookOrganize==="status"&&!desk.bookPreparationFocus;
   const preparationGroups=(byPreparation||byStatus)&&plan.bookPreparation?preparationBookGroups(schoolBooks,plan.bookPreparation,filters,byStatus?"status":"preparation"):[];
   const [collapsedPreparation,setCollapsedPreparation]=useState<string[]>(["ready"]);
-  const density=variant==="portable"?desk.bookDeskDetails:desk.bookDetails;
+  const density=variant==="portable"?"topics":desk.bookDetails;
   const [openBook,setOpenBook]=useState<string|null>(null);
   const [openCourse,setOpenCourse]=useState<string|null>(null);
   const [hiddenBooks,setHiddenBooks]=useState<string[]>([]);

@@ -8,6 +8,9 @@ import type { DetailMode as CourseDetailMode } from "./DetailViewSwitch";
 import { useDemoPlan } from "./DemoPlanContext";
 
 type DetailMode = CourseDetailMode;
+export type BookDisplayField = "preparation" | "connections" | "terms";
+const bookDisplayFields:BookDisplayField[]=["preparation","connections","terms"];
+function normalizeBookDisplay(value:unknown):BookDisplayField[]{return Array.isArray(value)?bookDisplayFields.filter(field=>value.includes(field)):["preparation"];}
 type PlanningDeskState = {
   listDetails: CourseDetailMode;
   thinkDetails: DetailMode;
@@ -32,6 +35,7 @@ type PlanningDeskState = {
   bookOrganize: "course" | "book" | "student" | "preparation" | "status";
   bookDetails: DetailMode;
   bookDeskDetails: DetailMode;
+  bookDisplay: BookDisplayField[];
   grades: number[];
   country: CountryFilter;
   subjectFilter: string;
@@ -53,6 +57,7 @@ type PlanningDeskContextValue = PlanningDeskState & {
   setBookOrganize: (organize: "course" | "book" | "student" | "preparation" | "status") => void;
   setBookDetails: (detail: DetailMode) => void;
   setBookDeskDetails: (detail: DetailMode) => void;
+  toggleBookDisplay:(field:BookDisplayField)=>void;
   setListDetails: (mode: CourseDetailMode) => void;
   setThinkDetails: (mode: DetailMode) => void;
   setPlanDetails: (mode: DetailMode) => void;
@@ -81,6 +86,7 @@ const defaults: PlanningDeskState = {
   listDetails: "detailed", thinkDetails: "topics", planDetails: "topics",
   thinkTankIds: [], excludedTopicIdsByCourse: {}, subjectOrder: [], orderedIdsBySubject: {},
   collapsedSubjects: [], quiet: false, tab: "plan", tabExplicit: false, courseMode: "browse", bookMode: "browse", bookTab: "books", bookTerm: "all", bookDetails: "detailed", bookDeskDetails: "topics", bookScope: "school", bookOrganize: "status",
+  bookDisplay:["preparation"],
   bookListFilters:emptyBookFilters(),bookDeskFilters:emptyBookFilters(),
   grades: [], country: "all", subjectFilter: "", courseSearch: "", notes: "",
 };
@@ -150,6 +156,7 @@ export function PlanningDeskProvider({ children, storageScope }: { children: Rea
           // alone should not force a first-time member into full-page Planning.
           courseMode: saved.courseMode === "plan" ? "plan" : "browse",
           bookMode: saved.bookMode === "plan" ? "plan" : "browse",
+          bookDisplay:normalizeBookDisplay(saved.bookDisplay),
           bookTab: saved.bookTab === "budget" ? "budget" : "books",
           bookTerm: normalizeBookTerm(saved.bookTerm),
           bookListFilters:normalizeBookFilters(saved.bookListFilters),bookDeskFilters:normalizeBookFilters(saved.bookDeskFilters),
@@ -209,6 +216,7 @@ export function PlanningDeskProvider({ children, storageScope }: { children: Rea
     setBookScope: scope => setValue(v => v.bookScope === scope ? v : {...v,bookScope:scope}),
     setBookOrganize: organize => {setBookPreparationFocus(null);setValue(v => v.bookOrganize === organize ? v : {...v,bookOrganize:organize});},
     setBookDetails: detail => setValue(v => v.bookDetails === detail ? v : {...v,bookDetails:detail}),
+    toggleBookDisplay:field=>setValue(v=>({...v,bookDisplay:v.bookDisplay.includes(field)?v.bookDisplay.filter(x=>x!==field):[...v.bookDisplay,field]})),
     setBookDeskDetails: detail => setValue(v => v.bookDeskDetails === detail ? v : {...v,bookDeskDetails:detail}),
     setListDetails: mode => setValue(v => v.listDetails === mode ? v : {...v,listDetails:mode}),
     setThinkDetails: mode => setValue(v => v.thinkDetails === mode ? v : {...v,thinkDetails:mode}),
