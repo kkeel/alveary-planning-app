@@ -47,7 +47,7 @@ assert.ok(!page.includes('bk-results-note'),
 assert.ok(!page.includes("bk-catalog-secondary"),"Avoid a second tier of Book List controls");
 assert.doesNotMatch(css,/\.pd-wrapper\.is-books \.pd-desk \.pd-body\s*\{/,
   "Books must inherit the common desk body alignment");
-assert.match(desk, /<BookDisplayControls\/>/);
+assert.match(read("app/books/BookLedgerToolbar.tsx"), /desk.toggleBookDisplay\(field\)/);
 assert.doesNotMatch(desk, /<DetailViewSwitch label="My Books"/);
 const display=read("app/books/BookDisplayControls.tsx");
 const preferences=read("app/components/PlanningDeskContext.tsx");

@@ -17,7 +17,8 @@ export function ledgerQuickMatch(item,key){
  case "planning":return item.status==="unset";
  case "purchase":case "print":case "save":case "borrow":return item.method===key&&item.status==="not-ready";
  case "ordered":return item.progress==="ordered"||item.progress==="backordered"||item.progress==="received";
- case "requested":return item.status==="requested";
+ case "requested":case "received":case "backordered":case "saved":case "printed":case "unavailable":return item.status===key;
+ case "order-pending":return item.status==="ordered";
  case "priced":return item.estimate!==null;
  case "unpriced":return item.method==="purchase"&&item.estimate===null;
  default:return false;
