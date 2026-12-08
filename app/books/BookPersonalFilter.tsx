@@ -11,7 +11,7 @@ const labels={unreviewed:"Unreviewed",use:"Use",have:"Have",need:"Need",borrow:"
 type Section="terms"|"students"|"decisions"|"formats"|"methods"|"readiness";
 const methodNames={purchase:"Purchase",borrow:"Borrow",have:"Have",save:"Save",print:"Print",free:"Free Access"};
 const readinessNames={...statusLabels,unset:"Unspecified","not-ready":"Needed"};
-export default function BookPersonalFilter({value,onChange,students,term,onTermChange,confirmed=false,className="",preparationAvailable=false,compactTrigger=false}:{value:BookPersonalFilters;onChange:(v:BookPersonalFilters)=>void;students:{id:string;displayName:string}[];term:BookTerm;onTermChange:(v:BookTerm)=>void;confirmed?:boolean;className?:string;preparationAvailable?:boolean;compactTrigger?:boolean}){
+export default function BookPersonalFilter({value,onChange,students,term,onTermChange,confirmed=false,className="",preparationAvailable=false,compactTrigger=false,headerSection,headerLabel}:{value:BookPersonalFilters;onChange:(v:BookPersonalFilters)=>void;students:{id:string;displayName:string}[];term:BookTerm;onTermChange:(v:BookTerm)=>void;confirmed?:boolean;className?:string;preparationAvailable?:boolean;compactTrigger?:boolean;headerSection?:Section;headerLabel?:string}){
  const [open,setOpen]=useState(false),[expanded,setExpanded]=useState<Section|null>(null),id=useId(),triggerRef=useRef<HTMLButtonElement>(null);
  const [wide,setWide]=useState(false);
  const categoryRefs=useRef<Partial<Record<Section,HTMLButtonElement|null>>>({});
@@ -34,8 +34,9 @@ export default function BookPersonalFilter({value,onChange,students,term,onTermC
   else if(pendingFocus.current&&pendingFocus.current!=="back")categoryRefs.current[pendingFocus.current]?.focus();
   pendingFocus.current=null;
  },[expanded,wide]);
- const active=wide?(expanded??"terms"):expanded;
+ const active=headerSection??(wide?(expanded??"terms"):expanded);
  const count=personalFilterCount(value)+(term==="all"?0:1);
+ const headerActive=headerSection==="terms"?term!=="all":headerSection==="students"?value.studentIds.length>0:headerSection?value[headerSection].length>0:false;
  const decisions=decisionOptions.filter(s=>!confirmed||!["unreviewed","not_using"].includes(s));
  function dismiss(){setOpen(false);setExpanded(null);}
  const categories:{key:Section;label:string;summary:string;options:ReactNode}[]=[];
@@ -68,11 +69,11 @@ export default function BookPersonalFilter({value,onChange,students,term,onTermC
  const selected=categories.find(c=>c.key===active);
  function back(){if(expanded)pendingFocus.current=expanded;setExpanded(null);}
  return <div className={"bk-personal-filter "+className}>
- <button type="button" ref={triggerRef} className={"cx-subject-select bk-personal-trigger"+(count?" has-value":"")} aria-label={"Personal book filters"+(count?", "+count+" selected":"")} aria-expanded={open} aria-controls={id} onClick={()=>{if(open)dismiss();else setOpen(true);}}>{compactTrigger?<ListFilter size={16}/>:<SlidersHorizontal size={13}/>}{compactTrigger?<span className="sr-only">My filters</span>:" My filters"}{count?(compactTrigger?" "+count:" · "+count):""}{!compactTrigger&&<ChevronDown size={13} aria-hidden="true"/>}</button>
- <FloatingChoiceMenu open={open} triggerRef={triggerRef} onDismiss={dismiss} id={id} label="Personal book filters" className={"bk-personal-popover bk-personal-responsive "+(wide?"is-wide":"is-narrow")} fitContent>
- <div className="bk-personal-heading">{!wide&&selected?<button ref={backRef} type="button" className="bk-personal-back" onClick={back}><ChevronLeft size={14}/> Filters</button>:<strong>Filter My Books</strong>}<button type="button" onClick={()=>{onChange(emptyBookFilters());onTermChange("all");setExpanded(null);}}>Reset</button></div>
+ {headerSection?<button type="button" ref={triggerRef} className={"bk-column-filter-trigger"+(headerActive?" has-value":"")} aria-label={"Filter by "+headerLabel} aria-expanded={open} aria-controls={id} onClick={()=>setOpen(v=>!v)}>{headerLabel}<ChevronDown size={10} aria-hidden="true"/></button>:<button type="button" ref={triggerRef} className={"cx-subject-select bk-personal-trigger"+(count?" has-value":"")} aria-label={"Personal book filters"+(count?", "+count+" selected":"")} aria-expanded={open} aria-controls={id} onClick={()=>{if(open)dismiss();else setOpen(true);}}>{compactTrigger?<ListFilter size={16}/>:<SlidersHorizontal size={13}/>}{compactTrigger?<span className="sr-only">My filters</span>:" My filters"}{count?(compactTrigger?" "+count:" · "+count):""}{!compactTrigger&&<ChevronDown size={13} aria-hidden="true"/>}</button>}
+ <FloatingChoiceMenu open={open} triggerRef={triggerRef} onDismiss={dismiss} id={id} label="Personal book filters" className={"bk-personal-popover bk-personal-responsive "+(headerSection?"is-narrow":wide?"is-wide":"is-narrow")} fitContent>
+ {!headerSection&&<div className="bk-personal-heading">{!wide&&selected?<button ref={backRef} type="button" className="bk-personal-back" onClick={back}><ChevronLeft size={14}/> Filters</button>:<strong>Filter My Books</strong>}<button type="button" onClick={()=>{onChange(emptyBookFilters());onTermChange("all");setExpanded(null);}}>Reset</button></div>}
  <div className="bk-personal-panel-body">
- {(wide||!selected)&&<div className="bk-personal-category-nav" role="group" aria-label="Filter categories">
+ {!headerSection&&(wide||!selected)&&<div className="bk-personal-category-nav" role="group" aria-label="Filter categories">
  {categories.map(c=><button key={c.key} ref={el=>{categoryRefs.current[c.key]=el;}} type="button" className="bk-personal-category" aria-expanded={active===c.key} onClick={()=>{if(!wide)pendingFocus.current="back";setExpanded(c.key);}}><span><strong>{c.label}</strong><small>{c.summary}</small></span><ChevronRight size={13} aria-hidden="true"/></button>)}
  </div>}
  {selected&&<div className="bk-personal-detail-panel" key={selected.key}>
@@ -80,6 +81,6 @@ export default function BookPersonalFilter({value,onChange,students,term,onTermC
  <div className="bk-personal-section-options">{selected.options}</div>
  </div>}
  </div>
- {!wide&&selected&&<div className="bk-personal-footer"><button type="button" onClick={back}>Done</button></div>}
+ {!headerSection&&!wide&&selected&&<div className="bk-personal-footer"><button type="button" onClick={back}>Done</button></div>}
  </FloatingChoiceMenu></div>;
 }

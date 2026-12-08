@@ -1320,3 +1320,16 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
  .bp-full-ledger .bp-col-prep > span:not(.bp-col-cost-head) { padding-left:4px; }
  .bp-full-ledger .bk-prep-inline-field { padding-left:4px; }
 }
+
+/* Header and data tracks share the same inset and nested preparation gap. */
+@container (min-width:960px) {
+ .bp-full-ledger .bp-ledger-column-head { margin-inline:12px; }
+ .bp-full-ledger .bp-col-prep { gap:3px; }
+ .bp-full-ledger .bk-inline-cost { width:100%; min-width:0; }
+ .bp-full-ledger .bp-col-cost-head > span { padding-left:5px; }
+ .bp-full-ledger .bp-col-links,.bp-full-ledger .bp-col-actions { padding-left:0; }
+ .bp-full-ledger .bp-ledger-column-head button { display:inline-flex; align-items:center; justify-content:flex-start; gap:3px; border:0; padding:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; max-width:100%; }
+ .bp-full-ledger .bp-ledger-column-head button:hover,.bp-full-ledger .bp-ledger-column-head button[aria-expanded=true],.bp-full-ledger .bp-ledger-column-head button.has-value { color:var(--bk-sage); text-decoration:underline; text-underline-offset:2px; }
+ .bp-full-ledger .bp-ledger-column-head button svg { flex:none; opacity:.65; }
+ .bp-full-ledger .bp-ledger-column-head .bk-personal-filter { min-width:0; }
+}
