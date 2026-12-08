@@ -12,6 +12,7 @@ import { subjectColor } from "./legacy-subject-colors.mjs";
 import { listRowStatus, topicIsThinkTankIdea } from "./list-row-status.mjs";
 import { isTopicAssigned } from "../components/topic-assignment.mjs";
 import PlacementSymbol from "../components/PlacementSymbol";
+import { AddCustomCourseButton } from "../components/CustomCourseEditor";
 import { usePlanningDesk } from "../components/PlanningDeskContext";
 import { usePlannerAuth } from "../components/PlannerAuthProvider";
 import PlanningDesk from "../components/PlanningDesk";
@@ -608,6 +609,7 @@ export default function CourseExplorer() {
           <option value="">All subjects</option>
           {subjects.map(s => <option key={s} value={s}>{s}</option>)}
         </select>
+        {signedIn && <AddCustomCourseButton className="cx-print"/>}
         <button type="button" className="cx-print" onClick={() => window.print()} title="Print current list" aria-label="Print current list">
           <Printer size={17} />
         </button>
