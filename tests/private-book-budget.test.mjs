@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {schoolBudgetItems,budgetTotals} from "../app/books/book-ledger-overview.mjs";
+const item=(resourceId,formatId,estimate,financial="remaining")=>({resourceId,formatId,estimate,financial,status:"not-ready",method:"purchase",term:1});
+const school=item("shared","a",3000),library=item("shared","b",1500),removed=item("removed","c",2000,"spent");
+const lines=[{...school,purpose:"school",term:2},{...library,purpose:"library",term:null},{...removed,purpose:"school",term:null}];
+assert.deepEqual(schoolBudgetItems([school,library],undefined),[school,library]);
+assert.deepEqual(schoolBudgetItems([school,library],lines).map(i=>i.formatId),["a"]);
+assert.equal(schoolBudgetItems([school,library],lines)[0].term,2);
+assert.deepEqual(budgetTotals(schoolBudgetItems([school,library],lines,true)),{spent:2000,cart:0,remaining:3000,unpriced:0,total:5000});
+assert.equal(budgetTotals(schoolBudgetItems([school,library],lines,false)).total,3000);
+assert.equal(budgetTotals(schoolBudgetItems([school,library,removed],lines,true)).total,5000);
+assert.equal(schoolBudgetItems([{...school,estimate:4000}],lines)[0].estimate,4000);
+console.log("Private book budgets: separation, deduplication, historical retention, term and legacy fallback passed.");
