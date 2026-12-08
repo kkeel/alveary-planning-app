@@ -5,7 +5,7 @@ create function public.demo_plan_custom_course(
  p_action text,p_custom_id uuid default null,p_definition jsonb default null,
  p_student_ids uuid[] default null,p_assign boolean default null
 ) returns jsonb language plpgsql security invoker set search_path to '' as $$
-declare y uuid; rel uuid; cid uuid; choice uuid; g integer[]; ids uuid[]; row jsonb; ord integer:=0; had_choice boolean;
+declare y uuid; rel uuid; cid uuid; choice uuid; g integer[]; ids uuid[]; row jsonb; ord integer:=0; had_choice boolean; schedule_id uuid; retained_ids uuid[]:='{}';
 begin
  if current_user <> 'service_role' or p_auth_user_id is null or p_workspace_id is null
  or p_member_id is null or p_member_id !~ '^[0-9a-f]{24}$'
@@ -48,14 +48,23 @@ begin
    values(p_workspace_id,y,btrim(p_definition->>'title'),p_definition->>'subject',g,p_definition->>'description',p_definition->>'tips') returning id into cid;
   else
    update public.plan_custom_courses set title=btrim(p_definition->>'title'),subject=p_definition->>'subject',grades=g,description=p_definition->>'description',tips=p_definition->>'tips',updated_at=now() where id=cid;
-   delete from public.plan_custom_course_schedules where custom_course_id=cid and year_plan_id=y and workspace_id=p_workspace_id;
   end if;
   for row in select value from jsonb_array_elements(coalesce(p_definition->'schedules','[]'::jsonb)) loop
    if jsonb_typeof(row)<>'object' then raise exception 'invalid_schedule'; end if;
-   insert into public.plan_custom_course_schedules(custom_course_id,year_plan_id,workspace_id,display_order,sessions_per_week,weekly_plus,minutes_per_session,minutes_plus,lesson_period,teacher_attention,grade_band,extra_note)
-   values(cid,y,p_workspace_id,ord,(row->>'weekly')::int,coalesce((row->>'weeklyPlus')::boolean,false),(row->>'minutes')::int,coalesce((row->>'minutesPlus')::boolean,false),row->>'period',row->>'teacher',row->>'gradeBand',row->>'note');
+   schedule_id:=null;
+   if row->>'id' is not null then
+    if p_action='create' then raise exception 'invalid_schedule_id'; end if;
+    schedule_id:=(row->>'id')::uuid;
+    if schedule_id=any(retained_ids) or not exists(select 1 from public.plan_custom_course_schedules where id=schedule_id and custom_course_id=cid and year_plan_id=y and workspace_id=p_workspace_id) then raise exception 'invalid_schedule_id'; end if;
+    update public.plan_custom_course_schedules set display_order=ord,sessions_per_week=(row->>'weekly')::int,weekly_plus=coalesce((row->>'weeklyPlus')::boolean,false),minutes_per_session=(row->>'minutes')::int,minutes_plus=coalesce((row->>'minutesPlus')::boolean,false),lesson_period=row->>'period',teacher_attention=row->>'teacher',grade_band=row->>'gradeBand',extra_note=row->>'note' where id=schedule_id and custom_course_id=cid and year_plan_id=y and workspace_id=p_workspace_id;
+   else
+    insert into public.plan_custom_course_schedules(custom_course_id,year_plan_id,workspace_id,display_order,sessions_per_week,weekly_plus,minutes_per_session,minutes_plus,lesson_period,teacher_attention,grade_band,extra_note)
+    values(cid,y,p_workspace_id,ord,(row->>'weekly')::int,coalesce((row->>'weeklyPlus')::boolean,false),(row->>'minutes')::int,coalesce((row->>'minutesPlus')::boolean,false),row->>'period',row->>'teacher',row->>'gradeBand',row->>'note') returning id into schedule_id;
+   end if;
+   retained_ids:=array_append(retained_ids,schedule_id);
    ord:=ord+1;
   end loop;
+  delete from public.plan_custom_course_schedules where custom_course_id=cid and year_plan_id=y and workspace_id=p_workspace_id and not(id=any(retained_ids));
  end if;
  if p_action<>'load' then
   select id into choice from public.plan_course_choices where custom_course_id=cid and year_plan_id=y and workspace_id=p_workspace_id for update;
