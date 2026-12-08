@@ -1050,7 +1050,7 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bp-overview-stats button[aria-pressed="true"],.bp-overview-breakdown button[aria-pressed="true"],.bp-overview-stats button:hover,.bp-overview-breakdown button:hover { background:#e8e9e2; }
 .bp-overview-stats strong { display:block; color:#596e5e; font-size:17px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .bp-overview-progress { height:4px; background:#e8e9e2; margin:5px 0; }
-.bp-overview-progress span { display:block; height:100%; background:#6db4b2; }
+.bp-overview-progress span { display:block; height:100%; background:#596e5e; }
 .bp-overview-foot button,.bp-overview-active { display:inline-flex; align-items:center; gap:3px; }
 .bp-overview-breakdown { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px; }
 .bp-overview-breakdown button { display:flex; justify-content:space-between; gap:3px; }
