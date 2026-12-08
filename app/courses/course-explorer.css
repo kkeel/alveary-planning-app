@@ -682,3 +682,7 @@ select.cx-subject-select.has-value { background-color: #f0f3ed; }
 
 /* Grade/country controls already use 13px Lucide ChevronDown. */
 .cx-filter-control>svg:last-child { color:#596e5e; flex:none; }
+
+/* The full Planning Desk shares its outer width with both planning columns.
+   Keep the Add custom course control immediately beside the view switch. */
+.cx-toolbar.cx-toolbar--planning { max-width:none; justify-content:flex-start; align-items:center; flex-direction:row; gap:8px; }
