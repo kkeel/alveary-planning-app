@@ -1,14 +1,14 @@
 export const formatLabels=Object.freeze({physical:"Physical Book",ebook:"Ebook",audio:"Audiobook",pdf:"PDF",unspecified:"Unspecified"});
 export const methodLabels=Object.freeze({undecided:"Undecided",have:"Have",purchase:"Purchase",borrow:"Borrow",free:"Free access"});
-export const taskProgress=Object.freeze({purchase:["pending","ordered","backordered","received","unavailable"],request:["pending","requested","received","unavailable"],save:["pending","saved","unavailable"],print:["pending","printed"],free:["pending","unavailable"]});
-export const progressLabels=Object.freeze({pending:"Not Ready",ordered:"Ordered",requested:"Requested",received:"Received",saved:"Saved",printed:"Printed",backordered:"Backordered",unavailable:"Unavailable"});
+export const taskProgress=Object.freeze({purchase:["pending","in-cart","ordered","backordered","received","unavailable"],request:["pending","requested","received","unavailable"],save:["pending","saved","unavailable"],print:["pending","printed"],free:["pending","unavailable"]});
+export const progressLabels=Object.freeze({pending:"Not Ready","in-cart":"In Cart",ordered:"Ordered",requested:"Requested",received:"Received",saved:"Saved",printed:"Printed",backordered:"Backordered",unavailable:"Unavailable"});
 export const taskLabels=Object.freeze({purchase:"Purchase",request:"Request",save:"Save",print:"Print",free:"Free access"});
 export function isPreparationReady(record){
  return Boolean(record&&(record.quickReady||(record.formats.length>0&&record.formats.every(f=>f.ready))));
 }
-export const statusColors=Object.freeze({"not-ready":"#a0a6be",ordered:"#d1b358",backordered:"#d1b358",requested:"#c07669",received:"#7F3A82",saved:"#7F3A82",printed:"#7F3A82",complete:"#7F3A82",ready:"#6db4b2",unavailable:"#b75d55",waiting:"#d1b358"});
-export const statusLabels=Object.freeze({unset:"Preparation not specified","not-ready":"Not Ready",ordered:"Ordered",backordered:"Backordered",requested:"Requested",received:"Received",saved:"Saved",printed:"Printed",complete:"Preparation Complete",ready:"Ready",unavailable:"Unavailable",waiting:"Waiting for purchase",mixed:"Mixed Preparation"});
-const order=["not-ready","ordered","backordered","requested","received","saved","printed","ready","unavailable"];
+export const statusColors=Object.freeze({"not-ready":"#a0a6be","in-cart":"#adb58f",ordered:"#d1b358",backordered:"#d1b358",requested:"#c07669",received:"#7F3A82",saved:"#7F3A82",printed:"#7F3A82",complete:"#7F3A82",ready:"#6db4b2",unavailable:"#b75d55",waiting:"#d1b358"});
+export const statusLabels=Object.freeze({unset:"Preparation not specified","not-ready":"Not Ready","in-cart":"In Cart",ordered:"Ordered",backordered:"Backordered",requested:"Requested",received:"Received",saved:"Saved",printed:"Printed",complete:"Preparation Complete",ready:"Ready",unavailable:"Unavailable",waiting:"Waiting for purchase",mixed:"Mixed Preparation"});
+const order=["not-ready","in-cart","ordered","backordered","requested","received","saved","printed","ready","unavailable"];
 export function taskComplete(task){return ["received","saved","printed"].includes(task.progress)&&taskProgress[task.action]?.includes(task.progress);}
 export function formatStatus(f){return f.ready?"ready":!f.tasks[0]||f.tasks[0].progress==="pending"?"not-ready":f.tasks[0].progress;}
 export function preparationDetails(record){
@@ -40,6 +40,7 @@ export function applyPreparation(records,resourceId,command){
   if(command.action==="remove_format")formats=formats.filter(f=>f.id!==command.formatId);
   else formats=formats.map(f=>{
    if(f.id!==command.formatId)return f;
+   if(command.action==="set_paid")return {...f,paid:command.paid};
    if(command.action==="set_cost")return {...f,quantity:command.quantity,unitPriceCents:command.unitPriceCents};
    if(command.action==="set_format")return {...f,format:command.format,ready:false};
    if(command.action==="replace_task"){
@@ -47,19 +48,19 @@ export function applyPreparation(records,resourceId,command){
     const method=command.method==="borrow"?"borrow":command.method==="purchase"?"purchase":command.method==="request"?"undecided":command.method==="save"||command.method==="print"?(command.previousTask==="purchase"||(command.previousTask==="request"&&f.method==="borrow")?"undecided":f.method):command.method;
     const tasks=f.tasks.filter(t=>t.action!==command.previousTask||t.action===task);
     if(task&&!tasks.some(t=>t.action===task))tasks.push({action:task,progress:"pending"});
-    return {...f,method,tasks,ready:false};
+    return {...f,method,tasks,ready:false,paid:task==="purchase"&&command.previousTask==="purchase"?f.paid:false};
    }
-   if(command.action==="set_method")return {...f,method:command.method,ready:false};
+   if(command.action==="set_method")return {...f,method:command.method,ready:false,paid:command.method==="purchase"?f.paid:false};
    if(command.action==="format_ready")return {...f,ready:command.ready};
-   if(command.action==="set_task")return f.tasks.some(t=>t.action!==command.task)?f:{...f,ready:false,tasks:[{action:command.task,progress:command.progress}]};
-   if(command.action==="remove_task")return {...f,ready:false,tasks:f.tasks.filter(t=>t.action!==command.task)};
+   if(command.action==="set_task")return f.tasks.some(t=>t.action!==command.task)?f:{...f,ready:false,tasks:[{action:command.task,progress:command.progress}],paid:command.task==="purchase"?(["ordered","received"].includes(command.progress)?true:["pending","in-cart"].includes(command.progress)?false:f.paid??false):false};
+   if(command.action==="remove_task")return {...f,ready:false,paid:command.task==="purchase"?false:f.paid,tasks:f.tasks.filter(t=>t.action!==command.task)};
    return f;
   });
  }
- return [...records.filter(r=>r.resourceId!==resourceId),{...previous,formats,quickReady:command.action==="set_cost"?previous.quickReady:command.action==="resource_ready"&&command.ready===true,revision:previous.revision+1}];
+ return [...records.filter(r=>r.resourceId!==resourceId),{...previous,formats,quickReady:command.action==="set_cost"||command.action==="set_paid"?previous.quickReady:command.action==="resource_ready"&&command.ready===true,revision:previous.revision+1}];
 }
 export function validPreparationSnapshot(value){
  const object=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
  const own=(obj,key)=>typeof key==="string"&&Object.hasOwn(obj,key);
- return Array.isArray(value)&&value.every(r=>object(r)&&typeof r.resourceId==="string"&&typeof r.quickReady==="boolean"&&Number.isSafeInteger(r.revision)&&r.revision>=0&&Array.isArray(r.formats)&&r.formats.every(f=>object(f)&&typeof f.id==="string"&&own(formatLabels,f.format)&&own(methodLabels,f.method)&&typeof f.ready==="boolean"&&(f.quantity===null||(Number.isInteger(f.quantity)&&f.quantity>=1&&f.quantity<=999))&&(f.unitPriceCents===undefined||f.unitPriceCents===null||(Number.isSafeInteger(f.unitPriceCents)&&f.unitPriceCents>=0&&f.unitPriceCents<=99999999))&&Array.isArray(f.tasks)&&f.tasks.every(t=>object(t)&&own(taskProgress,t.action)&&taskProgress[t.action].includes(t.progress))));
+ return Array.isArray(value)&&value.every(r=>object(r)&&typeof r.resourceId==="string"&&typeof r.quickReady==="boolean"&&Number.isSafeInteger(r.revision)&&r.revision>=0&&Array.isArray(r.formats)&&r.formats.every(f=>object(f)&&typeof f.id==="string"&&own(formatLabels,f.format)&&own(methodLabels,f.method)&&typeof f.ready==="boolean"&&(f.quantity===null||(Number.isInteger(f.quantity)&&f.quantity>=1&&f.quantity<=999))&&(f.unitPriceCents===undefined||f.unitPriceCents===null||(Number.isSafeInteger(f.unitPriceCents)&&f.unitPriceCents>=0&&f.unitPriceCents<=99999999))&&(f.paid===undefined||typeof f.paid==="boolean")&&Array.isArray(f.tasks)&&f.tasks.every(t=>object(t)&&own(taskProgress,t.action)&&taskProgress[t.action].includes(t.progress))));
 }

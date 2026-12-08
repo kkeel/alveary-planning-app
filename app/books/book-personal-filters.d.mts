@@ -2,7 +2,7 @@ import type {BookStatus,BookDecisions} from "./book-decisions.mjs";
 import type {GroupedBookCourses} from "./book-course-groups.mjs";
 import type {BookPreparation,BookFormat} from "./book-preparation.mjs";
 export type PreparationMethodFilter="purchase"|"borrow"|"have"|"save"|"print"|"free";
-export type PreparationReadinessFilter="unset"|"not-ready"|"ordered"|"backordered"|"requested"|"received"|"saved"|"printed"|"unavailable"|"ready";
+export type PreparationReadinessFilter="unset"|"not-ready"|"in-cart"|"ordered"|"backordered"|"requested"|"received"|"saved"|"printed"|"unavailable"|"ready";
 export type BookPersonalFilters={studentIds:string[];decisions:BookStatus[];formats:BookFormat[];methods:PreparationMethodFilter[];readiness:PreparationReadinessFilter[]};
 export const decisionOptions:BookStatus[];
 export const formatOptions:BookFormat[];

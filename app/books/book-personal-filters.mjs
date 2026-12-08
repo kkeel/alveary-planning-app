@@ -4,7 +4,7 @@ import {isTopicAssigned} from "../components/topic-assignment.mjs";
 export const decisionOptions=["unreviewed","use","have","need","borrow","not_using"];
 export const formatOptions=["physical","ebook","audio","pdf","unspecified"];
 export const methodOptions=["purchase","borrow","have","save","print","free"];
-export const readinessOptions=["unset","not-ready","ordered","backordered","requested","received","saved","printed","unavailable","ready"];
+export const readinessOptions=["unset","not-ready","in-cart","ordered","backordered","requested","received","saved","printed","unavailable","ready"];
 export const emptyBookFilters=()=>({studentIds:[],decisions:[],formats:[],methods:[],readiness:[]});
 export function personalFilterCount(value){return Object.values(normalizeBookFilters(value)).reduce((n,items)=>n+items.length,0);}
 export function preparationFilterCount(value){const f=normalizeBookFilters(value);return f.formats.length+f.methods.length+f.readiness.length;}
