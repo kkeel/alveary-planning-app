@@ -16,7 +16,7 @@ import FloatingChoiceMenu from "./FloatingChoiceMenu";
 import { coursePriorityRollup } from "./shared-priority.mjs";
 import { isTopicAssigned } from "./topic-assignment.mjs";
 import CourseInfoDisclosure from "./CourseInfoDisclosure";
-import PlanningScheduleGradeMeta from "./PlanningScheduleGradeMeta";
+import PlanningScheduleGradeMeta, {hasCourseDetails} from "./PlanningScheduleGradeMeta";
 import DetailViewSwitch from "./DetailViewSwitch";
 import { buildTopicSharingIndex, hasSharedTopic } from "./topic-sharing";
 import PlacementSymbol from "./PlacementSymbol";
@@ -223,7 +223,7 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
               const open = Boolean(
                 (desk.planDetails === "topics" && hasTopics) ||
                 (desk.planDetails === "detailed" && (hasTopics || infoOpen)) ||
-                (desk.planDetails === "compact" && openId === course.courseId) ||
+                (desk.planDetails === "compact" && openId === course.courseId && (hasDetails || hasTopics)) ||
                 infoOpen || editing || editingTopicCourseId === course.courseId);
               const topicsOnly = desk.planDetails === "topics" && hasTopics &&
                 !infoOpen && !editing && editingTopicCourseId !== course.courseId;
@@ -309,7 +309,7 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
                 </FloatingChoiceMenu>
                   </div>
 </div>
-                {open && <div className="pd-review pd-think-review myplan-review"
+                {open && (infoOpen || hasTopics || editing || editingTopicCourseId === course.courseId || shared) && <div className="pd-review pd-think-review myplan-review"
                   id={detailsId} role="region" aria-label={"Details for " + title}>
                   {item && infoOpen && <div className="pd-course-inline-details">
                      <PlanningScheduleGradeMeta course={item} detailed/>
