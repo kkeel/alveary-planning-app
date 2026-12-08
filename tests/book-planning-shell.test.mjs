@@ -83,7 +83,7 @@ assert.deepEqual(bookContextsFromGroups(combined).get("one").map(c=>[c.courseId,
 assert.match(bookContent,/variant==="portable"&&desk.bookOrganize==="book"&&!desk.bookPreparationFocus/);
 assert.match(desk,/<label className="bp-header-organize"/);
 assert.match(desk,/desk.setBookTab\("preparation"\)/);
-assert.match(bookContent,/bp-mini-content">\s*\{bookContent\}/);
+assert.match(bookContent,/bp-mini-content">[\s\S]*?<BookLedgerOverview[\s\S]*?\{bookContent\}/);
 assert.ok(desk.indexOf("bp-header-term-filter")<desk.indexOf("bp-header-organize"));
 assert.doesNotMatch(books,/bp-header-organize/);
 assert.match(file("app/books/BookStatusEditor.tsx"),/if\(needsContext&&!selected\)return/);
@@ -129,3 +129,10 @@ assert.match(bookContent,/byStatus\?readinessIcons\[id as ReadinessStatus\]:meth
 assert.match(bookCss,/\.bp-mini-focus-tabs \{ grid-template-columns:repeat\(3,minmax\(0,1fr\)\); container-type:inline-size/);
 assert.match(bookCss,/@container \(max-width: 290px\) \{ \.bp-mini-focus-tabs button \.bp-focus-label \{ display:none/);
 for(const label of ["Books","Preparation","Budget"])assert.ok(desk.includes('aria-label="'+label+'" title="'+label+'"'));
+
+import {ledgerOverviewItems,ledgerQuickMatch} from "../app/books/book-ledger-overview.mjs";
+const summaryFixture=ledgerOverviewItems([{id:"x"},{id:"x"},{id:"y"}],[{resourceId:"x",formats:[{id:"p",method:"purchase",ready:false,quantity:2,unitPriceCents:1200,tasks:[{action:"purchase",progress:"pending"}]},{id:"s",method:"undecided",ready:true,tasks:[{action:"save",progress:"saved"}]}]}],{});
+assert.equal(summaryFixture.length,3);
+assert.equal(summaryFixture.filter(i=>ledgerQuickMatch(i,"purchase"))[0].estimate,2400);
+assert.equal(summaryFixture.filter(i=>ledgerQuickMatch(i,"ready")).length,1);
+assert.equal(summaryFixture.filter(i=>ledgerQuickMatch(i,"planning")).length,1);
