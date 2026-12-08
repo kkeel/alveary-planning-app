@@ -116,7 +116,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
       <h3>My Books</h3>
       <span className="bp-subtle">{schoolBooks.length} {schoolBooks.length===1?"resource":"resources"}</span>
     </header>}
-    <p className="pd-intro pd-planning-guidance bp-book-guidance">{plan.bookDecisions?"Books you’ve chosen to use in your school.":"Recommended books for your chosen courses, ready to review."}</p>
+    <p className="pd-intro pd-planning-guidance bp-book-guidance">{variant==="portable"&&desk.bookTab==="budget"?"Review your resources for budgeting. Cost entry is coming next.":variant==="portable"&&desk.bookTab==="preparation"?"Gather and prepare your resources for school.":plan.bookDecisions?"Books you’ve chosen to use in your school.":"Recommended books for your chosen courses, ready to review."}</p>
     {!plan.ready ? <p className="bp-empty">Loading your course selections…</p> :
       !plannedCourses.length ? <div className="bp-empty">
         <p>As you add courses to My Plan, their recommended books will appear here automatically.</p>
@@ -238,7 +238,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
   const filterControl=plan.bookDecisions?<BookPersonalFilter value={filters} onChange={desk.setBookDeskFilters} students={plan.students} preparationAvailable={Boolean(plan.bookPreparation)} term={desk.bookTerm} onTermChange={desk.setBookTerm} confirmed/>:<BookTermPicker className="bp-term-filter" value={desk.bookTerm} onChange={desk.setBookTerm}/>;
 
   if(variant==="portable")return <div className="bp-mini-content">
-    {desk.bookTab==="books"?bookContent:budgetContent}
+    {bookContent}
     <Link className="bp-open-list" href="/books"
       onClick={()=>{desk.setBookScope("school");desk.setBookMode("browse");}}>
       View My Books in the list <ChevronRight size={14}/>
@@ -252,8 +252,8 @@ export default function BookPlanningContent({ variant = "portable" }: {
         <p>See your actual school book recommendations and change the emphasis without losing them.</p>
       </div>
       <div className="bp-focus-tabs" role="group" aria-label="Book Planning focus">
-        <button type="button" className={desk.bookTab==="books"?"is-active":""}
-          aria-pressed={desk.bookTab==="books"} onClick={()=>desk.setBookTab("books")}>
+        <button type="button" className={desk.bookTab!=="budget"?"is-active":""}
+          aria-pressed={desk.bookTab!=="budget"} onClick={()=>desk.setBookTab("books")}>
           <BookOpen size={15}/> My Books
         </button>
         <button type="button" className={desk.bookTab==="budget"?"is-active":""}
@@ -268,19 +268,19 @@ export default function BookPlanningContent({ variant = "portable" }: {
         onClick={()=>setRelatedOpen(open=>!open)}>
         {relatedOpen?<PanelRightClose size={15}/>:<PanelRightOpen size={15}/>}
         {relatedOpen?"Hide related information":
-          desk.bookTab==="books"?"Show budget beside books":"Show books beside budget"}
+          desk.bookTab!=="budget"?"Show budget beside books":"Show books beside budget"}
       </button>
     </div>
     <div className={"bp-full-layout"+(relatedOpen?" has-related":"")}>
-      <div className="bp-primary" aria-label={desk.bookTab==="books"?"My Books":"Budget"}>
-        {desk.bookTab==="books"?bookContent:budgetContent}
+      <div className="bp-primary" aria-label={desk.bookTab!=="budget"?"My Books":"Budget"}>
+        {desk.bookTab!=="budget"?bookContent:budgetContent}
       </div>
       {relatedOpen && <aside className="bp-related" aria-label="Related information">
         <header className="bp-related-header">
-          {desk.bookTab==="books"?<><Wallet size={16}/> Related budget</>:
+          {desk.bookTab!=="budget"?<><Wallet size={16}/> Related budget</>:
             <><GraduationCap size={16}/> Related school books</>}
         </header>
-        {desk.bookTab==="books"?budgetContent:bookContent}
+        {desk.bookTab!=="budget"?budgetContent:bookContent}
       </aside>}
     </div>
   </section>;

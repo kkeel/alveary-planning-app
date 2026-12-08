@@ -11,6 +11,15 @@ type DetailMode = CourseDetailMode;
 export type BookDisplayField = "preparation" | "connections" | "terms";
 const bookDisplayFields:BookDisplayField[]=["preparation","connections","terms"];
 function normalizeBookDisplay(value:unknown):BookDisplayField[]{return Array.isArray(value)?bookDisplayFields.filter(field=>value.includes(field)):["preparation"];}
+type BookFocus = "books" | "preparation" | "budget";
+type BookFocusDisplays = Record<BookFocus,BookDisplayField[]>;
+const initialBookDisplays:BookFocusDisplays={books:["connections"],preparation:["preparation"],budget:["preparation","terms"]};
+function normalizeBookFocusDisplays(input:unknown,legacy:unknown):BookFocusDisplays{
+ const saved=input&&typeof input==="object"?input as Partial<BookFocusDisplays>:{};
+ return {books:Array.isArray(saved.books)?normalizeBookDisplay(saved.books):initialBookDisplays.books,
+ preparation:Array.isArray(saved.preparation)?normalizeBookDisplay(saved.preparation):Array.isArray(legacy)?normalizeBookDisplay(legacy):initialBookDisplays.preparation,
+ budget:Array.isArray(saved.budget)?normalizeBookDisplay(saved.budget):initialBookDisplays.budget};
+}
 type PlanningDeskState = {
   listDetails: CourseDetailMode;
   thinkDetails: DetailMode;
@@ -27,7 +36,7 @@ type PlanningDeskState = {
   tabExplicit: boolean;
   courseMode: "browse" | "plan";
   bookMode: "browse" | "plan";
-  bookTab: "books" | "budget";
+  bookTab: BookFocus;
   bookTerm: BookTerm;
   bookListFilters: BookPersonalFilters;
   bookDeskFilters: BookPersonalFilters;
@@ -36,6 +45,7 @@ type PlanningDeskState = {
   bookDetails: DetailMode;
   bookDeskDetails: DetailMode;
   bookDisplay: BookDisplayField[];
+  bookFocusDisplays:BookFocusDisplays;
   grades: number[];
   country: CountryFilter;
   subjectFilter: string;
@@ -49,7 +59,7 @@ type PlanningDeskContextValue = PlanningDeskState & {
   clearBookPreparationFocus:()=>void;
   setCourseMode: (mode: "browse" | "plan") => void;
   setBookMode: (mode: "browse" | "plan") => void;
-  setBookTab: (tab: "books" | "budget") => void;
+  setBookTab: (tab: BookFocus) => void;
   setBookTerm: (term: BookTerm) => void;
   setBookListFilters:(filters:BookPersonalFilters)=>void;
   setBookDeskFilters:(filters:BookPersonalFilters)=>void;
@@ -85,8 +95,8 @@ const defaults: PlanningDeskState = {
   // The planning workspaces keep their calmer Expanded topic-first defaults.
   listDetails: "detailed", thinkDetails: "topics", planDetails: "topics",
   thinkTankIds: [], excludedTopicIdsByCourse: {}, subjectOrder: [], orderedIdsBySubject: {},
-  collapsedSubjects: [], quiet: false, tab: "plan", tabExplicit: false, courseMode: "browse", bookMode: "browse", bookTab: "books", bookTerm: "all", bookDetails: "detailed", bookDeskDetails: "topics", bookScope: "school", bookOrganize: "status",
-  bookDisplay:["preparation"],
+  collapsedSubjects: [], quiet: false, tab: "plan", tabExplicit: false, courseMode: "browse", bookMode: "browse", bookTab: "preparation", bookTerm: "all", bookDetails: "detailed", bookDeskDetails: "topics", bookScope: "school", bookOrganize: "status",
+  bookDisplay:["preparation"],bookFocusDisplays:initialBookDisplays,
   bookListFilters:emptyBookFilters(),bookDeskFilters:emptyBookFilters(),
   grades: [], country: "all", subjectFilter: "", courseSearch: "", notes: "",
 };
@@ -156,8 +166,9 @@ export function PlanningDeskProvider({ children, storageScope }: { children: Rea
           // alone should not force a first-time member into full-page Planning.
           courseMode: saved.courseMode === "plan" ? "plan" : "browse",
           bookMode: saved.bookMode === "plan" ? "plan" : "browse",
-          bookDisplay:normalizeBookDisplay(saved.bookDisplay),
-          bookTab: saved.bookTab === "budget" ? "budget" : "books",
+          bookFocusDisplays:normalizeBookFocusDisplays(saved.bookFocusDisplays,saved.bookDisplay),
+          bookTab: saved.bookTab === "budget" ? "budget" : saved.bookTab === "books" && saved.bookFocusDisplays ? "books" : "preparation",
+          bookDisplay:normalizeBookFocusDisplays(saved.bookFocusDisplays,saved.bookDisplay)[saved.bookTab === "budget" ? "budget" : saved.bookTab === "books" && saved.bookFocusDisplays ? "books" : "preparation"],
           bookTerm: normalizeBookTerm(saved.bookTerm),
           bookListFilters:normalizeBookFilters(saved.bookListFilters),bookDeskFilters:normalizeBookFilters(saved.bookDeskFilters),
           bookDetails: saved.bookDetails === "compact" ? "compact" : saved.bookDetails === "detailed" ? "detailed" : "topics",
@@ -205,18 +216,18 @@ export function PlanningDeskProvider({ children, storageScope }: { children: Rea
 
   const api = useMemo<PlanningDeskContextValue>(() => ({
     ...value, ready, bookPreparationFocus,
-    focusBookPreparation:(courseId,topicId,resourceId)=>{setBookPreparationFocus(old=>({courseId,topicId,resourceId,revision:(old?.revision??0)+1}));setValue(v=>({...v,quiet:false,bookTab:"books"}));},
+    focusBookPreparation:(courseId,topicId,resourceId)=>{setBookPreparationFocus(old=>({courseId,topicId,resourceId,revision:(old?.revision??0)+1}));setValue(v=>({...v,quiet:false,bookTab:"preparation",bookDisplay:v.bookFocusDisplays.preparation}));},
     clearBookPreparationFocus:()=>setBookPreparationFocus(null),
     setCourseMode,
     setBookMode: mode => setValue(v => v.bookMode === mode ? v : {...v,bookMode:mode}),
-    setBookTab: tab => setValue(v => v.bookTab === tab ? v : {...v,bookTab:tab}),
+    setBookTab: tab => setValue(v => v.bookTab === tab ? v : {...v,bookTab:tab,bookDisplay:v.bookFocusDisplays[tab]}),
     setBookListFilters: filters=>setValue(v=>({...v,bookListFilters:normalizeBookFilters(filters)})),
     setBookDeskFilters: filters=>{setBookPreparationFocus(null);setValue(v=>({...v,bookDeskFilters:normalizeBookFilters(filters)}));},
     setBookTerm: term => {setBookPreparationFocus(null);setValue(v => v.bookTerm === term ? v : {...v,bookTerm:term});},
     setBookScope: scope => setValue(v => v.bookScope === scope ? v : {...v,bookScope:scope}),
     setBookOrganize: organize => {setBookPreparationFocus(null);setValue(v => v.bookOrganize === organize ? v : {...v,bookOrganize:organize});},
     setBookDetails: detail => setValue(v => v.bookDetails === detail ? v : {...v,bookDetails:detail}),
-    toggleBookDisplay:field=>setValue(v=>({...v,bookDisplay:v.bookDisplay.includes(field)?v.bookDisplay.filter(x=>x!==field):[...v.bookDisplay,field]})),
+    toggleBookDisplay:field=>setValue(v=>{const next=v.bookDisplay.includes(field)?v.bookDisplay.filter(x=>x!==field):[...v.bookDisplay,field];return {...v,bookDisplay:next,bookFocusDisplays:{...v.bookFocusDisplays,[v.bookTab]:next}};}),
     setBookDeskDetails: detail => setValue(v => v.bookDeskDetails === detail ? v : {...v,bookDeskDetails:detail}),
     setListDetails: mode => setValue(v => v.listDetails === mode ? v : {...v,listDetails:mode}),
     setThinkDetails: mode => setValue(v => v.thinkDetails === mode ? v : {...v,thinkDetails:mode}),
