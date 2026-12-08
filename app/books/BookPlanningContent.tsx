@@ -18,7 +18,7 @@ import BookResourceRow from "./BookResourceRow";
 import BookLedgerOverview from "./BookLedgerOverview";
 import BookPersonalFilter from "./BookPersonalFilter";
 import BookLedgerToolbar from "./BookLedgerToolbar";
-import {ledgerOverviewItems,ledgerQuickMatch,filterLedgerGroups,type LedgerQuick} from "./book-ledger-overview.mjs";
+import {schoolBudgetItems,ledgerOverviewItems,ledgerQuickMatch,filterLedgerGroups,type LedgerQuick} from "./book-ledger-overview.mjs";
 import { useDemoPlan } from "../components/DemoPlanContext";
 import { usePlanningDesk } from "../components/PlanningDeskContext";
 import { usePlannerAuth } from "../components/PlannerAuthProvider";
@@ -51,7 +51,8 @@ export default function BookPlanningContent({ variant = "portable" }: {
   const annualBudgetGroups=useMemo(()=>plan.bookDecisions?confirmedBookGroups(buildBookCourseGroups(resources,courses,{scope:"school",savedCourses:plan.courses,students:plan.students,privateBooks:plan.privateBooks,customCourses:plan.customCourses,term:"all",bookDecisions:plan.bookDecisions,confirmedOnly:true}),plan.bookDecisions):null,[plan.courses,plan.students,plan.privateBooks,plan.customCourses,plan.bookDecisions]);
   const firstTerms=useMemo(()=>annualBudgetGroups?firstBookTerms(annualBudgetGroups):new Map<string,number>(),[annualBudgetGroups]);
   const overviewItems=useMemo(()=>ledgerOverviewItems(overviewBooks,plan.bookPreparation??[],filters,firstTerms),[overviewBooks,plan.bookPreparation,filters,firstTerms]);
-  const annualBudgetItems=useMemo(()=>annualBudgetGroups?ledgerOverviewItems(booksFromCourseGroups(filterPersonalBookGroups(annualBudgetGroups,filters,plan.courses,plan.bookDecisions,plan.bookPreparation)),plan.bookPreparation??[],filters,firstTerms):overviewItems,[annualBudgetGroups,filters,plan.courses,plan.bookDecisions,plan.bookPreparation,firstTerms,overviewItems]);
+  const rawAnnualBudgetItems=useMemo(()=>annualBudgetGroups?ledgerOverviewItems(booksFromCourseGroups(filterPersonalBookGroups(annualBudgetGroups,filters,plan.courses,plan.bookDecisions,plan.bookPreparation)),plan.bookPreparation??[],filters,firstTerms):overviewItems,[annualBudgetGroups,filters,plan.courses,plan.bookDecisions,plan.bookPreparation,firstTerms,overviewItems]);
+  const annualBudgetItems=schoolBudgetItems(rawAnnualBudgetItems,plan.privateBooks?.purchaseLines,Object.values(filters).every(v=>v.length===0));
   const budgetItems=desk.bookTerm==="all"?annualBudgetItems:annualBudgetItems.filter(i=>i.term===Number(desk.bookTerm.slice(-1)));
   const summaryItems=desk.bookTab==="budget"?budgetItems:overviewItems;
   const activeQuick=!desk.bookPreparationFocus?quick:null;
