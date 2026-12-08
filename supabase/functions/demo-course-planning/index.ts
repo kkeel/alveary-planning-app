@@ -302,10 +302,11 @@ Deno.serve(async (req: Request) => {
       const a=c.action;
       const formatId=studentId(c.formatId);
       const oneOf=(v:unknown,values:string[])=>typeof v==="string"&&values.includes(v);
-      const allowed=["set_cost","ensure_smart","add_smart","add_format","add_default","set_format","replace_task","remove_format","set_method","set_task","remove_task","format_ready","resource_ready"];
-      const states:Record<string,string[]>={purchase:["pending","ordered","backordered","received","unavailable"],request:["pending","requested","received","unavailable"],save:["pending","saved","unavailable"],print:["pending","printed"],free:["pending","unavailable"]};
+      const allowed=["set_paid","set_cost","ensure_smart","add_smart","add_format","add_default","set_format","replace_task","remove_format","set_method","set_task","remove_task","format_ready","resource_ready"];
+      const states:Record<string,string[]>={purchase:["pending","in-cart","ordered","backordered","received","unavailable"],request:["pending","requested","received","unavailable"],save:["pending","saved","unavailable"],print:["pending","printed"],free:["pending","unavailable"]};
       const validTask=typeof c.task==="string"&&Object.hasOwn(states,c.task);
       if(!oneOf(a,allowed)||(a!=="resource_ready"&&!formatId)||
+         (a==="set_paid"&&typeof c.paid!=="boolean")||
          (a==="set_cost"&&(typeof c.quantity!=="number"||!Number.isInteger(c.quantity)||c.quantity<1||c.quantity>999||(c.unitPriceCents!==null&&(typeof c.unitPriceCents!=="number"||!Number.isSafeInteger(c.unitPriceCents)||c.unitPriceCents<0||c.unitPriceCents>99999999))))||
          ((a==="ensure_smart"||a==="add_smart")&&(!oneOf(c.method,["purchase","have","borrow","save","print","free"])||!oneOf(c.format,["physical","ebook","audio","pdf","unspecified"])))||
          ((a==="add_format"||a==="set_format")&&!oneOf(c.format,["physical","ebook","audio","pdf","unspecified"]))||
@@ -320,7 +321,7 @@ Deno.serve(async (req: Request) => {
         p_action:a,p_resource_id:resourceId,p_format_id:formatId,
         p_format:a==="set_cost"?String(c.quantity):a==="add_format"||a==="set_format"||a==="ensure_smart"||a==="add_smart"?c.format:null,p_method:a==="set_cost"?(c.unitPriceCents===null?null:String(c.unitPriceCents)):a==="set_method"||a==="replace_task"||a==="ensure_smart"||a==="add_smart"?c.method:null,
         p_task:a==="replace_task"?c.previousTask:a==="set_task"||a==="remove_task"?c.task:null,p_progress:a==="set_task"?c.progress:null,
-        p_ready:a==="format_ready"||a==="resource_ready"?c.ready:null,
+        p_ready:a==="set_paid"?c.paid:a==="format_ready"||a==="resource_ready"?c.ready:null,
       });
       assertDatabase(error,"book_preparation_save_failed");
     }

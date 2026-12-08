@@ -26,3 +26,6 @@ Need/Have/Borrow select a first default through ensure_smart, queued after the e
 
 ### Inline cost prototype (backend review required)
 Member-entered estimated unit price in integer cents, nullable, and quantity (default display 1), per format. No inferred paid amounts or aggregate totals. Currency is the member's planning currency; explicit currency support and actual spending follow before financial aggregation. set_cost uses existing RPC text slots p_format (quantity) and p_method (cents or null) only for this action, preserving permissions and readiness. Review SQL and deploy edge function before merging. Cost summary click edits inline, save on Enter/blur, Escape cancels; narrow screens may wrap. Costs toggle independent; nonpurchase lines without costs stay quiet. No live backend change in draft.
+
+### Purchase budget (draft)
+Purchase progress includes in-cart. Keep existing quantity and unit price. Paid is independent of readiness: ordered/received default to paid, pending/in-cart default unpaid, backordered/unavailable preserve paid. Existing ordered/received purchase lines backfill paid; existing backordered lines default unpaid and may be corrected. Payment correction does not reopen readiness. The existing service-role-only RPC and ownership checks remain in force. No browser grants or additional price field.
