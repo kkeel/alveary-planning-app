@@ -103,3 +103,7 @@ test("Expanded hides single-course schedule panels, Detailed keeps independent c
  assert.match(css,/\.pd-idea\.is-topics-only/);
  assert.match(css,/\.pd-topic-title-button\[aria-expanded="true"\]/);
 });
+
+// The full planning toolbar must not inherit the capped browse width or distribute its two controls.
+assert.ok(readFileSync(new URL("../app/courses/CourseExplorer.tsx",import.meta.url),"utf8").includes("cx-toolbar--planning"));
+assert.match(readFileSync(new URL("../app/courses/course-explorer.css",import.meta.url),"utf8"),/\.cx-toolbar\.cx-toolbar--planning\s*\{[^}]*max-width:none;[^}]*justify-content:flex-start;/);

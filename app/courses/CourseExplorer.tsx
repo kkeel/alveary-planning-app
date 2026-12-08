@@ -578,7 +578,7 @@ export default function CourseExplorer() {
     </header>
 
     <div className="cx-toolbar-sticky">
-    <div className="cx-toolbar" aria-label="Course List tools">
+    <div className={"cx-toolbar" + (signedIn && mode === "plan" ? " cx-toolbar--planning" : "")} aria-label="Course List tools">
       {signedIn && <div className="cx-mode-switch" role="group" aria-label="Course views">
         <button type="button" className={mode === "browse" ? "is-current" : ""} onClick={() => setMode("browse")}>
           <List size={14} /> List
