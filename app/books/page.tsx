@@ -157,7 +157,7 @@ function BookListContent() {
     <header className="cx-heading bk-list-heading">
       <div className="bk-list-heading-top">
         <div>
-          <h1>{signedIn && mode==="plan" ? "Book Planning" :
+          <h1>{signedIn && mode==="plan" ? "Planning Desk" :
             requestedId ? "Course Books" :
             signedIn ? signedInScope==="school" ? "My Books" : "Book List" :
             "Explore Books"}</h1>

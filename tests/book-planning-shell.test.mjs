@@ -158,5 +158,10 @@ assert.doesNotMatch(ledgerOverview,/Known estimate/);
 assert.match(bookContent,/if\(variant==="portable"\)return ledger/);
 assert.match(bookContent,/\{ledger\}/);
 assert.match(bookContent,/key:"preparation",label:"Preparation"/);
-assert.match(bookContent,/desk.setBookDetails\(key\)/);
+assert.match(bookContent,/onChange=\{desk.setBookDetails\}/);
 assert.doesNotMatch(bookContent,/budgetContent|relatedOpen/);
+
+assert.match(books,/mode==="plan" \? "Planning Desk"/);
+assert.match(bookContent,/key:"budget",label:"Budget",Icon:DollarSign/);
+assert.doesNotMatch(bookContent,/<h2>Book Planning<\/h2>/);
+assert.match(bookContent,/<DetailViewSwitch label="Book Planning Desk"/);
