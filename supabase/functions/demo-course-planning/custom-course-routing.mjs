@@ -11,6 +11,7 @@ export function validDefinition(d){
   const grades=d.grades??[], schedules=d.schedules??[];
   return Array.isArray(grades)&&grades.length<=13&&grades.every(g=>Number.isInteger(g)&&g>=0&&g<=12)&&
     Array.isArray(schedules)&&schedules.length<=30&&schedules.every(s=>obj(s)&&
+      (s.id==null||validId(s.id))&&
       [s.weekly,s.minutes].every(v=>v==null||(Number.isInteger(v)&&v>0&&v<=2147483647))&&
       [s.weeklyPlus,s.minutesPlus].every(v=>v==null||typeof v==="boolean")&&
       (!s.weeklyPlus||s.weekly!=null)&&(!s.minutesPlus||s.minutes!=null)&&
@@ -28,6 +29,8 @@ export function customRoute(p){
   const base={p_custom_id:id,p_definition:null,p_student_ids:null,p_assign:null};
   if(p.action==="create_custom_course"||p.action==="edit_custom_course"){
     if(!validDefinition(p.definition))return invalid();
+    const scheduleIds=(p.definition.schedules??[]).map(s=>s.id).filter(id=>id!=null);
+    if(new Set(scheduleIds).size!==scheduleIds.length||(p.action==="create_custom_course"&&scheduleIds.length))return invalid();
     const ids=p.studentIds??[];
     if(!Array.isArray(ids)||ids.length>30||!ids.every(validId)||(p.action==="edit_custom_course"&&ids.length))return invalid();
     return {...base,p_action:p.action==="create_custom_course"?"create":"edit",p_definition:p.definition,p_student_ids:ids};
