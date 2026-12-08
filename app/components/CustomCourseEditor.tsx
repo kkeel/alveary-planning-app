@@ -47,7 +47,7 @@ function CustomCourseEditor({definition,onClose,onSaved}:{definition?:PrivateCus
   async function save(planned:boolean){
     if(!valid||saving||(!definition&&planned&&!students.length))return;
     setSaving(true);setError("");
-    const normalized={...draft,title:draft.title.trim(),schedules:draft.schedules};
+    const normalized={...draft,title:draft.title.trim(),schedules:draft.schedules.map(s=>({...s,gradeBand:null,note:null}))};
     const ok=await demo.saveCustomCourse(normalized,definition?"custom:"+definition.id:undefined,planned?students:[]);
     setSaving(false);
     if(ok)onSaved(planned);else setError("Your course couldn't be saved. Your changes are still here.");
