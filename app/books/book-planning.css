@@ -1366,3 +1366,32 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
   grid-template-columns:34px minmax(60px,1fr) minmax(60px,1fr) 30px; gap:4px;
  }
 }
+
+/* Keep the financial cluster compact instead of stretching monetary columns
+   to absorb spare page width. Reserve the extra space as a group gutter. */
+.bp-full-ledger[data-ledger-costs="true"] {
+ --bp-prep-track:minmax(475px,1.25fr);
+ --bp-format-tracks:minmax(62px,.7fr) minmax(62px,.7fr) minmax(74px,.8fr) 222px 16px;
+}
+.bp-full-ledger[data-ledger-prep="false"][data-ledger-costs="true"] {
+ --bp-prep-track:minmax(385px,1.05fr);
+ --bp-format-tracks:minmax(62px,.7fr) minmax(62px,.7fr) 222px;
+}
+@container (min-width:960px) {
+ .bp-full-ledger .bp-col-cost-head,
+ .bp-full-ledger .bk-prep-inline-row .bk-inline-cost,
+ .bp-full-ledger .bk-inline-cost-placeholder { padding-left:22px; }
+ .bp-full-ledger .bp-col-cost-head,
+ .bp-full-ledger .bk-prep-inline-row .bk-inline-cost {
+  grid-template-columns:30px minmax(68px,1fr) minmax(68px,1fr) 22px; gap:4px;
+ }
+}
+@container (min-width:1200px) {
+ .bp-full-ledger .bp-col-cost-head,
+ .bp-full-ledger .bk-prep-inline-row .bk-inline-cost,
+ .bp-full-ledger .bk-inline-cost-placeholder { padding-left:28px; }
+ .bp-full-ledger .bp-col-cost-head,
+ .bp-full-ledger .bk-prep-inline-row .bk-inline-cost {
+  grid-template-columns:30px minmax(65px,1fr) minmax(65px,1fr) 22px; gap:4px;
+ }
+}
