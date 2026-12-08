@@ -213,6 +213,7 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
           {!collapsed && <div className="pd-subject-items pd-think-course-list">
             {courses.map(course => {
               const item: CatalogCourse | undefined = lookup.get(course.courseId);
+              if(demo.pendingCustomCourseIds.includes(course.courseId))return <div className="pd-idea myplan-row" key={course.courseId} aria-busy="true"><div className="pd-idea-heading"><span className="pd-idea-review"><SquareCheckBig size={14}/><span>{item?.title ?? "Custom course"}<small className="pd-topic-count-note"> · Custom · Saving…</small><small className="myplan-summary">{studentSummary(course,demo.students,demo.assignmentArrangements,demo.sharedArrangements)}</small></span></span></div></div>;
               const custom = Boolean(customId(course.courseId));
               const hasTopics = item?.type === "Combined Course";
               const infoOpen = desk.planDetails === "detailed"

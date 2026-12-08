@@ -8,6 +8,7 @@ import { demoteIfNoAssignedTopics, isTopicAssigned } from "./topic-assignment.mj
 import { nextCourseIdeaAll, isUnusedSavedCourse } from "../courses/list-row-status.mjs";
 import catalog from "../courses/catalog-preview.json";
 import { readConfirmedPlan, writeConfirmedPlan, clearConfirmedPlans, canAcceptRefresh } from "./confirmed-plan-cache.mjs";
+import { previewCustomCourse } from "./optimistic-custom-course.mjs";
 import { validCustomSnapshot, customId } from "./custom-course-snapshot.mjs";
 import { previewTopicsForCourse } from "../courses/optimistic-topics.mjs";
 
@@ -73,6 +74,7 @@ type DemoPlanContextValue = {
   confirmedSinceLoad: boolean;
   courses: SavedCourse[]; students: PlanningStudent[];
   customCourses: PrivateCustomCourse[];
+  pendingCustomCourseIds: string[];
   saveCustomCourse: (definition:CustomCourseDraft, courseId?:string, studentIds?:string[])=>Promise<boolean>;
   deleteCustomCourse: (courseId:string)=>Promise<boolean>;
   studentGroups: PlanningGroup[]; studentPreferences: StudentPreference[];
@@ -161,6 +163,8 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
   const latestConfirmed = useRef<DemoPlanSnapshot>(blank);
   const chain = useRef<Promise<unknown>>(Promise.resolve());
   const pending = useRef(0);
+  const pendingCustom = useRef(new Set<string>());
+  const [pendingCustomCourseIds,setPendingCustomCourseIds]=useState<string[]>([]);
   const enabled = useRef(false);
   const revision=useRef(0);
   const loadSequence=useRef(0);
@@ -242,6 +246,9 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
       setError("Your plan is still connecting. Please try again when it is ready.");
       return Promise.resolve(reportResult?false:undefined);
     }
+    if ("courseId" in fields && typeof fields.courseId==="string" && pendingCustom.current.has(fields.courseId)) {
+      return Promise.resolve(reportResult?false:undefined);
+    }
     if (optimistic) setSnapshot(v => optimistic(v));
     setError(null);
     revision.current += 1;
@@ -254,6 +261,8 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
       confirm(data);
       pending.current -= 1;
       if (pending.current === 0) {
+        pendingCustom.current.clear();
+        setPendingCustomCourseIds([]);
         setSnapshot(data);
         setSaving(false);
         setConfirmedSinceLoad(true);
@@ -265,6 +274,8 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
       // Failed writes never enter the confirmed snapshot. A later operation
       // may still be queued; its successful response will restore consistency.
       if (pending.current === 0) {
+        pendingCustom.current.clear();
+        setPendingCustomCourseIds([]);
         setSnapshot(latestConfirmed.current);
         setSaving(false);
       }
@@ -274,9 +285,17 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
   }, [ready, request, confirm]);
 
   const saveCustomCourse = useCallback(async (definition:CustomCourseDraft,courseId?:string,studentIds:string[]=[]) => {
-    if(courseId&&!customId(courseId))return false;
-    return (await mutate(courseId?"edit_custom_course":"create_custom_course",courseId?{courseId,definition}:{definition,studentIds},undefined,true))===true;
-  },[mutate]);
+    if(!enabled.current||!ready||(courseId&&!customId(courseId))||pendingCustom.current.size)return false;
+    const id=courseId?customId(courseId)!:crypto.randomUUID();
+    const projected={...definition,schedules:definition.schedules.map(s=>({...s,id:s.id??crypto.randomUUID()}))};
+    const previewKey="custom:"+id;
+    // Start the mutation before marking this row pending so its own edit passes the guard.
+    const work=mutate(courseId?"edit_custom_course":"create_custom_course",courseId?{courseId,definition}:{definition,studentIds},
+      current=>previewCustomCourse(current,projected,id,studentIds,Boolean(courseId),()=>crypto.randomUUID()) as DemoPlanSnapshot,true);
+    pendingCustom.current.add(previewKey);
+    setPendingCustomCourseIds([...pendingCustom.current]);
+    return (await work)===true;
+  },[mutate,ready]);
   const deleteCustomCourse = useCallback(async (courseId:string) => {
     if(!customId(courseId))return false;
     return (await mutate("delete_custom_course",{courseId},undefined,true))===true;
@@ -435,6 +454,8 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
         confirm(data);
         pending.current -= 1;
         if (pending.current === 0) {
+          pendingCustom.current.clear();
+          setPendingCustomCourseIds([]);
           setSnapshot(data);
           setSaving(false);
           setConfirmedSinceLoad(true);
@@ -444,7 +465,12 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
     } catch {
       if (enabled.current) {
         pending.current -= 1;
-        if (pending.current === 0) setSaving(false);
+        if (pending.current === 0) {
+          pendingCustom.current.clear();
+          setPendingCustomCourseIds([]);
+          setSnapshot(latestConfirmed.current);
+          setSaving(false);
+        }
         setError("That student couldn't be saved. Please try again.");
       }
       return false;
@@ -618,7 +644,7 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
 
   return <Context.Provider value={{
     ready, saving, refreshing, error, confirmedSinceLoad, courses: snapshot.courses, students: snapshot.students,
-    customCourses: snapshot.customCourses ?? [],saveCustomCourse,deleteCustomCourse,
+    customCourses: snapshot.customCourses ?? [],pendingCustomCourseIds,saveCustomCourse,deleteCustomCourse,
     studentGroups: snapshot.studentGroups, studentPreferences: snapshot.studentPreferences,
     assignmentPriorities: snapshot.assignmentPriorities,
     sharedPriorities: snapshot.sharedPriorities,

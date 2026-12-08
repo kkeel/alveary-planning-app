@@ -9,6 +9,7 @@ const subjects=["Architecture","Art","Bible","Citizenship","English","Geography"
 type Schedule=CustomCourseDraft["schedules"][number];
 const blankSchedule=():Schedule=>({weekly:null,minutes:null,weeklyPlus:false,minutesPlus:false,period:null,teacher:null,gradeBand:null,note:null});
 const blank=():CustomCourseDraft=>({title:"",subject:"",grades:[],description:null,tips:null,schedules:[]});
+type Recovery={draft:CustomCourseDraft;courseId?:string;students:string[];planned:boolean};
 type EditorAccess={available:boolean;open:(courseId?:string)=>void};
 const EditorContext=createContext<EditorAccess>({available:false,open:()=>{}});
 export function useCustomCourseEditor(){return useContext(EditorContext);}
@@ -21,21 +22,38 @@ export function CustomCourseEditorProvider({children}:{children:ReactNode}){
   // Until the coordinated rollout is enabled, no unfinished editor is exposed.
   const available=demo.ready && process.env.NEXT_PUBLIC_ENABLE_PRIVATE_CUSTOM_COURSES==="true";
   const [target,setTarget]=useState<string|null>(null);
+  const [recovery,setRecovery]=useState<Recovery|null>(null);
+  const [restored,setRestored]=useState<Recovery|null>(null);
+  const submitting=useRef(false);
+  const [submittingUI,setSubmittingUI]=useState(false);
+  const active=useRef(true);
+  useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
+  async function submit(item:Recovery){
+    if(submitting.current)return;
+    submitting.current=true;setSubmittingUI(true);setRecovery(null);setRestored(null);setTarget(null);
+    if(!item.courseId)desk.setTab(item.planned?"plan":"think");
+    let ok=false;
+    try{ok=await demo.saveCustomCourse(item.draft,item.courseId,item.students);}catch{}
+    if(!active.current)return;
+    submitting.current=false;setSubmittingUI(false);
+    if(!ok)setRecovery(item);
+  }
   const definition=target && target!=="new"?demo.customCourses.find(c=>"custom:"+c.id===target):undefined;
-  return <EditorContext.Provider value={{available,open:id=>{if(available)setTarget(id??"new");}}}>
+  return <EditorContext.Provider value={{available:available&&!submittingUI&&!recovery&&!demo.pendingCustomCourseIds.length,open:id=>{if(available&&!submitting.current&&!recovery&&!demo.pendingCustomCourseIds.length){setRestored(null);setTarget(id??"new");}}}}>
     {children}
-    {available&&target&&(target==="new"||definition)&&<CustomCourseEditor key={target} definition={definition}
-      onClose={()=>setTarget(null)} onSaved={planned=>{if(target==="new")desk.setTab(planned?"plan":"think");setTarget(null);}}/>}
+    {available&&recovery&&<div className="custom-save-recovery" role="alert"><strong>Custom course save not confirmed</strong><p>Your draft is still here. Check your plan for the course before submitting again, to avoid duplicates.</p><div><button type="button" onClick={()=>setRecovery(null)}>Discard draft</button><button type="button" disabled={submittingUI||demo.pendingCustomCourseIds.length>0} onClick={()=>{setRestored(recovery);setTarget(recovery.courseId??"new");setRecovery(null);}}>Review course</button></div></div>}
+    {available&&target&&(target==="new"||definition||restored)&&<CustomCourseEditor key={target} definition={definition} restored={restored}
+      onClose={()=>{setTarget(null);setRestored(null);}} onSubmit={submit}/> }
   </EditorContext.Provider>;
 }
-function CustomCourseEditor({definition,onClose,onSaved}:{definition?:PrivateCustomCourse;onClose:()=>void;onSaved:(planned:boolean)=>void}){
+function CustomCourseEditor({definition,restored,onClose,onSubmit}:{definition?:PrivateCustomCourse;restored:Recovery|null;onClose:()=>void;onSubmit:(item:Recovery)=>void}){
   const demo=useDemoPlan();
   const dialog=useRef<HTMLDialogElement>(null);
-  const [draft,setDraft]=useState<CustomCourseDraft>(()=>definition?{...definition,schedules:definition.schedules.map(s=>({...s}))}:blank());
-  const [students,setStudents]=useState<string[]>([]);
+  const [draft,setDraft]=useState<CustomCourseDraft>(()=>restored?.draft??(definition?{...definition,schedules:definition.schedules.map(s=>({...s}))}:blank()));
+  const [students,setStudents]=useState<string[]>(restored?.students??[]);
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState("");
-  const [selecting,setSelecting]=useState(false);
+  const [selecting,setSelecting]=useState(Boolean(restored?.planned));
   const [confirmDelete,setConfirmDelete]=useState(false);
   const [confirmDiscard,setConfirmDiscard]=useState(false);
   const dirty=JSON.stringify(draft)!==JSON.stringify(definition?{...definition,schedules:definition.schedules}:blank())||students.length>0;
@@ -46,11 +64,8 @@ function CustomCourseEditor({definition,onClose,onSaved}:{definition?:PrivateCus
   const valid=Boolean(draft.title.trim()&&draft.subject&&draft.schedules.every(s=>[s.weekly,s.minutes].every(v=>v!==null&&Number.isInteger(v)&&v>0&&v<=2147483647)));
   async function save(planned:boolean){
     if(!valid||saving||(!definition&&planned&&!students.length))return;
-    setSaving(true);setError("");
     const normalized={...draft,title:draft.title.trim(),schedules:draft.schedules.map(s=>({...s,gradeBand:null,note:null}))};
-    const ok=await demo.saveCustomCourse(normalized,definition?"custom:"+definition.id:undefined,planned?students:[]);
-    setSaving(false);
-    if(ok)onSaved(planned);else setError("Your course couldn't be saved. Your changes are still here.");
+    onSubmit({draft:normalized,courseId:definition?"custom:"+definition.id:restored?.courseId,students:planned?students:[],planned});
   }
   async function remove(){
     if(!definition||saving)return;

@@ -39,3 +39,5 @@
 @media(max-width:480px){.custom-course-editor header,.custom-course-editor footer,.custom-course-body{padding:12px}.custom-schedule-fields select{max-width:100%}}
 
 .custom-discard-confirm{padding:16px 20px;background:#f6f2e1;border-top:1px solid #d2d6d2;color:#262b26;flex:none}.custom-discard-confirm p{font-size:13px;margin:8px 0 12px}.custom-discard-confirm>div{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+
+.custom-save-recovery{position:fixed;bottom:20px;right:20px;z-index:1000;max-width:min(380px,calc(100vw - 40px));background:#fbfbf9;border:1px solid #d2d6d2;border-left:4px solid #964945;padding:16px;border-radius:4px;box-shadow:0 4px 18px #262b2620;color:#262b26;font-size:13px}.custom-save-recovery p{margin:8px 0 12px}.custom-save-recovery>div{display:flex;justify-content:flex-end;gap:8px}.custom-save-recovery button{font:inherit;padding:7px 10px;border:1px solid #d2d6d2;background:#fbfbf9;color:#596e5e;border-radius:3px}.custom-save-recovery button:last-child{background:#596e5e;color:white}.custom-save-recovery button:disabled{opacity:.5}

@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import {previewCustomCourse} from "../app/components/optimistic-custom-course.mjs";
+const original={courses:[{courseId:"catalog",stage:"planned",studentIds:["a"]}],customCourses:[],sharedPriorities:[{courseId:"catalog",priority:"Core"}]};
+const draft={title:"Math",subject:"Math",grades:[9],description:null,tips:null,schedules:[{weekly:5,minutes:40}]};
+const idea=previewCustomCourse(original,draft,"temporary",[],false,()=>"temporary-schedule");
+assert.equal(idea.courses[1].stage,"idea");
+assert.equal(idea.customCourses[0].schedules[0].id,"temporary-schedule");
+assert.equal(original.courses.length,1);
+assert.equal(draft.schedules[0].id,undefined);
+const plan=previewCustomCourse(original,draft,"temporary",["a","b","a"],false,()=>"temporary-schedule");
+assert.equal(plan.courses[1].stage,"planned");
+assert.deepEqual(plan.courses[1].studentIds,["a","b"]);
+const edited=previewCustomCourse(plan,{...draft,title:"Algebra"}, "temporary",[],true,()=>"other-schedule");
+assert.equal(edited.customCourses[0].title,"Algebra");
+assert.deepEqual(edited.courses,plan.courses);
+assert.deepEqual(edited.sharedPriorities,original.sharedPriorities);
+console.log("Optimistic custom course projection checks passed");
