@@ -97,7 +97,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
   const renderBooks=(books:typeof schoolBooks,context:string,groupedChoice=false)=>books.map(book=>{
     const [courseId,topicId=null]=JSON.parse(context) as [string,string?];
     const key=JSON.stringify([context,book.id]);
-    return <BookResourceRow key={book.id} book={book} decisionCourseId={courseId} decisionTopicId={topicId}
+    return <BookResourceRow fullLedger={variant==="full"} key={book.id} book={book} decisionCourseId={courseId} decisionTopicId={topicId}
       controlledDetails={openBook===key}
       onToggleDetails={()=>setOpenBook(old=>old===key?null:key)}
       density={density}
@@ -136,7 +136,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
           const contexts=bookContexts.get(book.id)??[];
           const first=contexts.find(c=>c.topicId||plan.courses.some(saved=>saved.courseId===c.courseId&&saved.studentIds.some(id=>plan.students.some(student=>student.id===id))))??contexts[0];
           const key=JSON.stringify(["book",book.id]);
-          return <BookResourceRow key={book.id} book={book} density={density} courseByEdition={courseByEdition}
+          return <BookResourceRow fullLedger={variant==="full"} key={book.id} book={book} density={density} courseByEdition={courseByEdition}
             mini planningView showLocation={false} memberView={status==="signed-in"} consolidatedContexts={contexts} preparationFormatIds={activeQuick?quickFormatIds.get(book.id):undefined} schoolSharing={sharing.get(book.id)}
             decisionCourseId={first?.courseId} decisionTopicId={first?.topicId??null}
             controlledDetails={openBook===key}
@@ -153,7 +153,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
               const uses=contexts.get(book.id)??[];
               const first=uses[0];
               const key=JSON.stringify(["student",student.id,book.id]);
-              return <BookResourceRow key={book.id} book={book} density={density} courseByEdition={courseByEdition}
+              return <BookResourceRow fullLedger={variant==="full"} key={book.id} book={book} density={density} courseByEdition={courseByEdition}
                 mini planningView showLocation={false} memberView={status==="signed-in"} consolidatedContexts={uses} preparationFormatIds={activeQuick?quickFormatIds.get(book.id):undefined} schoolSharing={sharing.get(book.id)}
                 decisionCourseId={first?.courseId} decisionTopicId={first?.topicId??null}
                 controlledDetails={openBook===key}
@@ -176,7 +176,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
               const contexts=bookContexts.get(book.id)??[];
               const first=contexts.find(c=>c.topicId||plan.courses.some(saved=>saved.courseId===c.courseId&&saved.studentIds.some(id=>plan.students.some(student=>student.id===id))))??contexts[0];
               const key=JSON.stringify([byStatus?"status":"preparation",id,book.id]);
-              return <BookResourceRow key={book.id} book={book} density={density} courseByEdition={courseByEdition} preparationFormatIds={formatIds.get(book.id)}
+              return <BookResourceRow fullLedger={variant==="full"} key={book.id} book={book} density={density} courseByEdition={courseByEdition} preparationFormatIds={formatIds.get(book.id)}
                 mini planningView showLocation={false} memberView={status==="signed-in"} consolidatedContexts={contexts} schoolSharing={sharing.get(book.id)}
                 decisionCourseId={first?.courseId} decisionTopicId={first?.topicId??null}
                 controlledDetails={openBook===key}

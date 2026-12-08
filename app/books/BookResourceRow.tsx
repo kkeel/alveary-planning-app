@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BookOpen, CalendarDays, ExternalLink, Info, LockKeyhole } from "lucide-react";
+import { BookOpen, CalendarDays, ExternalLink, Info, LockKeyhole, Plus } from "lucide-react";
 import type {SharedBookConnections} from "./book-student-groups.mjs";
 import type {BookUseContext} from "./book-course-groups.mjs";
 import type { ResourceBook } from "./book-relationships.mjs";
@@ -39,7 +39,7 @@ function ResourceCover({ book, mini }: { book:ResourceBook; mini:boolean }) {
  * with the same expand-on-click behavior as the Course List. */
 export default function BookResourceRow({
   book, density, courseByEdition, mini = false, showLocation = true,
-  groupedChoice = false, memberView = false, controlledDetails, onToggleDetails, decisionCourseId, decisionTopicId=null, planningView=false, consolidatedContexts, schoolSharing, preparationFormatIds,
+  groupedChoice = false, memberView = false, controlledDetails, onToggleDetails, decisionCourseId, decisionTopicId=null, planningView=false, fullLedger=false, consolidatedContexts, schoolSharing, preparationFormatIds,
 }: {
   book: ResourceBook;
   density: Density;
@@ -53,6 +53,7 @@ export default function BookResourceRow({
   decisionCourseId?:string;
   decisionTopicId?:string|null;
   planningView?:boolean;
+  fullLedger?:boolean;
   consolidatedContexts?:BookUseContext[];
   schoolSharing?:SharedBookConnections;
   preparationFormatIds?:string[];
@@ -194,18 +195,19 @@ export default function BookResourceRow({
                     </span>}
                   </span>}
               </span>
-              {(book.author || (!ledgerClosed&&book.isbn)) && <span className="bk-book-byline">
+              {!fullLedger&&<>{(book.author || (!ledgerClosed&&book.isbn)) && <span className="bk-book-byline">
                 {book.author ? "by "+book.author : ""}{!ledgerClosed&&book.author && book.isbn ? " · " : ""}
                 {!ledgerClosed&&book.isbn ? "ISBN/ASIN: "+book.isbn : ""}
-              </span>}
+              </span>}</>}
             </span>
           </button>
+          {fullLedger&&<div className="bk-full-byline"><span className="bk-book-byline">{book.author?"by "+book.author:""}{showDetails&&book.isbn?(book.author?" · ":"")+"ISBN/ASIN: "+book.isbn:""}</span><button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action bk-mini-info" aria-expanded={showDetails} aria-label={(showDetails?"Hide":"View")+" details for "+book.title} title={showDetails?"Hide details":"View details"} onClick={toggleDetails}><Info size={13} aria-hidden="true"/></button></div>}
           {book.memberOnly && !memberView && <span className="bk-book-member-icon"
             title="Alveary member resource — links are not public">
             <LockKeyhole size={14} aria-hidden="true"/>
             <span className="sr-only">Member-only resource links</span>
           </span>}
-          {mini && !statusControl && <button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action bk-mini-info"
+          {mini && !fullLedger && !statusControl && <button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action bk-mini-info"
             aria-expanded={showDetails} aria-label={(showDetails?"Hide":"View")+" details for "+book.title}
             title={showDetails?"Hide details":"View details"}
             onClick={toggleDetails}>
@@ -305,20 +307,21 @@ export default function BookResourceRow({
       </button>}
       </div>
       {statusControl && <div className="bk-book-actions">
-        {mini && <button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action bk-mini-info"
+        {mini && !fullLedger && <button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action bk-mini-info"
           aria-expanded={showDetails} aria-label={(showDetails?"Hide":"View")+" details for "+book.title}
           title={showDetails?"Hide details":"View details"} onClick={toggleDetails}>
           <Info size={15} aria-hidden="true"/>
         </button>}
-        {preparationControl}
+        {(!fullLedger||!showPreparation)&&preparationControl}
         {statusControl}
+        {fullLedger&&canPrepare&&(showPreparation||showCosts)&&<button type="button" className="planning-icon-control pd-row-tool bk-full-add-format" title="Add format" aria-label={"Add format for "+book.title} onClick={addPreparation}><Plus size={14} aria-hidden="true"/></button>}
       </div>}
 
-      {ledger&&<div className="bk-ledger-metadata-row"><BookLedgerConnections connections={schoolSharing} fallbackPaths={consolidatedContexts?.map(c=>c.path)??[]} visible={showConnections||showDetails} trailing={showTerms&&<div className="bk-ledger-terms" role="group" aria-label={"Terms needed: "+bookTermSummary(book)}>
+      {ledger&&(!fullLedger||showConnections||showTerms||showDetails)&&<div className="bk-ledger-metadata-row"><BookLedgerConnections connections={fullLedger&&!showConnections&&!showDetails?undefined:schoolSharing} fallbackPaths={fullLedger&&!showConnections&&!showDetails?[]:consolidatedContexts?.map(c=>c.path)??[]} visible={showConnections||showDetails} trailing={showTerms&&<div className="bk-ledger-terms" role="group" aria-label={"Terms needed: "+bookTermSummary(book)}>
               <CalendarDays size={14} aria-hidden="true"/>
               <span className="bk-ledger-term-label" title={bookTermSummary(book)}>{bookLedgerTermLabel(book)}</span>
             </div>}/></div>}
-      {canPrepare&&ledger&&(showPreparation||showCosts)&&<div className="bk-ledger-preparation"><BookPreparationLines {...prepProps} showCosts={showCosts} showPreparation={showPreparation} formatIds={showDetails?undefined:preparationFormatIds}/></div>}
+      {canPrepare&&ledger&&(showPreparation||showCosts)&&<div className="bk-ledger-preparation"><BookPreparationLines {...prepProps} showCosts={showCosts} showPreparation={showPreparation} hideAdd={fullLedger} formatIds={showDetails?undefined:preparationFormatIds}/></div>}
     </div>
   </article>;
 }

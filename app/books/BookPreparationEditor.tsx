@@ -8,8 +8,8 @@ const formats=Object.keys(formatLabels) as BookFormat[];
 const shortFormat={...formatLabels,physical:"Physical"};
 const label=(p:string)=>p==="pending"?"Needed":p==="ready"?"Ready":progressLabels[p as PreparationProgress];
 import BookInlineCost from "./BookInlineCost";
-type Props={record:BookPreparation|undefined;title:string;onChange:(command:PreparationCommand)=>void;onAdd:()=>void;onView?:()=>void;formatIds?:string[];showCosts?:boolean;showPreparation?:boolean};
-export function BookPreparationLines({record,title,onChange,onAdd,formatIds,showCosts=false,showPreparation=true}:Props){
+type Props={record:BookPreparation|undefined;title:string;onChange:(command:PreparationCommand)=>void;onAdd:()=>void;onView?:()=>void;formatIds?:string[];showCosts?:boolean;showPreparation?:boolean;hideAdd?:boolean};
+export function BookPreparationLines({record,title,onChange,onAdd,formatIds,showCosts=false,showPreparation=true,hideAdd=false}:Props){
  const visibleFormats=record?.formats.filter(f=>formatIds===undefined||formatIds.includes(f.id))??[];
  return <div className="bk-prep-lines" aria-label={"Preparation for "+title}>
  {visibleFormats.filter(f=>showPreparation||f.tasks[0]?.action==="purchase"||f.method==="purchase"||f.unitPriceCents!=null).map(f=>{
@@ -32,7 +32,7 @@ export function BookPreparationLines({record,title,onChange,onAdd,formatIds,show
 
  </div>;
  })}
- {showPreparation&&<button type="button" className="bk-prep-inline-small bk-prep-inline-add" title="Add format" aria-label="Add another preparation format" onClick={onAdd}><Plus size={12}/></button>}
+ {showPreparation&&!hideAdd&&<button type="button" className="bk-prep-inline-small bk-prep-inline-add" title="Add format" aria-label="Add another preparation format" onClick={onAdd}><Plus size={12}/></button>}
  </div>;
 }
 export default function BookPreparationEditor({record,title,onAdd,onView}:Props){
