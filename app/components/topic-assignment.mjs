@@ -1,4 +1,4 @@
-import {customHasStudents} from "./custom-course-snapshot.mjs";
+import {customHasStudents,isCustomChoice} from "./custom-course-snapshot.mjs";
 
 /**
  * Effective assignment inside ONE saved parent course.
@@ -15,6 +15,7 @@ export function isTopicAssigned(course, topicId, studentId) {
 }
 
 export function effectiveTopicCount(course, studentId) {
+  if(isCustomChoice(course)) return course.studentIds.includes(studentId)?1:0;
   return course.topics.reduce((total, topic) =>
     total + (isTopicAssigned(course, topic.topicId, studentId) ? 1 : 0), 0);
 }
