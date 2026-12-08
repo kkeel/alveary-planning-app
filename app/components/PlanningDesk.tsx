@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, BookOpen, ChevronDown, ChevronRight, Info,
   SquareCheckBig, Lightbulb, NotebookPen, Maximize2, MoreHorizontal,
-  PanelRightClose, PanelRightOpen, X, Plus, UsersRound, Trash2, Wallet, ListChecks,
+  PanelRightClose, PanelRightOpen, X, Plus, UsersRound, Trash2, DollarSign, ListChecks,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -226,7 +226,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
       <BookOpen size={14} aria-hidden="true"/> My Books
     </button>
     <button type="button" onClick={() => {desk.setBookTab("budget"); desk.setQuiet(false); openDrawerIfNarrow();}}>
-      <Wallet size={14} aria-hidden="true"/> <span className="bp-focus-label">Budget</span>
+      <DollarSign size={14} aria-hidden="true"/> Budget
     </button>
   </div> : <div className="pd-quiet-summary">
     <button type="button" onClick={() => selectTab("plan")}>
@@ -530,7 +530,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
             <button role="tab" type="button" aria-selected={desk.bookTab === "budget"} aria-label="Budget" title="Budget"
               className={desk.bookTab === "budget" ? "is-active" : ""}
               onClick={() => {desk.setBookTab("budget"); openDrawerIfNarrow();}}>
-              <Wallet size={14} aria-hidden="true"/> Budget
+              <DollarSign size={14} aria-hidden="true"/> <span className="bp-focus-label">Budget</span>
             </button>
           </> : <>
           <button role="tab" type="button" aria-selected={desk.tab === "plan"}
