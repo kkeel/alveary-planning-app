@@ -7,6 +7,7 @@ import { usePlannerAuth } from "./PlannerAuthProvider";
 import { demoteIfNoAssignedTopics, isTopicAssigned } from "./topic-assignment.mjs";
 import { nextCourseIdeaAll, isUnusedSavedCourse } from "../courses/list-row-status.mjs";
 import catalog from "../courses/catalog-preview.json";
+import { validCustomSnapshot } from "./custom-course-snapshot.mjs";
 import { previewTopicsForCourse } from "../courses/optimistic-topics.mjs";
 
 export type SavedTopic = {
@@ -39,9 +40,15 @@ export type StudentPreference = {
   priority: "Core" | "High Interest" | "Additional" | null;
   arrangement: "Combined" | "Separate" | "Both" | "Later";
 };
+export type PrivateCustomCourse = {
+  id:string; title:string; subject:string; grades:number[];
+  description:string|null; tips:string|null;
+  schedules:{id:string;weekly:number|null;minutes:number|null;weeklyPlus:boolean;minutesPlus:boolean;period:string|null;teacher:string|null;gradeBand:string|null;note:string|null}[];
+};
 export type DemoPlanSnapshot = {
   schoolYear: "2027-28"; planKind: "demo";
   students: PlanningStudent[]; courses: SavedCourse[];
+  customCourses?: PrivateCustomCourse[];
   studentGroups: PlanningGroup[]; studentPreferences: StudentPreference[];
   assignmentPriorities: AssignmentPriority[];
   sharedPriorities: SharedPriority[];
@@ -61,6 +68,7 @@ type DemoPlanContextValue = {
   ready: boolean; saving: boolean; error: string | null;
   confirmedSinceLoad: boolean;
   courses: SavedCourse[]; students: PlanningStudent[];
+  customCourses: PrivateCustomCourse[];
   studentGroups: PlanningGroup[]; studentPreferences: StudentPreference[];
   assignmentPriorities: AssignmentPriority[];
   sharedPriorities: SharedPriority[];
@@ -104,7 +112,7 @@ function isSnapshot(value: unknown): value is DemoPlanSnapshot {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const v = value as Partial<DemoPlanSnapshot>;
   return v.schoolYear === "2027-28" && v.planKind === "demo" &&
-    Array.isArray(v.students) && Array.isArray(v.courses) &&
+    Array.isArray(v.students) && Array.isArray(v.courses) && validCustomSnapshot(v) &&
     Array.isArray(v.studentGroups) && Array.isArray(v.studentPreferences) &&
     Array.isArray(v.assignmentPriorities) &&
     Array.isArray(v.sharedPriorities) &&
@@ -567,6 +575,7 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
 
   return <Context.Provider value={{
     ready, saving, error, confirmedSinceLoad, courses: snapshot.courses, students: snapshot.students,
+    customCourses: snapshot.customCourses ?? [],
     studentGroups: snapshot.studentGroups, studentPreferences: snapshot.studentPreferences,
     assignmentPriorities: snapshot.assignmentPriorities,
     sharedPriorities: snapshot.sharedPriorities,
