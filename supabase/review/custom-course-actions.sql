@@ -94,7 +94,7 @@ begin
  return jsonb_build_object('customCourseId',cid,'customCourses',coalesce((
  select jsonb_agg(jsonb_build_object('id',d.id,'title',d.title,'subject',d.subject,'grades',d.grades,'description',d.description,'tips',d.tips,
  'schedules',coalesce((select jsonb_agg(jsonb_build_object('id',s.id,'weekly',s.sessions_per_week,'weeklyPlus',s.weekly_plus,'minutes',s.minutes_per_session,'minutesPlus',s.minutes_plus,'period',s.lesson_period,'teacher',s.teacher_attention,'gradeBand',s.grade_band,'note',s.extra_note) order by s.display_order,s.id) from public.plan_custom_course_schedules s where s.custom_course_id=d.id and s.year_plan_id=y and s.workspace_id=p_workspace_id),'[]'::jsonb),
- 'choice',case when c.id is null then null else jsonb_build_object('courseId','custom:'+d.id::text,'stage',c.stage,'ideaAll',c.idea_all,'topics','[]'::jsonb,'overrides','[]'::jsonb,'studentIds',coalesce((select jsonb_agg(cs.student_id order by cs.student_id) from public.plan_course_students cs where cs.course_choice_id=c.id and cs.workspace_id=p_workspace_id),'[]'::jsonb)) end) order by d.created_at,d.id)
+ 'choice',case when c.id is null then null else jsonb_build_object('courseId','custom:'||d.id::text,'stage',c.stage,'ideaAll',c.idea_all,'topics','[]'::jsonb,'overrides','[]'::jsonb,'studentIds',coalesce((select jsonb_agg(cs.student_id order by cs.student_id) from public.plan_course_students cs where cs.course_choice_id=c.id and cs.workspace_id=p_workspace_id),'[]'::jsonb)) end) order by d.created_at,d.id)
  from public.plan_custom_courses d left join public.plan_course_choices c on c.custom_course_id=d.id and c.year_plan_id=y and c.workspace_id=p_workspace_id
  where d.year_plan_id=y and d.workspace_id=p_workspace_id),'[]'::jsonb));
 end $$;
