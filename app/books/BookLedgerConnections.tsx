@@ -1,6 +1,7 @@
 "use client";
 import type {ReactNode} from "react";
-import {GraduationCap,UsersRound} from "lucide-react";
+import {UsersRound} from "lucide-react";
+import CourseIcon from "../components/CourseIcon";
 import type {SharedBookConnections} from "./book-student-groups.mjs";
 
 export default function BookLedgerConnections({connections,fallbackPaths,visible,trailing}:{
@@ -11,7 +12,7 @@ export default function BookLedgerConnections({connections,fallbackPaths,visible
  const shared=paths.length>1||students.length>1;
  if(!paths.length&&!students.length)return trailing?<div className="bk-ledger-metadata">{trailing}</div>:null;
  const content=<div className="bk-ledger-connection-fields">
-  {paths.length>0&&<div className="bk-ledger-connection-field"><GraduationCap size={13} aria-hidden="true"/><div aria-label="Courses and topics">{paths.map(path=><span key={path}>{path}</span>)}</div></div>}
+  {paths.length>0&&<div className="bk-ledger-connection-field"><CourseIcon size={13} aria-hidden="true"/><div aria-label="Courses and topics">{paths.map(path=><span key={path}>{path}</span>)}</div></div>}
   {students.length>0&&<div className="bk-ledger-connection-field"><UsersRound size={13} aria-hidden="true"/><div aria-label="Students">{students.map(student=>student.displayName).join(", ")}</div></div>}
  </div>;
  if(visible)return <div className="bk-ledger-connections">{shared&&<strong className="bk-ledger-shared-label">↔ Shared</strong>}<div className="bk-ledger-metadata">{content}{trailing}</div></div>;

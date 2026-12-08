@@ -20,9 +20,9 @@ export default function BookInlineCost({format,title,onChange}:{format:FormatPre
  const editor=(field:"quantity"|"price")=><input className={"bk-inline-cost-input is-"+field} autoFocus onFocus={e=>e.target.select()} aria-label={title+(field==="quantity"?": quantity":": unit price")} aria-invalid={!valid} inputMode={field==="quantity"?"numeric":"decimal"} value={draft} placeholder={field==="price"?"Price":undefined} onChange={e=>setDraft(e.target.value)} onBlur={()=>{if(valid)save();else cancel();}} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();save();}else if(e.key==="Escape"){e.preventDefault();cancel();}}}/>;
  return <div className="bk-inline-cost">
  <span className="bk-inline-cost-expression">
- {editing==="quantity"?editor("quantity"):<button type="button" className="bk-inline-cost-summary" onClick={()=>begin("quantity")} aria-label={title+": edit quantity"}>{quantity}</button>}
+ {editing==="quantity"?editor("quantity"):<button type="button" className="bk-inline-cost-summary is-quantity" onClick={()=>begin("quantity")} aria-label={title+": edit quantity"}>{quantity}</button>}
  <span className="bk-cost-times" aria-hidden="true">×</span>
- {editing==="price"?<span className="bk-inline-price-input"><span aria-hidden="true">$</span>{editor("price")}</span>:<button type="button" className="bk-inline-cost-summary" onClick={()=>begin("price")} aria-label={title+": edit unit price"}>{cents===null?"Add price":money(cents)}</button>}
+ {editing==="price"?<span className="bk-inline-price-input"><span aria-hidden="true">$</span>{editor("price")}</span>:<button type="button" className="bk-inline-cost-summary is-price" onClick={()=>begin("price")} aria-label={title+": edit unit price"}>{cents===null?"Add price":money(cents)}</button>}
  </span>
  <strong className="bk-inline-cost-total">{p===null?"—":money(q*p)}</strong>
  {purchase&&<button type="button" className="bk-payment-toggle" aria-pressed={paid} aria-label={title+(paid?": mark unpaid":": mark paid")} title={paid?"Paid — mark unpaid":"Unpaid — mark paid"} onClick={()=>onChange({action:"set_paid",formatId:format.id,paid:!paid})}>{paid?<CheckCircle size={12}/>:<Circle size={12}/>}</button>}
