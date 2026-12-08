@@ -283,3 +283,6 @@ Collapsible per-preset overview with live scoped counts, temporary summary quick
 
 ### Compact sticky overview navigation
 The three book focus tabs remain fixed; the overview heading and three distinct icon menus share one sticky row in the desk scroller. Expanded metrics and nonzero breakdown chips scroll away; collapse is deliberate and remembered. Display settings use the existing portal menu with vertical choices and reset. Active quick filter remains clearable in the sticky row. Preparation breakdown separates ordered, received and backordered. Progress uses approved sage and olive; no new colors or backend changes.
+
+### Book mini desk scroll boundary
+When the mini book ledger is the direct child of the desk body, remove the common course scroller's top padding so the sticky overview meets the fixed preset divider without a visible strip of moving ledger content. Preserve the ordinary course desk spacing. Keep the overview opaque and reserve scroll padding for focus navigation.
