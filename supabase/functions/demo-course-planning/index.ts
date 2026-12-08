@@ -4,6 +4,7 @@
 // The membership response is not cached. Never use browser-supplied owner IDs.
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 import { customRoute } from "./custom-course-routing.mjs";
+import { privateBookRoute } from "./private-book-routing.mjs";
 
 const year = "2027-28";
 const appId = "app_clbb9rspy00160ujl6tsxbsrj";
@@ -207,6 +208,20 @@ Deno.serve(async (req: Request) => {
     }
     const p = input as Record<string, unknown>;
     // Explicit development opt-in only after the coordinated database and UI rollout.
+    const privateBooksEnabled = Deno.env.get("ENABLE_PRIVATE_BOOKS") === "true";
+    const bookRoute = privateBookRoute(p);
+    if (bookRoute && (!privateBooksEnabled || "error" in bookRoute)) {
+      return response(req, 400, { error: "private_book_unavailable" });
+    }
+    if (bookRoute && "rpc" in bookRoute) {
+      const { error: privateError } = await admin.rpc(bookRoute.rpc, {
+        ...bookRoute.args, p_auth_user_id: caller.user.id, p_member_id: memberId,
+        p_workspace_id: workspaceId, p_school_year: year,
+      });
+      assertDatabase(privateError, "private_book_save_failed");
+      p.action = "load";
+      delete p.courseId;
+    }
     const route = customRoute(p);
     if (route && (Deno.env.get("ENABLE_PRIVATE_CUSTOM_COURSES") !== "true" || "error" in route)) {
       return response(req, 400, { error: "custom_course_unavailable" });
@@ -527,8 +542,22 @@ Deno.serve(async (req: Request) => {
     });
     const preparationReady=booksReady&&!preparationError&&Array.isArray(bookPreparation);
     if(p.action==="set_book_preparation"&&!preparationReady)throw new Error("book_preparation_read_failed");
+    // Only emit the new snapshot after explicit backend opt-in.
+    let privateBooks;
+    if (privateBooksEnabled) {
+      const {data, error: privateReadError} = await admin.rpc("demo_plan_private_books", {
+        p_auth_user_id:caller.user.id,p_member_id:memberId,p_workspace_id:workspaceId,
+        p_school_year:year,p_action:"load",
+      });
+      assertDatabase(privateReadError,"private_book_read_failed");
+      if (!data || !Array.isArray(data.definitions) || !Array.isArray(data.uses) || !Array.isArray(data.library)) {
+        throw new Error("private_book_response_unrecognized");
+      }
+      privateBooks=data;
+    }
     return response(req, 200, {
       ...(plan as object),
+      ...(privateBooks?{privateBooks}:{}),
       ...(preparationReady?{bookPreparation}:{}),
       ...(booksReady?{bookDecisions}:{}),
       assignmentPriorities,
