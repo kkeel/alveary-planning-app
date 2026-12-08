@@ -161,3 +161,9 @@ assert.equal(editedCost[0].formats[0].unitPriceCents,1850);
 assert.equal(editedCost[0].formats[0].quantity,2);
 assert.equal(editedCost[0].formats[0].ready,true);
 assert.equal(validPreparationSnapshot(editedCost),true);
+
+// All preparation lines reserve the financial column while Budget is shown.
+assert.match(prepCss,/\.bk-prep-inline-row\.has-inline-cost \{ grid-template-columns:/);
+const alignedCostEditor=readFileSync(new URL("../app/books/BookPreparationEditor.tsx",import.meta.url),"utf8");
+assert.match(alignedCostEditor,/showCosts\?" has-inline-cost":""/);
+assert.match(alignedCostEditor,/showCosts&&\(cost\?<BookInlineCost[^>]*\/>:<span className="bk-inline-cost-placeholder" aria-hidden="true"\/>\)/);

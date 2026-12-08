@@ -274,3 +274,6 @@ Books, Preparation and Budget share the same ledger, filters and organization. D
 
 ### Quiet ledger terms and independent cost editing
 Terms are right-aligned plain notation with calendar icon: All year, T1-2, T2-3, T1, T3 (non-consecutive), or single T1/T2/T3; unspecified is a dash. Full authored term scope remains in accessible label and tooltip. Quantity and unit price are separate inline edit targets; one input at a time, live total, Enter or valid blur saves, Escape cancels, invalid blur discards the draft. Keep existing atomic set_cost command and no backend change. Narrow financial summaries may wrap as needed rather than wrapping multiplication and currency symbols individually.
+
+### Budget ledger alignment
+When Budget information is visible, all preparation rows use the same financial-column grid. Non-expense formats reserve an empty, noninteractive financial cell rather than showing a false zero or unnecessary price editor. At narrow widths the empty wrapped cell is hidden while preparation columns stay aligned. Turning Budget off restores the normal full-width preparation layout.
