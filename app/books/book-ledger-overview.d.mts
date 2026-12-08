@@ -9,3 +9,5 @@ export function ledgerQuickMatch(item:LedgerOverviewItem,key:LedgerQuick):boolea
 export function filterLedgerGroups(grouped:GroupedBookCourses,ids:Set<string>):GroupedBookCourses;
 
 export function budgetTotals(items:LedgerOverviewItem[]):{spent:number;cart:number;remaining:number;unpriced:number;total:number};
+
+export function schoolBudgetItems(items:LedgerOverviewItem[],purchaseLines?:import("../components/DemoPlanContext").PrivatePurchaseLine[],includeHistorical?:boolean):LedgerOverviewItem[];
