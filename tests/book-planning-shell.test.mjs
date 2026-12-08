@@ -125,3 +125,7 @@ assert.match(bookContent,/preparationFormatIds=\{formatIds.get\(book.id\)\}/);
 
 assert.match(bookContent,/byStatus\?statusColors\[id as ReadinessStatus\]/);
 assert.match(bookContent,/byStatus\?readinessIcons\[id as ReadinessStatus\]:methodIcons\[id\]/);
+
+assert.match(bookCss,/\.bp-mini-focus-tabs \{ grid-template-columns:repeat\(3,minmax\(0,1fr\)\); container-type:inline-size/);
+assert.match(bookCss,/@container \(max-width: 290px\) \{ \.bp-mini-focus-tabs button \.bp-focus-label \{ display:none/);
+for(const label of ["Books","Preparation","Budget"])assert.ok(desk.includes('aria-label="'+label+'" title="'+label+'"'));
