@@ -57,7 +57,7 @@ assert.match(display,/desk.toggleBookDisplay\(/);
 assert.match(preferences,/bookFocusDisplays:normalizeBookFocusDisplays\(saved.bookFocusDisplays,saved.bookDisplay\)/);
 assert.match(preferences,/bookDisplay:v.bookFocusDisplays\[tab\]/);
 assert.match(preferences,/bookFocusDisplays:\{\.\.\.v.bookFocusDisplays,\[v.bookTab\]:next\}/);
-assert.match(row,/showPreparation&&<div className="bk-ledger-preparation"/);
+assert.match(row,/\(showPreparation\|\|showCosts\)&&<div className="bk-ledger-preparation"/);
 assert.doesNotMatch(row,/!showPreparation&&<div className="bk-ledger-preparation"/);
 assert.match(row,/displayPreparation\|\|localPreparation/);
 assert.match(row,/onView:mini&&planningView\?revealPreparation/);

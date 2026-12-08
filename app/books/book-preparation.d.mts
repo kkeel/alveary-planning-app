@@ -3,12 +3,13 @@ export type AcquisitionMethod="undecided"|"have"|"purchase"|"borrow"|"free";
 export type PreparationAction="purchase"|"request"|"save"|"print"|"free";
 export type PreparationProgress="pending"|"ordered"|"requested"|"received"|"saved"|"printed"|"backordered"|"unavailable";
 export type PreparationTask={action:PreparationAction;progress:PreparationProgress};
-export type FormatPreparation={id:string;format:BookFormat;method:AcquisitionMethod;ready:boolean;quantity:number|null;tasks:PreparationTask[]};
+export type FormatPreparation={id:string;format:BookFormat;method:AcquisitionMethod;ready:boolean;quantity:number|null;unitPriceCents?:number|null;tasks:PreparationTask[]};
 export type BookPreparation={resourceId:string;quickReady:boolean;revision:number;formats:FormatPreparation[]};
 export type PreparationCommand=
  | {action:"add_format";formatId:string;format:BookFormat}
  | {action:"add_default";formatId:string}
  | {action:"ensure_smart"|"add_smart";formatId:string;format:BookFormat;method:"purchase"|"have"|"borrow"|"save"|"print"|"free"}
+ | {action:"set_cost";formatId:string;quantity:number;unitPriceCents:number|null}
  | {action:"set_format";formatId:string;format:BookFormat}
  | {action:"replace_task";formatId:string;previousTask:PreparationAction|null;method:AcquisitionMethod|PreparationAction}
  | {action:"remove_format";formatId:string}

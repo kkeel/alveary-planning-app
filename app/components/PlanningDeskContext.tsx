@@ -8,12 +8,12 @@ import type { DetailMode as CourseDetailMode } from "./DetailViewSwitch";
 import { useDemoPlan } from "./DemoPlanContext";
 
 type DetailMode = CourseDetailMode;
-export type BookDisplayField = "preparation" | "connections" | "terms";
-const bookDisplayFields:BookDisplayField[]=["preparation","connections","terms"];
+export type BookDisplayField = "preparation" | "connections" | "terms" | "costs";
+const bookDisplayFields:BookDisplayField[]=["preparation","connections","terms","costs"];
 function normalizeBookDisplay(value:unknown):BookDisplayField[]{return Array.isArray(value)?bookDisplayFields.filter(field=>value.includes(field)):["preparation"];}
 type BookFocus = "books" | "preparation" | "budget";
 type BookFocusDisplays = Record<BookFocus,BookDisplayField[]>;
-const initialBookDisplays:BookFocusDisplays={books:["connections"],preparation:["preparation"],budget:["preparation","terms"]};
+const initialBookDisplays:BookFocusDisplays={books:["connections"],preparation:["preparation"],budget:["preparation","terms","costs"]};
 function normalizeBookFocusDisplays(input:unknown,legacy:unknown):BookFocusDisplays{
  const saved=input&&typeof input==="object"?input as Partial<BookFocusDisplays>:{};
  return {books:Array.isArray(saved.books)?normalizeBookDisplay(saved.books):initialBookDisplays.books,
