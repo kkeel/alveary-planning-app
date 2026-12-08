@@ -6,7 +6,8 @@ type Course = (typeof catalog.courses)[number];
 function gradeLabel(grades: number[]): string {
   if (!grades.length) return "Grades vary";
   const values = [...new Set(grades)].sort((a, b) => a - b);
-  if (values.length === 1) return "Grade " + values[0];
+  if (values.length === 1) return values[0] === 0 ? "Kindergarten" : "Grade " + values[0];
+  if (values.includes(0)) return "Kindergarten, Grades " + values.filter(v=>v!==0).join(", ");
   if (values.length > 2 && values[values.length - 1] - values[0] === values.length - 1) {
     return "Grades " + values[0] + "–" + values[values.length - 1];
   }
@@ -41,10 +42,12 @@ function shortSchedule(course: Course): string | null {
 export default function PlanningScheduleGradeMeta({
   course, detailed = false,
 }: { course: Course; detailed?: boolean }) {
-  const displayGrade = course.gradeDisplay || gradeLabel(course.grades);
+  const custom = course.id.startsWith("custom:");
+  const displayGrade = course.gradeDisplay || (custom && !course.grades.length ? null : gradeLabel(course.grades));
   const summary = shortSchedule(course);
   const schedules = [...course.schedules].sort((a,b)=>
     Number.parseInt(a.gradeBand ?? "0",10) - Number.parseInt(b.gradeBand ?? "0",10));
+  if (!displayGrade && !summary) return null;
   return <span className={"pd-schedule-grade-meta" + (detailed ? " is-detailed" : "")}>
     {detailed
       ? schedules.length > 0 && <span className="pd-schedule-grade-lines">
@@ -52,9 +55,9 @@ export default function PlanningScheduleGradeMeta({
             <span className="pd-schedule-grade-item" key={schedule.id}>{schedule.text}</span>)}
         </span>
       : summary && <span className="pd-schedule-summary">{summary}</span>}
-    <span className={"pd-schedule-grade-range" +
+    {displayGrade && <span className={"pd-schedule-grade-range" +
       (summary || (detailed && schedules.length) ? " has-schedule" : "")}>
       {displayGrade}
-    </span>
+    </span>}
   </span>;
 }
