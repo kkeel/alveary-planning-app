@@ -58,8 +58,8 @@ assert.ok([...connections.values()].some(parents => parents.size >= 2),
   "Shared-topic parent context must be preserved");
 console.log("Book List planning shell and shared-topic deep-link contract checks passed.");
 
-assert.match(desk,/data-book-controls/);
-assert.match(desk,/onChange=\{desk.setBookTerm\}/);
+assert.match(desk,/\{!onBooks&&<div className="pd-header-density">/);
+assert.match(file("app/books/BookLedgerToolbar.tsx"),/onTermChange=\{desk.setBookTerm\}/);
 assert.doesNotMatch(bookContent,/if\(variant==="portable"\)return <div className="bp-mini-content">\s*\{termControl\}/);
 
 assert.match(bookContent,/bp-desk-course-content/);
@@ -86,12 +86,7 @@ assert.match(file("app/books/BookStatusEditor.tsx"),/if\(needsContext&&!selected
 
 const explorerCss=file("app/courses/course-explorer.css");
 assert.match(explorerCss,/select\.cx-subject-select \{[^}]*appearance: none;[^}]*background-position: right 8px center;/);
-assert.match(bookCss,/\.bp-header-organize select\.cx-subject-select \{[^}]*min-height:35px/);
 
-assert.match(bookCss,/\.bp-header-view-pair\.has-organize \{ margin:0; --bp-view-width:104px; \}/);
-assert.match(bookCss,/\.bp-header-view-pair\.has-organize:has\(\.bk-personal-trigger\.has-value\) \{ --bp-view-width:118px; \}/);
-assert.match(bookCss,/width:var\(--bp-view-width\)/);
-assert.match(bookCss,/\.bp-header-view-pair\.has-organize[^\n]*white-space:nowrap/);
 
 import {studentBookGroups,sharedBookConnections} from "../app/books/book-student-groups.mjs";
 const studentFixture=[{id:"a",displayName:"A",gradeLevel:3},{id:"b",displayName:"B",gradeLevel:4}];
@@ -140,3 +135,7 @@ assert.match(ledgerToolbar,/BookPersonalFilter compactTrigger/);
 assert.match(ledgerOverview,/breakdown.filter\(s=>count\(s.key\)>0\)/);
 assert.match(bookCss,/\.bp-overview-sticky \{ position:sticky/);
 assert.match(bookContent,/controls=\{<BookLedgerToolbar/);
+
+assert.match(bookCss,/\.bp-overview-toolbar \{ display:flex/);
+assert.match(bookCss,/\.bp-ledger-toolbar \{ display:flex/);
+assert.match(ledgerToolbar,/FloatingChoiceMenu open=/);
