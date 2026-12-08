@@ -21,11 +21,12 @@ import { buildTopicSharingIndex, hasSharedTopic } from "./topic-sharing";
 import PlacementSymbol from "./PlacementSymbol";
 import { effectiveTopicCount } from "./topic-assignment.mjs";
 import { courseArrangement } from "./arrangement-inheritance.mjs";
+import { buildPlanningCourseLookup } from "./planning-course-lookup.mjs";
+import { customId } from "./custom-course-snapshot.mjs";
 import catalog from "../courses/catalog-preview.json";
 
 type CatalogCourse = (typeof catalog.courses)[number];
-const lookup = new Map(catalog.courses.map(course => [course.id, course]));
-const compare = (a: SavedCourse, b: SavedCourse) => {
+const compare = (lookup:ReturnType<typeof buildPlanningCourseLookup>, a: SavedCourse, b: SavedCourse) => {
   const x = lookup.get(a.courseId), y = lookup.get(b.courseId);
   return (x?.presentationSort ?? "").localeCompare(y?.presentationSort ?? "") ||
     a.courseId.localeCompare(b.courseId);
@@ -62,6 +63,7 @@ function studentSummary(course: SavedCourse,
  * existing assignments through the same editor used when first adding them. */
 export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, onBrowseCourses, densityControlInHeader = false }: { focusCourseId?: string | null; focusRevision?: number; sideBySide?: boolean; onBrowseCourses?: () => void; densityControlInHeader?: boolean }) {
   const demo = useDemoPlan();
+  const lookup = useMemo(() => buildPlanningCourseLookup(catalog.courses,demo.customCourses),[demo.customCourses]);
   const desk = usePlanningDesk();
   // One open course across all My Plan subjects, just as in Think Tank.
   const [openId, setOpenId] = useState<string | null>(null);
@@ -159,8 +161,8 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
       const br = b[1].map(c => lookup.get(c.courseId)?.subjectSort ?? 9999);
       return Math.min(...ar) - Math.min(...br) || a[0].localeCompare(b[0]);
     });
-    return entries.map(([subject, courses]) => [subject, courses.sort(compare)] as const);
-  }, [planned]);
+    return entries.map(([subject, courses]) => [subject, courses.sort((a,b)=>compare(lookup,a,b))] as const);
+  }, [planned,lookup]);
 
   if (!demo.ready) return <div className="pd-plan-empty">
     <p>{demo.error ?? "Opening your saved family plan…"}</p>
@@ -209,6 +211,7 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
           {!collapsed && <div className="pd-subject-items pd-think-course-list">
             {courses.map(course => {
               const item: CatalogCourse | undefined = lookup.get(course.courseId);
+              const custom = Boolean(customId(course.courseId));
               const hasTopics = item?.type === "Combined Course";
               const infoOpen = desk.planDetails === "detailed"
                 ? !hiddenDetailedCourseIds.includes(course.courseId)
@@ -238,7 +241,7 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
                     aria-controls={detailsId}
                     onClick={event => toggleDetails(course.courseId,event.currentTarget)}>
                     <SquareCheckBig size={14} className="pd-plan-choice-mark" aria-hidden="true"/>
-                    <span>{title}
+                    <span>{title}{custom && <small className="pd-topic-count-note"> · Custom</small>}
                       <small className="myplan-summary">
                         {studentSummary(course,demo.students,demo.assignmentArrangements,demo.sharedArrangements)}
                         {shared && <span className="pd-course-shared"
@@ -274,12 +277,12 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
                   onDismiss={()=>setOpenMenuId(null)}
                   id={"pd-myplan-menu-"+course.courseId} className="floating-icon-menu"
                   label={"More options for "+title}>
-                  <Link href={"/books?course="+encodeURIComponent(course.courseId)}
+                  {!custom && <Link href={"/books?course="+encodeURIComponent(course.courseId)}
                     onClick={()=>setOpenMenuId(null)}
                     title={"View books for "+title} aria-label={"View books for "+title}>
                     <BookOpen size={17} aria-hidden="true"/>
                     <span className="pd-sr-only">View books</span>
-                  </Link>
+                  </Link>}
                   <button type="button" onClick={event=>
                     toggleStudentEdit(course.courseId,event.currentTarget)}
                     title={editing?"Close student editor":"Edit students"}
@@ -288,7 +291,8 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
                     <span className="pd-sr-only">{editing ? "Close students" : "Edit students"}</span>
                   </button>
                   <button type="button" onClick={() => {
-                    demo.setStage(course.courseId,"idea");
+                    if(custom) demo.clearListPlan(course.courseId,null);
+                    else demo.setStage(course.courseId,"idea");
                     setOpenId(null);
                     setInfoId(null);
                     setEditingStudentsId(null);
@@ -318,7 +322,7 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
                         if (course.stage === "idea") setOpenId(null);
                       }}/>
                   </div>}
-                  {item && <CourseTopicReview parent={item} savedChoice={course} mode="plan" detailMode={desk.planDetails === "detailed" && !infoOpen ? "topics" : desk.planDetails}
+                  {item && !custom && <CourseTopicReview parent={item} savedChoice={course} mode="plan" detailMode={desk.planDetails === "detailed" && !infoOpen ? "topics" : desk.planDetails}
                     onToggleTopic={(topicId,included) =>
                       demo.setTopic(course.courseId,topicId,included)}
                     onTopicDone={sourceCourseId => {
