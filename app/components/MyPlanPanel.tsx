@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, ChevronDown, ChevronRight, Info, Lightbulb, MoreHorizontal, SquareCheckBig, UsersRound } from "lucide-react";
 import Link from "next/link";
+import { useCustomCourseEditor } from "./CustomCourseEditor";
 import { useDemoPlan, type SavedCourse } from "./DemoPlanContext";
 import { usePlanningDesk } from "./PlanningDeskContext";
 import StudentAssignmentEditor from "./StudentAssignmentEditor";
@@ -63,6 +64,7 @@ function studentSummary(course: SavedCourse,
  * existing assignments through the same editor used when first adding them. */
 export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, onBrowseCourses, densityControlInHeader = false }: { focusCourseId?: string | null; focusRevision?: number; sideBySide?: boolean; onBrowseCourses?: () => void; densityControlInHeader?: boolean }) {
   const demo = useDemoPlan();
+  const customEditor=useCustomCourseEditor();
   const lookup = useMemo(() => buildPlanningCourseLookup(catalog.courses,demo.customCourses),[demo.customCourses]);
   const desk = usePlanningDesk();
   // One open course across all My Plan subjects, just as in Think Tank.
@@ -283,6 +285,7 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
                     <BookOpen size={17} aria-hidden="true"/>
                     <span className="pd-sr-only">View books</span>
                   </Link>}
+                  {custom && customEditor.available && <button type="button" title="Edit custom course" aria-label="Edit custom course" onClick={()=>{setOpenMenuId(null);customEditor.open(course.courseId);}}><Info size={17}/><span className="pd-sr-only">Edit custom course</span></button>}
                   <button type="button" onClick={event=>
                     toggleStudentEdit(course.courseId,event.currentTarget)}
                     title={editing?"Close student editor":"Edit students"}
