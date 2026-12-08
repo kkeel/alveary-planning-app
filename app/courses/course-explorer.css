@@ -686,3 +686,19 @@ select.cx-subject-select.has-value { background-color: #f0f3ed; }
 /* The full Planning Desk shares its outer width with both planning columns.
    Keep the Add custom course control immediately beside the view switch. */
 .cx-toolbar.cx-toolbar--planning { max-width:none; justify-content:flex-start; align-items:center; flex-direction:row; gap:8px; }
+
+/* Active restrictions remain visible even when the mobile filter tools close. */
+.cx-active-filters { display:flex; align-items:center; flex-wrap:wrap; gap:5px 8px; padding:8px 0 3px; font-size:11px; }
+.cx-filter-chip { display:inline-flex; align-items:center; gap:6px; max-width:100%; border:1px solid #d8ddd1; background:#f0f3ed; color:#596e5e; border-radius:4px; padding:4px 7px; font:inherit; }
+.cx-filter-chip svg { flex:none; }
+.cx-query-chip span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cx-filter-reset { border:0; background:transparent; color:#596e5e; text-decoration:underline; text-underline-offset:2px; font:inherit; padding:4px; }
+.cx-filter-chip:hover,.cx-mobile-filter-toggle.has-value { background:#e8ede2; border-color:#8c9d84; }
+.cx-filter-chip:focus-visible,.cx-filter-reset:focus-visible { outline:2px solid #596e5e; outline-offset:2px; }
+.cx-narrow-search { display:none; }
+@media(max-width:600px) { .cx-mobile-filter-summary:has(+ .cx-active-filters) { display:none; } }
+@media(max-width:520px) {
+ .cx-narrow-search { display:flex; align-items:center; gap:6px; margin-top:7px; padding:3px 8px; border:1px solid #d8ddd1; border-radius:4px; background:#fff; color:#596e5e; }
+ .cx-narrow-search input { flex:1; min-width:0; border:0; background:transparent; font:inherit; font-size:12px; padding:7px 0; }
+ .cx-narrow-search button { display:flex; align-items:center; border:0; background:transparent; color:inherit; padding:4px; }
+}
