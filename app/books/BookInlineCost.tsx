@@ -1,21 +1,27 @@
 "use client";
-import {useState} from "react";
+import {useState,useRef} from "react";
 import type {FormatPreparation,PreparationCommand} from "./book-preparation.mjs";
+const money=(c:number)=>"$"+(c/100).toFixed(2);
 export default function BookInlineCost({format,title,onChange}:{format:FormatPreparation;title:string;onChange:(c:PreparationCommand)=>void}){
- const [editing,setEditing]=useState(false);
- const [qty,setQty]=useState("");
- const [price,setPrice]=useState("");
- const [error,setError]=useState(false);
- const quantity=format.quantity??1;
- const cents=format.unitPriceCents??null;
- const begin=()=>{setQty(String(quantity));setPrice(cents===null?"":(cents/100).toFixed(2));setError(false);setEditing(true);};
- const save=()=>{const q=Number(qty),p=price.trim(),n=p===""?null:Math.round(Number(p)*100);
- if(!Number.isInteger(q)||q<1||q>999||(p!==""&&(!/^\d+(\.\d{1,2})?$/.test(p)||n===null||!Number.isSafeInteger(n)||n<0||n>99999999))){setError(true);return;}
- if(q!==quantity||n!==cents)onChange({action:"set_cost",formatId:format.id,quantity:q,unitPriceCents:n});
- setEditing(false);setError(false);};
- return <div className="bk-inline-cost" onBlur={e=>{if(editing&&!e.currentTarget.contains(e.relatedTarget))save();}} onKeyDown={e=>{if(e.key==="Enter"&&editing){e.preventDefault();save();}if(e.key==="Escape"){e.preventDefault();setEditing(false);setError(false);}}}>
- {editing?<span className="bk-inline-cost-edit"><input autoFocus aria-label={title+": quantity"} aria-invalid={error} inputMode="numeric" value={qty} onChange={e=>setQty(e.target.value)}/><span>× $</span><input aria-label={title+": estimated unit price"} aria-invalid={error} inputMode="decimal" placeholder="Price" value={price} onChange={e=>setPrice(e.target.value)}/><button type="button" aria-label="Save cost" onMouseDown={e=>e.preventDefault()} onClick={save}>✓</button></span>:<button type="button" className="bk-inline-cost-summary" onClick={begin} aria-label={title+": edit quantity and estimated unit price"}>{quantity} × {cents===null?"Add price":"$"+(cents/100).toFixed(2)}</button>}
- <strong className="bk-inline-cost-total">{cents===null?"—":"$"+(quantity*cents/100).toFixed(2)}</strong>
- {error&&<span role="alert" className="sr-only">Enter a quantity from 1 to 999 and a nonnegative price with up to two decimal places.</span>}
+ const [editing,setEditing]=useState<"quantity"|"price"|null>(null);
+ const [draft,setDraft]=useState("");
+ const finished=useRef(false);
+ const quantity=format.quantity??1,cents=format.unitPriceCents??null;
+ const parsed=draft.trim()===""?null:Math.round(Number(draft)*100);
+ const valid=editing==="quantity"?/^\d+$/.test(draft)&&Number(draft)>=1&&Number(draft)<=999: draft.trim()===""||(/^\d+(\.\d{1,2})?$/.test(draft.trim())&&parsed!==null&&Number.isSafeInteger(parsed)&&parsed>=0&&parsed<=99999999);
+ const q=editing==="quantity"&&valid?Number(draft):quantity;
+ const p=editing==="price"&&valid?parsed:cents;
+ const begin=(field:"quantity"|"price")=>{finished.current=false;setDraft(field==="quantity"?String(quantity):cents===null?"":(cents/100).toFixed(2));setEditing(field);};
+ const save=()=>{if(finished.current||!editing)return;if(!valid)return;finished.current=true;if(q!==quantity||p!==cents)onChange({action:"set_cost",formatId:format.id,quantity:q,unitPriceCents:p});setEditing(null);};
+ const cancel=()=>{finished.current=true;setEditing(null);};
+ const editor=(field:"quantity"|"price")=><input className={"bk-inline-cost-input is-"+field} autoFocus onFocus={e=>e.target.select()} aria-label={title+(field==="quantity"?": quantity":": estimated unit price")} aria-invalid={!valid} inputMode={field==="quantity"?"numeric":"decimal"} value={draft} placeholder={field==="price"?"Price":undefined} onChange={e=>setDraft(e.target.value)} onBlur={()=>{if(valid)save();else cancel();}} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();save();}else if(e.key==="Escape"){e.preventDefault();cancel();}}}/>;
+ return <div className="bk-inline-cost">
+ <span className="bk-inline-cost-expression">
+ {editing==="quantity"?editor("quantity"):<button type="button" className="bk-inline-cost-summary" onClick={()=>begin("quantity")} aria-label={title+": edit quantity"}>{quantity}</button>}
+ <span aria-hidden="true">×</span>
+ {editing==="price"?<span className="bk-inline-price-input"><span aria-hidden="true">$</span>{editor("price")}</span>:<button type="button" className="bk-inline-cost-summary" onClick={()=>begin("price")} aria-label={title+": edit estimated unit price"}>{cents===null?"Add price":money(cents)}</button>}
+ </span>
+ <strong className="bk-inline-cost-total">{p===null?"—":money(q*p)}</strong>
+ {editing&&!valid&&<span role="alert" className="sr-only">Enter a quantity from 1 to 999 or a nonnegative price with up to two decimal places.</span>}
  </div>;
 }

@@ -100,10 +100,18 @@ assert.match(row,/canPrepare&&ledger&&\(showPreparation\|\|showCosts\)&&<div cla
 assert.match(row,/formatIds=\{showDetails\?undefined:preparationFormatIds\}/,"Expanded resource details restore all preparation lines");
 
 assert.match(row,/trailing=\{showTerms&&/);
-assert.match(row,/bk-ledger-term-strip/);
-assert.match(row,/bookNeededInTerm\(book,t\)/);
+assert.match(row,/bk-ledger-term-label/);
+assert.match(row,/bookLedgerTermLabel\(book\)/);
 assert.match(css,/\.bk-ledger-metadata \{[^}]*flex-wrap:wrap/);
 assert.match(css,/\.bk-ledger-terms \{[^}]*margin-left:auto/);
 
 assert.match(css,/\.bk-ledger-metadata-row \{ grid-column:2 \/ -1; min-width:0; \}/);
 assert.ok(row.indexOf('className="bk-ledger-metadata-row"') < row.indexOf('className="bk-ledger-preparation"'));
+
+import {bookLedgerTermLabel} from "../app/books/book-relationships.mjs";
+for(const [terms,label] of [[[],"—"],[[1],"T1"],[[2],"T2"],[[3],"T3"],[[1,2],"T1-2"],[[2,3],"T2-3"],[[1,3],"T1, T3"],[[1,2,3],"All year"]])assert.equal(bookLedgerTermLabel({uses:[Object.fromEntries(terms.map(t=>["term"+t,"Full Term"]))]}),label);
+const inlineCost=read("app/books/BookInlineCost.tsx");
+assert.match(inlineCost,/begin\("quantity"\)/);
+assert.match(inlineCost,/begin\("price"\)/);
+assert.match(inlineCost,/money\(q\*p\)/);
+assert.match(css,/\.bk-inline-cost-expression,\.bk-inline-price-input \{[^}]*white-space:nowrap/);
