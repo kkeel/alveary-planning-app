@@ -286,3 +286,6 @@ The three book focus tabs remain fixed; the overview heading and three distinct 
 
 ### Book mini desk scroll boundary
 When the mini book ledger is the direct child of the desk body, remove the common course scroller's top padding so the sticky overview meets the fixed preset divider without a visible strip of moving ledger content. Preserve the ordinary course desk spacing. Keep the overview opaque and reserve scroll padding for focus navigation.
+
+### Sticky overview return and menu surfaces
+Portaled organization/display menus use an explicit opaque approved surface because book-scoped tokens do not inherit through the portal. While the expanded overview is scrolled behind its sticky heading, show the compact summary and downward chevron; a click returns the desk scroller to the overview without changing the saved collapse preference. Clicking a deliberately collapsed heading expands it and returns to the top. The ledger begins with 10px of spacing that scrolls with its content, not with the sticky toolbar.

@@ -1,5 +1,5 @@
 "use client";
-import {useState,type ReactNode} from "react";
+import {useState,useRef,useEffect,type ReactNode} from "react";
 import {ChevronDown,ChevronUp,X,ShoppingCart,Printer,Save,Library,Package,PackageCheck,Clock,AlertCircle} from "lucide-react";
 import {usePlanningDesk} from "../components/PlanningDeskContext";
 import {ledgerQuickMatch,type LedgerQuick,type LedgerOverviewItem} from "./book-ledger-overview.mjs";
@@ -7,6 +7,25 @@ const money=(c:number)=>"$"+(c/100).toFixed(2);
 export default function BookLedgerOverview({books,items,sharing,quick,onQuick,controls,available=true}:{books:{id:string}[];items:LedgerOverviewItem[];sharing:Map<string,{paths:string[];students:unknown[]}>;quick:LedgerQuick|null;onQuick:(key:LedgerQuick|null)=>void;controls:ReactNode;available?:boolean}){
  const desk=usePlanningDesk(),focus=desk.bookTab,collapsed=desk.bookOverviewCollapsed[focus];
  const [detail,setDetail]=useState(false);
+ const stickyRef=useRef<HTMLDivElement>(null);
+ const expandedRef=useRef<HTMLDivElement>(null);
+ const [overviewAway,setOverviewAway]=useState(false);
+ useEffect(()=>{
+  const sticky=stickyRef.current,scroller=sticky?.closest(".pd-body");
+  if(!sticky||!scroller)return;
+  const measure=()=>setOverviewAway(!collapsed&&Boolean(expandedRef.current&&expandedRef.current.getBoundingClientRect().top<sticky.getBoundingClientRect().bottom-2));
+  measure();
+  scroller.addEventListener("scroll",measure,{passive:true});
+  const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(measure):null;
+  observer?.observe(sticky);if(expandedRef.current)observer?.observe(expandedRef.current);
+  return()=>{scroller.removeEventListener("scroll",measure);observer?.disconnect();};
+ },[collapsed,available,focus,detail,quick]);
+ const showOverview=()=>{
+  const scroller=stickyRef.current?.closest(".pd-body");
+  if(collapsed){desk.toggleBookOverview();scroller?.scrollTo({top:0,behavior:"instant"});}
+  else if(overviewAway){scroller?.scrollTo({top:0,behavior:"instant"});}
+  else desk.toggleBookOverview();
+ };
  const count=(key:LedgerQuick)=>items.filter(i=>ledgerQuickMatch(i,key)).length;
  const sum=(key:LedgerQuick)=>items.filter(i=>ledgerQuickMatch(i,key)).reduce((n,i)=>n+(i.estimate??0),0);
  const projected=sum("priced"),ordered=items.filter(i=>i.method==="purchase"&&ledgerQuickMatch(i,"ordered")).reduce((n,i)=>n+(i.estimate??0),0);
@@ -16,9 +35,9 @@ export default function BookLedgerOverview({books,items,sharing,quick,onQuick,co
  const toggle=(key:LedgerQuick)=>onQuick(quick===key?null:key);
  const activeLabel=[...stats,...breakdown].find(s=>s.key===quick)?.label;
  return <section className="bp-mini-overview" aria-label={focus+" overview"}>
- <div className="bp-overview-sticky"><div className="bp-overview-toolbar"><button className="bp-overview-heading" type="button" aria-expanded={available&&!collapsed} disabled={!available} onClick={desk.toggleBookOverview}><strong>{!available?"My Books":collapsed?(focus==="books"?books.length+" resources":focus==="preparation"?count("ready")+" of "+items.length+" ready":money(projected)+" estimated"):(focus==="books"?"Book":focus==="budget"?"Budget":"Preparation")+" overview"}</strong>{available&&(collapsed?<ChevronDown size={13}/>:<ChevronUp size={13}/>)}</button>{controls}</div>
+ <div className="bp-overview-sticky" ref={stickyRef}><div className="bp-overview-toolbar"><button className="bp-overview-heading" type="button" aria-expanded={available&&!collapsed&&!overviewAway} disabled={!available} onClick={showOverview}><strong>{!available?"My Books":(collapsed||overviewAway)?(focus==="books"?books.length+" resources":focus==="preparation"?count("ready")+" of "+items.length+" ready":money(projected)+" estimated"):(focus==="books"?"Book":focus==="budget"?"Budget":"Preparation")+" overview"}</strong>{available&&((collapsed||overviewAway)?<ChevronDown size={13}/>:<ChevronUp size={13}/>)}</button>{controls}</div>
  {quick&&<button type="button" className="bp-overview-active" onClick={()=>onQuick(null)}>Showing: {activeLabel??quick}<X size={12} aria-label="Clear quick filter"/></button>}</div>
- {available&&!collapsed&&<div className="bp-overview-expanded">
+ {available&&!collapsed&&<div className="bp-overview-expanded" ref={expandedRef}>
  <div className="bp-overview-stats">{stats.map(s=><button key={s.key} type="button" aria-pressed={quick===s.key} onClick={()=>toggle(s.key)}><span>{s.label}</span><strong>{s.value}</strong></button>)}</div>
  {focus==="books"?<p>{books.filter(b=>{const c=sharing.get(b.id);return c&&(c.paths.length>1||c.students.length>1);}).length} shared resources</p>:focus==="preparation"?<><div className="bp-overview-progress" aria-label={count("ready")+" of "+items.length+" ready"}><span style={{width:100*count("ready")/Math.max(1,items.length)+"%",background:"var(--overview-ready)"}}/><span style={{width:100*count("progress")/Math.max(1,items.length)+"%",background:"var(--overview-progress)"}}/></div><div className="bp-overview-foot"><span>{count("ready")} of {items.length} ready</span>{nonzero.length>0&&<button type="button" aria-expanded={detail} onClick={()=>setDetail(v=>!v)}>Breakdown {detail?<ChevronUp size={12}/>:<ChevronDown size={12}/>}</button>}</div>{detail&&nonzero.length>0&&<div className="bp-overview-breakdown">{nonzero.map(({key,label,Icon})=><button type="button" key={key} aria-pressed={quick===key} onClick={()=>toggle(key)}><Icon size={12} aria-hidden="true"/><strong>{count(key)}</strong> {label.toLowerCase()}</button>)}</div>}</>:<p>Ordered / received estimate: {money(ordered)}. Payments not tracked yet.</p>}
  </div>}
