@@ -50,3 +50,8 @@ assert.equal(listRowStatus(idea,[],null,false).ideaActive,true);
 assert.equal(effectiveTopicCount(choice,sid),1);
 assert.equal(effectiveTopicCount(choice,"missing"),0);
 assert.equal(sharedCourseSummary([{courseId:key,topicId:null,priority:"Core"}],key,[]),"Core");
+
+assert.equal(customRoute({action:"edit_custom_course",courseId:key,definition:{...definition,schedules:[{id,minutes:25}]}}).p_action,"edit");
+assert.ok(customRoute({action:"create_custom_course",definition:{...definition,schedules:[{id,minutes:25}]}}).error);
+assert.ok(customRoute({action:"edit_custom_course",courseId:key,definition:{...definition,schedules:[{id,minutes:25},{id,minutes:30}]}}).error);
+assert.equal(validDefinition({...definition,schedules:[{id:"invalid",minutes:25}]}),false);
