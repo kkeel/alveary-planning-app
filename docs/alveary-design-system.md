@@ -277,3 +277,6 @@ Terms are right-aligned plain notation with calendar icon: All year, T1-2, T2-3,
 
 ### Budget ledger alignment
 When Budget information is visible, all preparation rows use the same financial-column grid. Non-expense formats reserve an empty, noninteractive financial cell rather than showing a false zero or unnecessary price editor. At narrow widths the empty wrapped cell is hidden while preparation columns stay aligned. Turning Budget off restores the normal full-width preparation layout.
+
+### Mini ledger overview first pass
+Collapsible per-preset overview with live scoped counts, temporary summary quick filters and preserved advanced filters. Compact display settings retain per-preset customization and restore defaults. Budget amounts are recorded estimates, not payment claims; In Cart and actual payment accounting are intentionally separate follow-up work. Overview totals use unique resource/format lines; quick filters do not shrink the totals themselves. Full desk unchanged.

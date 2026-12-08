@@ -11,7 +11,7 @@ const labels={unreviewed:"Unreviewed",use:"Use",have:"Have",need:"Need",borrow:"
 type Section="terms"|"students"|"decisions"|"formats"|"methods"|"readiness";
 const methodNames={purchase:"Purchase",borrow:"Borrow",have:"Have",save:"Save",print:"Print",free:"Free Access"};
 const readinessNames={...statusLabels,unset:"Unspecified","not-ready":"Needed"};
-export default function BookPersonalFilter({value,onChange,students,term,onTermChange,confirmed=false,className="",preparationAvailable=false}:{value:BookPersonalFilters;onChange:(v:BookPersonalFilters)=>void;students:{id:string;displayName:string}[];term:BookTerm;onTermChange:(v:BookTerm)=>void;confirmed?:boolean;className?:string;preparationAvailable?:boolean}){
+export default function BookPersonalFilter({value,onChange,students,term,onTermChange,confirmed=false,className="",preparationAvailable=false,compactTrigger=false}:{value:BookPersonalFilters;onChange:(v:BookPersonalFilters)=>void;students:{id:string;displayName:string}[];term:BookTerm;onTermChange:(v:BookTerm)=>void;confirmed?:boolean;className?:string;preparationAvailable?:boolean;compactTrigger?:boolean}){
  const [open,setOpen]=useState(false),[expanded,setExpanded]=useState<Section|null>(null),id=useId(),triggerRef=useRef<HTMLButtonElement>(null);
  const [wide,setWide]=useState(false);
  const categoryRefs=useRef<Partial<Record<Section,HTMLButtonElement|null>>>({});
@@ -68,7 +68,7 @@ export default function BookPersonalFilter({value,onChange,students,term,onTermC
  const selected=categories.find(c=>c.key===active);
  function back(){if(expanded)pendingFocus.current=expanded;setExpanded(null);}
  return <div className={"bk-personal-filter "+className}>
- <button type="button" ref={triggerRef} className={"cx-subject-select bk-personal-trigger"+(count?" has-value":"")} aria-label={"Personal book filters"+(count?", "+count+" selected":"")} aria-expanded={open} aria-controls={id} onClick={()=>{if(open)dismiss();else setOpen(true);}}><SlidersHorizontal size={13}/> My filters{count?" · "+count:""}<ChevronDown size={13} aria-hidden="true"/></button>
+ <button type="button" ref={triggerRef} className={"cx-subject-select bk-personal-trigger"+(count?" has-value":"")} aria-label={"Personal book filters"+(count?", "+count+" selected":"")} aria-expanded={open} aria-controls={id} onClick={()=>{if(open)dismiss();else setOpen(true);}}><SlidersHorizontal size={13}/>{compactTrigger?<span className="sr-only">My filters</span>:" My filters"}{count?(compactTrigger?" "+count:" · "+count):""}{!compactTrigger&&<ChevronDown size={13} aria-hidden="true"/>}</button>
  <FloatingChoiceMenu open={open} triggerRef={triggerRef} onDismiss={dismiss} id={id} label="Personal book filters" className={"bk-personal-popover bk-personal-responsive "+(wide?"is-wide":"is-narrow")} fitContent>
  <div className="bk-personal-heading">{!wide&&selected?<button ref={backRef} type="button" className="bk-personal-back" onClick={back}><ChevronLeft size={14}/> Filters</button>:<strong>Filter My Books</strong>}<button type="button" onClick={()=>{onChange(emptyBookFilters());onTermChange("all");setExpanded(null);}}>Reset</button></div>
  <div className="bk-personal-panel-body">
