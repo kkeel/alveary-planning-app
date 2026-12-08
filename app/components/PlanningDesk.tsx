@@ -365,7 +365,12 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
                           <UsersRound size={17} aria-hidden="true"/>
                           <span className="pd-sr-only">{assigningId===idea.id?"Close students":"Add / edit students"}</span>
                         </button>}
-                        <button type="button" title="Remove idea" aria-label="Remove idea" onClick={() => {
+                        <button type="button" title={custom?"Delete custom course":"Remove idea"} aria-label={custom?"Delete custom course":"Remove idea"} onClick={() => {
+                          if(custom){
+                            if(savedChoice?.stage!=="idea"||!window.confirm("Delete this custom course and its planning connections?"))return;
+                            void cloud.deleteCustomCourse(idea.id).then(ok=>{if(ok){setOpenMenu(null);setOpenThinkCourseId(null);setCourseInfoId(null);setAssigningId(null);setJustPlannedId(null);}});
+                            return;
+                          }
                           // Remove only unscheduled ideas from Think Tank:
                           // never delete the saved parent or assignments in My Plan.
                           if (savedChoice && cloud.ready) {
