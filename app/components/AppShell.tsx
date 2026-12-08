@@ -75,7 +75,9 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [searchActive, setSearchActive] = useState(false);
-  const { courseMode, bookMode, ready: deskReady } = usePlanningDesk();
+  const { courseMode, bookMode, courseSearch, setCourseSearch, ready: deskReady } = usePlanningDesk();
+  const contextualCourseSearch = activePath === "/courses" && courseMode !== "plan";
+  const searchLabel = contextualCourseSearch ? "Find a course" : "Find a planning page";
   const { ready: companionReady, chooseSection } = usePlanningCompanion();
   const { status } = usePlannerAuth();
   const signedIn = status === "signed-in";
@@ -214,24 +216,24 @@ function AppShellInner({ children }: { children: ReactNode }) {
               role="search"
               onSubmit={(event) => {
                 event.preventDefault();
-                goToFirstSearchResult();
+                if (!contextualCourseSearch) goToFirstSearchResult();
               }}
             >
-              <label className="sr-only" htmlFor="page-search-input">Find a planning page</label>
+              <label className="sr-only" htmlFor="page-search-input">{searchLabel}</label>
               <input
                 id="page-search-input"
                 type="search"
-                placeholder="Find a planning page"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                placeholder={searchLabel}
+                value={contextualCourseSearch ? courseSearch : search}
+                onChange={(event) => contextualCourseSearch ? setCourseSearch(event.target.value) : setSearch(event.target.value)}
                 onFocus={() => setSearchActive(true)}
                 onBlur={() => setTimeout(() => setSearchActive(false), 150)}
                 autoComplete="off"
               />
-              <button type="submit" aria-label="Go to first matching page">
+              <button type="submit" aria-label={contextualCourseSearch ? "Search courses" : "Go to first matching page"}>
                 <Search size={17} aria-hidden="true" />
               </button>
-              {searchActive && search.trim() && (
+              {!contextualCourseSearch && searchActive && search.trim() && (
                 <div className="page-search-results">
                   {matches.length ? matches.map((item) => (
                     <Link
