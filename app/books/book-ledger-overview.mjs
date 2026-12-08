@@ -32,3 +32,26 @@ export function filterLedgerGroups(grouped,ids){
 }
 
 export function budgetTotals(items){const totals={spent:0,cart:0,remaining:0,unpriced:0,total:0};for(const item of items){if(!item.financial)continue;if(item.estimate===null){totals.unpriced++;continue;}totals[item.financial]+=item.estimate;totals.total+=item.estimate;}return totals;}
+
+/** Server purchase projection classifies active and historical acquisition lines.
+ * Keep existing personal filters on active rows. Historical rows without a
+ * visible context are included only in the unfiltered annual budget.
+ * Never use this projection for readiness or preparation counts. */
+export function schoolBudgetItems(items, purchaseLines, includeHistorical=false){
+ if(!purchaseLines)return items;
+ const key=i=>i.resourceId+":"+i.formatId;
+ const byKey=new Map(purchaseLines.map(p=>[key(p),p]));
+ const visible=new Set(items.map(key));
+ const result=items.flatMap(i=>{
+  if(!i.financial)return [i];
+  const p=byKey.get(key(i));
+  if(!p||p.purpose!=="school")return [];
+  // Use current optimistic price/status for visible lines. Purpose is server-confirmed.
+  return [{...i,term:p.term}];
+ });
+ if(includeHistorical)for(const p of purchaseLines){
+  if(p.purpose!=="school"||p.financial!=="spent"||visible.has(key(p)))continue;
+  result.push({resourceId:p.resourceId,formatId:p.formatId,status:"received",method:"purchase",estimate:p.estimate,term:p.term,financial:"spent"});
+ }
+ return result;
+}
