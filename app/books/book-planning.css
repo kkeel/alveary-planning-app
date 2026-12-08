@@ -1002,3 +1002,9 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bk-ledger-connection-field div { min-width:0; overflow-wrap:anywhere; }
 .bk-ledger-connection-field span { display:block; }
 .bk-ledger-connections[open] .bk-ledger-connection-fields { margin-top:4px; }
+
+/* The title actions occupy a third grid column; ledger metadata must span it too. */
+.bp-mini-content .bk-ledger-row .bk-ledger-metadata-row { grid-column:2 / -1; min-width:0; }
+.bk-ledger-metadata-row:empty { display:none; }
+.bk-ledger-metadata-row .bk-ledger-metadata { width:100%; }
+.bk-ledger-metadata-row .bk-ledger-connections { margin-block:2px; }

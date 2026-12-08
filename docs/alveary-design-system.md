@@ -266,3 +266,5 @@ Mini ledger renders one connection component rather than Used with plus repeated
 
 ### Mini ledger term indicators
 With Terms enabled, show a read-only calendar icon and cohesive T1/T2/T3 strip beside course and student connections in a single responsive metadata row above preparation. When connections are hidden, retain the right-aligned terms and any compact Shared disclosure. Needed terms use solid sage with light text. Preserve term data, filters, retailer link security, and all other views. Resources without links still display the term strip.
+
+The mini ledger metadata row spans the title and action columns (same grid span as preparation) so the term strip aligns at the far right and connections can use the available width. Keep responsive wrapping.
