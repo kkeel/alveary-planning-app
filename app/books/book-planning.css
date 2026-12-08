@@ -1200,8 +1200,8 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bp-full-ledger .bk-full-links .bk-book-links { display:flex; flex-wrap:wrap; gap:3px; margin:0; }
 .bp-full-ledger .bk-full-links a { font-size:10px; padding:2px 3px; white-space:nowrap; }
 .bp-full-ledger { --bp-resource-track:minmax(170px,1fr); --bp-meta-track:minmax(115px,.55fr); --bp-prep-track:minmax(250px, .9fr); --bp-action-track:70px; --bp-format-tracks: minmax(65px,1fr) minmax(65px,1fr) minmax(76px,1fr) 16px; }
-.bp-full-ledger[data-ledger-costs="true"] { --bp-prep-track:minmax(435px,1.5fr); --bp-format-tracks:minmax(62px,.7fr) minmax(62px,.7fr) minmax(74px,.8fr) minmax(205px,2fr) 16px; }
-.bp-full-ledger[data-ledger-prep="false"][data-ledger-costs="true"] { --bp-prep-track:minmax(345px,1.2fr); --bp-format-tracks:minmax(62px,.7fr) minmax(62px,.7fr) minmax(205px,2fr); }
+.bp-full-ledger[data-ledger-costs="true"] { --bp-prep-track:minmax(475px,1.5fr); --bp-format-tracks:minmax(62px,.7fr) minmax(62px,.7fr) minmax(74px,.8fr) minmax(230px,2fr) 16px; }
+.bp-full-ledger[data-ledger-prep="false"][data-ledger-costs="true"] { --bp-prep-track:minmax(385px,1.2fr); --bp-format-tracks:minmax(62px,.7fr) minmax(62px,.7fr) minmax(230px,2fr); }
 .bp-full-ledger[data-ledger-prep="false"][data-ledger-costs="false"] { --bp-prep-track:0px; }
 .bp-full-ledger[data-ledger-connections="false"][data-ledger-terms="false"] { --bp-meta-track:0px; }
 @container (min-width:960px) {
@@ -1332,4 +1332,37 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
  .bp-full-ledger .bp-ledger-column-head button:hover,.bp-full-ledger .bp-ledger-column-head button[aria-expanded=true],.bp-full-ledger .bp-ledger-column-head button.has-value { color:var(--bk-sage); text-decoration:underline; text-underline-offset:2px; }
  .bp-full-ledger .bp-ledger-column-head button svg { flex:none; opacity:.65; }
  .bp-full-ledger .bp-ledger-column-head .bk-personal-filter { min-width:0; }
+}
+
+/* A little whitespace between semantic column families, without adding borders
+   or changing the individual editable columns. The catalog and mini desk
+   retain their existing width and spacing. */
+.bk-page.is-book-planning,.bk-page.is-book-planning .bp-full { max-width:1560px; }
+@container (min-width:960px) {
+ .bp-full-ledger .bp-col-prep,
+ .bp-full-ledger .bk-ledger-row .bk-ledger-preparation .bk-prep-lines {
+  box-sizing:border-box; padding-inline:8px 10px;
+ }
+ .bp-full-ledger .bp-col-cost-head,
+ .bp-full-ledger .bk-prep-inline-row .bk-inline-cost,
+ .bp-full-ledger .bk-inline-cost-placeholder {
+  box-sizing:border-box; padding-left:10px; min-width:0;
+ }
+ .bp-full-ledger .bp-col-cost-head,
+ .bp-full-ledger .bk-prep-inline-row .bk-inline-cost {
+  grid-template-columns:34px minmax(54px,1fr) minmax(54px,1fr) 30px; gap:4px;
+ }
+}
+@container (min-width:1200px) {
+ .bp-full-ledger .bp-col-prep,
+ .bp-full-ledger .bk-ledger-row .bk-ledger-preparation .bk-prep-lines {
+  padding-inline:12px 14px;
+ }
+ .bp-full-ledger .bp-col-cost-head,
+ .bp-full-ledger .bk-prep-inline-row .bk-inline-cost,
+ .bp-full-ledger .bk-inline-cost-placeholder { padding-left:16px; }
+ .bp-full-ledger .bp-col-cost-head,
+ .bp-full-ledger .bk-prep-inline-row .bk-inline-cost {
+  grid-template-columns:34px minmax(60px,1fr) minmax(60px,1fr) 30px; gap:4px;
+ }
 }
