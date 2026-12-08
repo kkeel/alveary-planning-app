@@ -1,3 +1,4 @@
+import {customId} from "./custom-course-snapshot.mjs";
 import { isTopicAssigned } from "./topic-assignment.mjs";
 
 /** Shared priority defaults are independent of both student assignments and idea stage.
@@ -17,7 +18,7 @@ export function sharedTopicPriority(items, courseId, topicId) {
 /** topicIds is the *visible selected* set: excluded and unchosen topics
  * must never affect the parent heading summary. */
 export function sharedCourseSummary(items, courseId, topicIds) {
-  if (!topicIds.length) return null;
+  if (!topicIds.length) return customId(courseId)?sharedCoursePriority(items,courseId):null;
   const seen = new Set(topicIds.map(id => sharedTopicPriority(items, courseId, id)));
   if (seen.size > 1) return "Varied";
   return [...seen][0] ?? null;

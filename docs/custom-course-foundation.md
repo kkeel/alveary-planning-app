@@ -17,7 +17,7 @@ Use private workspace-year-owned custom course definitions with stable UUIDs and
 
 ## First usable slice
 
-- Add custom course from My Plan (and consider Think Tank as an optional destination); name and subject, optional student assignments and notes. Use existing subject vocabulary/colors, with a deliberate Other fallback. No required scheduling, books, supplies or lesson fields.
+- Add custom course from My Plan (and consider Think Tank as an optional destination); name and subject, optional student assignments and notes. Use existing subject vocabulary/colors, with a deliberate Other fallback. Optional grades and structured scheduling available at creation; no required scheduling, books, supplies or lesson fields.
 - Support save, edit, assign/unassign, remove with confirmation and clear consequences. Follow existing idea/planned semantics; unassigned draft remains available without appearing in committed schedule or purchase totals. Decide exact stage semantics against existing demotion behavior before coding.
 - Display alongside published courses with quiet Custom provenance; use common course icon and assignment controls wherever compatible.
 - Persist privately through verified demo API, not local storage only. Validate input lengths, student ownership/year membership, and entitlement server-side. Do not trust client workspace or user IDs.
@@ -31,3 +31,14 @@ Read repository design system and relevant Supabase skill before implementing. R
 ## Open decisions
 
 Exact persistence schema and ID adapter; placement of Add Course; whether name alone can save an idea before subject selection; whether to reuse existing priority/arrangement controls in first slice; later year rollover and custom topic semantics. These are design questions, not blockers to beginning the schema dependency review.
+
+
+## Agreed UX refinements — December 8
+
+- One shared editor from the sticky Course List toolbar, mini Planning Desk and full Planning Desk. Reuse course navigation artwork with a plus, accessible label and hover text. Private planning access only.
+- Contextual breadcrumb-header search replaces the duplicate Course List search; preserve existing filters and provide access to page navigation search. Implement separately.
+- Course title and existing subject vocabulary; optional grades, description/tips, scheduling and later topics, progressively disclosed. No grade-based assignment restriction.
+- Inline schedule rows mirror published format: frequency, minutes, period (*, _, *or_), teacher attention (🅃, ⬔, ☐). Dropdowns display symbols when closed and meanings when open. Allow unset fields, custom numeric values, multiple rows, grade bands, plus flags and notes. Store structured fields, not merely display text; recommendations are not actual placements.
+- Use existing lightbulb and add/student assignment actions rather than destination radio buttons. My Plan requires student assignment; Think Tank is an idea. Reuse priority, arrangement and topic-specific semantics. One shared editor regardless of entry point.
+- Proposed unsaved-close behavior (still to confirm): offer keep in Think Tank or discard, not a third draft collection.
+- First PR: source-discriminated read-model contract and tests, dependency audit; no UI or deployed schema changes. Follow with contextual search, editor, persistence/assignment integration, combined topics, custom books and substitutions. Do not introduce a second planning workflow.

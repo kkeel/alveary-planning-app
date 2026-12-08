@@ -33,7 +33,13 @@ assert.ok(!explorer.includes('const [subject, setSubject] = useState("")'));
 assert.ok(!explorer.includes('const [query, setQuery] = useState("")'));
 assert.ok(explorer.includes('id="cx-subject-filter"'),"Subject selector still rendered");
 assert.ok(explorer.includes("value={subject} onChange={event => setSubject(event.target.value)}"));
-assert.ok(explorer.includes('value={query} onChange={event => setQuery(event.target.value)}'));
+// The header now owns the input; the explorer still consumes and clears the same persisted query.
+assert.ok(shell.includes('activePath === "/courses" && courseMode !== "plan"'));
+assert.ok(shell.includes('value={contextualCourseSearch ? courseSearch : search}'));
+assert.ok(shell.includes('onChange={(event) => contextualCourseSearch ? setCourseSearch(event.target.value) : setSearch(event.target.value)}'));
+assert.ok(shell.includes('if (!contextualCourseSearch) goToFirstSearchResult();'));
+assert.ok(shell.includes('!contextualCourseSearch && searchActive && search.trim()'));
+assert.ok(!explorer.includes('placeholder="Find a course"'), "Do not duplicate the header search in the toolbar");
 assert.ok(explorer.includes('setGrades([]); setCountry("all"); setSubject(""); setQuery("");'),
   "Show all courses clears both old and new filters");
 assert.ok(explorer.includes('{subject && <span>{subject}</span>}'),
