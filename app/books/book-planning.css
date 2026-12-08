@@ -1144,7 +1144,7 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
  .bp-full-ledger[data-ledger-prep="false"][data-ledger-costs="false"] { --bp-prep-track:0px; }
  .bp-full-ledger[data-ledger-connections="false"][data-ledger-terms="false"] { --bp-meta-track:0px; }
 
-@container (min-width:960px) {
+@container (min-width:0px) {
  .bp-full-ledger .bp-ledger-column-head,
  .bp-full-ledger .bk-ledger-row .bk-book-line,
  .bp-full-ledger .bk-ledger-row .bk-book-line.has-book-actions {
@@ -1188,7 +1188,7 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bp-full-ledger .bk-full-byline .bk-book-byline { min-width:0; }
 .bp-full-ledger .bk-full-byline .bk-mini-info { flex:none; padding:0; min-width:18px; min-height:18px; }
 .bp-full-ledger .bk-full-add-format { flex:none; }
-@container (min-width:960px) {
+@container (min-width:0px) {
  .bp-full-ledger .bk-ledger-metadata-row { min-width:0; overflow-wrap:break-word; }
  .bp-full-ledger[data-ledger-connections="false"][data-ledger-terms="false"] .bk-ledger-row.is-ledger-closed .bk-ledger-metadata-row { display:none; }
  .bp-full-ledger .bk-book-actions { align-items:center; }
@@ -1204,7 +1204,7 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bp-full-ledger[data-ledger-prep="false"][data-ledger-costs="true"] { --bp-prep-track:minmax(385px,1.2fr); --bp-format-tracks:minmax(62px,.7fr) minmax(62px,.7fr) minmax(230px,2fr); }
 .bp-full-ledger[data-ledger-prep="false"][data-ledger-costs="false"] { --bp-prep-track:0px; }
 .bp-full-ledger[data-ledger-connections="false"][data-ledger-terms="false"] { --bp-meta-track:0px; }
-@container (min-width:960px) {
+@container (min-width:0px) {
  .bp-full-ledger .bp-ledger-column-head,
  .bp-full-ledger .bk-ledger-row .bk-book-line,
  .bp-full-ledger .bk-ledger-row .bk-book-line.has-book-actions { grid-template-columns:28px var(--bp-resource-track) var(--bp-meta-track) var(--bp-prep-track) 78px var(--bp-action-track); column-gap:6px; }
@@ -1223,13 +1223,13 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
  .bp-full-ledger .bk-ledger-row .bk-book-heading .bk-book-expand { flex-basis:100%; }
 }
 
-@container (min-width:960px) { .bp-full-ledger .bp-ledger-column-head { position:sticky; top:var(--bp-column-sticky-top,160px); z-index:4; } }
+@container (min-width:0px) { .bp-full-ledger .bp-ledger-column-head { position:sticky; top:var(--bp-column-sticky-top,160px); z-index:4; } }
 
 /* Full ledger typography and fixed editing tracks. Editing a cell must not
    change its placement or width; mini desk retains the inline expression. */
 .bp-full-ledger .bk-full-byline .bk-book-byline { font-size:12px; line-height:1.4; color:var(--bk-muted); }
 .bp-full-ledger .bk-full-byline { font-size:12px; }
-@container (min-width:960px) {
+@container (min-width:0px) {
  .bp-full-ledger .bk-ledger-row .bk-book-line { padding-block:7px; align-items:start; }
  .bp-full-ledger .bk-ledger-row .bk-book-heading-text strong { font-size:13px; line-height:1.4; }
  .bp-full-ledger .bp-ledger-column-head { font-size:11px; }
@@ -1264,7 +1264,7 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bp-full-ledger[data-ledger-connections][data-ledger-terms] { --bp-meta-track:calc(var(--bp-meta-courses) + var(--bp-meta-students) + var(--bp-meta-terms)); }
 .bp-full-ledger .bk-full-meta-courses span { display:block; }
 .bp-full-ledger .bk-full-metadata-grid { display:flex; flex-wrap:wrap; gap:5px 12px; font-size:12px; min-width:0; }
-@container (min-width:960px) {
+@container (min-width:0px) {
  .bp-full-ledger .bp-col-metadata,.bp-full-ledger .bk-full-metadata-grid { display:grid; grid-template-columns:var(--bp-meta-courses) var(--bp-meta-students) var(--bp-meta-terms); gap:0; text-align:left; min-width:0; }
  .bp-full-ledger .bp-meta-courses,.bp-full-ledger .bk-full-meta-courses { grid-column:1; min-width:0; padding-right:8px; overflow-wrap:break-word; }
  .bp-full-ledger .bp-meta-students,.bp-full-ledger .bk-full-meta-students { grid-column:2; min-width:0; padding-right:8px; overflow-wrap:break-word; }
@@ -1273,7 +1273,7 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
  .bp-full-ledger .bk-full-metadata-grid .bk-ledger-terms svg { display:none; }
 }
 /* When all context fields are requested, keep the ledger usable at intermediate widths. */
-@container (min-width:960px) and (max-width:1199px) {
+@container (min-width:0px) and (max-width:1199px) {
  .bp-full-ledger[data-ledger-courses="true"][data-ledger-students="true"] .bp-col-metadata,
  .bp-full-ledger[data-ledger-courses="true"][data-ledger-students="true"] .bk-full-metadata-grid { grid-template-columns:var(--bp-meta-courses) var(--bp-meta-students) var(--bp-meta-terms); }
 }
@@ -1298,7 +1298,7 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bp-full-ledger .bk-book-actions,
 .bp-full-ledger .bk-ledger-terms { justify-content:flex-start; }
 .bp-full-ledger .bk-full-links .bk-book-links { align-items:flex-start; }
-@container (min-width:960px) {
+@container (min-width:0px) {
  .bp-full-ledger .bp-col-prep > span:nth-child(3):not(.bp-col-cost-head),
  .bp-full-ledger .bp-col-links,
  .bp-full-ledger .bp-col-actions,
@@ -1322,7 +1322,7 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 }
 
 /* Header and data tracks share the same inset and nested preparation gap. */
-@container (min-width:960px) {
+@container (min-width:0px) {
  .bp-full-ledger .bp-ledger-column-head { margin-inline:12px; }
  .bp-full-ledger .bp-col-prep { gap:3px; }
  .bp-full-ledger .bk-inline-cost { width:100%; min-width:0; }
@@ -1338,7 +1338,7 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
    or changing the individual editable columns. The catalog and mini desk
    retain their existing width and spacing. */
 .bk-page.is-book-planning,.bk-page.is-book-planning .bp-full { max-width:1560px; }
-@container (min-width:960px) {
+@container (min-width:0px) {
  .bp-full-ledger .bp-col-prep,
  .bp-full-ledger .bk-ledger-row .bk-ledger-preparation .bk-prep-lines {
   box-sizing:border-box; padding-inline:8px 10px;
@@ -1377,7 +1377,7 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
  --bp-prep-track:minmax(385px,1.05fr);
  --bp-format-tracks:minmax(62px,.7fr) minmax(62px,.7fr) 222px;
 }
-@container (min-width:960px) {
+@container (min-width:0px) {
  .bp-full-ledger .bp-col-cost-head,
  .bp-full-ledger .bk-prep-inline-row .bk-inline-cost,
  .bp-full-ledger .bk-inline-cost-placeholder { padding-left:22px; }
@@ -1395,3 +1395,23 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
   grid-template-columns:30px minmax(65px,1fr) minmax(65px,1fr) 22px; gap:4px;
  }
 }
+
+/* The full desk is a sheet at every width; the portable desk is unchanged.
+   One scrollport contains the header and all groups, so the tracks move together. */
+.bp-full-ledger { container-type:normal; min-width:0; }
+.bp-full-ledger .bp-sheet-scroll { overflow:auto; max-height: min(72svh, 900px); min-width:0; scrollbar-gutter:stable; }
+.bp-full-ledger .bp-sheet-scroll:focus-visible { outline:2px solid var(--bk-sage); outline-offset:-2px; }
+.bp-full-ledger .bp-sheet-grid { container-type:inline-size; min-width:var(--bp-sheet-min); width:100%; }
+.bp-full-ledger .bp-sheet-grid .bp-ledger-column-head { top:0; z-index:8; }
+.bp-full-ledger .bp-sheet-grid .bp-section { overflow:visible; padding-top:0; }
+.bp-full-ledger .bp-sheet-grid .bk-ledger-row { overflow:visible; }
+.bp-full-ledger .bp-sheet-grid .bk-ledger-row .bk-book-line { overflow:visible; }
+.bp-full-ledger .bp-sheet-options { display:flex; align-items:center; gap:12px; padding:6px 12px; font-size:11px; color:var(--bk-muted); border-bottom:1px solid var(--bk-line); }
+.bp-full-ledger .bp-sheet-options button { border:1px solid var(--bk-line); border-radius:3px; background:var(--bk-white); color:var(--bk-sage); padding:4px 8px; font:inherit; cursor:pointer; }
+.bp-full-ledger .bp-sheet-grid[data-slim=true] { --bp-resource-track:150px; }
+.bp-full-ledger .bp-sheet-grid[data-slim=true] .bk-ledger-row.is-ledger-closed .bk-book-heading-text strong { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.bp-full-ledger .bp-sheet-grid[data-slim=true] .bk-ledger-row.is-ledger-closed .bk-cover { width:22px; height:30px; }
+.bp-full-ledger .bp-sheet-grid[data-slim=true] .bk-ledger-row.is-ledger-closed .bk-full-byline .bk-book-byline { display:none; }
+.bp-full-ledger .bp-sheet-grid[data-frozen=true][data-slim=true] .bp-col-resource { position:sticky; left:0; z-index:9; background:var(--bk-surface); box-shadow:1px 0 var(--bk-line); }
+.bp-full-ledger .bp-sheet-grid[data-frozen=true][data-slim=true] .bk-ledger-row.is-ledger-closed .bk-book-cover-column { position:sticky; left:0; z-index:5; background:var(--bk-white); align-self:stretch; }
+.bp-full-ledger .bp-sheet-grid[data-frozen=true][data-slim=true] .bk-ledger-row.is-ledger-closed .bk-book-main { position:sticky; left:34px; z-index:5; background:var(--bk-white); align-self:stretch; box-shadow:1px 0 var(--bk-line); }

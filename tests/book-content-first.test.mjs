@@ -47,8 +47,12 @@ assert.doesNotMatch(row,/showSummary && !showDetails/,
 assert.match(row,/book\.memberOnly \? \[\] : book\.links/);
 assert.match(css,/\.bk-book-planning-note/);
 assert.match(css,/\.bk-book-rationale p \{ line-height:1\.7; \}/);
-assert.doesNotMatch(css,/-webkit-line-clamp/,
- "Full details must show the complete rationale, not a two-line clip");
+// Only the closed, slim full-sheet resource TITLE may be clipped. Full
+// rationales, notes and expanded titles must remain completely readable.
+const slimTitleRule=/\.bp-full-ledger \.bp-sheet-grid\[data-slim=true\] \.bk-ledger-row\.is-ledger-closed \.bk-book-heading-text strong \{[^}]*-webkit-line-clamp:2;[^}]*\}/;
+assert.match(css,slimTitleRule,"Slim closed resource titles have a two-line preview");
+assert.doesNotMatch(css.replace(slimTitleRule,""),/-webkit-line-clamp/,
+ "No other book content may be clipped");
 assert.match(css,/\.bk-book-rationale-preview[^}]*white-space:pre-line/s);
 
 assert.doesNotMatch(css,/\.bk-book-rationale p[^}]*-webkit-line-clamp/s,

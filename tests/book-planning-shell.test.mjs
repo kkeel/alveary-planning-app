@@ -169,5 +169,11 @@ assert.match(ledgerOverview,/createPortal\(heading,slot\)/);
 
 assert.match(bookContent,/bp-ledger-column-head/);
 assert.match(bookContent,/data-ledger-prep=\{showPrep\}/);
-assert.match(bookCss,/@container \(min-width:960px\)/);
+assert.match(bookCss,/@container \(min-width:0px\)/);
 assert.match(bookCss,/grid-template-columns:28px var\(--bp-resource-track\)/);
+
+assert.match(bookContent,/full\?<div className="bp-sheet-scroll"/);
+assert.match(bookContent,/data-frozen=\{freezeResource\} data-slim=\{sheetNarrow\}/);
+assert.match(bookCss,/\.bp-full-ledger \.bp-sheet-scroll \{ overflow:auto/);
+assert.match(bookCss,/\.bp-full-ledger \.bp-sheet-grid \{ container-type:inline-size; min-width:var\(--bp-sheet-min\)/);
+assert.match(bookCss,/\.bp-sheet-grid \.bp-ledger-column-head \{ top:0/);

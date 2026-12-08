@@ -72,6 +72,9 @@ export default function BookPlanningContent({ variant = "portable" }: {
   const [collapsedPreparation,setCollapsedPreparation]=useState<string[]>(["ready"]);
   const density=useMemo<import("../components/DetailViewSwitch").DetailMode>(()=> "topics",[]);
   const [openBook,setOpenBook]=useState<string|null>(null);
+  const [freezeResource,setFreezeResource]=useState(true);
+  const [sheetNarrow,setSheetNarrow]=useState(false);
+  const sheetRef=useRef<HTMLDivElement>(null);
   const [openCourse,setOpenCourse]=useState<string|null>(null);
   
   useEffect(()=>{setOpenBook(null);setOpenCourse(null);},[density,desk.bookTerm,desk.bookOrganize]);
@@ -229,11 +232,21 @@ export default function BookPlanningContent({ variant = "portable" }: {
 
   const full=variant==="full",showCourses=full&&desk.fullBookColumns.includes("courses"),showStudents=full&&desk.fullBookColumns.includes("students");
   const showPrep=full?desk.fullBookColumns.includes("preparation"):desk.bookDisplay.includes("preparation"),showCosts=full?desk.fullBookColumns.includes("costs"):desk.bookDisplay.includes("costs"),showConnections=full?(showCourses||showStudents):desk.bookDisplay.includes("connections"),showTerms=full?desk.fullBookColumns.includes("terms"):desk.bookDisplay.includes("terms");
+  const sheetMinimum= Math.max(480, 28+210+(showCourses?138:0)+(showStudents?110:0)+(showTerms?64:0)+(showCosts?(showPrep?540:410):showPrep?280:0)+78+86+64);
+  useEffect(()=>{
+    const el=sheetRef.current;if(!full||!el)return;
+    const measure=()=>setSheetNarrow(el.clientWidth<sheetMinimum);
+    measure();const observer=new ResizeObserver(measure);observer.observe(el);return()=>observer.disconnect();
+  },[full,sheetMinimum]);
   const headerFilter=(section:"students"|"terms"|"formats"|"methods"|"readiness"|"decisions",label:string)=><BookPersonalFilter headerSection={section} headerLabel={label} value={filters} onChange={desk.setBookDeskFilters} students={plan.students} term={desk.bookTerm} onTermChange={desk.setBookTerm} preparationAvailable={Boolean(plan.bookPreparation)} confirmed/>;
   const ledger=<div className={"bp-mini-content"+(variant==="full"?" bp-full-ledger":"")} data-ledger-prep={showPrep} data-ledger-costs={showCosts} data-ledger-connections={showConnections} data-ledger-terms={showTerms} data-ledger-courses={showCourses} data-ledger-students={showStudents}>
     <BookLedgerOverview full={variant==="full"} books={overviewBooks} items={overviewItems} sharing={sharing} annualBudgetItems={annualBudgetItems} budgetItems={budgetItems} quick={activeQuick} onQuick={setQuick} available={Boolean(!focus&&plan.ready&&plan.bookDecisions&&plan.bookPreparation)} controls={<BookLedgerToolbar full={full} filters={filters} students={plan.students} confirmed={Boolean(plan.bookDecisions)} preparationAvailable={Boolean(plan.bookPreparation)}/>}/>
+    {full&&<div className="bp-sheet-options"><button type="button" aria-pressed={freezeResource} onClick={()=>setFreezeResource(v=>!v)}>{freezeResource?"Unfreeze Resource":"Freeze Resource"}</button>{sheetNarrow&&<span>Scroll sideways to see more columns</span>}</div>}
+    {full?<div className="bp-sheet-scroll" ref={sheetRef} tabIndex={0} role="region" aria-label="Scrollable book planning sheet">
+    <div className="bp-sheet-grid" data-frozen={freezeResource} data-slim={sheetNarrow} style={{"--bp-sheet-min":sheetMinimum+"px"} as CSSProperties}>
     {variant==="full"&&<div className="bp-ledger-column-head"><span className="bp-col-resource">Resource</span><div className="bp-col-metadata">{showCourses&&<span className="bp-meta-courses">Courses</span>}{showStudents&&<span className="bp-meta-students">{headerFilter("students","Students")}</span>}{showTerms&&<span className="bp-meta-terms">{headerFilter("terms","Terms")}</span>}</div><div className="bp-col-prep">{(showPrep||showCosts)&&<><span>{headerFilter("formats","Format")}</span><span>{headerFilter("methods","Method")}</span>{showPrep&&<span>{headerFilter("readiness","Status")}</span>}{showCosts&&<><span className="bp-col-cost-head"><span>Qty</span><span>Price</span><span className="bp-col-total">Total</span><span className="bp-col-paid">Paid</span></span></>}{showPrep&&<span/>}</>}</div><span className="bp-col-links">Links</span><span className="bp-col-actions">Actions</span></div>}
     {bookContent}
+    </div></div>:bookContent}
     <Link className="bp-open-list" href="/books"
       onClick={()=>{desk.setBookScope("school");desk.setBookMode("browse");}}>
       View My Books in the list <ChevronRight size={14}/>
