@@ -21,7 +21,7 @@ import { toggleThinkCourse } from "./think-tank-accordion.mjs";
 import { pendingIdeaCount, topicIsThinkTankIdea } from "../courses/list-row-status.mjs";
 import StudentAssignmentEditor from "./StudentAssignmentEditor";
 import CourseInfoDisclosure from "./CourseInfoDisclosure";
-import PlanningScheduleGradeMeta from "./PlanningScheduleGradeMeta";
+import PlanningScheduleGradeMeta, {hasCourseDetails} from "./PlanningScheduleGradeMeta";
 import DetailViewSwitch from "./DetailViewSwitch";
 import CourseTopicReview from "./CourseTopicReview";
 import SharedPriorityEditor from "./SharedPriorityEditor";
@@ -298,12 +298,13 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
                       topicIsThinkTankIdea(savedChoice,topic.topicId,cloud.students))
                       .map(topic=>topic.topicId) ?? [];
                     const hasTopics = courseTopics.length > 0;
-                    const infoOpen = desk.thinkDetails === "detailed"
-                      ? !hiddenDetailedCourseIds.includes(idea.id) : courseInfoId === idea.id;
+                    const hasDetails=hasCourseDetails(idea);
+                    const infoOpen = hasDetails && (desk.thinkDetails === "detailed"
+                      ? !hiddenDetailedCourseIds.includes(idea.id) : courseInfoId === idea.id);
                     const reviewOpen = Boolean(
                       (desk.thinkDetails === "topics" && hasTopics) ||
                       (desk.thinkDetails === "detailed" && (hasTopics || infoOpen)) ||
-                      activeThinkCourseId === idea.id || infoOpen || assigningId === idea.id);
+                      (activeThinkCourseId === idea.id && (hasDetails || hasTopics)) || infoOpen || assigningId === idea.id);
                     const topicsOnly = desk.thinkDetails === "topics" && hasTopics &&
                       !infoOpen && assigningId !== idea.id;
                     const reviewId = "pd-think-details-" + idea.id;
@@ -396,7 +397,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
                       </FloatingChoiceMenu>
                         </div>
 </div>
-                      {reviewOpen && <div className="pd-review pd-think-review" id={reviewId}
+                      {reviewOpen && (infoOpen || hasTopics || assigningId === idea.id || (plannedIds.has(idea.id) && !partiallyPlanned)) && <div className="pd-review pd-think-review" id={reviewId}
                         role="region" aria-label={"Details for " + idea.title}>
                         {infoOpen && <div className="pd-course-inline-details">
                           <PlanningScheduleGradeMeta course={idea} detailed/>
