@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, BookOpen, ChevronDown, ChevronRight, Info,
   SquareCheckBig, Lightbulb, NotebookPen, Maximize2, MoreHorizontal,
-  PanelRightClose, PanelRightOpen, X, Plus, UsersRound, Trash2, Wallet, ListChecks,
+  PanelRightClose, PanelRightOpen, X, Plus, UsersRound, Trash2, DollarSign, ListChecks,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -226,7 +226,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
       <BookOpen size={14} aria-hidden="true"/> My Books
     </button>
     <button type="button" onClick={() => {desk.setBookTab("budget"); desk.setQuiet(false); openDrawerIfNarrow();}}>
-      <Wallet size={14} aria-hidden="true"/> Budget
+      <DollarSign size={14} aria-hidden="true"/> Budget
     </button>
   </div> : <div className="pd-quiet-summary">
     <button type="button" onClick={() => selectTab("plan")}>
@@ -519,18 +519,18 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
       </header>
 
       <div className="pd-desk-controls">
-        <div className="pd-tabs" role="tablist" aria-label={onBooks ? "Book Planning Desk sections" : "Planning Desk sections"}>
+        <div className={"pd-tabs"+(onBooks?" bp-mini-focus-tabs":"")} role="tablist" aria-label={onBooks ? "Book Planning Desk sections" : "Planning Desk sections"}>
           {onBooks ? <>
-            <button role="tab" type="button" aria-selected={desk.bookTab === "books"}
+            <button role="tab" type="button" aria-selected={desk.bookTab === "books"} aria-label="Books" title="Books"
               className={desk.bookTab === "books" ? "is-active" : ""}
               onClick={() => {desk.setBookTab("books"); openDrawerIfNarrow();}}>
-              <BookOpen size={14} aria-hidden="true"/> Books
+              <BookOpen size={14} aria-hidden="true"/> <span className="bp-focus-label">Books</span>
             </button>
-            <button role="tab" type="button" aria-selected={desk.bookTab === "preparation"} className={desk.bookTab === "preparation" ? "is-active" : ""} onClick={()=>{desk.setBookTab("preparation");openDrawerIfNarrow();}}><ListChecks size={14} aria-hidden="true"/> Preparation</button>
-            <button role="tab" type="button" aria-selected={desk.bookTab === "budget"}
+            <button role="tab" type="button" aria-selected={desk.bookTab === "preparation"} aria-label="Preparation" title="Preparation" className={desk.bookTab === "preparation" ? "is-active" : ""} onClick={()=>{desk.setBookTab("preparation");openDrawerIfNarrow();}}><ListChecks size={14} aria-hidden="true"/> <span className="bp-focus-label">Preparation</span></button>
+            <button role="tab" type="button" aria-selected={desk.bookTab === "budget"} aria-label="Budget" title="Budget"
               className={desk.bookTab === "budget" ? "is-active" : ""}
               onClick={() => {desk.setBookTab("budget"); openDrawerIfNarrow();}}>
-              <Wallet size={14} aria-hidden="true"/> Budget
+              <DollarSign size={14} aria-hidden="true"/> <span className="bp-focus-label">Budget</span>
             </button>
           </> : <>
           <button role="tab" type="button" aria-selected={desk.tab === "plan"}

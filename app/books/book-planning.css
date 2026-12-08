@@ -1009,6 +1009,12 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bk-ledger-metadata-row .bk-ledger-metadata { width:100%; }
 .bk-ledger-metadata-row .bk-ledger-connections { margin-block:2px; }
 
+/* Book focus is always three equal tabs; use the desk width, not viewport width. */
+.pd-desk-controls .bp-mini-focus-tabs { grid-template-columns:repeat(3,minmax(0,1fr)); container-type:inline-size; }
+.bp-mini-focus-tabs button { min-width:0; gap:4px; justify-content:center; }
+.bp-mini-focus-tabs button .bp-focus-label { padding:0; margin:0; background:transparent; border-radius:0; }
+@container (max-width: 290px) { .bp-mini-focus-tabs button .bp-focus-label { display:none; } }
+
 .bk-prep-inline-row.has-inline-cost { grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(55px, .8fr) minmax(112px,1.8fr) 16px; }
 .bk-prep-inline-row.is-cost-only.has-inline-cost { grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(112px,1.8fr); }
 .bk-inline-cost { display:flex; align-items:center; justify-content:space-between; gap:4px; min-width:0; color:#596e5e; font-variant-numeric:tabular-nums; }

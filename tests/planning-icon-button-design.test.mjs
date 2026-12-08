@@ -107,7 +107,7 @@ test("Portable density control is attached to tabs, outside the scroller",()=>{
   const plan=read("app/components/MyPlanPanel.tsx");
   assert.match(deskCss,/\.pd-desk-controls\s*\{\s*flex:0 0 auto;/);
   assert.match(deskCss,/\.pd-desk \.pd-header-density\s*\{\s*display:flex;/);
-  const tabs=think.indexOf('className="pd-tabs"');
+  const tabs=think.search(/className=(?:"pd-tabs"|\{"pd-tabs"\+)/);
   const density=think.indexOf('className="pd-header-density"',tabs);
   const scrolling=think.indexOf('className="pd-body"',density);
   assert.ok(tabs>0 && density>tabs && scrolling>density,

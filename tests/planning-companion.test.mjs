@@ -253,7 +253,9 @@ test("Course and Book List share the same authenticated portable rail", () => {
   assert.match(css, /\.shell-planning-rail > \.pd-wrapper > \.pd-desk \{ flex:1 1 auto; min-height:0; max-height:none;/);
   assert.match(css, /\.pc-panel-body \{ flex:1 1 auto;/);
   assert.match(desk, /function openDrawerIfNarrow\(/);
-  const tabs = desk.slice(desk.indexOf('className="pd-tabs" role="tablist"'));
+  const tabStart = desk.indexOf('role="tablist" aria-label={onBooks');
+  assert.ok(tabStart>=0,"Shared tablist must exist");
+  const tabs = desk.slice(tabStart);
   assert.ok(tabs.indexOf('aria-selected={desk.tab === "plan"}') < tabs.indexOf('aria-selected={desk.tab === "think"}'));
   assert.match(listPreferences, /tab: "plan", tabExplicit: false/);
   assert.match(panel, /onBooks \? <div className="pc-current-tip">/);
