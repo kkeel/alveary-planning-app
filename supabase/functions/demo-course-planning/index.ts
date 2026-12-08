@@ -3,6 +3,7 @@
 // Memberstack Testing Plan through memberstack-plan-access.
 // The membership response is not cached. Never use browser-supplied owner IDs.
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
+import { customRoute } from "./custom-course-routing.mjs";
 
 const year = "2027-28";
 const appId = "app_clbb9rspy00160ujl6tsxbsrj";
@@ -205,6 +206,22 @@ Deno.serve(async (req: Request) => {
       return response(req, 400, { error: "invalid_request" });
     }
     const p = input as Record<string, unknown>;
+    // Explicit development opt-in only after the coordinated database and UI rollout.
+    const route = customRoute(p);
+    if (route && (Deno.env.get("ENABLE_PRIVATE_CUSTOM_COURSES") !== "true" || "error" in route)) {
+      return response(req, 400, { error: "custom_course_unavailable" });
+    }
+    const customMutation = route && "p_action" in route ? route : null;
+    if (customMutation) {
+      const { error: customError } = await admin.rpc("demo_plan_custom_course", {
+        p_auth_user_id: caller.user.id, p_member_id: memberId, p_workspace_id: workspaceId,
+        p_school_year: year, ...customMutation,
+      });
+      assertDatabase(customError, "custom_course_save_failed");
+      // Reuse the existing full-plan response path, including preferences/books.
+      p.action = "load";
+      delete p.courseId;
+    }
     const manageActions = new Set([
       "batch_assign", "set_preference", "upsert_group", "delete_group",
     ]);
@@ -219,7 +236,7 @@ Deno.serve(async (req: Request) => {
       return response(req, 400, { error: "invalid_action" });
     }
     const manage = manageActions.has(p.action);
-    const courseId = typeof p.courseId === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(p.courseId)
+    const courseId = typeof p.courseId === "string" && (/^[A-Za-z0-9_-]{1,80}$/.test(p.courseId) || Boolean(route && "preference" in route))
       ? p.courseId : null;
     const topicId = typeof p.topicId === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(p.topicId)
       ? p.topicId : null;
