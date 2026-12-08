@@ -132,10 +132,11 @@ function BookListContent() {
     scope:requestedId?"all":signedInScope,
     savedCourses:plan.courses,
     students:plan.students,bookDecisions:plan.bookDecisions,
+    privateBooks:signedIn?plan.privateBooks:undefined,customCourses:signedIn?plan.customCourses:[],
     subject:requestedId?"":subject,grades:desk.grades,country:desk.country,query,term,
     focusCourseId:focusError?"unknown-course-focus":requestedId,
     focusTopicId:validTopic?.id??null,
-  }),[signedInScope,plan.courses,plan.students,plan.bookDecisions,subject,desk.grades,
+  }),[signedIn,signedInScope,plan.courses,plan.students,plan.bookDecisions,plan.privateBooks,plan.customCourses,subject,desk.grades,
     desk.country,query,term,requestedId,validTopic?.id,focusError]);
   const personalEnabled=signedIn&&signedInScope==="school"&&!requestedId&&Boolean(plan.bookDecisions);
   const personalFilters=effectiveBookFilters(desk.bookListFilters,plan.students,false,Boolean(plan.bookPreparation));
