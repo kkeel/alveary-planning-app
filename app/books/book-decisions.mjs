@@ -1,6 +1,7 @@
 /** Resource acquisition is annual and shared; exclusions and explicit
  * optional/choice selections are contextual, never inferred from ownership. */
 export function bookDecision(snapshot,book,courseId,topicId=null) {
+ if(book.replacedBy?.length)return "not_using";
  const local=snapshot.contexts.find(x=>x.courseId===courseId&&x.topicId===topicId&&x.resourceId===book.id);
  if(local?.decision==="not_using"||local?.decision==="unreviewed")return local.decision;
  const shared=snapshot.resources.find(x=>x.resourceId===book.id)?.status;
