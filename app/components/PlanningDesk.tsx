@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, BookOpen, ChevronDown, ChevronRight, Info,
   SquareCheckBig, Lightbulb, NotebookPen, Maximize2, MoreHorizontal,
-  PanelRightClose, PanelRightOpen, X, Plus, UsersRound, Trash2, Wallet,
+  PanelRightClose, PanelRightOpen, X, Plus, UsersRound, Trash2, Wallet, ListChecks,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -524,8 +524,9 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
             <button role="tab" type="button" aria-selected={desk.bookTab === "books"}
               className={desk.bookTab === "books" ? "is-active" : ""}
               onClick={() => {desk.setBookTab("books"); openDrawerIfNarrow();}}>
-              <BookOpen size={14} aria-hidden="true"/> My Books
+              <BookOpen size={14} aria-hidden="true"/> Books
             </button>
+            <button role="tab" type="button" aria-selected={desk.bookTab === "preparation"} className={desk.bookTab === "preparation" ? "is-active" : ""} onClick={()=>{desk.setBookTab("preparation");openDrawerIfNarrow();}}><ListChecks size={14} aria-hidden="true"/> Preparation</button>
             <button role="tab" type="button" aria-selected={desk.bookTab === "budget"}
               className={desk.bookTab === "budget" ? "is-active" : ""}
               onClick={() => {desk.setBookTab("budget"); openDrawerIfNarrow();}}>
@@ -544,10 +545,10 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
         </div>
         <div className="pd-header-density" data-book-controls={onBooks||undefined}>
           {onBooks ? <>
-            {desk.bookTab==="books" && <BookDisplayControls/>}
-            <div className={"bp-header-view-pair"+(desk.bookTab==="books"?" has-organize":"")}>
+            <BookDisplayControls/>
+            <div className="bp-header-view-pair has-organize">
             {cloud.bookDecisions?<BookPersonalFilter className="bp-header-term-filter" value={effectiveBookFilters(desk.bookDeskFilters,cloud.students,true,Boolean(cloud.bookPreparation))} onChange={desk.setBookDeskFilters} students={cloud.students} preparationAvailable={Boolean(cloud.bookPreparation)} term={desk.bookTerm} onTermChange={desk.setBookTerm} confirmed/>:<BookTermPicker className="bp-header-term-filter" value={desk.bookTerm} onChange={desk.setBookTerm}/>}
-            {desk.bookTab==="books"&&<label className="bp-header-organize">
+            {<label className="bp-header-organize">
               <span className="sr-only">Organize My Books</span>
               <select className="cx-subject-select" value={desk.bookOrganize} onChange={e=>desk.setBookOrganize(e.target.value==="status"?"status":e.target.value==="preparation"?"preparation":e.target.value==="student"?"student":e.target.value==="book"?"book":"course")}>
                 <option value="course">By Course</option><option value="book">By Book</option><option value="student">By Student</option><option value="preparation">By Preparation</option><option value="status">By Status</option>

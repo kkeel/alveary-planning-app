@@ -268,3 +268,6 @@ Mini ledger renders one connection component rather than Used with plus repeated
 With Terms enabled, show a read-only calendar icon and cohesive T1/T2/T3 strip beside course and student connections in a single responsive metadata row above preparation. When connections are hidden, retain the right-aligned terms and any compact Shared disclosure. Needed terms use solid sage with light text. Preserve term data, filters, retailer link security, and all other views. Resources without links still display the term strip.
 
 The mini ledger metadata row spans the title and action columns (same grid span as preparation) so the term strip aligns at the far right and connections can use the available width. Keep responsive wrapping.
+
+### Mini ledger focus presets
+Books, Preparation and Budget share the same ledger, filters and organization. Default Preparation preserves the existing working experience; legacy display preferences migrate into Preparation, old Budget selection is retained. Each focus independently remembers display choices. Budget initially emphasizes preparation and terms with explicit cost-entry-coming-next guidance; no fabricated totals or inactive Costs toggle. Full desk retains its current two-tab presentation and treats Preparation as Books until the full ledger adaptation. Cost placement remains open for visual testing.
