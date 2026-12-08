@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { ChevronDown, Info, Lightbulb, List, NotebookPen, Plus, Printer, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, Info, Lightbulb, List, NotebookPen, Plus, Printer, SlidersHorizontal, X, Search } from "lucide-react";
 import sourceCatalog from "./catalog-preview.json";
 import { sortTopicsForCourse, comparePlan, compareText, curriculumSubjects } from "./curriculum-order.mjs";
 import { matchesCountry } from "./country-filter.mjs";
@@ -408,6 +408,10 @@ export default function CourseExplorer() {
   const setSubject = desk.setSubjectFilter;
   const query = desk.courseSearch;
   const setQuery = desk.setCourseSearch;
+  const hasFilters=grades.length>0 || country!=="all" || Boolean(subject);
+  const hasSearch=Boolean(query.trim());
+  function clearFilters(){setGrades([]);setCountry("all");setSubject("");setGradesOpen(false);}
+  function resetAll(){clearFilters();setQuery("");}
   const [gradesOpen, setGradesOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [detailRevision, setDetailRevision] = useState(0);
@@ -591,7 +595,7 @@ export default function CourseExplorer() {
       {mode !== "plan" && <>
       <DetailViewSwitch label={signedIn ? "Course List" : "Explore"}
         value={desk.listDetails} onChange={updateDetailMode}/>
-      <button type="button" className="cx-mobile-filter-toggle"
+      <button type="button" className={"cx-mobile-filter-toggle"+(hasFilters?" has-value":"")}
         aria-controls="cx-toolbar-filter-tools" aria-expanded={mobileFiltersOpen}
         onClick={() => { setMobileFiltersOpen(value => !value); setGradesOpen(false); }}>
         <SlidersHorizontal size={15}/> Filters
@@ -599,7 +603,7 @@ export default function CourseExplorer() {
       </button>
       <div className={"cx-toolbar-tools" + (mobileFiltersOpen ? " is-mobile-expanded" : "")}
         id="cx-toolbar-filter-tools">
-        <button type="button" className={"cx-filter-control" + (grades.length ? " has-value" : "")}
+        <button type="button" className={"cx-filter-control" + (grades.length || country!=="all" ? " has-value" : "")}
           ref={gradeButtonRef} onClick={() => setGradesOpen(v => !v)} aria-expanded={gradesOpen} aria-controls="cx-grade-options">
           <SlidersHorizontal size={14} /> {grades.length ? gradeLabel(grades) : "All grades"}{country !== "all" ? " · " + (country === "us" ? "U.S." : "Canada") : ""}
           <ChevronDown size={13} />
@@ -617,13 +621,22 @@ export default function CourseExplorer() {
       </div>
       </>}
     </div>
+    {mode !== "plan" && <div className="cx-narrow-search"><Search size={15} aria-hidden="true"/><label className="sr-only" htmlFor="cx-narrow-search-input">Search Course List</label><input id="cx-narrow-search-input" type="search" placeholder="Search Course List" value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<button type="button" aria-label="Clear course search" onClick={()=>setQuery("")}><X size={14}/></button>}</div>}
     {mode !== "plan" && <div className="cx-mobile-filter-summary" aria-label="Current course filters">
       <span>{grades.length ? gradeLabel(grades) : "All grades"}</span>
       {country !== "all" && <span>{country === "us" ? "U.S." : "Canada"}</span>}
       {subject && <span>{subject}</span>}
-      {query && <span>Search active</span>}
+      {hasSearch && <span>Search: {query}</span>}
     </div>}
 
+    {mode !== "plan" && (hasFilters||hasSearch) && <div className="cx-active-filters" aria-label="Active course restrictions">
+      {grades.length>0&&<button type="button" className="cx-filter-chip" onClick={()=>setGrades([])} aria-label="Clear grade filter">{gradeLabel(grades)}<X size={12}/></button>}
+      {country!=="all"&&<button type="button" className="cx-filter-chip" onClick={()=>setCountry("all")} aria-label="Clear country filter">{country==="us"?"U.S.":"Canada"}<X size={12}/></button>}
+      {subject&&<button type="button" className="cx-filter-chip" onClick={()=>setSubject("")} aria-label="Clear subject filter">{subject}<X size={12}/></button>}
+      {hasSearch&&<button type="button" className="cx-filter-chip cx-query-chip" onClick={()=>setQuery("")} aria-label="Clear course search"><span>Search: {query}</span><X size={12}/></button>}
+      {hasFilters&&<button type="button" className="cx-filter-reset" onClick={clearFilters}>Clear filters</button>}
+      {hasSearch&&<button type="button" className="cx-filter-reset" onClick={resetAll}>Reset all</button>}
+    </div>}
     {mode !== "plan" && gradesOpen && <div ref={gradePanelRef} className="cx-grade-panel" id="cx-grade-options">
       <div className="cx-grade-panel-heading">
         <span>Show courses for</span>
@@ -678,7 +691,7 @@ export default function CourseExplorer() {
         ) : <div className="cx-empty">
           <h2>No courses match these filters.</h2>
           <p>Try another subject, grade, or search.</p>
-          <button type="button" onClick={() => { setGrades([]); setCountry("all"); setSubject(""); setQuery(""); }}>Show all courses</button>
+          <button type="button" onClick={resetAll}>Show all courses</button>
         </div>}
       </div>
     </div>}
