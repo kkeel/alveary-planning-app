@@ -213,7 +213,7 @@ export default function BookResourceRow({
             onClick={toggleDetails}>
             <Info size={15} aria-hidden="true"/>
           </button>}
-          {visibleLinks.length>0 &&
+          {visibleLinks.length>0 && !fullLedger &&
             <div className="bk-book-heading-links bk-book-links" aria-label="Resource links">
               {visibleLinks.map((link,i)=><a key={i} href={link.url}
                 target="_blank" rel="noopener noreferrer">
@@ -306,6 +306,13 @@ export default function BookResourceRow({
         {showDetails?"Hide Details":"View Details"}
       </button>}
       </div>
+      {fullLedger&&<div className="bk-full-links">{visibleLinks.length>0 &&
+            <div className="bk-book-heading-links bk-book-links" aria-label="Resource links">
+              {visibleLinks.map((link,i)=><a key={i} href={link.url}
+                target="_blank" rel="noopener noreferrer">
+                <ExternalLink size={12} aria-hidden="true"/>{link.label}
+              </a>)}
+            </div>}</div>}
       {statusControl && <div className="bk-book-actions">
         {mini && !fullLedger && <button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action bk-mini-info"
           aria-expanded={showDetails} aria-label={(showDetails?"Hide":"View")+" details for "+book.title}

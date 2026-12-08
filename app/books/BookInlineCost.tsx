@@ -21,7 +21,7 @@ export default function BookInlineCost({format,title,onChange}:{format:FormatPre
  return <div className="bk-inline-cost">
  <span className="bk-inline-cost-expression">
  {editing==="quantity"?editor("quantity"):<button type="button" className="bk-inline-cost-summary" onClick={()=>begin("quantity")} aria-label={title+": edit quantity"}>{quantity}</button>}
- <span aria-hidden="true">×</span>
+ <span className="bk-cost-times" aria-hidden="true">×</span>
  {editing==="price"?<span className="bk-inline-price-input"><span aria-hidden="true">$</span>{editor("price")}</span>:<button type="button" className="bk-inline-cost-summary" onClick={()=>begin("price")} aria-label={title+": edit unit price"}>{cents===null?"Add price":money(cents)}</button>}
  </span>
  <strong className="bk-inline-cost-total">{p===null?"—":money(q*p)}</strong>
