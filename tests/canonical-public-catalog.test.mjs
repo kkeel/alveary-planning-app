@@ -15,8 +15,10 @@ test("Courses and Books are canonical same-URL public/member pages", () => {
   assert.match(shell, /\{ href: "\/courses", label: "Courses"/);
   assert.match(shell, /\{ href: "\/books", label: "Books"/);
   assert.match(shell, /const publicCatalog = activePath === "\/courses" \|\| activePath === "\/books";/);
-  assert.match(shell, /const checking = !publicCatalog &&/,
-    "No Connecting to Alveary gate may block ordinary course or book browsing");
+  assert.match(shell, /status === "checking" && \(!publicCatalog \|\| authenticated\)/,
+    "Ordinary public catalog visitors bypass member-session loading");
+  assert.match(shell, /signedIn && \(!deskReady \|\| !companionReady \|\| \(!cloud.ready && !cloud.error\)\)/,
+    "Verified members must not see a misleading empty plan during initial loading");
   assert.match(shell, /\{!publicCatalog && <AuthStatusBar \/>\}/,
     "Catalogs should not require or advertise a sign-in before reading");
   assert.match(courseExplorer, /const mode: Mode = signedIn \? desk\.courseMode : "browse"/,

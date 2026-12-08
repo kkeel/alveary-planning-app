@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { clearConfirmedPlans } from "./confirmed-plan-cache.mjs";
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 
 type AuthStatus = "checking" | "public" | "signed-in";
@@ -113,6 +114,7 @@ export function PlannerAuthProvider({ children }: { children: ReactNode }) {
       const signedSession = next?.user && !next.user.is_anonymous ? next : null;
       const nextId = signedSession?.user.id ?? null;
       if (currentUserRef.current !== nextId) {
+        if(currentUserRef.current || !nextId)clearConfirmedPlans(window.sessionStorage);
         currentUserRef.current = nextId;
         verifiedAtRef.current = 0;
         setPlanAccess(nextId ? "checking" : "none");
@@ -263,6 +265,7 @@ export function PlannerAuthProvider({ children }: { children: ReactNode }) {
       // Planner-only sign-out. Do not automatically re-enter SSO afterward.
       const { error: signOutError } = await client.auth.signOut({ scope: "local" });
       if (signOutError) throw signOutError;
+      clearConfirmedPlans(window.sessionStorage);
       currentUserRef.current = null;
       verifiedAtRef.current = 0;
       setSession(null);

@@ -7,6 +7,7 @@ import { usePlannerAuth } from "./PlannerAuthProvider";
 import { demoteIfNoAssignedTopics, isTopicAssigned } from "./topic-assignment.mjs";
 import { nextCourseIdeaAll, isUnusedSavedCourse } from "../courses/list-row-status.mjs";
 import catalog from "../courses/catalog-preview.json";
+import { readConfirmedPlan, writeConfirmedPlan, clearConfirmedPlans, canAcceptRefresh } from "./confirmed-plan-cache.mjs";
 import { validCustomSnapshot, customId } from "./custom-course-snapshot.mjs";
 import { previewTopicsForCourse } from "../courses/optimistic-topics.mjs";
 
@@ -68,7 +69,7 @@ type Action = "create_custom_course" | "edit_custom_course" | "delete_custom_cou
   "set_assignment_arrangement" | "set_shared_arrangement" |
   "upsert_group" | "delete_group" | "set_book_decision" | "set_book_preparation";
 type DemoPlanContextValue = {
-  ready: boolean; saving: boolean; error: string | null;
+  ready: boolean; saving: boolean; refreshing:boolean; error: string | null;
   confirmedSinceLoad: boolean;
   courses: SavedCourse[]; students: PlanningStudent[];
   customCourses: PrivateCustomCourse[];
@@ -154,12 +155,19 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
   const [snapshot, setSnapshot] = useState<DemoPlanSnapshot>(blank);
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [refreshing,setRefreshing]=useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmedSinceLoad, setConfirmedSinceLoad] = useState(false);
   const latestConfirmed = useRef<DemoPlanSnapshot>(blank);
   const chain = useRef<Promise<unknown>>(Promise.resolve());
   const pending = useRef(0);
   const enabled = useRef(false);
+  const revision=useRef(0);
+  const loadSequence=useRef(0);
+  const confirm=useCallback((data:DemoPlanSnapshot)=>{
+    latestConfirmed.current=data;
+    if(userId&&enabled.current)writeConfirmedPlan(window.sessionStorage,userId,data);
+  },[userId]);
 
   const request = useCallback(async (action: Action, fields: object = {}): Promise<DemoPlanSnapshot> => {
     if (!url || !key) throw new Error("not_configured");
@@ -178,45 +186,55 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
     return data;
   }, [getAccessToken]);
 
+  const refresh = useCallback(async () => {
+    if (!enabled.current || !userId || pending.current!==0) return;
+    const sequence=++loadSequence.current;
+    const started=revision.current;
+    setRefreshing(true);
+    const current=()=>sequence===loadSequence.current&&enabled.current;
+    try {
+      const data=await request("load");
+      if(!canAcceptRefresh(started,revision.current,pending.current,current()))return;
+      confirm(data);
+      setSnapshot(data);
+      setReady(true);
+      setError(null);
+    } catch (e) {
+      if(!canAcceptRefresh(started,revision.current,pending.current,current()))return;
+      if(e instanceof Error && (e.message==="no_demo_access"||e.message==="not_signed_in")){
+        clearConfirmedPlans(window.sessionStorage);
+        latestConfirmed.current=blank;
+        setSnapshot(blank);
+        setReady(false);
+      }
+      setError("Your saved plan couldn't be refreshed. Please try again.");
+    } finally {
+      if(current())setRefreshing(false);
+    }
+  },[request,userId,confirm]);
+
   useEffect(() => {
     if (status !== "signed-in" || !userId) {
-      enabled.current = false;
+      enabled.current=false;
+      ++loadSequence.current;
+      ++revision.current;
+      if(status==="public")clearConfirmedPlans(window.sessionStorage);
       setSnapshot(blank);
-      latestConfirmed.current = blank;
+      latestConfirmed.current=blank;
       setReady(false);
+      setRefreshing(false);
       setError(null);
       setConfirmedSinceLoad(false);
       return;
     }
-    enabled.current = true;
-    let active = true;
-    setReady(false);
+    enabled.current=true;
+    const cached=readConfirmedPlan(window.sessionStorage,userId,isSnapshot);
+    if(cached){latestConfirmed.current=cached;setSnapshot(cached);setReady(true);}
+    else setReady(false);
     setConfirmedSinceLoad(false);
-    void request("load").then(data => {
-      if (!active || !enabled.current) return;
-      latestConfirmed.current = data;
-      setSnapshot(data);
-      setReady(true);
-    }).catch(() => {
-      if (!active) return;
-      setReady(false);
-      setError("Your saved Demo plan couldn't be loaded. Your browser ideas are still safe.");
-    });
-    return () => { active = false; };
-  }, [request, status, userId]);
-
-  const refresh = useCallback(async () => {
-    if (!enabled.current || !ready) return;
-    try {
-      const data = await request("load");
-      if (!enabled.current) return;
-      latestConfirmed.current = data;
-      if (pending.current === 0) setSnapshot(data);
-      setError(null);
-    } catch {
-      setError("We couldn't refresh your saved plan. Previously confirmed choices remain visible.");
-    }
-  }, [ready, request]);
+    void refresh();
+    return ()=>{enabled.current=false;++loadSequence.current;};
+  },[status,userId,refresh]);
 
   const mutate = useCallback((action: Action, fields: object,
     optimistic?: (current: DemoPlanSnapshot) => DemoPlanSnapshot, reportResult=false): Promise<void|boolean> => {
@@ -226,13 +244,14 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
     }
     if (optimistic) setSnapshot(v => optimistic(v));
     setError(null);
+    revision.current += 1;
     pending.current += 1;
     setSaving(true);
     const work = chain.current.catch(() => undefined).then(() => request(action, fields));
     chain.current = work;
     return work.then(data => {
       if (!enabled.current) return reportResult?false:undefined;
-      latestConfirmed.current = data;
+      confirm(data);
       pending.current -= 1;
       if (pending.current === 0) {
         setSnapshot(data);
@@ -252,7 +271,7 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
       setError("One change couldn't be saved. The server's last confirmed plan is shown.");
       return reportResult?false:undefined;
     });
-  }, [ready, request]);
+  }, [ready, request, confirm]);
 
   const saveCustomCourse = useCallback(async (definition:CustomCourseDraft,courseId?:string,studentIds:string[]=[]) => {
     if(courseId&&!customId(courseId))return false;
@@ -381,6 +400,7 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
       setError("Student saving is not available right now.");
       return false;
     }
+    revision.current += 1;
     pending.current += 1;
     setSaving(true);
     setError(null);
@@ -412,7 +432,7 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
     try {
       const data = await work;
       if (enabled.current) {
-        latestConfirmed.current = data;
+        confirm(data);
         pending.current -= 1;
         if (pending.current === 0) {
           setSnapshot(data);
@@ -429,7 +449,7 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
       }
       return false;
     }
-  }, [ready, getAccessToken, request]);
+  }, [ready, getAccessToken, request, confirm]);
 
   const removeChoice = useCallback((courseId: string) => {
     void mutate("remove_choice", { courseId }, current => withoutCourse(current,courseId));
@@ -597,7 +617,7 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
     mutate("delete_group", { groupId }).then(()=>undefined), [mutate]);
 
   return <Context.Provider value={{
-    ready, saving, error, confirmedSinceLoad, courses: snapshot.courses, students: snapshot.students,
+    ready, saving, refreshing, error, confirmedSinceLoad, courses: snapshot.courses, students: snapshot.students,
     customCourses: snapshot.customCourses ?? [],saveCustomCourse,deleteCustomCourse,
     studentGroups: snapshot.studentGroups, studentPreferences: snapshot.studentPreferences,
     assignmentPriorities: snapshot.assignmentPriorities,

@@ -12,7 +12,7 @@ import PlanningCompanionPanel from "./PlanningCompanionPanel";
 import { PlanningCompanionProvider, usePlanningCompanion } from "./PlanningCompanionContext";
 import { CustomCourseEditorProvider } from "./CustomCourseEditor";
 import { PlanningDeskProvider, usePlanningDesk } from "./PlanningDeskContext";
-import { DemoPlanProvider } from "./DemoPlanContext";
+import { DemoPlanProvider, useDemoPlan } from "./DemoPlanContext";
 import {
   ArrowLeft, ChevronRight, Compass, Menu,
   PanelLeftClose, PanelLeftOpen, Search, X,
@@ -80,15 +80,16 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const contextualCourseSearch = activePath === "/courses" && courseMode !== "plan";
   const searchLabel = contextualCourseSearch ? "Find a course" : "Find a planning page";
   const { ready: companionReady, chooseSection } = usePlanningCompanion();
-  const { status } = usePlannerAuth();
+  const { status, authenticated } = usePlannerAuth();
+  const cloud = useDemoPlan();
   const signedIn = status === "signed-in";
   // Catalog pages must be viewable immediately without asking visitors to
   // establish membership. Existing member sessions still verify in the
   // background before we reveal any private planning controls.
   const publicCatalog = activePath === "/courses" || activePath === "/books";
-  const checking = !publicCatalog &&
-    (status === "checking" || !deskReady || !companionReady);
-  const showDesk = signedIn && ((activePath === "/books" && bookMode === "browse") ||
+  const checking = (status === "checking" && (!publicCatalog || authenticated)) ||
+    (signedIn && (!deskReady || !companionReady || (!cloud.ready && !cloud.error)));
+  const showDesk = signedIn && cloud.ready && ((activePath === "/books" && bookMode === "browse") ||
     (activePath === "/courses" && courseMode === "browse"));
   const showCompanionRail = showDesk;
 
@@ -123,15 +124,15 @@ function AppShellInner({ children }: { children: ReactNode }) {
     setSearchActive(false);
   }
 
-  // Gating belongs to private planning pages, never to public catalogs.
-  // Course and Book Lists remain visible during a background member check.
+  // Public catalogs stay accessible to ordinary visitors. Once a member session
+  // is recognized, show a stable loading surface until its private plan is ready.
   if (checking) {
     return <div className="alveary-connecting" role="status" aria-live="polite">
       <div className="alveary-connecting-content">
         <AlvearyMark />
         <div className="alveary-connecting-line" aria-hidden="true"><span /></div>
-        <h1>Connecting to Alveary</h1>
-        <p>Checking your school-year planning access.</p>
+        <h1>{signedIn ? "Loading your planner" : "Connecting to Alveary"}</h1>
+        <p>{signedIn ? "Getting your family plan ready." : "Checking your school-year planning access."}</p>
       </div>
     </div>;
   }
@@ -268,7 +269,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
         <div className={"shell-page-layout" + (showDesk ? " has-planning-desk" : "") +
           (showCompanionRail ? " has-companion-rail" : "")}>
           <main className="shell-main" id="main-content">
-            {memberOnlyPaths.has(activePath) && !signedIn ? <div className="notice" role="status">
+            {signedIn && !cloud.ready && cloud.error ? <div className="notice" role="alert"><p>{cloud.error}</p><button type="button" onClick={()=>void cloud.refresh()}>Try again</button></div> : memberOnlyPaths.has(activePath) && !signedIn ? <div className="notice" role="status">
               {checking ? "Checking your Alveary sign-in…" :
                 "This planning page is for signed-in Alveary members. Sign in to see the development preview. Public Courses, Books and Supplies remain available."}
             </div> : children}
