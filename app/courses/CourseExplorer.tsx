@@ -618,6 +618,7 @@ export default function CourseExplorer() {
         <button type="button" className="cx-print" onClick={() => window.print()} title="Print current list" aria-label="Print current list">
           <Printer size={17} />
         </button>
+        {hasFilters&&<button type="button" className="cx-filter-reset" onClick={clearFilters}>Clear filters</button>}
       </div>
       </>}
     </div>
@@ -629,14 +630,6 @@ export default function CourseExplorer() {
       {hasSearch && <span>Search: {query}</span>}
     </div>}
 
-    {mode !== "plan" && (hasFilters||hasSearch) && <div className="cx-active-filters" aria-label="Active course restrictions">
-      {grades.length>0&&<button type="button" className="cx-filter-chip" onClick={()=>setGrades([])} aria-label="Clear grade filter">{gradeLabel(grades)}<X size={12}/></button>}
-      {country!=="all"&&<button type="button" className="cx-filter-chip" onClick={()=>setCountry("all")} aria-label="Clear country filter">{country==="us"?"U.S.":"Canada"}<X size={12}/></button>}
-      {subject&&<button type="button" className="cx-filter-chip" onClick={()=>setSubject("")} aria-label="Clear subject filter">{subject}<X size={12}/></button>}
-      {hasSearch&&<button type="button" className="cx-filter-chip cx-query-chip" onClick={()=>setQuery("")} aria-label="Clear course search"><span>Search: {query}</span><X size={12}/></button>}
-      {hasFilters&&<button type="button" className="cx-filter-reset" onClick={clearFilters}>Clear filters</button>}
-      {hasSearch&&<button type="button" className="cx-filter-reset" onClick={resetAll}>Reset all</button>}
-    </div>}
     {mode !== "plan" && gradesOpen && <div ref={gradePanelRef} className="cx-grade-panel" id="cx-grade-options">
       <div className="cx-grade-panel-heading">
         <span>Show courses for</span>

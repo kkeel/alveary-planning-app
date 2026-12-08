@@ -49,3 +49,6 @@ assert.match(shell,/aria-label=\{searchLabel\}/);
 assert.ok(explorer.includes('{subject && <span>{subject}</span>}'),
   "Mobile filter summary restores selected subject");
 console.log("Account-scoped Course List subject/search filter persistence: OK");
+
+assert.doesNotMatch(explorer,/className="cx-active-filters"/,"Do not duplicate existing filter summaries");
+assert.match(explorer,/<Printer size=\{17\} \/>\s*<\/button>\s*\{hasFilters&&<button type="button" className="cx-filter-reset" onClick=\{clearFilters\}>Clear filters<\/button>\}/);
