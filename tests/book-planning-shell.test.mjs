@@ -139,3 +139,7 @@ assert.match(bookContent,/controls=\{<BookLedgerToolbar/);
 assert.match(bookCss,/\.bp-overview-toolbar \{ display:flex/);
 assert.match(bookCss,/\.bp-ledger-toolbar \{ display:flex/);
 assert.match(ledgerToolbar,/FloatingChoiceMenu open=/);
+
+// The sticky overview must cover the scrollport from its very first pixel.
+assert.match(bookCss,/\.pd-desk \.pd-body:has\(> \.bp-mini-content\) \{ padding-top:0;/);
+assert.match(bookCss,/\.bp-overview-sticky \{ position:sticky; top:0;[^}]*background:var\(--bk-white\)/);

@@ -1085,3 +1085,8 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bp-overview-breakdown button { flex:0 0 auto; display:inline-flex; align-items:center; gap:3px; padding:3px 6px; background:#e8e9e2; color:#596e5e; }
 .bp-overview-breakdown button[aria-pressed=true] { background:#ced3bc; }
 .bp-overview-active { margin-top:2px; }
+
+/* The common course scroller has a 12px top inset. Books have a sticky
+   toolbar instead, so its scrollport must begin flush against the tabs. */
+.pd-desk .pd-body:has(> .bp-mini-content) { padding-top:0; scroll-padding-top:40px; }
+.bp-overview-sticky { isolation:isolate; }
