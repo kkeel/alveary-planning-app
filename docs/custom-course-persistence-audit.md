@@ -45,3 +45,10 @@ Critical integration gates:
 - Before deployment test both existing catalog and custom fixtures, actual authorized service paths, active student checks, last-assignment removal, foreign workspace/year IDs, snapshot round trips, priority/arrangement inheritance, and direct browser denial. No custom choice API or schema alteration enabled yet.
 
 The review SQL is intentionally not in migrations: enabling the schema alone would permit rows that the current snapshot/assignment functions cannot handle safely.
+
+
+## Mixed-source lifecycle review
+
+Added review-only `custom-course-lifecycle.sql` and `custom-course-lifecycle-rollback-test.sql`. The new helper checks direct active student assignments for custom simple courses; the existing demotion and pruning functions retain their catalog topic logic and additionally recognize custom assignments and idea_all. New helper is SECURITY INVOKER with service-role-only execution. Executed choice identity DDL, lifecycle helpers and mixed-source fixture in one development transaction, invoking lifecycle helpers as service_role. Passed: both assigned courses remain planned, last-student removal demotes both, saved ideas survive pruning, deselected empty choices prune, underlying custom definition survives. All changes rolled back. Existing topic helper remains catalog-only by design.
+
+Not yet covered: actual create/assign/unassign RPC dispatch, authorization of custom definitions in snapshots, custom priority/arrangement mutations, multi-student and inactive-student cases, or UI integration. Do not deploy these review scripts until those paths are ready. Definition retention after deselecting an idea is a storage safety rule, not a decision to expose a third course collection to members.
