@@ -1008,3 +1008,9 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bk-ledger-metadata-row:empty { display:none; }
 .bk-ledger-metadata-row .bk-ledger-metadata { width:100%; }
 .bk-ledger-metadata-row .bk-ledger-connections { margin-block:2px; }
+
+/* Book focus is always three equal tabs; use the desk width, not viewport width. */
+.pd-desk-controls .bp-mini-focus-tabs { grid-template-columns:repeat(3,minmax(0,1fr)); container-type:inline-size; }
+.bp-mini-focus-tabs button { min-width:0; gap:4px; justify-content:center; }
+.bp-mini-focus-tabs button .bp-focus-label { padding:0; margin:0; background:transparent; border-radius:0; }
+@container (max-width: 290px) { .bp-mini-focus-tabs button .bp-focus-label { display:none; } }
