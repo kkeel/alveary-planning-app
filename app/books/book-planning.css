@@ -1278,3 +1278,45 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
  .bp-full-ledger[data-ledger-courses="true"][data-ledger-students="true"] .bk-full-metadata-grid { grid-template-columns:var(--bp-meta-courses) var(--bp-meta-students) var(--bp-meta-terms); }
 }
 .bp-full-ledger[data-ledger-costs="true"] .bp-section { overflow-x:auto; }
+
+/* Full-page ledger trial: a single left-aligned reading edge for every cell.
+   Preserve fixed editing tracks and all mini-desk styles. */
+.bp-full-ledger .bp-ledger-column-head,
+.bp-full-ledger .bp-col-resource,
+.bp-full-ledger .bp-col-metadata,
+.bp-full-ledger .bp-col-prep,
+.bp-full-ledger .bp-col-cost-head,
+.bp-full-ledger .bk-inline-cost,
+.bp-full-ledger .bk-book-expand,
+.bp-full-ledger .bk-full-byline,
+.bp-full-ledger .bk-prep-inline-field select,
+.bp-full-ledger .bk-prep-inline-status,
+.bp-full-ledger .bk-inline-cost-summary,
+.bp-full-ledger .bk-inline-cost-input,
+.bp-full-ledger .bk-inline-cost-total { text-align:left; }
+.bp-full-ledger .bk-prep-inline-status { text-align-last:left; padding-inline:4px; }
+.bp-full-ledger .bk-book-actions,
+.bp-full-ledger .bk-ledger-terms { justify-content:flex-start; }
+.bp-full-ledger .bk-full-links .bk-book-links { align-items:flex-start; }
+@container (min-width:960px) {
+ .bp-full-ledger .bp-col-prep > span:nth-child(3):not(.bp-col-cost-head),
+ .bp-full-ledger .bp-col-links,
+ .bp-full-ledger .bp-col-actions,
+ .bp-full-ledger .bp-col-cost-head > :first-child,
+ .bp-full-ledger .bp-col-paid,
+ .bp-full-ledger .bp-meta-terms,
+ .bp-full-ledger[data-ledger-connections="false"][data-ledger-terms="true"] .bp-col-metadata,
+ .bp-full-ledger .bk-full-metadata-grid .bk-ledger-terms,
+ .bp-full-ledger .bk-inline-cost-summary.is-quantity,
+ .bp-full-ledger .bk-inline-cost-input.is-quantity,
+ .bp-full-ledger .bk-inline-price-input .bk-inline-cost-input { text-align:left; }
+ .bp-full-ledger .bk-full-metadata-grid .bk-ledger-terms,
+ .bp-full-ledger[data-ledger-connections="false"][data-ledger-terms="true"] .bk-ledger-metadata { justify-content:flex-start; }
+ .bp-full-ledger .bp-col-cost-head > span { padding-left:5px; }
+ .bp-full-ledger .bk-inline-cost-total { padding:0 0 0 5px; }
+ .bp-full-ledger .bk-payment-toggle { justify-self:start; padding-left:5px; }
+ .bp-full-ledger .bk-inline-price-input { padding-left:4px; }
+ .bp-full-ledger .bk-inline-price-input .bk-inline-cost-input { padding-left:0; }
+ .bp-full-ledger .bp-col-prep > span:not(.bp-col-cost-head) { padding-left:4px; }
+ .bp-full-ledger .bk-prep-inline-field { padding-left:4px; }
+}
