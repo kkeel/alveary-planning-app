@@ -40,15 +40,15 @@ export default function BookPlanningContent({ variant = "portable" }: {
     .flatMap(saved=>{const c=courseById.get(saved.courseId);return c?[c]:[];});
   const [collapsedSubjects,setCollapsedSubjects]=useState<string[]>([]);
   const recommended=useMemo(()=>buildBookCourseGroups(resources,courses,{
-    scope:"school",savedCourses:plan.courses,students:plan.students,term:desk.bookPreparationFocus?"all":desk.bookTab==="budget"&&desk.bookTerm!=="all"?("new"+desk.bookTerm.slice(-1)) as "new1"|"new2"|"new3":desk.bookTerm,bookDecisions:plan.bookDecisions,confirmedOnly:Boolean(plan.bookDecisions),
-  }),[plan.courses,plan.students,desk.bookTerm,plan.bookDecisions,desk.bookPreparationFocus,desk.bookTab,variant]);
+    scope:"school",savedCourses:plan.courses,students:plan.students,privateBooks:plan.privateBooks,customCourses:plan.customCourses,term:desk.bookPreparationFocus?"all":desk.bookTab==="budget"&&desk.bookTerm!=="all"?("new"+desk.bookTerm.slice(-1)) as "new1"|"new2"|"new3":desk.bookTerm,bookDecisions:plan.bookDecisions,confirmedOnly:Boolean(plan.bookDecisions),
+  }),[plan.courses,plan.students,plan.privateBooks,plan.customCourses,desk.bookTerm,plan.bookDecisions,desk.bookPreparationFocus,desk.bookTab,variant]);
   const confirmed=useMemo(()=>plan.bookDecisions?confirmedBookGroups(recommended,plan.bookDecisions):recommended,[recommended,plan.bookDecisions]);
   const filters=useMemo(()=>effectiveBookFilters(desk.bookDeskFilters,plan.students,true,Boolean(plan.bookPreparation)),[desk.bookDeskFilters,plan.students,plan.bookPreparation]);
   const [quick,setQuick]=useState<LedgerQuick|null>(null);
   useEffect(()=>setQuick(null),[desk.bookTab,desk.bookTerm,desk.bookDeskFilters,desk.bookPreparationFocus]);
   const baseGrouped=useMemo(()=>desk.bookPreparationFocus||!plan.bookDecisions?confirmed:filterPersonalBookGroups(confirmed,filters,plan.courses,plan.bookDecisions,plan.bookPreparation),[confirmed,filters,plan.courses,plan.bookDecisions,plan.bookPreparation,desk.bookPreparationFocus]);
   const overviewBooks=useMemo(()=>booksFromCourseGroups(baseGrouped),[baseGrouped]);
-  const annualBudgetGroups=useMemo(()=>plan.bookDecisions?confirmedBookGroups(buildBookCourseGroups(resources,courses,{scope:"school",savedCourses:plan.courses,students:plan.students,term:"all",bookDecisions:plan.bookDecisions,confirmedOnly:true}),plan.bookDecisions):null,[plan.courses,plan.students,plan.bookDecisions]);
+  const annualBudgetGroups=useMemo(()=>plan.bookDecisions?confirmedBookGroups(buildBookCourseGroups(resources,courses,{scope:"school",savedCourses:plan.courses,students:plan.students,privateBooks:plan.privateBooks,customCourses:plan.customCourses,term:"all",bookDecisions:plan.bookDecisions,confirmedOnly:true}),plan.bookDecisions):null,[plan.courses,plan.students,plan.privateBooks,plan.customCourses,plan.bookDecisions]);
   const firstTerms=useMemo(()=>annualBudgetGroups?firstBookTerms(annualBudgetGroups):new Map<string,number>(),[annualBudgetGroups]);
   const overviewItems=useMemo(()=>ledgerOverviewItems(overviewBooks,plan.bookPreparation??[],filters,firstTerms),[overviewBooks,plan.bookPreparation,filters,firstTerms]);
   const annualBudgetItems=useMemo(()=>annualBudgetGroups?ledgerOverviewItems(booksFromCourseGroups(filterPersonalBookGroups(annualBudgetGroups,filters,plan.courses,plan.bookDecisions,plan.bookPreparation)),plan.bookPreparation??[],filters,firstTerms):overviewItems,[annualBudgetGroups,filters,plan.courses,plan.bookDecisions,plan.bookPreparation,firstTerms,overviewItems]);
@@ -61,7 +61,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
   const byBook=desk.bookOrganize==="book"&&!desk.bookPreparationFocus;
   const bookContexts=useMemo(()=>bookContextsFromGroups(grouped),[grouped]);
   const byStudent=desk.bookOrganize==="student"&&!desk.bookPreparationFocus;
-  const annualConfirmed=useMemo(()=>plan.bookDecisions?confirmedBookGroups(buildBookCourseGroups(resources,courses,{scope:"school",savedCourses:plan.courses,students:plan.students,term:"all",bookDecisions:plan.bookDecisions,confirmedOnly:true}),plan.bookDecisions):null,[plan.courses,plan.students,plan.bookDecisions]);
+  const annualConfirmed=useMemo(()=>plan.bookDecisions?confirmedBookGroups(buildBookCourseGroups(resources,courses,{scope:"school",savedCourses:plan.courses,students:plan.students,privateBooks:plan.privateBooks,customCourses:plan.customCourses,term:"all",bookDecisions:plan.bookDecisions,confirmedOnly:true}),plan.bookDecisions):null,[plan.courses,plan.students,plan.privateBooks,plan.customCourses,plan.bookDecisions]);
   const sharing=useMemo(()=>annualConfirmed?sharedBookConnections(annualConfirmed,plan.courses,plan.students):new Map(),[annualConfirmed,plan.courses,plan.students]);
   const studentGroups=useMemo(()=>byStudent?studentBookGroups(grouped,plan.courses,plan.students,filters.studentIds):[],[byStudent,grouped,plan.courses,plan.students,filters.studentIds]);
   const [collapsedStudents,setCollapsedStudents]=useState<string[]>([]);
