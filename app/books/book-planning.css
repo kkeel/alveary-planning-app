@@ -1222,3 +1222,5 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
  .bp-full-ledger .bk-ledger-row:not(.is-ledger-closed) .bk-ledger-metadata-row,.bp-full-ledger .bk-ledger-row:not(.is-ledger-closed) .bk-ledger-preparation { grid-column:2/7; }
  .bp-full-ledger .bk-ledger-row .bk-book-heading .bk-book-expand { flex-basis:100%; }
 }
+
+@container (min-width:960px) { .bp-full-ledger .bp-ledger-column-head { position:sticky; top:var(--bp-column-sticky-top,160px); z-index:4; } }
