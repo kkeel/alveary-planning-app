@@ -51,9 +51,9 @@ assert.equal(effectiveTopicCount(choice,sid),1);
 assert.equal(effectiveTopicCount(choice,"missing"),0);
 assert.equal(sharedCourseSummary([{courseId:key,topicId:null,priority:"Core"}],key,[]),"Core");
 
-assert.equal(customRoute({action:"edit_custom_course",courseId:key,definition:{...definition,schedules:[{id,minutes:25}]}}).p_action,"edit");
-assert.ok(customRoute({action:"create_custom_course",definition:{...definition,schedules:[{id,minutes:25}]}}).error);
-assert.ok(customRoute({action:"edit_custom_course",courseId:key,definition:{...definition,schedules:[{id,minutes:25},{id,minutes:30}]}}).error);
+assert.equal(customRoute({action:"edit_custom_course",courseId:key,definition:{...definition,schedules:[{id,weekly:5,minutes:25}]}}).p_action,"edit");
+assert.ok(customRoute({action:"create_custom_course",definition:{...definition,schedules:[{id,weekly:5,minutes:25}]}}).error);
+assert.ok(customRoute({action:"edit_custom_course",courseId:key,definition:{...definition,schedules:[{id,weekly:5,minutes:25},{id,weekly:5,minutes:30}]}}).error);
 assert.equal(validDefinition({...definition,schedules:[{id:"invalid",minutes:25}]}),false);
 
 // Custom ideas have no public catalog record to recover after removal.
@@ -61,3 +61,8 @@ assert.ok(customRoute({action:"toggle_idea",courseId:key}).error);
 assert.equal(customRoute({action:"delete_custom_course",courseId:key}).p_action,"delete");
 assert.equal(customRoute({action:"clear_plan",courseId:key}).p_action,"clear_plan");
 assert.equal(customRoute({action:"batch_assign",courseId:key,studentIds:[sid],assign:true}).p_action,"assign");
+
+assert.equal(validDefinition({...definition,schedules:[]}),true);
+assert.equal(validDefinition({...definition,schedules:[{weekly:5}]}),false);
+assert.equal(validDefinition({...definition,schedules:[{minutes:25}]}),false);
+assert.equal(validDefinition({...definition,schedules:[{weekly:5,minutes:25}]}),true);

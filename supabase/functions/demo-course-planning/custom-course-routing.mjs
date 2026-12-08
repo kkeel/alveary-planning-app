@@ -12,7 +12,7 @@ export function validDefinition(d){
   return Array.isArray(grades)&&grades.length<=13&&grades.every(g=>Number.isInteger(g)&&g>=0&&g<=12)&&
     Array.isArray(schedules)&&schedules.length<=30&&schedules.every(s=>obj(s)&&
       (s.id==null||validId(s.id))&&
-      [s.weekly,s.minutes].every(v=>v==null||(Number.isInteger(v)&&v>0&&v<=2147483647))&&
+      [s.weekly,s.minutes].every(v=>Number.isInteger(v)&&v>0&&v<=2147483647)&&
       [s.weeklyPlus,s.minutesPlus].every(v=>v==null||typeof v==="boolean")&&
       (!s.weeklyPlus||s.weekly!=null)&&(!s.minutesPlus||s.minutes!=null)&&
       [undefined,null,"*","_","*or_"].includes(s.period)&&[undefined,null,"🅃","⬔","☐"].includes(s.teacher)&&
@@ -33,7 +33,7 @@ export function customRoute(p){
     if(new Set(scheduleIds).size!==scheduleIds.length||(p.action==="create_custom_course"&&scheduleIds.length))return invalid();
     const ids=p.studentIds??[];
     if(!Array.isArray(ids)||ids.length>30||!ids.every(validId)||(p.action==="edit_custom_course"&&ids.length))return invalid();
-    return {...base,p_action:p.action==="create_custom_course"?"create":"edit",p_definition:p.definition,p_student_ids:ids};
+    return {...base,p_action:p.action==="create_custom_course"?"create":"edit",p_definition:{...p.definition,schedules:(p.definition.schedules??[]).map(s=>({...s,gradeBand:null,note:null}))},p_student_ids:ids};
   }
   if(p.action==="set_course_student"||p.action==="batch_assign"){
     const ids=p.action==="set_course_student"?[p.studentId]:p.studentIds;

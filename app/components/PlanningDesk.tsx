@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft, BookOpen, ChevronDown, ChevronRight, Info,
+  ArrowLeft, BookOpen, ChevronDown, ChevronRight, Info, Pencil,
   SquareCheckBig, Lightbulb, NotebookPen, Maximize2, MoreHorizontal,
   PanelRightClose, PanelRightOpen, X, Plus, UsersRound, Trash2, DollarSign, ListChecks,
 } from "lucide-react";
@@ -352,7 +352,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
                           <BookOpen size={17} aria-hidden="true"/>
                           <span className="pd-sr-only">View books</span>
                         </Link>}
-                        {custom && customEditor.available && <button type="button" title="Edit custom course" aria-label="Edit custom course" onClick={()=>{setOpenMenu(null);customEditor.open(idea.id);}}><Info size={17}/><span className="pd-sr-only">Edit custom course</span></button>}
+                        {custom && customEditor.available && <button type="button" title="Edit custom course" aria-label="Edit custom course" onClick={()=>{setOpenMenu(null);customEditor.open(idea.id);}}><Pencil size={17}/><span className="pd-sr-only">Edit custom course</span></button>}
                         {cloud.ready && savedChoice && <button type="button"
                           onClick={event=>{
                             const next=assigningId!==idea.id;
@@ -466,7 +466,6 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
       <section className="pd-full-column" aria-label="Think Tank">
         <header className="pd-full-column-heading">
           <h2><Lightbulb size={19} aria-hidden="true"/> Think Tank</h2>
-          <AddCustomCourseButton/>
           <span className="pd-full-count">{ideas.length} {ideas.length === 1 ? "idea" : "ideas"}</span>
         </header>
         <div className="pd-full-density">
