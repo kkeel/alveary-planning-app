@@ -271,3 +271,6 @@ The mini ledger metadata row spans the title and action columns (same grid span 
 
 ### Mini ledger focus presets
 Books, Preparation and Budget share the same ledger, filters and organization. Default Preparation preserves the existing working experience; legacy display preferences migrate into Preparation, old Budget selection is retained. Each focus independently remembers display choices. Budget initially emphasizes preparation and terms with explicit cost-entry-coming-next guidance; no fabricated totals or inactive Costs toggle. Full desk retains its current two-tab presentation and treats Preparation as Books until the full ledger adaptation. Cost placement remains open for visual testing.
+
+### Quiet ledger terms and independent cost editing
+Terms are right-aligned plain notation with calendar icon: All year, T1-2, T2-3, T1, T3 (non-consecutive), or single T1/T2/T3; unspecified is a dash. Full authored term scope remains in accessible label and tooltip. Quantity and unit price are separate inline edit targets; one input at a time, live total, Enter or valid blur saves, Escape cancels, invalid blur discards the draft. Keep existing atomic set_cost command and no backend change. Narrow financial summaries may wrap as needed rather than wrapping multiplication and currency symbols individually.

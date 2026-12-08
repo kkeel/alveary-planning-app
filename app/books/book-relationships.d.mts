@@ -25,3 +25,5 @@ export declare function bookNeededInTerm(book:ResourceBook,term:string):boolean;
 export declare function bookTermSummary(book:ResourceBook):string;
 
 export declare function noteExplainsMemberAccess(note:string | null | undefined):boolean;
+
+export declare function bookLedgerTermLabel(book:ResourceBook):string;

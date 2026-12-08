@@ -125,3 +125,11 @@ export function noteExplainsMemberAccess(note) {
   return typeof note === "string" &&
     /(?:\bmembers?[-\s]+only\b|\bonly\s+available\s+to\s+(?:alveary\s+)?members?\b|\bonly\s+for\s+(?:alveary\s+)?members?\b)/i.test(note);
 }
+
+/** Quiet ledger notation; full authored scopes remain available in bookTermSummary. */
+export function bookLedgerTermLabel(book) {
+ const terms=["1","2","3"].filter(t=>bookNeededInTerm(book,t));
+ if(terms.length===3)return "All year";
+ if(terms.length===2&&Number(terms[1])-Number(terms[0])===1)return "T"+terms[0]+"-"+terms[1];
+ return terms.length?terms.map(t=>"T"+t).join(", "):"—";
+}

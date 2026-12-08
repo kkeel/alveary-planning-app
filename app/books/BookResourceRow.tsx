@@ -5,7 +5,7 @@ import { BookOpen, CalendarDays, ExternalLink, Info, LockKeyhole } from "lucide-
 import type {SharedBookConnections} from "./book-student-groups.mjs";
 import type {BookUseContext} from "./book-course-groups.mjs";
 import type { ResourceBook } from "./book-relationships.mjs";
-import { bookNeededInTerm, bookTermSummary, noteExplainsMemberAccess } from "./book-relationships.mjs";
+import { bookLedgerTermLabel, bookTermSummary, noteExplainsMemberAccess } from "./book-relationships.mjs";
 import BookLedgerConnections from "./BookLedgerConnections";
 import BookStatusEditor from "./BookStatusEditor";
 import {smartPreparationDefault} from "./book-smart-preparation.mjs";
@@ -316,9 +316,7 @@ export default function BookResourceRow({
 
       {ledger&&<div className="bk-ledger-metadata-row"><BookLedgerConnections connections={schoolSharing} fallbackPaths={consolidatedContexts?.map(c=>c.path)??[]} visible={showConnections||showDetails} trailing={showTerms&&<div className="bk-ledger-terms" role="group" aria-label={"Terms needed: "+bookTermSummary(book)}>
               <CalendarDays size={14} aria-hidden="true"/>
-              <div className="bk-ledger-term-strip">
-                {["1","2","3"].map(t=>{const needed=bookNeededInTerm(book,t);return <span key={t} className={needed?"is-needed":""} aria-label={"Term "+t+(needed?": needed":": not needed")} title={"Term "+t+(needed?": needed":": not needed")}>T{t}</span>;})}
-              </div>
+              <span className="bk-ledger-term-label" title={bookTermSummary(book)}>{bookLedgerTermLabel(book)}</span>
             </div>}/></div>}
       {canPrepare&&ledger&&(showPreparation||showCosts)&&<div className="bk-ledger-preparation"><BookPreparationLines {...prepProps} showCosts={showCosts} showPreparation={showPreparation} formatIds={showDetails?undefined:preparationFormatIds}/></div>}
     </div>
