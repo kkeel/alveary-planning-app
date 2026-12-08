@@ -11,6 +11,7 @@ import { usePathname } from "next/navigation";
 import { usePlanningDesk } from "./PlanningDeskContext";
 import { usePlanningCompanion } from "./PlanningCompanionContext";
 import { useDemoPlan } from "./DemoPlanContext";
+import { AddCustomCourseButton,useCustomCourseEditor } from "./CustomCourseEditor";
 import MyPlanPanel from "./MyPlanPanel";
 import BookPlanningContent from "../books/BookPlanningContent";
 import type { CSSProperties } from "react";
@@ -49,6 +50,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
   const desk = usePlanningDesk();
   const companion = usePlanningCompanion();
   const cloud = useDemoPlan();
+  const customEditor=useCustomCourseEditor();
   const lookup = useMemo(() => buildPlanningCourseLookup(catalog.courses,cloud.customCourses),[cloud.customCourses]);
   const pathname = usePathname();
   const onBooks = pathname.replace(/\/$/, "") === "/books";
@@ -350,6 +352,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
                           <BookOpen size={17} aria-hidden="true"/>
                           <span className="pd-sr-only">View books</span>
                         </Link>}
+                        {custom && customEditor.available && <button type="button" title="Edit custom course" aria-label="Edit custom course" onClick={()=>{setOpenMenu(null);customEditor.open(idea.id);}}><Info size={17}/><span className="pd-sr-only">Edit custom course</span></button>}
                         {cloud.ready && savedChoice && <button type="button"
                           onClick={event=>{
                             const next=assigningId!==idea.id;
@@ -458,6 +461,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
       <section className="pd-full-column" aria-label="Think Tank">
         <header className="pd-full-column-heading">
           <h2><Lightbulb size={19} aria-hidden="true"/> Think Tank</h2>
+          <AddCustomCourseButton/>
           <span className="pd-full-count">{ideas.length} {ideas.length === 1 ? "idea" : "ideas"}</span>
         </header>
         <div className="pd-full-density">
@@ -508,6 +512,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
       <header className="pd-header">
         <div className="pd-title"><NotebookPen size={20}/><h2>Your Planning Desk</h2></div>
         <div className="pd-header-actions">
+          {!onBooks && <AddCustomCourseButton/>}
           <button type="button" aria-label="Open full-page Planning Desk"
             title="Open full-page Planning Desk"
             onClick={openFullPlanningDesk}>
