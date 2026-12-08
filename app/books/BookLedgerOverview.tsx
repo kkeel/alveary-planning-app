@@ -17,11 +17,11 @@ export default function BookLedgerOverview({full=false,books,items,sharing,annua
   const sticky=stickyRef.current,scroller=sticky?.closest(".pd-body");
   if(!sticky)return;
   const scrollTarget=scroller??window;
-  const measure=()=>setOverviewAway(!collapsed&&Boolean(expandedRef.current&&expandedRef.current.getBoundingClientRect().top<sticky.getBoundingClientRect().bottom-2));
+  const measure=()=>{if(full){const toolbar=document.getElementById("bk-page-toolbar");const ledger=document.querySelector<HTMLElement>(".bp-full-ledger");if(toolbar&&ledger)ledger.style.setProperty("--bp-column-sticky-top",`${toolbar.getBoundingClientRect().bottom}px`);}setOverviewAway(!collapsed&&Boolean(expandedRef.current&&expandedRef.current.getBoundingClientRect().bottom<=sticky.getBoundingClientRect().bottom+2));};
   measure();
   scrollTarget.addEventListener("scroll",measure,{passive:true,capture:full});
   const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(measure):null;
-  observer?.observe(sticky);if(expandedRef.current)observer?.observe(expandedRef.current);
+  observer?.observe(sticky);const toolbar=full?document.getElementById("bk-page-toolbar"):null;if(toolbar)observer?.observe(toolbar);if(expandedRef.current)observer?.observe(expandedRef.current);
   return()=>{scrollTarget.removeEventListener("scroll",measure,full);observer?.disconnect();};
  },[collapsed,available,focus,detail,quick,slot,full]);
  const returnToFullOverview=()=>{const target=expandedRef.current??document.querySelector(".bp-full-ledger");const toolbar=document.getElementById("bk-page-toolbar");if(!target||!toolbar)return;const top=target.getBoundingClientRect().top-toolbar.getBoundingClientRect().bottom;window.scrollBy({top,behavior:"instant"});};

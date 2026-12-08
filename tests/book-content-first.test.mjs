@@ -82,13 +82,13 @@ console.log("Book content-first default, 177 vetted notes, approved Book-only pa
 assert.match(row,/visibleLinks.length>0/,"Compact keeps permitted purchase links");
 assert.match(row,/!mini && density !== "detailed" && <button/);
 assert.match(row,/!mini && coverRole/);
-assert.match(row,/mini && !statusControl && <button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action bk-mini-info"/);
-assert.match(row,/mini && <button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action bk-mini-info"/);
+assert.match(row,/mini && !fullLedger && !statusControl && <button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action bk-mini-info"/);
+assert.match(row,/mini && !fullLedger && <button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action bk-mini-info"/);
 assert.match(row,/Hide Details":"View Details"/);
 
 assert.match(row,/const ledger=mini&&planningView/);
-assert.match(row,/\{visibleLinks\.length>0 &&\s*<div className="bk-book-heading-links/,"Ledger keeps purchase links accessible when collapsed");
-assert.match(row,/ledger&&<div className="bk-ledger-metadata-row"><BookLedgerConnections/);
+assert.match(row,/\{visibleLinks\.length>0 && !fullLedger &&\s*<div className="bk-book-heading-links/,"Ledger keeps purchase links accessible when collapsed");
+assert.match(row,/ledger&&\(!fullLedger\|\|showConnections\|\|showTerms\|\|showDetails\)&&<div className="bk-ledger-metadata-row"><BookLedgerConnections/);
 assert.match(row,/visible=\{showConnections\|\|showDetails\}/);
 const connectionComponent=read("app/books/BookLedgerConnections.tsx");
 assert.match(connectionComponent,/paths.length>1\|\|students.length>1/);
@@ -115,3 +115,9 @@ assert.match(inlineCost,/begin\("quantity"\)/);
 assert.match(inlineCost,/begin\("price"\)/);
 assert.match(inlineCost,/money\(q\*p\)/);
 assert.match(css,/\.bk-inline-cost-expression,\.bk-inline-price-input \{[^}]*white-space:nowrap/);
+
+assert.match(row,/bk-full-byline/);
+assert.match(row,/bk-full-add-format/);
+assert.match(row,/bk-full-links/);
+assert.match(row,/hideAdd=\{fullLedger\}/);
+assert.match(css,/\.bp-full-ledger \.bp-col-cost-head,\.bp-full-ledger \.bk-inline-cost/);

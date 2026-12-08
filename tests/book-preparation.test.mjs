@@ -35,7 +35,7 @@ const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const row=read("app/books/BookResourceRow.tsx");
 const editor=read("app/books/BookPreparationEditor.tsx");
 assert.match(row,/canPrepare=Boolean\(canDecide&&plan.bookPreparation&&status!=="unreviewed"&&status!=="not_using"/);
-assert.match(row,/\{preparationControl\}\s*\{statusControl\}/);
+assert.match(row,/\{\(!fullLedger\|\|!showPreparation\)&&preparationControl\}\s*\{statusControl\}/,"Keep preparation summary when inline preparation is hidden, and always retain book choice");
 assert.doesNotMatch(editor,/FloatingChoiceMenu/);
 assert.match(editor,/onView\(\);else onAdd\(\)/);
 assert.match(editor,/taskProgress\[t.action\]/);

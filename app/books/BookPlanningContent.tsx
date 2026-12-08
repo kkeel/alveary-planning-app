@@ -97,7 +97,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
   const renderBooks=(books:typeof schoolBooks,context:string,groupedChoice=false)=>books.map(book=>{
     const [courseId,topicId=null]=JSON.parse(context) as [string,string?];
     const key=JSON.stringify([context,book.id]);
-    return <BookResourceRow key={book.id} book={book} decisionCourseId={courseId} decisionTopicId={topicId}
+    return <BookResourceRow fullLedger={variant==="full"} key={book.id} book={book} decisionCourseId={courseId} decisionTopicId={topicId}
       controlledDetails={openBook===key}
       onToggleDetails={()=>setOpenBook(old=>old===key?null:key)}
       density={density}
@@ -136,7 +136,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
           const contexts=bookContexts.get(book.id)??[];
           const first=contexts.find(c=>c.topicId||plan.courses.some(saved=>saved.courseId===c.courseId&&saved.studentIds.some(id=>plan.students.some(student=>student.id===id))))??contexts[0];
           const key=JSON.stringify(["book",book.id]);
-          return <BookResourceRow key={book.id} book={book} density={density} courseByEdition={courseByEdition}
+          return <BookResourceRow fullLedger={variant==="full"} key={book.id} book={book} density={density} courseByEdition={courseByEdition}
             mini planningView showLocation={false} memberView={status==="signed-in"} consolidatedContexts={contexts} preparationFormatIds={activeQuick?quickFormatIds.get(book.id):undefined} schoolSharing={sharing.get(book.id)}
             decisionCourseId={first?.courseId} decisionTopicId={first?.topicId??null}
             controlledDetails={openBook===key}
@@ -153,7 +153,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
               const uses=contexts.get(book.id)??[];
               const first=uses[0];
               const key=JSON.stringify(["student",student.id,book.id]);
-              return <BookResourceRow key={book.id} book={book} density={density} courseByEdition={courseByEdition}
+              return <BookResourceRow fullLedger={variant==="full"} key={book.id} book={book} density={density} courseByEdition={courseByEdition}
                 mini planningView showLocation={false} memberView={status==="signed-in"} consolidatedContexts={uses} preparationFormatIds={activeQuick?quickFormatIds.get(book.id):undefined} schoolSharing={sharing.get(book.id)}
                 decisionCourseId={first?.courseId} decisionTopicId={first?.topicId??null}
                 controlledDetails={openBook===key}
@@ -176,7 +176,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
               const contexts=bookContexts.get(book.id)??[];
               const first=contexts.find(c=>c.topicId||plan.courses.some(saved=>saved.courseId===c.courseId&&saved.studentIds.some(id=>plan.students.some(student=>student.id===id))))??contexts[0];
               const key=JSON.stringify([byStatus?"status":"preparation",id,book.id]);
-              return <BookResourceRow key={book.id} book={book} density={density} courseByEdition={courseByEdition} preparationFormatIds={formatIds.get(book.id)}
+              return <BookResourceRow fullLedger={variant==="full"} key={book.id} book={book} density={density} courseByEdition={courseByEdition} preparationFormatIds={formatIds.get(book.id)}
                 mini planningView showLocation={false} memberView={status==="signed-in"} consolidatedContexts={contexts} schoolSharing={sharing.get(book.id)}
                 decisionCourseId={first?.courseId} decisionTopicId={first?.topicId??null}
                 controlledDetails={openBook===key}
@@ -229,7 +229,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
   const showPrep=desk.bookDisplay.includes("preparation"),showCosts=desk.bookDisplay.includes("costs"),showConnections=desk.bookDisplay.includes("connections"),showTerms=desk.bookDisplay.includes("terms");
   const ledger=<div className={"bp-mini-content"+(variant==="full"?" bp-full-ledger":"")} data-ledger-prep={showPrep} data-ledger-costs={showCosts} data-ledger-connections={showConnections} data-ledger-terms={showTerms}>
     <BookLedgerOverview full={variant==="full"} books={overviewBooks} items={overviewItems} sharing={sharing} annualBudgetItems={annualBudgetItems} budgetItems={budgetItems} quick={activeQuick} onQuick={setQuick} available={Boolean(!focus&&plan.ready&&plan.bookDecisions&&plan.bookPreparation)} controls={<BookLedgerToolbar filters={filters} students={plan.students} confirmed={Boolean(plan.bookDecisions)} preparationAvailable={Boolean(plan.bookPreparation)}/>}/>
-    {variant==="full"&&<div className="bp-ledger-column-head" aria-hidden="true"><span className="bp-col-resource">Resource</span><span className="bp-col-metadata">{showConnections?"Connections":""}{showTerms?(showConnections?" / Terms":"Terms"):""}</span><div className="bp-col-prep">{(showPrep||showCosts)&&<><span>Format</span><span>Method</span>{showPrep&&<span>Status</span>}{showCosts&&<span>Qty × Price / Total</span>}{showPrep&&<span/>}</>}</div><span className="bp-col-actions">Actions</span></div>}
+    {variant==="full"&&<div className="bp-ledger-column-head" aria-hidden="true"><span className="bp-col-resource">Resource</span><span className="bp-col-metadata">{showConnections?"Connections":""}{showTerms?(showConnections?" / Terms":"Terms"):""}</span><div className="bp-col-prep">{(showPrep||showCosts)&&<><span>Format</span><span>Method</span>{showPrep&&<span>Status</span>}{showCosts&&<><span className="bp-col-cost-head"><span>Qty</span><span>Price</span><span>Total</span><span>Paid</span></span></>}{showPrep&&<span/>}</>}</div><span className="bp-col-links">Links</span><span className="bp-col-actions">Actions</span></div>}
     {bookContent}
     <Link className="bp-open-list" href="/books"
       onClick={()=>{desk.setBookScope("school");desk.setBookMode("browse");}}>
