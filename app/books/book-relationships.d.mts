@@ -1,5 +1,6 @@
 export type ResourceUse = {
   assignmentId: string; editionId: string; role: string | null;
+  privateUse?:boolean; replacesResourceId?:string|null;
   optional: boolean; chooseOne: boolean; choiceCount: number;
   alternativeTitles?: string[];
   term1: string | null; term2: string | null; term3: string | null;
@@ -12,7 +13,7 @@ export type ResourceBook = {
   formats?: string | null; save?: boolean; print?: boolean;
   discount?: string | null; discountCode?: string | null; maySub?: string | null;
   links: {label: string; url: string}[]; uses: ResourceUse[];
-  coursePaths?: string[]; sharedIn?: string[];
+  coursePaths?: string[]; sharedIn?: string[]; replacedBy?:string[];
   sharedGroups?: Array<{subject:string;paths:string[]}>;
 };
 export declare function booksForEditions(bookCatalog: any, editionIds: string[]): ResourceBook[];
