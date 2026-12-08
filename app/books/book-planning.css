@@ -1027,3 +1027,7 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bk-inline-cost { flex-wrap:wrap; }
 .bk-inline-cost-total { margin-left:auto; }
 @media(max-width:480px){.bk-prep-inline-row.has-inline-cost { grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(55px,.8fr) 16px; }.bk-prep-inline-row.has-inline-cost .bk-inline-cost { grid-column:1/-2; grid-row:2; }.bk-prep-inline-row.has-inline-cost .bk-prep-inline-small { grid-column:4; grid-row:1; }.bk-prep-inline-row.is-cost-only.has-inline-cost { grid-template-columns:1fr 1fr; }}
+
+/* Budget visibility determines the grid, regardless of whether a format has an expense. */
+.bk-inline-cost-placeholder { min-width:0; }
+@media(max-width:480px){ .bk-prep-inline-row.has-inline-cost .bk-inline-cost-placeholder { display:none; } }
