@@ -71,3 +71,11 @@ assert.ok(desk.includes(".pd-full-columns { display:grid;"));
 assert.ok(desk.includes(".pd-think-course-list > .pd-idea.is-open"));
 
 console.log("Planning Desk responsive 370–465/520px rail and drawer breakpoint: OK");
+
+// Full desk uses the actual viewport remainder, including wrapped headings,
+// and never a hard-coded offset or forced minimum scroll-body height.
+assert.doesNotMatch(desk,/max-height:calc\(100vh - 315px\)/);
+assert.match(shell,/\.alveary-shell:has\(\.pd-full-page\) \{ height:100dvh; min-height:0; \}/);
+assert.match(desk,/\.pd-full-column-body \{ flex:1 1 0; min-height:0; overflow-y:auto; \}/);
+assert.match(desk,/screen and \(max-height:649px\)/);
+assert.match(desk,/\.pd-full-column-body \{ overflow:visible; overscroll-behavior:auto; \}/);
