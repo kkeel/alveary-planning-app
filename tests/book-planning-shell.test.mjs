@@ -166,3 +166,8 @@ assert.match(books,/key:"budget",label:"Budget",Icon:DollarSign/);
 assert.doesNotMatch(bookContent,/<h2>Book Planning<\/h2>/);
 assert.match(books,/id="bk-full-overview-slot"/);
 assert.match(ledgerOverview,/createPortal\(heading,slot\)/);
+
+assert.match(bookContent,/bp-ledger-column-head/);
+assert.match(bookContent,/data-ledger-prep=\{showPrep\}/);
+assert.match(bookCss,/@container \(min-width:960px\)/);
+assert.match(bookCss,/grid-template-columns:28px var\(--bp-resource-track\)/);

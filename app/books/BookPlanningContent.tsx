@@ -69,7 +69,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
   const quickFormatIds=useMemo(()=>{const map=new Map<string,string[]>();if(activeQuick)for(const item of summaryItems){if(!ledgerQuickMatch(item,activeQuick))continue;const ids=map.get(item.resourceId)??[];if(item.formatId)ids.push(item.formatId);map.set(item.resourceId,ids);}return map;},[summaryItems,activeQuick]);
   const preparationGroups=(byPreparation||byStatus)&&plan.bookPreparation?preparationBookGroups(schoolBooks,activeQuick?plan.bookPreparation.map(record=>({...record,formats:record.formats.filter(f=>quickFormatIds.get(record.resourceId)?.includes(f.id))})):plan.bookPreparation,filters,byStatus?"status":"preparation"):[];
   const [collapsedPreparation,setCollapsedPreparation]=useState<string[]>(["ready"]);
-  const density:import("../components/DetailViewSwitch").DetailMode=useMemo(()=> "topics",[]);
+  const density=useMemo<import("../components/DetailViewSwitch").DetailMode>(()=> "topics",[]);
   const [openBook,setOpenBook]=useState<string|null>(null);
   const [openCourse,setOpenCourse]=useState<string|null>(null);
   
@@ -226,8 +226,10 @@ export default function BookPlanningContent({ variant = "portable" }: {
     </div>
   </div>;
 
-  const ledger=<div className={"bp-mini-content"+(variant==="full"?" bp-full-ledger":"")}>
+  const showPrep=desk.bookDisplay.includes("preparation"),showCosts=desk.bookDisplay.includes("costs"),showConnections=desk.bookDisplay.includes("connections"),showTerms=desk.bookDisplay.includes("terms");
+  const ledger=<div className={"bp-mini-content"+(variant==="full"?" bp-full-ledger":"")} data-ledger-prep={showPrep} data-ledger-costs={showCosts} data-ledger-connections={showConnections} data-ledger-terms={showTerms}>
     <BookLedgerOverview full={variant==="full"} books={overviewBooks} items={overviewItems} sharing={sharing} annualBudgetItems={annualBudgetItems} budgetItems={budgetItems} quick={activeQuick} onQuick={setQuick} available={Boolean(!focus&&plan.ready&&plan.bookDecisions&&plan.bookPreparation)} controls={<BookLedgerToolbar filters={filters} students={plan.students} confirmed={Boolean(plan.bookDecisions)} preparationAvailable={Boolean(plan.bookPreparation)}/>}/>
+    {variant==="full"&&<div className="bp-ledger-column-head" aria-hidden="true"><span className="bp-col-resource">Resource</span><span className="bp-col-metadata">{showConnections?"Connections":""}{showTerms?(showConnections?" / Terms":"Terms"):""}</span><div className="bp-col-prep">{(showPrep||showCosts)&&<><span>Format</span><span>Method</span>{showPrep&&<span>Status</span>}{showCosts&&<span>Qty × Price / Total</span>}{showPrep&&<span/>}</>}</div><span className="bp-col-actions">Actions</span></div>}
     {bookContent}
     <Link className="bp-open-list" href="/books"
       onClick={()=>{desk.setBookScope("school");desk.setBookMode("browse");}}>
