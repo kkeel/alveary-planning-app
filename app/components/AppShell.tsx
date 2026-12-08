@@ -77,10 +77,11 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const [search, setSearch] = useState("");
   const [searchActive, setSearchActive] = useState(false);
   const { courseMode, bookMode, courseSearch, setCourseSearch, ready: deskReady } = usePlanningDesk();
-  const contextualCourseSearch = activePath === "/courses" && courseMode !== "plan";
-  const searchLabel = contextualCourseSearch ? "Find a course" : "Find a planning page";
-  const { ready: companionReady, chooseSection } = usePlanningCompanion();
   const { status, authenticated } = usePlannerAuth();
+  const contextualCourseSearch = activePath === "/courses" && (courseMode !== "plan" || status !== "signed-in");
+  const searchLabel = contextualCourseSearch ? "Search Course List" : "Find a planning page";
+  const { ready: companionReady, chooseSection } = usePlanningCompanion();
+  
   const cloud = useDemoPlan();
   const signedIn = status === "signed-in";
   // Catalog pages must be viewable immediately without asking visitors to
@@ -216,6 +217,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
             <form
               className="page-search"
               role="search"
+              aria-label={searchLabel}
               onSubmit={(event) => {
                 event.preventDefault();
                 if (!contextualCourseSearch) goToFirstSearchResult();
@@ -232,6 +234,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
                 onBlur={() => setTimeout(() => setSearchActive(false), 150)}
                 autoComplete="off"
               />
+              {contextualCourseSearch && courseSearch && <button type="button" aria-label="Clear course search" title="Clear course search" onClick={()=>setCourseSearch("")}><X size={14}/></button>}
               <button type="submit" aria-label={contextualCourseSearch ? "Search courses" : "Go to first matching page"}>
                 <Search size={17} aria-hidden="true" />
               </button>
