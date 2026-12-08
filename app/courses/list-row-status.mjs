@@ -1,3 +1,4 @@
+import {isCustomChoice,customHasStudents} from "../components/custom-course-snapshot.mjs";
 import { topicHasAssignedStudent } from "../components/topic-assignment.mjs";
 
 /** An included topic may be considered in Think Tank, planned for a student,
@@ -11,6 +12,7 @@ export function topicIsThinkTankIdea(course, topicId, students) {
     (topic.ideaChoice!=="off" && course.ideaAll!==false);
 }
 export function pendingIdeaCount(course,students) {
+  if(isCustomChoice(course))return course.ideaAll && !(course.stage==='planned' && customHasStudents(course,students))?1:0;
   return course.topics.filter(t=>t.included &&
     topicIsThinkTankIdea(course,t.topicId,students)).length;
 }
@@ -24,8 +26,8 @@ export function listRowStatus(choice,students,topicId,combined,localIdea=false) 
     eligible.some(s=>choice.studentIds.includes(s.id)));
   const assignedForTopic=Boolean(choice?.stage==="planned" && topicId &&
     topicHasAssignedStudent(choice,topicId,eligible));
-  const anyAssigned=Boolean(choice?.stage==="planned" && included.some(t=>
-    topicHasAssignedStudent(choice,t.topicId,eligible)));
+  const anyAssigned=Boolean(choice?.stage==="planned" && (customHasStudents(choice,eligible)||included.some(t=>
+    topicHasAssignedStudent(choice,t.topicId,eligible))));
   const directForTopic=Boolean(choice && topicId && eligible.some(s=>
     choice.overrides.some(o=>o.topicId===topicId && o.studentId===s.id &&
       o.assigned) && topicHasAssignedStudent(choice,topicId,[s])));
@@ -62,6 +64,7 @@ export function listRowStatus(choice,students,topicId,combined,localIdea=false) 
  * fully selected idea. Topics already assigned in this parent My Plan context
  * do not count as pending Think Tank ideas, nor do excluded topics. */
 export function nextCourseIdeaAll(course,students) {
+  if(isCustomChoice(course))return !course.ideaAll;
   const eligible=course.topics.filter(topic=>topic.included &&
     !topicHasAssignedStudent(course,topic.topicId,students));
   const isIdea=topic=>topic.ideaChoice==="on" ||
@@ -75,6 +78,7 @@ export function nextCourseIdeaAll(course,students) {
  * When true the parent must be deleted, so every excluded topic and saved
  * default is reset by ON DELETE CASCADE, rather than stored invisibly. */
 export function isUnusedSavedCourse(course,students){
+  if(isCustomChoice(course))return !course.ideaAll&&!customHasStudents(course,students);
   return pendingIdeaCount(course,students)===0 &&
     !course.topics.some(topic=>topic.included &&
       topicHasAssignedStudent(course,topic.topicId,students));
