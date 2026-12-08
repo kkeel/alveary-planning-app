@@ -30,6 +30,7 @@ jobs:
       - name: Build static Next.js export
         env:
           NEXT_PUBLIC_BASE_PATH: ""
+          NEXT_PUBLIC_ENABLE_PRIVATE_CUSTOM_COURSES: ${{ vars.ALVEARY_ENABLE_PRIVATE_CUSTOM_COURSES }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.ALVEARY_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.ALVEARY_SUPABASE_PUBLISHABLE_KEY }}
         run: npm run build
