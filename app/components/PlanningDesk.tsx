@@ -26,11 +26,13 @@ import CourseTopicReview from "./CourseTopicReview";
 import SharedPriorityEditor from "./SharedPriorityEditor";
 import SharedArrangementEditor from "./SharedArrangementEditor";
 import FloatingChoiceMenu from "./FloatingChoiceMenu";
+import { buildPlanningCourseLookup } from "./planning-course-lookup.mjs";
+import { customId } from "./custom-course-snapshot.mjs";
 import catalog from "../courses/catalog-preview.json";
 import "./planning-desk.css";
 
 type CatalogPlan = (typeof catalog.courses)[number];
-const lookup = new Map(catalog.courses.map(p => [p.id, p]));
+
 const byEdition = new Map(catalog.courses.map(p => [p.editionId, p]));
 const topicConnections = new Map<string, CatalogPlan[]>();
 for (const connection of catalog.topicLinks) {
@@ -47,6 +49,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
   const desk = usePlanningDesk();
   const companion = usePlanningCompanion();
   const cloud = useDemoPlan();
+  const lookup = useMemo(() => buildPlanningCourseLookup(catalog.courses,cloud.customCourses),[cloud.customCourses]);
   const pathname = usePathname();
   const onBooks = pathname.replace(/\/$/, "") === "/books";
   // A locally opened course in Compact. Expanded/Detailed show all topics.
@@ -121,7 +124,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
       (choice.courseId===justPlannedId || choice.courseId===assigningId))
     .map(choice=>lookup.get(choice.courseId))
     .filter((plan):plan is CatalogPlan => Boolean(plan)),
-    [cloud.courses,cloud.students,justPlannedId,assigningId]);
+    [cloud.courses,cloud.students,justPlannedId,assigningId,lookup]);
   const grouped = useMemo(() => {
     const map = new Map<string, CatalogPlan[]>();
     for (const idea of ideas) map.set(idea.subject, [...(map.get(idea.subject) ?? []), idea]);
@@ -277,7 +280,8 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
                 {!isCollapsed && <div className="pd-subject-items pd-think-course-list">
                   {list.map(idea => {
                     const itemMenu = "idea:" + idea.id;
-                    const courseTopics = topicConnections.get(idea.editionId) ?? [];
+                    const custom = Boolean(customId(idea.id));
+                    const courseTopics = custom ? [] : topicConnections.get(idea.editionId) ?? [];
                     const excludedTopicIds = desk.excludedTopicIdsByCourse[idea.id] ?? [];
                     const savedChoice = cloud.courses.find(course => course.courseId === idea.id);
                     const topicCount=selectionTopicCount(
@@ -305,7 +309,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
                         <button type="button" className="pd-idea-review" aria-expanded={reviewOpen}
                           aria-controls={reviewId}
                           onClick={event => toggleThinkDetails(idea.id, event.currentTarget)}>
-                          <Lightbulb size={14} aria-hidden="true"/><span>{idea.title}
+                          <Lightbulb size={14} aria-hidden="true"/><span>{idea.title}{custom && <small className="pd-topic-count-note"> · Custom</small>}
                             {(showTopicCount || partiallyPlanned) && <small className="pd-topic-count-note">
                               {showTopicCount && <>{topicCount.selected} of {topicCount.total} topics</>}
                               {showTopicCount && partiallyPlanned && <span className="pd-meta-divider"> · </span>}
@@ -340,12 +344,12 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
                         onDismiss={()=>setOpenMenu(null)}
                         id={"pd-think-menu-"+idea.id} className="floating-icon-menu"
                         label={"More options for "+idea.title}>
-                        <Link href={"/books?course="+encodeURIComponent(idea.id)}
+                        {!custom && <Link href={"/books?course="+encodeURIComponent(idea.id)}
                           onClick={closeMobileDrawer}
                           title={"View books for "+idea.title} aria-label={"View books for "+idea.title}>
                           <BookOpen size={17} aria-hidden="true"/>
                           <span className="pd-sr-only">View books</span>
-                        </Link>
+                        </Link>}
                         {cloud.ready && savedChoice && <button type="button"
                           onClick={event=>{
                             const next=assigningId!==idea.id;
@@ -411,7 +415,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
                               }}
                             />
                           </div>}
-                        <CourseTopicReview parent={idea} mode="think" detailMode={desk.thinkDetails === "detailed" && !infoOpen ? "topics" : desk.thinkDetails}
+                        {!custom && <CourseTopicReview parent={idea} mode="think" detailMode={desk.thinkDetails === "detailed" && !infoOpen ? "topics" : desk.thinkDetails}
                           savedChoice={savedChoice}
                           excludedTopicIds={excludedTopicIds}
                           onToggleTopic={(topicId,include) => {
@@ -430,7 +434,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
                             focusMyPlan(sourceCourseId);
                           }}
                           onTopicCancel={() => setJustPlannedId(null)}
-                        />
+                        />}
 
                       </div>}
                     </div>;
