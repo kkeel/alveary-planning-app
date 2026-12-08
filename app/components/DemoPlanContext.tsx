@@ -261,6 +261,8 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
       confirm(data);
       pending.current -= 1;
       if (pending.current === 0) {
+        pendingCustom.current.clear();
+        setPendingCustomCourseIds([]);
         setSnapshot(data);
         setSaving(false);
         setConfirmedSinceLoad(true);
@@ -272,6 +274,8 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
       // Failed writes never enter the confirmed snapshot. A later operation
       // may still be queued; its successful response will restore consistency.
       if (pending.current === 0) {
+        pendingCustom.current.clear();
+        setPendingCustomCourseIds([]);
         setSnapshot(latestConfirmed.current);
         setSaving(false);
       }
@@ -283,19 +287,14 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
   const saveCustomCourse = useCallback(async (definition:CustomCourseDraft,courseId?:string,studentIds:string[]=[]) => {
     if(!enabled.current||!ready||(courseId&&!customId(courseId))||pendingCustom.current.size)return false;
     const id=courseId?customId(courseId)!:crypto.randomUUID();
+    const projected={...definition,schedules:definition.schedules.map(s=>({...s,id:s.id??crypto.randomUUID()}))};
     const previewKey="custom:"+id;
     // Start the mutation before marking this row pending so its own edit passes the guard.
     const work=mutate(courseId?"edit_custom_course":"create_custom_course",courseId?{courseId,definition}:{definition,studentIds},
-      current=>previewCustomCourse(current,definition,id,studentIds,Boolean(courseId),()=>crypto.randomUUID()) as DemoPlanSnapshot,true);
+      current=>previewCustomCourse(current,projected,id,studentIds,Boolean(courseId),()=>crypto.randomUUID()) as DemoPlanSnapshot,true);
     pendingCustom.current.add(previewKey);
     setPendingCustomCourseIds([...pendingCustom.current]);
-    try{return (await work)===true;}
-    finally{
-      // Keep temporary identities locked until the entire existing queue reconciles.
-      await chain.current.catch(()=>undefined);
-      pendingCustom.current.delete(previewKey);
-      setPendingCustomCourseIds([...pendingCustom.current]);
-    }
+    return (await work)===true;
   },[mutate,ready]);
   const deleteCustomCourse = useCallback(async (courseId:string) => {
     if(!customId(courseId))return false;
@@ -455,6 +454,8 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
         confirm(data);
         pending.current -= 1;
         if (pending.current === 0) {
+          pendingCustom.current.clear();
+          setPendingCustomCourseIds([]);
           setSnapshot(data);
           setSaving(false);
           setConfirmedSinceLoad(true);
@@ -464,7 +465,12 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
     } catch {
       if (enabled.current) {
         pending.current -= 1;
-        if (pending.current === 0) setSaving(false);
+        if (pending.current === 0) {
+          pendingCustom.current.clear();
+          setPendingCustomCourseIds([]);
+          setSnapshot(latestConfirmed.current);
+          setSaving(false);
+        }
         setError("That student couldn't be saved. Please try again.");
       }
       return false;
