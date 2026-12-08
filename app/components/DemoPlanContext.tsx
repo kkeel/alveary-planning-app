@@ -50,6 +50,18 @@ export type PrivateCustomCourse = {
 export type CustomCourseDraft = Omit<PrivateCustomCourse,"id"|"schedules"> & {
   schedules: (Omit<PrivateCustomCourse["schedules"][number],"id"> & {id?:string})[];
 };
+export type PrivateBookDefinition = {id:string;title:string;author:string|null;isbn:string|null;notes:string|null};
+export type PrivateBookUse = {id:string;courseChoiceId:string;courseId:string;topicId:string|null;resourceId:string;terms:number[];replacesResourceId:string|null};
+export type PrivateBooksSnapshot = {resourceId:string|null;definitions:PrivateBookDefinition[];uses:PrivateBookUse[];library:string[]};
+export type PrivateBookDraft = Omit<PrivateBookDefinition,"id">;
+export type PrivateBookCommand =
+  | {action:"create_book";definition:PrivateBookDraft}
+  | {action:"edit_book";resourceId:string;definition:PrivateBookDraft}
+  | {action:"connect_book"|"disconnect_book";resourceId:string;courseChoiceId:string;topicId?:string|null;terms?:number[]}
+  | {action:"library_add_book"|"library_remove_book";resourceId:string}
+  | {action:"substitute_book";courseChoiceId:string;topicId?:string|null;originalId:string;replacementId:string}
+  | {action:"undo_book_substitution";courseChoiceId:string;topicId?:string|null;originalId:string}
+  | {action:"set_book_purchase_purpose";resourceId:string;formatId:string;purpose:"school"|"library"};
 export type DemoPlanSnapshot = {
   schoolYear: "2027-28"; planKind: "demo";
   students: PlanningStudent[]; courses: SavedCourse[];
@@ -61,6 +73,7 @@ export type DemoPlanSnapshot = {
   sharedArrangements: SharedArrangement[];
   bookDecisions?: BookDecisions;
   bookPreparation?: BookPreparation[];
+  privateBooks?: PrivateBooksSnapshot;
 };
 export type LegacyIdea = { courseId: string; excludedTopicIds: string[] };
 type Action = "create_custom_course" | "edit_custom_course" | "delete_custom_course" | "load" | "import" | "set_choice" | "remove_choice" | "set_stage" |
@@ -68,7 +81,7 @@ type Action = "create_custom_course" | "edit_custom_course" | "delete_custom_cou
   "set_topic" | "set_course_student" | "set_topic_student" |
   "batch_assign" | "set_preference" | "set_assignment_priority" | "set_shared_priority" |
   "set_assignment_arrangement" | "set_shared_arrangement" |
-  "upsert_group" | "delete_group" | "set_book_decision" | "set_book_preparation";
+  "upsert_group" | "delete_group" | "set_book_decision" | "set_book_preparation" | PrivateBookCommand["action"];
 type DemoPlanContextValue = {
   ready: boolean; saving: boolean; refreshing:boolean; error: string | null;
   confirmedSinceLoad: boolean;
@@ -84,6 +97,8 @@ type DemoPlanContextValue = {
   sharedArrangements: SharedArrangement[];
   bookDecisions?: BookDecisions;
   bookPreparation?: BookPreparation[];
+  privateBooks?: PrivateBooksSnapshot;
+  savePrivateBook: (command:PrivateBookCommand)=>Promise<boolean>;
   setBookPreparation: (resourceId:string,command:PreparationCommand)=>void;
   setBookDecision: (courseId:string,topicId:string|null,resourceId:string,status:BookStatus)=>void;
   importIdeas: (ideas: LegacyIdea[]) => Promise<void>;
@@ -116,6 +131,17 @@ const Context = createContext<DemoPlanContextValue | null>(null);
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
+function validPrivateBooks(value:unknown):value is PrivateBooksSnapshot {
+  if(!value||typeof value!=="object"||Array.isArray(value))return false;
+  const v=value as Partial<PrivateBooksSnapshot>;
+  const id=(x:unknown)=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,80}$/.test(x);
+  const nullableText=(x:unknown)=>x===null||typeof x==="string";
+  return (v.resourceId===null||id(v.resourceId))&&
+    Array.isArray(v.definitions)&&v.definitions.every(d=>d&&id(d.id)&&typeof d.title==="string"&&nullableText(d.author)&&nullableText(d.isbn)&&nullableText(d.notes))&&
+    Array.isArray(v.uses)&&v.uses.every(u=>u&&id(u.id)&&id(u.courseChoiceId)&&typeof u.courseId==="string"&&(u.topicId===null||id(u.topicId))&&id(u.resourceId)&&(u.replacesResourceId===null||id(u.replacesResourceId))&&Array.isArray(u.terms)&&u.terms.every(t=>[1,2,3].includes(t)))&&
+    Array.isArray(v.library)&&v.library.every(id);
+}
+const privateBookActions=new Set<string>(["create_book","edit_book","connect_book","disconnect_book","library_add_book","library_remove_book","substitute_book","undo_book_substitution","set_book_purchase_purpose"]);
 function isSnapshot(value: unknown): value is DemoPlanSnapshot {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const v = value as Partial<DemoPlanSnapshot>;
@@ -127,6 +153,7 @@ function isSnapshot(value: unknown): value is DemoPlanSnapshot {
     Array.isArray(v.assignmentArrangements) &&
     Array.isArray(v.sharedArrangements) &&
     (v.bookPreparation===undefined||validPreparationSnapshot(v.bookPreparation)) &&
+    (v.privateBooks===undefined||validPrivateBooks(v.privateBooks)) &&
     v.courses.every(c => typeof c.courseId === "string" &&
       (c.stage === "idea" || c.stage === "planned") &&
       typeof c.ideaAll === "boolean" &&
@@ -187,6 +214,7 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
     const data: unknown = await response.json();
     if (!isSnapshot(data)) throw new Error("invalid_response");
     if(action==="set_book_preparation"&&!data.bookPreparation)throw new Error("preparation_response_missing");
+    if(privateBookActions.has(action)&&!data.privateBooks)throw new Error("private_book_response_missing");
     return data;
   }, [getAccessToken]);
 
@@ -631,6 +659,13 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
     });
   },[mutate,snapshot.bookDecisions]);
 
+  const savePrivateBook=useCallback(async(command:PrivateBookCommand)=>{
+    if(!snapshot.privateBooks)return false;
+    const {action,...fields}=command;
+    // First integration uses confirmed responses only; no fabricated resource IDs.
+    return (await mutate(action,fields,undefined,true))===true;
+  },[mutate,snapshot.privateBooks]);
+
   const setBookPreparation=useCallback((resourceId:string,command:PreparationCommand)=>{
     if(!snapshot.bookPreparation)return;
     void mutate("set_book_preparation",{resourceId,preparation:command},current=>current.bookPreparation?{...current,bookPreparation:applyPreparation(current.bookPreparation,resourceId,command)}:current);
@@ -652,6 +687,7 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
     sharedArrangements: snapshot.sharedArrangements,
     bookDecisions:snapshot.bookDecisions,setBookDecision,
     bookPreparation:snapshot.bookPreparation,setBookPreparation,
+    privateBooks:snapshot.privateBooks,savePrivateBook,
     importIdeas, addChoice, toggleListIdea, clearListPlan, prepareListPlan,
     addStudent, removeChoice, setStage, setTopic, assignCourse, assignTopic,
     assignStudents, setPreference, setAssignmentPriority, setSharedPriority, setAssignmentArrangement, setSharedArrangement,
