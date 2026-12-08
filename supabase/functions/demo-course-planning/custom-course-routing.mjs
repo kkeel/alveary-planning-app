@@ -33,7 +33,7 @@ export function customRoute(p){
     if(new Set(scheduleIds).size!==scheduleIds.length||(p.action==="create_custom_course"&&scheduleIds.length))return invalid();
     const ids=p.studentIds??[];
     if(!Array.isArray(ids)||ids.length>30||!ids.every(validId)||(p.action==="edit_custom_course"&&ids.length))return invalid();
-    return {...base,p_action:p.action==="create_custom_course"?"create":"edit",p_definition:p.definition,p_student_ids:ids};
+    return {...base,p_action:p.action==="create_custom_course"?"create":"edit",p_definition:{...p.definition,schedules:(p.definition.schedules??[]).map(s=>({...s,gradeBand:null,note:null}))},p_student_ids:ids};
   }
   if(p.action==="set_course_student"||p.action==="batch_assign"){
     const ids=p.action==="set_course_student"?[p.studentId]:p.studentIds;
