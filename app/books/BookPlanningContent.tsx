@@ -241,9 +241,9 @@ export default function BookPlanningContent({ variant = "portable" }: {
   return <section className="bp-full" aria-label="Book Planning Desk">
     <header className="bp-full-header">
       <div className="bp-focus-tabs" role="group" aria-label="Book Planning focus">
-        {([{key:"books",label:"My Books",Icon:BookOpen},{key:"preparation",label:"Preparation",Icon:ListChecks},{key:"budget",label:"Budget",Icon:Wallet}] as const).map(({key,label,Icon})=><button key={key} type="button" className={desk.bookTab===key?"is-active":""} aria-pressed={desk.bookTab===key} onClick={()=>desk.setBookTab(key)}><Icon size={15}/>{label}</button>)}
+        {([{key:"books",label:"My Books",Icon:BookOpen},{key:"preparation",label:"Preparation",Icon:ListChecks},{key:"budget",label:"Budget",Icon:DollarSign}] as const).map(({key,label,Icon})=><button key={key} type="button" className={desk.bookTab===key?"is-active":""} aria-pressed={desk.bookTab===key} onClick={()=>desk.setBookTab(key)}><Icon size={15}/>{label}</button>)}
       </div>
-      <DetailViewSwitch label="Book Planning Desk" value={desk.bookDetails} onChange={desk.setBookDetails}/>
+      <DetailViewSwitch label="Book Planning Desk" value={desk.bookDetails} onChange={desk.setBookDetails} resourceMode/>
     </header>
     {ledger}
   </section>;
