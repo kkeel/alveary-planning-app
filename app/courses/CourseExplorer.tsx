@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { ChevronDown, Info, Lightbulb, List, NotebookPen, Plus, Printer, Search, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, Info, Lightbulb, List, NotebookPen, Plus, Printer, SlidersHorizontal } from "lucide-react";
 import sourceCatalog from "./catalog-preview.json";
 import { sortTopicsForCourse, comparePlan, compareText, curriculumSubjects } from "./curriculum-order.mjs";
 import { matchesCountry } from "./country-filter.mjs";
@@ -608,11 +608,6 @@ export default function CourseExplorer() {
           <option value="">All subjects</option>
           {subjects.map(s => <option key={s} value={s}>{s}</option>)}
         </select>
-        <label className="cx-search">
-          <Search size={15} aria-hidden="true" />
-          <span className="sr-only">Find a course or topic</span>
-          <input type="search" placeholder="Find a course" value={query} onChange={event => setQuery(event.target.value)} />
-        </label>
         <button type="button" className="cx-print" onClick={() => window.print()} title="Print current list" aria-label="Print current list">
           <Printer size={17} />
         </button>
