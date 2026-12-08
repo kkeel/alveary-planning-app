@@ -18,6 +18,7 @@ import BookTermPicker from "./BookTermPicker";
 import {bookTermLabel} from "./book-term-filter.mjs";
 import BookResourceRow from "./BookResourceRow";
 import BookLedgerOverview from "./BookLedgerOverview";
+import BookLedgerToolbar from "./BookLedgerToolbar";
 import {ledgerOverviewItems,ledgerQuickMatch,filterLedgerGroups,type LedgerQuick} from "./book-ledger-overview.mjs";
 import { useDemoPlan } from "../components/DemoPlanContext";
 import { usePlanningDesk } from "../components/PlanningDeskContext";
@@ -126,7 +127,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
       <h3>My Books</h3>
       <span className="bp-subtle">{schoolBooks.length} {schoolBooks.length===1?"resource":"resources"}</span>
     </header>}
-    <p className="pd-intro pd-planning-guidance bp-book-guidance">{variant==="portable"&&desk.bookTab==="budget"?"Review your resources and enter estimated purchase costs.":variant==="portable"&&desk.bookTab==="preparation"?"Gather and prepare your resources for school.":plan.bookDecisions?"Books you’ve chosen to use in your school.":"Recommended books for your chosen courses, ready to review."}</p>
+    {!(variant==="portable"&&!focus&&plan.ready&&plan.bookDecisions&&plan.bookPreparation)&&<p className="pd-intro pd-planning-guidance bp-book-guidance">{variant==="portable"&&desk.bookTab==="budget"?"Review your resources and enter estimated purchase costs.":variant==="portable"&&desk.bookTab==="preparation"?"Gather and prepare your resources for school.":plan.bookDecisions?"Books you’ve chosen to use in your school.":"Recommended books for your chosen courses, ready to review."}</p>}
     {!plan.ready ? <p className="bp-empty">Loading your course selections…</p> :
       !plannedCourses.length ? <div className="bp-empty">
         <p>As you add courses to My Plan, their recommended books will appear here automatically.</p>
@@ -248,7 +249,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
   const filterControl=plan.bookDecisions?<BookPersonalFilter value={filters} onChange={desk.setBookDeskFilters} students={plan.students} preparationAvailable={Boolean(plan.bookPreparation)} term={desk.bookTerm} onTermChange={desk.setBookTerm} confirmed/>:<BookTermPicker className="bp-term-filter" value={desk.bookTerm} onChange={desk.setBookTerm}/>;
 
   if(variant==="portable")return <div className="bp-mini-content">
-    {!focus&&plan.ready&&plan.bookDecisions&&plan.bookPreparation&&<BookLedgerOverview books={overviewBooks} items={overviewItems} sharing={sharing} quick={quick} onQuick={setQuick}/>}
+    <BookLedgerOverview books={overviewBooks} items={overviewItems} sharing={sharing} quick={activeQuick} onQuick={setQuick} available={Boolean(!focus&&plan.ready&&plan.bookDecisions&&plan.bookPreparation)} controls={<BookLedgerToolbar filters={filters} students={plan.students} confirmed={Boolean(plan.bookDecisions)} preparationAvailable={Boolean(plan.bookPreparation)}/>}/>
     {bookContent}
     <Link className="bp-open-list" href="/books"
       onClick={()=>{desk.setBookScope("school");desk.setBookMode("browse");}}>

@@ -280,3 +280,6 @@ When Budget information is visible, all preparation rows use the same financial-
 
 ### Mini ledger overview first pass
 Collapsible per-preset overview with live scoped counts, temporary summary quick filters and preserved advanced filters. Compact display settings retain per-preset customization and restore defaults. Budget amounts are recorded estimates, not payment claims; In Cart and actual payment accounting are intentionally separate follow-up work. Overview totals use unique resource/format lines; quick filters do not shrink the totals themselves. Full desk unchanged.
+
+### Compact sticky overview navigation
+The three book focus tabs remain fixed; the overview heading and three distinct icon menus share one sticky row in the desk scroller. Expanded metrics and nonzero breakdown chips scroll away; collapse is deliberate and remembered. Display settings use the existing portal menu with vertical choices and reset. Active quick filter remains clearable in the sticky row. Preparation breakdown separates ordered, received and backordered. Progress uses approved sage and olive; no new colors or backend changes.

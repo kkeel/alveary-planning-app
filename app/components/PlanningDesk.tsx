@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, BookOpen, ChevronDown, ChevronRight, Info,
   SquareCheckBig, Lightbulb, NotebookPen, Maximize2, MoreHorizontal,
-  PanelRightClose, PanelRightOpen, X, Plus, UsersRound, Trash2, DollarSign, ListChecks, SlidersHorizontal,
+  PanelRightClose, PanelRightOpen, X, Plus, UsersRound, Trash2, DollarSign, ListChecks,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -12,10 +12,6 @@ import { usePlanningDesk } from "./PlanningDeskContext";
 import { usePlanningCompanion } from "./PlanningCompanionContext";
 import { useDemoPlan } from "./DemoPlanContext";
 import MyPlanPanel from "./MyPlanPanel";
-import BookPersonalFilter from "../books/BookPersonalFilter";
-import {effectiveBookFilters} from "../books/book-personal-filters.mjs";
-import BookTermPicker from "../books/BookTermPicker";
-import BookDisplayControls from "../books/BookDisplayControls";
 import BookPlanningContent from "../books/BookPlanningContent";
 import type { CSSProperties } from "react";
 import { subjectColor } from "../courses/legacy-subject-colors.mjs";
@@ -543,24 +539,11 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
           </button>
           </>}
         </div>
-        <div className="pd-header-density" data-book-controls={onBooks||undefined}>
-          {onBooks ? <>
-            <details className="bp-mini-display-settings"><summary aria-label="Display settings" title="Display settings"><SlidersHorizontal size={16}/></summary><div className="bp-mini-display-panel"><BookDisplayControls/><button type="button" onClick={desk.restoreBookDisplay}>Restore preset defaults</button></div></details>
-            <div className="bp-header-view-pair has-organize">
-            {cloud.bookDecisions?<BookPersonalFilter compactTrigger className="bp-header-term-filter" value={effectiveBookFilters(desk.bookDeskFilters,cloud.students,true,Boolean(cloud.bookPreparation))} onChange={desk.setBookDeskFilters} students={cloud.students} preparationAvailable={Boolean(cloud.bookPreparation)} term={desk.bookTerm} onTermChange={desk.setBookTerm} confirmed/>:<BookTermPicker className="bp-header-term-filter" value={desk.bookTerm} onChange={desk.setBookTerm}/>}
-            {<label className="bp-header-organize">
-              <span className="sr-only">Organize My Books</span>
-              <select className="cx-subject-select" value={desk.bookOrganize} onChange={e=>desk.setBookOrganize(e.target.value==="status"?"status":e.target.value==="preparation"?"preparation":e.target.value==="student"?"student":e.target.value==="book"?"book":"course")}>
-                <option value="course">By Course</option><option value="book">By Book</option><option value="student">By Student</option><option value="preparation">By Preparation</option><option value="status">By Status</option>
-              </select>
-            </label>}
-            </div>
-          </> : (desk.tab === "think"
-            ? <DetailViewSwitch label="Think Tank" value={desk.thinkDetails}
-                onChange={changeThinkDensity}/>
-            : <DetailViewSwitch label="My Plan" value={desk.planDetails}
-                onChange={next => desk.setPlanDetails(next)}/>)}
-        </div>
+        {!onBooks&&<div className="pd-header-density">
+          {desk.tab === "think"
+            ? <DetailViewSwitch label="Think Tank" value={desk.thinkDetails} onChange={changeThinkDensity}/>
+            : <DetailViewSwitch label="My Plan" value={desk.planDetails} onChange={next => desk.setPlanDetails(next)}/>}
+        </div>}
       </div>
 
       <div className="pd-body">

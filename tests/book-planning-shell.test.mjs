@@ -59,9 +59,7 @@ assert.ok([...connections.values()].some(parents => parents.size >= 2),
 console.log("Book List planning shell and shared-topic deep-link contract checks passed.");
 
 assert.match(desk,/data-book-controls/);
-assert.match(desk,/bp-header-term-filter/);
 assert.match(desk,/onChange=\{desk.setBookTerm\}/);
-assert.ok(desk.indexOf("bp-header-term-filter") < desk.indexOf('<div className="pd-body">'));
 assert.doesNotMatch(bookContent,/if\(variant==="portable"\)return <div className="bp-mini-content">\s*\{termControl\}/);
 
 assert.match(bookContent,/bp-desk-course-content/);
@@ -81,10 +79,8 @@ const combined={sections:[{courses:[{course:{id:"c1",title:"First"},directBooks:
 assert.equal(booksFromCourseGroups(combined).length,1);
 assert.deepEqual(bookContextsFromGroups(combined).get("one").map(c=>[c.courseId,c.topicId,c.path]),[["c1",null,"First"],["c2","t","Second › Topic"]]);
 assert.match(bookContent,/variant==="portable"&&desk.bookOrganize==="book"&&!desk.bookPreparationFocus/);
-assert.match(desk,/<label className="bp-header-organize"/);
 assert.match(desk,/desk.setBookTab\("preparation"\)/);
 assert.match(bookContent,/bp-mini-content">[\s\S]*?<BookLedgerOverview[\s\S]*?\{bookContent\}/);
-assert.ok(desk.indexOf("bp-header-term-filter")<desk.indexOf("bp-header-organize"));
 assert.doesNotMatch(books,/bp-header-organize/);
 assert.match(file("app/books/BookStatusEditor.tsx"),/if\(needsContext&&!selected\)return/);
 
@@ -92,7 +88,6 @@ const explorerCss=file("app/courses/course-explorer.css");
 assert.match(explorerCss,/select\.cx-subject-select \{[^}]*appearance: none;[^}]*background-position: right 8px center;/);
 assert.match(bookCss,/\.bp-header-organize select\.cx-subject-select \{[^}]*min-height:35px/);
 
-assert.match(desk,/bp-header-view-pair/);
 assert.match(bookCss,/\.bp-header-view-pair\.has-organize \{ margin:0; --bp-view-width:104px; \}/);
 assert.match(bookCss,/\.bp-header-view-pair\.has-organize:has\(\.bk-personal-trigger\.has-value\) \{ --bp-view-width:118px; \}/);
 assert.match(bookCss,/width:var\(--bp-view-width\)/);
@@ -136,3 +131,12 @@ assert.equal(summaryFixture.length,3);
 assert.equal(summaryFixture.filter(i=>ledgerQuickMatch(i,"purchase"))[0].estimate,2400);
 assert.equal(summaryFixture.filter(i=>ledgerQuickMatch(i,"ready")).length,1);
 assert.equal(summaryFixture.filter(i=>ledgerQuickMatch(i,"planning")).length,1);
+
+const ledgerToolbar=file("app/books/BookLedgerToolbar.tsx");
+const ledgerOverview=file("app/books/BookLedgerOverview.tsx");
+assert.match(ledgerToolbar,/ArrowDownUp size=/);
+assert.match(ledgerToolbar,/Settings2 size=/);
+assert.match(ledgerToolbar,/BookPersonalFilter compactTrigger/);
+assert.match(ledgerOverview,/breakdown.filter\(s=>count\(s.key\)>0\)/);
+assert.match(bookCss,/\.bp-overview-sticky \{ position:sticky/);
+assert.match(bookContent,/controls=\{<BookLedgerToolbar/);
