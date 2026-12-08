@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, ChevronDown, ChevronRight, Info, Lightbulb, MoreHorizontal, SquareCheckBig, UsersRound } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronRight, Info, Pencil, Lightbulb, MoreHorizontal, SquareCheckBig, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useCustomCourseEditor } from "./CustomCourseEditor";
 import { useDemoPlan, type SavedCourse } from "./DemoPlanContext";
@@ -285,7 +285,7 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
                     <BookOpen size={17} aria-hidden="true"/>
                     <span className="pd-sr-only">View books</span>
                   </Link>}
-                  {custom && customEditor.available && <button type="button" title="Edit custom course" aria-label="Edit custom course" onClick={()=>{setOpenMenuId(null);customEditor.open(course.courseId);}}><Info size={17}/><span className="pd-sr-only">Edit custom course</span></button>}
+                  {custom && customEditor.available && <button type="button" title="Edit custom course" aria-label="Edit custom course" onClick={()=>{setOpenMenuId(null);customEditor.open(course.courseId);}}><Pencil size={17}/><span className="pd-sr-only">Edit custom course</span></button>}
                   <button type="button" onClick={event=>
                     toggleStudentEdit(course.courseId,event.currentTarget)}
                     title={editing?"Close student editor":"Edit students"}
