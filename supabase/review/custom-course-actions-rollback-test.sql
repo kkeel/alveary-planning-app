@@ -1,6 +1,6 @@
 begin;
 do $$
-declare w uuid; a uuid; m text; y uuid; st uuid; c uuid; res jsonb; before_count int;
+declare w uuid; a uuid; m text; y uuid; st uuid; c uuid; res jsonb; before_count int; schedule_id uuid; other_course uuid; other_schedule uuid;
 begin
 select yp.workspace_id,wm.auth_user_id,l.memberstack_member_id,yp.id,sp.student_id into w,a,m,y,st
 from public.workspace_year_plans yp join public.workspace_memberships wm on wm.workspace_id=yp.workspace_id and wm.role='family_owner' and wm.status='active'
@@ -18,7 +18,16 @@ if (select count(*) from public.plan_custom_courses where year_plan_id=y)<>befor
 res:=public.demo_plan_custom_course(a,m,w,'2027-28','create',null,'{"title":"Synthetic API test","subject":"Math","grades":[11,10,11],"schedules":[{"weekly":5,"minutes":40,"period":"*","teacher":"⬔"}]}',array[st],true);
 c:=(res->>'customCourseId')::uuid;
 if not exists(select 1 from public.plan_course_choices where custom_course_id=c and stage='planned') then raise exception 'Not planned'; end if;
-res:=public.demo_plan_custom_course(a,m,w,'2027-28','edit',c,'{"title":"Renamed test","subject":"Math","schedules":[{"minutes":25}]}');
+select id into schedule_id from public.plan_custom_course_schedules where custom_course_id=c;
+res:=public.demo_plan_custom_course(a,m,w,'2027-28','edit',c,jsonb_build_object('title','Renamed test','subject','Math','schedules',jsonb_build_array(jsonb_build_object('id',schedule_id,'minutes',25),jsonb_build_object('weekly',2))));
+if not exists(select 1 from public.plan_custom_course_schedules where id=schedule_id and custom_course_id=c and minutes_per_session=25) then raise exception 'Schedule identity lost'; end if;
+res:=public.demo_plan_custom_course(a,m,w,'2027-28','create',null,'{"title":"Second synthetic course","subject":"Math","schedules":[{"minutes":15}]}');
+other_course:=(res->>'customCourseId')::uuid;
+select id into other_schedule from public.plan_custom_course_schedules where custom_course_id=other_course;
+begin perform public.demo_plan_custom_course(a,m,w,'2027-28','edit',c,jsonb_build_object('title','Invalid edit','subject','Math','schedules',jsonb_build_array(jsonb_build_object('id',other_schedule,'minutes',10)))); raise exception 'Foreign schedule accepted'; exception when raise_exception then if sqlerrm<>'invalid_schedule_id' then raise; end if; end;
+perform public.demo_plan_custom_course(a,m,w,'2027-28','edit',c,jsonb_build_object('title','Renamed test','subject','Math','schedules',jsonb_build_array(jsonb_build_object('id',schedule_id,'minutes',25))));
+if (select count(*) from public.plan_custom_course_schedules where custom_course_id=c)<>1 then raise exception 'Removed schedule retained'; end if;
+perform public.demo_plan_custom_course(a,m,w,'2027-28','delete',other_course);
 if not exists(select 1 from public.plan_course_students cs join public.plan_course_choices ch on ch.id=cs.course_choice_id where ch.custom_course_id=c and cs.student_id=st) then raise exception 'Edit lost assignment'; end if;
 begin perform public.demo_plan_custom_course(a,m,w,'2027-28','edit',c,'{"title":"Failed edit","subject":"Math","schedules":[{"minutes":-1}]}'); raise exception 'Invalid edit accepted'; exception when check_violation then null; end;
 if not exists(select 1 from public.plan_custom_courses where id=c and title='Renamed test') or not exists(select 1 from public.plan_custom_course_schedules where custom_course_id=c and minutes_per_session=25) then raise exception 'Failed edit not atomic'; end if;
