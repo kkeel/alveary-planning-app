@@ -132,7 +132,7 @@ export default function CourseTopicReview({
   function renderTopic(topic: CatalogCourse, isRemoved = false, isOther = false) {
     const infoOpen = detailMode === "detailed"
       ? !hiddenDetailedTopicIds.includes(topic.id) : infoTopicId === topic.id;
-    const hasDetails = Boolean(topic.description || topic.tips ||
+    const hasDetails = Boolean(topic.description?.trim() || topic.tips?.trim() ||
       topic.schedules.length || topic.gradeDisplay || topic.grades.length);
     const toggleInfo = () => {
       if (detailMode === "detailed")
@@ -297,10 +297,10 @@ export default function CourseTopicReview({
           <span className="pd-sr-only">{isRemoved ? "Restore topic to course" : "Exclude topic from course"}</span>
         </button>
       </FloatingChoiceMenu>
-      {infoOpen && <div className="pd-topic-info" id={detailsId}>
+      {infoOpen && hasDetails && <div className="pd-topic-info" id={detailsId}>
         <PlanningScheduleGradeMeta course={topic} detailed/>
-        {topic.description && <p>{topic.description}</p>}
-        {topic.tips && <div className="pd-topic-tips">
+        {topic.description?.trim() && <p>{topic.description}</p>}
+        {topic.tips?.trim() && <div className="pd-topic-tips">
           <PlacementSymbol size={17}/><p>{topic.tips}</p>
         </div>}
       </div>}
