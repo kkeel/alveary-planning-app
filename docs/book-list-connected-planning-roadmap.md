@@ -252,3 +252,35 @@ Reference: [My Dynamic Planning Tool 25/26](https://docs.google.com/spreadsheets
 
 ### Personal filters first slice
 Independent list and desk preferences; portable/full desk and its budget share selection. Exact effective student assignments including topic overrides. OR within a dimension, AND between dimensions. Apply after term calculation to avoid changing first-needed term. Only personal My Books list gets unreviewed/not using; confirmed desk only four confirmed decisions. Public/catalog/course focus untouched. Explicit prep jump temporarily bypasses personal filters and term; return restores both. Filters are local view preferences, not plan edits. Format/method/readiness filters and alternate organization deferred to next slices.
+
+
+## December 8, 2026 — Book Planning user-testing milestone and next development order
+
+Owner approved the current Book Planning experience for initial user testing after the full-ledger spacing refinement (#210). This is a feature-complete testing milestone, not a claim that every edge case or responsive layout has been verified. The current full desk is a single configurable ledger, not the earlier proposed Books/Budget side-by-side panel. Mini desk retains My Books / Preparation / Budget presets; full desk has independent saved column visibility and overview selection. Both reuse preparation, payment, budget, and filtering behavior. Keep left-aligned cells, grouped column spacing, sticky navigation/overview/headings and existing catalog visibility rules.
+
+### Remaining work (carry forward across chats)
+
+| Work | Milestone |
+| --- | --- |
+| Automatically transition Need to Have when received or ready, including saved/printed resources where appropriate | Custom resources |
+| Preserve acquisition method, payment history, quantity and price when the decision becomes Have; borrowed resources remain Borrow; do not mark all formats acquired prematurely | Custom resources |
+| Complete Resource search, Courses/Topics, Price/unpriced and Paid column filters; consider Qty/Total ranges only if useful; book choice filter if needed | User-testing refinements |
+| Audit course-related icons across app; reuse the navigation Courses SVG via CourseIcon, not GraduationCap where it denotes a course | Custom courses |
+| Additional books, per-use substitutions, books for custom courses; keep original recommendation and student-specific provenance, prevent double counting | Custom resources |
+| Combined book/supply annual and first-needed-term budget, shared acquisition deduplication | Supplies |
+| My Library independent of year and course removal | Later phase |
+| Connected Planning Desk navigation between Courses, Books, Supplies, Scheduling; preserve focus and preferences | After Scheduling |
+| Shopping shortcuts / reusable retailer tabs; no assumption of access to retailer carts | Later book refinements |
+
+### Development sequence
+
+1. Custom courses (private year-plan identity, minimal creation, student assignments).
+2. Custom books and substitutions with preparation/budget integration.
+3. Supplies and combined budget.
+4. Flexible scheduling, including morning/afternoon recommendations, teacher attention, shared vs separate instruction.
+5. Dashboard and connected Planning Desk, revisit original spreadsheet guidance and progress patterns.
+6. Lesson delivery, printing and Syllabird/Alveary+ handoff. Do not attempt to replace daily Syllabird workflow this publication year.
+
+Run small-group user testing of Courses and Books in parallel with new development. Keep testing feedback distinct from the architectural backlog. Workflow: one active feature PR at a time, add related corrections to it; automated build and required development backend verification before explicit ready-to-merge signal; owner merges/deploys before authenticated visual testing. Do not require a PR preview that the owner does not have.
+
+See [custom course architecture](custom-course-foundation.md) for the next design slice.
