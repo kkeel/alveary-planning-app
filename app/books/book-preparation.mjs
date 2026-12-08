@@ -40,6 +40,7 @@ export function applyPreparation(records,resourceId,command){
   if(command.action==="remove_format")formats=formats.filter(f=>f.id!==command.formatId);
   else formats=formats.map(f=>{
    if(f.id!==command.formatId)return f;
+   if(command.action==="set_cost")return {...f,quantity:command.quantity,unitPriceCents:command.unitPriceCents};
    if(command.action==="set_format")return {...f,format:command.format,ready:false};
    if(command.action==="replace_task"){
     const task=command.method==="borrow"?"request":Object.hasOwn(taskProgress,command.method)?command.method:null;
@@ -55,10 +56,10 @@ export function applyPreparation(records,resourceId,command){
    return f;
   });
  }
- return [...records.filter(r=>r.resourceId!==resourceId),{...previous,formats,quickReady:command.action==="resource_ready"&&command.ready===true,revision:previous.revision+1}];
+ return [...records.filter(r=>r.resourceId!==resourceId),{...previous,formats,quickReady:command.action==="set_cost"?previous.quickReady:command.action==="resource_ready"&&command.ready===true,revision:previous.revision+1}];
 }
 export function validPreparationSnapshot(value){
  const object=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
  const own=(obj,key)=>typeof key==="string"&&Object.hasOwn(obj,key);
- return Array.isArray(value)&&value.every(r=>object(r)&&typeof r.resourceId==="string"&&typeof r.quickReady==="boolean"&&Number.isSafeInteger(r.revision)&&r.revision>=0&&Array.isArray(r.formats)&&r.formats.every(f=>object(f)&&typeof f.id==="string"&&own(formatLabels,f.format)&&own(methodLabels,f.method)&&typeof f.ready==="boolean"&&(f.quantity===null||(Number.isInteger(f.quantity)&&f.quantity>=1&&f.quantity<=999))&&Array.isArray(f.tasks)&&f.tasks.every(t=>object(t)&&own(taskProgress,t.action)&&taskProgress[t.action].includes(t.progress))));
+ return Array.isArray(value)&&value.every(r=>object(r)&&typeof r.resourceId==="string"&&typeof r.quickReady==="boolean"&&Number.isSafeInteger(r.revision)&&r.revision>=0&&Array.isArray(r.formats)&&r.formats.every(f=>object(f)&&typeof f.id==="string"&&own(formatLabels,f.format)&&own(methodLabels,f.method)&&typeof f.ready==="boolean"&&(f.quantity===null||(Number.isInteger(f.quantity)&&f.quantity>=1&&f.quantity<=999))&&(f.unitPriceCents===undefined||f.unitPriceCents===null||(Number.isSafeInteger(f.unitPriceCents)&&f.unitPriceCents>=0&&f.unitPriceCents<=99999999))&&Array.isArray(f.tasks)&&f.tasks.every(t=>object(t)&&own(taskProgress,t.action)&&taskProgress[t.action].includes(t.progress))));
 }

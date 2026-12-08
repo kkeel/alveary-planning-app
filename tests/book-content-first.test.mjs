@@ -95,7 +95,7 @@ assert.match(connectionComponent,/paths.length>1\|\|students.length>1/);
 assert.match(connectionComponent,/if\(!shared\)return trailing\?<div className="bk-ledger-metadata">\{trailing\}<\/div>:null/,"Unshared resources retain terms when connections are hidden");
 assert.match(connectionComponent,/\.join\(", "\)/);
 assert.match(css,/\.bk-ledger-connection-fields[^}]*flex-wrap:wrap/);
-assert.match(row,/canPrepare&&ledger&&showPreparation&&<div className="bk-ledger-preparation"><BookPreparationLines/);
+assert.match(row,/canPrepare&&ledger&&\(showPreparation\|\|showCosts\)&&<div className="bk-ledger-preparation"><BookPreparationLines/);
 
 assert.match(row,/formatIds=\{showDetails\?undefined:preparationFormatIds\}/,"Expanded resource details restore all preparation lines");
 

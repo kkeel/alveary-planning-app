@@ -153,3 +153,11 @@ const firstSmart=applyPreparation([],"smart",{action:"ensure_smart",formatId:"fi
 assert.deepEqual(firstSmart[0].formats[0].tasks,[{action:"request",progress:"pending"}]);
 assert.deepEqual(applyPreparation(firstSmart,"smart",{action:"ensure_smart",formatId:"second",format:"pdf",method:"print"}),firstSmart);
 assert.equal(applyPreparation(firstSmart,"smart",{action:"add_smart",formatId:"second",format:"pdf",method:"print"})[0].formats.length,2);
+
+const costRecord=applyPreparation([],"cost",{action:"add_smart",formatId:"cost-line",format:"physical",method:"purchase"});
+const readyCost=applyPreparation(costRecord,"cost",{action:"format_ready",formatId:"cost-line",ready:true});
+const editedCost=applyPreparation(readyCost,"cost",{action:"set_cost",formatId:"cost-line",quantity:2,unitPriceCents:1850});
+assert.equal(editedCost[0].formats[0].unitPriceCents,1850);
+assert.equal(editedCost[0].formats[0].quantity,2);
+assert.equal(editedCost[0].formats[0].ready,true);
+assert.equal(validPreparationSnapshot(editedCost),true);

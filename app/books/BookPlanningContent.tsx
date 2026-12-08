@@ -116,7 +116,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
       <h3>My Books</h3>
       <span className="bp-subtle">{schoolBooks.length} {schoolBooks.length===1?"resource":"resources"}</span>
     </header>}
-    <p className="pd-intro pd-planning-guidance bp-book-guidance">{variant==="portable"&&desk.bookTab==="budget"?"Review your resources for budgeting. Cost entry is coming next.":variant==="portable"&&desk.bookTab==="preparation"?"Gather and prepare your resources for school.":plan.bookDecisions?"Books you’ve chosen to use in your school.":"Recommended books for your chosen courses, ready to review."}</p>
+    <p className="pd-intro pd-planning-guidance bp-book-guidance">{variant==="portable"&&desk.bookTab==="budget"?"Review your resources and enter estimated purchase costs.":variant==="portable"&&desk.bookTab==="preparation"?"Gather and prepare your resources for school.":plan.bookDecisions?"Books you’ve chosen to use in your school.":"Recommended books for your chosen courses, ready to review."}</p>
     {!plan.ready ? <p className="bp-empty">Loading your course selections…</p> :
       !plannedCourses.length ? <div className="bp-empty">
         <p>As you add courses to My Plan, their recommended books will appear here automatically.</p>

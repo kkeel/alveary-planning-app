@@ -99,6 +99,7 @@ export default function BookResourceRow({
   const ledgerClosed=ledger&&!showDetails;
   const showConnections=ledger&&desk.bookDisplay.includes("connections");
   const showTerms=ledger&&desk.bookDisplay.includes("terms");
+  const showCosts=ledger&&desk.bookDisplay.includes("costs");
   const showPreparation=!ledger||showDetails||Boolean(desk.bookPreparationFocus)||displayPreparation||localPreparation;
   // The alphabetical By Book view carries full parent › topic breadcrumbs.
   // Mini My Books and older views can still fall back to edition titles.
@@ -319,7 +320,7 @@ export default function BookResourceRow({
                 {["1","2","3"].map(t=>{const needed=bookNeededInTerm(book,t);return <span key={t} className={needed?"is-needed":""} aria-label={"Term "+t+(needed?": needed":": not needed")} title={"Term "+t+(needed?": needed":": not needed")}>T{t}</span>;})}
               </div>
             </div>}/></div>}
-      {canPrepare&&ledger&&showPreparation&&<div className="bk-ledger-preparation"><BookPreparationLines {...prepProps} formatIds={showDetails?undefined:preparationFormatIds}/></div>}
+      {canPrepare&&ledger&&(showPreparation||showCosts)&&<div className="bk-ledger-preparation"><BookPreparationLines {...prepProps} showCosts={showCosts} showPreparation={showPreparation} formatIds={showDetails?undefined:preparationFormatIds}/></div>}
     </div>
   </article>;
 }
