@@ -12,7 +12,7 @@ export function validDefinition(d){
   return Array.isArray(grades)&&grades.length<=13&&grades.every(g=>Number.isInteger(g)&&g>=0&&g<=12)&&
     Array.isArray(schedules)&&schedules.length<=30&&schedules.every(s=>obj(s)&&
       (s.id==null||validId(s.id))&&
-      [s.weekly,s.minutes].every(v=>v==null||(Number.isInteger(v)&&v>0&&v<=2147483647))&&
+      [s.weekly,s.minutes].every(v=>Number.isInteger(v)&&v>0&&v<=2147483647)&&
       [s.weeklyPlus,s.minutesPlus].every(v=>v==null||typeof v==="boolean")&&
       (!s.weeklyPlus||s.weekly!=null)&&(!s.minutesPlus||s.minutes!=null)&&
       [undefined,null,"*","_","*or_"].includes(s.period)&&[undefined,null,"🅃","⬔","☐"].includes(s.teacher)&&
