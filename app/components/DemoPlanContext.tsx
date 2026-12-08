@@ -7,7 +7,7 @@ import { usePlannerAuth } from "./PlannerAuthProvider";
 import { demoteIfNoAssignedTopics, isTopicAssigned } from "./topic-assignment.mjs";
 import { nextCourseIdeaAll, isUnusedSavedCourse } from "../courses/list-row-status.mjs";
 import catalog from "../courses/catalog-preview.json";
-import { validCustomSnapshot } from "./custom-course-snapshot.mjs";
+import { validCustomSnapshot, customId } from "./custom-course-snapshot.mjs";
 import { previewTopicsForCourse } from "../courses/optimistic-topics.mjs";
 
 export type SavedTopic = {
@@ -45,6 +45,9 @@ export type PrivateCustomCourse = {
   description:string|null; tips:string|null;
   schedules:{id:string;weekly:number|null;minutes:number|null;weeklyPlus:boolean;minutesPlus:boolean;period:string|null;teacher:string|null;gradeBand:string|null;note:string|null}[];
 };
+export type CustomCourseDraft = Omit<PrivateCustomCourse,"id"|"schedules"> & {
+  schedules: (Omit<PrivateCustomCourse["schedules"][number],"id"> & {id?:string})[];
+};
 export type DemoPlanSnapshot = {
   schoolYear: "2027-28"; planKind: "demo";
   students: PlanningStudent[]; courses: SavedCourse[];
@@ -58,7 +61,7 @@ export type DemoPlanSnapshot = {
   bookPreparation?: BookPreparation[];
 };
 export type LegacyIdea = { courseId: string; excludedTopicIds: string[] };
-type Action = "load" | "import" | "set_choice" | "remove_choice" | "set_stage" |
+type Action = "create_custom_course" | "edit_custom_course" | "delete_custom_course" | "load" | "import" | "set_choice" | "remove_choice" | "set_stage" |
   "toggle_idea" | "clear_plan" | "prepare_plan" |
   "set_topic" | "set_course_student" | "set_topic_student" |
   "batch_assign" | "set_preference" | "set_assignment_priority" | "set_shared_priority" |
@@ -69,6 +72,8 @@ type DemoPlanContextValue = {
   confirmedSinceLoad: boolean;
   courses: SavedCourse[]; students: PlanningStudent[];
   customCourses: PrivateCustomCourse[];
+  saveCustomCourse: (definition:CustomCourseDraft, courseId?:string, studentIds?:string[])=>Promise<boolean>;
+  deleteCustomCourse: (courseId:string)=>Promise<boolean>;
   studentGroups: PlanningGroup[]; studentPreferences: StudentPreference[];
   assignmentPriorities: AssignmentPriority[];
   sharedPriorities: SharedPriority[];
@@ -214,10 +219,10 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
   }, [ready, request]);
 
   const mutate = useCallback((action: Action, fields: object,
-    optimistic?: (current: DemoPlanSnapshot) => DemoPlanSnapshot): Promise<void> => {
+    optimistic?: (current: DemoPlanSnapshot) => DemoPlanSnapshot, reportResult=false): Promise<void|boolean> => {
     if (!enabled.current || !ready) {
       setError("Your plan is still connecting. Please try again when it is ready.");
-      return Promise.resolve();
+      return Promise.resolve(reportResult?false:undefined);
     }
     if (optimistic) setSnapshot(v => optimistic(v));
     setError(null);
@@ -226,7 +231,7 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
     const work = chain.current.catch(() => undefined).then(() => request(action, fields));
     chain.current = work;
     return work.then(data => {
-      if (!enabled.current) return;
+      if (!enabled.current) return reportResult?false:undefined;
       latestConfirmed.current = data;
       pending.current -= 1;
       if (pending.current === 0) {
@@ -234,8 +239,9 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
         setSaving(false);
         setConfirmedSinceLoad(true);
       }
+      return reportResult?true:undefined;
     }).catch(() => {
-      if (!enabled.current) return;
+      if (!enabled.current) return reportResult?false:undefined;
       pending.current -= 1;
       // Failed writes never enter the confirmed snapshot. A later operation
       // may still be queued; its successful response will restore consistency.
@@ -244,11 +250,20 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
         setSaving(false);
       }
       setError("One change couldn't be saved. The server's last confirmed plan is shown.");
+      return reportResult?false:undefined;
     });
   }, [ready, request]);
 
+  const saveCustomCourse = useCallback(async (definition:CustomCourseDraft,courseId?:string,studentIds:string[]=[]) => {
+    if(courseId&&!customId(courseId))return false;
+    return (await mutate(courseId?"edit_custom_course":"create_custom_course",courseId?{courseId,definition}:{definition,studentIds},undefined,true))===true;
+  },[mutate]);
+  const deleteCustomCourse = useCallback(async (courseId:string) => {
+    if(!customId(courseId))return false;
+    return (await mutate("delete_custom_course",{courseId},undefined,true))===true;
+  },[mutate]);
   const importIdeas = useCallback((ideas: LegacyIdea[]) =>
-    mutate("import", { ideas: ideas.slice(0, 250) }, current => current), [mutate]);
+    mutate("import", { ideas: ideas.slice(0, 250) }, current => current).then(()=>undefined), [mutate]);
   const addChoice = useCallback((courseId: string) => {
     void mutate("set_choice", { courseId, stage: "idea" }, current =>
       current.courses.some(c => c.courseId === courseId) ? current : {
@@ -568,14 +583,14 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
   },[mutate,snapshot.bookPreparation]);
 
   const saveGroup = useCallback((name: string, studentIds: string[], groupId?: string) =>
-    mutate("upsert_group", { groupName: name, studentIds, ...(groupId ? { groupId } : {}) }),
+    mutate("upsert_group", { groupName: name, studentIds, ...(groupId ? { groupId } : {}) }).then(()=>undefined),
   [mutate]);
   const deleteGroup = useCallback((groupId: string) =>
-    mutate("delete_group", { groupId }), [mutate]);
+    mutate("delete_group", { groupId }).then(()=>undefined), [mutate]);
 
   return <Context.Provider value={{
     ready, saving, error, confirmedSinceLoad, courses: snapshot.courses, students: snapshot.students,
-    customCourses: snapshot.customCourses ?? [],
+    customCourses: snapshot.customCourses ?? [],saveCustomCourse,deleteCustomCourse,
     studentGroups: snapshot.studentGroups, studentPreferences: snapshot.studentPreferences,
     assignmentPriorities: snapshot.assignmentPriorities,
     sharedPriorities: snapshot.sharedPriorities,
