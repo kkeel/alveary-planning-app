@@ -435,13 +435,21 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
     void mutate("remove_choice", { courseId }, current => withoutCourse(current,courseId));
   }, [mutate]);
   const setStage = useCallback((courseId: string, stage: "idea" | "planned") => {
+    if(customId(courseId)){
+      const choice=snapshot.courses.find(c=>c.courseId===courseId);
+      if(!choice)return;
+      const ids=choice.studentIds.filter(id=>snapshot.students.some(s=>s.id===id));
+      if(stage==="idea")void mutate("clear_plan",{courseId,topicId:null},current=>({...current,courses:current.courses.map(c=>c.courseId===courseId?{...c,stage:"idea",ideaAll:true,studentIds:[]}:c)}));
+      else if(ids.length)void mutate("batch_assign",{courseId,studentIds:ids,assign:true},current=>({...current,courses:current.courses.map(c=>c.courseId===courseId?{...c,stage:"planned"}:c)}));
+      return;
+    }
     // If the course is still an unsynced legacy bookmark, establish the
     // choice first; mutations are serialized in click order.
     if (!snapshot.courses.some(c => c.courseId === courseId)) addChoice(courseId);
     void mutate("set_stage", { courseId, stage }, current => ({
       ...current, courses: current.courses.map(c => c.courseId === courseId ? { ...c, stage } : c),
     }));
-  }, [snapshot.courses, addChoice, mutate]);
+  }, [snapshot.courses, snapshot.students, addChoice, mutate]);
   const setTopic = useCallback((courseId: string, topicId: string, include: boolean) => {
     void mutate("set_topic", { courseId, topicId, include }, current => {
       const courses=current.courses.map(c => {
