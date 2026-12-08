@@ -76,7 +76,7 @@ export default function BookResourceRow({
   const preparation=canPrepare?plan.bookPreparation?.find(r=>r.resourceId===book.id):undefined;
   const changePreparation=(command:import("./book-preparation.mjs").PreparationCommand)=>plan.setBookPreparation(book.id,command);
   const [localPreparation,setLocalPreparation]=useState(false);
-  const displayPreparation=desk.bookDisplay.includes("preparation");
+  const displayPreparation=fullLedger?desk.fullBookColumns.includes("preparation"):desk.bookDisplay.includes("preparation");
   useEffect(()=>{setLocalPreparation(false);},[displayPreparation]);
   const revealPreparation=()=>setLocalPreparation(true);
   const addPreparation=()=>{if(mini&&planningView)revealPreparation();changePreparation({action:"add_smart",formatId:crypto.randomUUID(),...smartPreparationDefault(book,status)});if(!planningView&&decisionCourseId)desk.focusBookPreparation(decisionCourseId,decisionTopicId,book.id);};
@@ -98,9 +98,10 @@ export default function BookResourceRow({
   const showSummary = showDetails;
   const ledger=mini&&planningView;
   const ledgerClosed=ledger&&!showDetails;
-  const showConnections=ledger&&desk.bookDisplay.includes("connections");
-  const showTerms=ledger&&desk.bookDisplay.includes("terms");
-  const showCosts=ledger&&desk.bookDisplay.includes("costs");
+  const showCourses=fullLedger&&desk.fullBookColumns.includes("courses"),showStudents=fullLedger&&desk.fullBookColumns.includes("students");
+  const showConnections=ledger&&(fullLedger?(showCourses||showStudents):desk.bookDisplay.includes("connections"));
+  const showTerms=ledger&&(fullLedger?desk.fullBookColumns.includes("terms"):desk.bookDisplay.includes("terms"));
+  const showCosts=ledger&&(fullLedger?desk.fullBookColumns.includes("costs"):desk.bookDisplay.includes("costs"));
   const showPreparation=!ledger||showDetails||Boolean(desk.bookPreparationFocus)||displayPreparation||localPreparation;
   // The alphabetical By Book view carries full parent › topic breadcrumbs.
   // Mini My Books and older views can still fall back to edition titles.
@@ -324,7 +325,7 @@ export default function BookResourceRow({
         {fullLedger&&canPrepare&&(showPreparation||showCosts)&&<button type="button" className="planning-icon-control pd-row-tool bk-full-add-format" title="Add format" aria-label={"Add format for "+book.title} onClick={addPreparation}><Plus size={14} aria-hidden="true"/></button>}
       </div>}
 
-      {ledger&&(!fullLedger||showConnections||showTerms||showDetails)&&<div className="bk-ledger-metadata-row"><BookLedgerConnections connections={fullLedger&&!showConnections&&!showDetails?undefined:schoolSharing} fallbackPaths={fullLedger&&!showConnections&&!showDetails?[]:consolidatedContexts?.map(c=>c.path)??[]} visible={showConnections||showDetails} trailing={showTerms&&<div className="bk-ledger-terms" role="group" aria-label={"Terms needed: "+bookTermSummary(book)}>
+      {ledger&&(!fullLedger||showConnections||showTerms||showDetails)&&<div className="bk-ledger-metadata-row"><BookLedgerConnections connections={fullLedger&&!showConnections&&!showDetails?undefined:schoolSharing} fallbackPaths={fullLedger&&!showConnections&&!showDetails?[]:consolidatedContexts?.map(c=>c.path)??[]} visible={showConnections||showDetails} showCourses={!fullLedger||showCourses||showDetails} showStudents={!fullLedger||showStudents||showDetails} trailing={showTerms&&<div className="bk-ledger-terms" role="group" aria-label={"Terms needed: "+bookTermSummary(book)}>
               <CalendarDays size={14} aria-hidden="true"/>
               <span className="bk-ledger-term-label" title={bookTermSummary(book)}>{bookLedgerTermLabel(book)}</span>
             </div>}/></div>}
