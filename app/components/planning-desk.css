@@ -2018,3 +2018,17 @@
   .pd-desk-controls .pd-tabs { margin-top:10px; }
   .pd-desk .pd-header-density { margin-top:9px; }
 }
+
+/* Match Course List metadata: the grade column stretches with every schedule
+   line. Keep narrow topic disclosures stacked without an orphaned divider. */
+.pd-course-inline-details .pd-schedule-grade-meta.is-detailed { align-items:stretch; }
+.pd-course-inline-details .pd-schedule-grade-meta.is-detailed .pd-schedule-grade-range { align-self:stretch; }
+.pd-schedule-grade-range { text-transform:none; }
+.pd-think-course-list > .pd-idea > .pd-review.pd-think-review { padding-top:6px; padding-bottom:6px; }
+.pd-think-course-list > .pd-idea .pd-course-inline-details { margin-bottom:4px; }
+.pd-course-inline-details > :last-child { margin-bottom:0; }
+.pd-think-review .pd-course-description-tips > :last-child,
+.pd-think-review .pd-topic-info > :last-child { margin-bottom:0; }
+.pd-think-review .pd-single-topic-sharing:empty { display:none; }
+.pd-think-review .pd-single-topic-sharing:not(:has(.pd-topic-sharing)) { display:none; }
+.pd-think-course-list > .pd-idea > .pd-review.pd-think-review:not(:has(.pd-course-inline-details,.pd-assign-in-place,.pd-topic-review,.pd-plan-added,.pd-topic-sharing)) { display:none; }
