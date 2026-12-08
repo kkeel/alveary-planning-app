@@ -148,3 +148,9 @@ assert.match(bookCss,/\.bp-ledger-menu\.floating-choice-menu \{ background:#fbfb
 assert.match(bookCss,/\.bp-mini-content > \.bp-section \{ padding-top:10px;/);
 assert.match(ledgerOverview,/else if\(overviewAway\)\{scroller\?\.scrollTo/);
 assert.match(ledgerOverview,/aria-expanded=\{available&&!collapsed&&!overviewAway\}/);
+
+assert.match(ledgerOverview,/Total projected cost/);
+assert.match(ledgerOverview,/key:"spent",label:"Spent"/);
+assert.match(ledgerOverview,/key:"cart",label:"In Cart"/);
+assert.match(ledgerOverview,/key:"remaining",label:"Still to buy"/);
+assert.doesNotMatch(ledgerOverview,/Known estimate/);

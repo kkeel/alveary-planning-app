@@ -1099,3 +1099,11 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bp-mini-content > .bp-section { padding-top:10px; }
 
 [data-prep-progress="in-cart"] { --prep-bg:rgba(173,181,143,.24); --prep-border:rgba(173,181,143,.62); }
+
+.bp-budget-total { display:flex; align-items:baseline; justify-content:space-between; gap:6px; padding:3px 5px; }
+.bp-budget-total strong { font-size:17px; color:#596e5e; }
+.bp-budget-terms { display:flex; gap:4px; }
+.bp-budget-terms button { flex:1; border:0; background:transparent; text-align:left; color:#596e5e; font:inherit; padding:4px; cursor:pointer; }
+.bp-budget-terms button[aria-pressed=true],.bp-budget-terms button:hover { background:#e8e9e2; }
+.bp-budget-terms strong { display:block; }
+.bk-payment-toggle { display:inline-flex; align-items:center; border:0; background:transparent; color:#596e5e; cursor:pointer; padding:0 2px; }
