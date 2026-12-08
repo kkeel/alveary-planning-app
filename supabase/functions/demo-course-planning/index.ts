@@ -553,7 +553,14 @@ Deno.serve(async (req: Request) => {
       if (!data || !Array.isArray(data.definitions) || !Array.isArray(data.uses) || !Array.isArray(data.library)) {
         throw new Error("private_book_response_unrecognized");
       }
-      privateBooks=data;
+      const {data:financial,error:financialError}=await admin.rpc("demo_private_book_financial_snapshot",{
+        p_auth_user_id:caller.user.id,p_member_id:memberId,p_workspace_id:workspaceId,p_school_year:year,
+      });
+      assertDatabase(financialError,"private_book_financial_read_failed");
+      if (!financial || !Array.isArray(financial.courseChoices) || !Array.isArray(financial.purchaseLines)) {
+        throw new Error("private_book_financial_response_unrecognized");
+      }
+      privateBooks={...data,courseChoices:financial.courseChoices,purchaseLines:financial.purchaseLines};
     }
     return response(req, 200, {
       ...(plan as object),
