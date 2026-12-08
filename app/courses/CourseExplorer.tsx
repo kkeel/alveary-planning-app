@@ -587,6 +587,7 @@ export default function CourseExplorer() {
           <NotebookPen size={14} /> Planning
         </button>}
       </div>}
+      {signedIn && mode === "plan" && <AddCustomCourseButton className="cx-print"/>}
       {mode !== "plan" && <>
       <DetailViewSwitch label={signedIn ? "Course List" : "Explore"}
         value={desk.listDetails} onChange={updateDetailMode}/>
