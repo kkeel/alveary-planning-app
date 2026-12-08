@@ -216,9 +216,10 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
               if(demo.pendingCustomCourseIds.includes(course.courseId))return <div className="pd-idea myplan-row" key={course.courseId} aria-busy="true"><div className="pd-idea-heading"><span className="pd-idea-review"><SquareCheckBig size={14}/><span>{item?.title ?? "Custom course"}<small className="pd-topic-count-note"> · Custom · Saving…</small><small className="myplan-summary">{studentSummary(course,demo.students,demo.assignmentArrangements,demo.sharedArrangements)}</small></span></span></div></div>;
               const custom = Boolean(customId(course.courseId));
               const hasTopics = item?.type === "Combined Course";
-              const infoOpen = desk.planDetails === "detailed"
+              const hasDetails=Boolean(item && hasCourseDetails(item));
+              const infoOpen = hasDetails && (desk.planDetails === "detailed"
                 ? !hiddenDetailedCourseIds.includes(course.courseId)
-                : infoId === course.courseId;
+                : infoId === course.courseId);
               const editing = editingStudentsId === course.courseId;
               const open = Boolean(
                 (desk.planDetails === "topics" && hasTopics) ||
