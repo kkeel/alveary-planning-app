@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useRef, type CSSProperties } from "react";
 import Link from "next/link";
-import { BookOpen, ChevronDown, ChevronRight, GraduationCap, PanelRightClose, PanelRightOpen, Wallet, UserRound, ShoppingCart, Library, Save, Printer, House, Globe, ListChecks } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronRight, Wallet, UserRound, ShoppingCart, Library, Save, Printer, House, Globe, ListChecks } from "lucide-react";
 import courses from "../courses/catalog-preview.json";
 import resources from "./catalog-resources-preview.json";
 import { buildBookCourseGroups, booksFromCourseGroups, bookContextsFromGroups } from "./book-course-groups.mjs";
@@ -12,10 +12,8 @@ import {readinessIcons} from "./book-preparation-icons";
 import {sharedBookConnections,studentBookGroups} from "./book-student-groups.mjs";
 import { subjectColor } from "../courses/legacy-subject-colors.mjs";
 import {confirmedBookGroups} from "./book-decisions.mjs";
-import BookPersonalFilter from "./BookPersonalFilter";
 import {effectiveBookFilters,filterPersonalBookGroups,personalFilterCount,emptyBookFilters} from "./book-personal-filters.mjs";
-import BookTermPicker from "./BookTermPicker";
-import {firstBookTerms,bookTermLabel} from "./book-term-filter.mjs";
+import {firstBookTerms} from "./book-term-filter.mjs";
 import BookResourceRow from "./BookResourceRow";
 import BookLedgerOverview from "./BookLedgerOverview";
 import BookLedgerToolbar from "./BookLedgerToolbar";
@@ -37,12 +35,11 @@ export default function BookPlanningContent({ variant = "portable" }: {
   const desk = usePlanningDesk();
   const plan = useDemoPlan();
   const {status}=usePlannerAuth();
-  const [relatedOpen,setRelatedOpen] = useState(true);
   const plannedCourses = plan.courses.filter(saved=>saved.stage==="planned")
     .flatMap(saved=>{const c=courseById.get(saved.courseId);return c?[c]:[];});
   const [collapsedSubjects,setCollapsedSubjects]=useState<string[]>([]);
   const recommended=useMemo(()=>buildBookCourseGroups(resources,courses,{
-    scope:"school",savedCourses:plan.courses,students:plan.students,term:desk.bookPreparationFocus?"all":variant==="portable"&&desk.bookTab==="budget"&&desk.bookTerm!=="all"?("new"+desk.bookTerm.slice(-1)) as "new1"|"new2"|"new3":desk.bookTerm,bookDecisions:plan.bookDecisions,confirmedOnly:Boolean(plan.bookDecisions),
+    scope:"school",savedCourses:plan.courses,students:plan.students,term:desk.bookPreparationFocus?"all":desk.bookTab==="budget"&&desk.bookTerm!=="all"?("new"+desk.bookTerm.slice(-1)) as "new1"|"new2"|"new3":desk.bookTerm,bookDecisions:plan.bookDecisions,confirmedOnly:Boolean(plan.bookDecisions),
   }),[plan.courses,plan.students,desk.bookTerm,plan.bookDecisions,desk.bookPreparationFocus,desk.bookTab,variant]);
   const confirmed=useMemo(()=>plan.bookDecisions?confirmedBookGroups(recommended,plan.bookDecisions):recommended,[recommended,plan.bookDecisions]);
   const filters=useMemo(()=>effectiveBookFilters(desk.bookDeskFilters,plan.students,true,Boolean(plan.bookPreparation)),[desk.bookDeskFilters,plan.students,plan.bookPreparation]);
@@ -55,20 +52,20 @@ export default function BookPlanningContent({ variant = "portable" }: {
   const overviewItems=useMemo(()=>ledgerOverviewItems(overviewBooks,plan.bookPreparation??[],filters,firstTerms),[overviewBooks,plan.bookPreparation,filters,firstTerms]);
   const annualBudgetItems=useMemo(()=>annualBudgetGroups?ledgerOverviewItems(booksFromCourseGroups(filterPersonalBookGroups(annualBudgetGroups,filters,plan.courses,plan.bookDecisions,plan.bookPreparation)),plan.bookPreparation??[],filters,firstTerms):overviewItems,[annualBudgetGroups,filters,plan.courses,plan.bookDecisions,plan.bookPreparation,firstTerms,overviewItems]);
   const budgetItems=desk.bookTerm==="all"?annualBudgetItems:annualBudgetItems.filter(i=>i.term===Number(desk.bookTerm.slice(-1)));
-  const summaryItems=variant==="portable"&&desk.bookTab==="budget"?budgetItems:overviewItems;
-  const activeQuick=variant==="portable"&&!desk.bookPreparationFocus?quick:null;
+  const summaryItems=desk.bookTab==="budget"?budgetItems:overviewItems;
+  const activeQuick=!desk.bookPreparationFocus?quick:null;
   const quickIds=useMemo(()=>activeQuick?new Set(summaryItems.filter(item=>ledgerQuickMatch(item,activeQuick)).map(item=>item.resourceId)):null,[summaryItems,activeQuick]);
   const grouped=useMemo(()=>quickIds?filterLedgerGroups(baseGrouped,quickIds):baseGrouped,[baseGrouped,quickIds]);
   const schoolBooks=booksFromCourseGroups(grouped);
-  const byBook=variant==="portable"&&desk.bookOrganize==="book"&&!desk.bookPreparationFocus;
+  const byBook=desk.bookOrganize==="book"&&!desk.bookPreparationFocus;
   const bookContexts=useMemo(()=>bookContextsFromGroups(grouped),[grouped]);
-  const byStudent=variant==="portable"&&desk.bookOrganize==="student"&&!desk.bookPreparationFocus;
+  const byStudent=desk.bookOrganize==="student"&&!desk.bookPreparationFocus;
   const annualConfirmed=useMemo(()=>plan.bookDecisions?confirmedBookGroups(buildBookCourseGroups(resources,courses,{scope:"school",savedCourses:plan.courses,students:plan.students,term:"all",bookDecisions:plan.bookDecisions,confirmedOnly:true}),plan.bookDecisions):null,[plan.courses,plan.students,plan.bookDecisions]);
   const sharing=useMemo(()=>annualConfirmed?sharedBookConnections(annualConfirmed,plan.courses,plan.students):new Map(),[annualConfirmed,plan.courses,plan.students]);
   const studentGroups=useMemo(()=>byStudent?studentBookGroups(grouped,plan.courses,plan.students,filters.studentIds):[],[byStudent,grouped,plan.courses,plan.students,filters.studentIds]);
   const [collapsedStudents,setCollapsedStudents]=useState<string[]>([]);
-  const byPreparation=variant==="portable"&&desk.bookOrganize==="preparation"&&!desk.bookPreparationFocus;
-  const byStatus=variant==="portable"&&desk.bookOrganize==="status"&&!desk.bookPreparationFocus;
+  const byPreparation=desk.bookOrganize==="preparation"&&!desk.bookPreparationFocus;
+  const byStatus=desk.bookOrganize==="status"&&!desk.bookPreparationFocus;
   const quickFormatIds=useMemo(()=>{const map=new Map<string,string[]>();if(activeQuick)for(const item of summaryItems){if(!ledgerQuickMatch(item,activeQuick))continue;const ids=map.get(item.resourceId)??[];if(item.formatId)ids.push(item.formatId);map.set(item.resourceId,ids);}return map;},[summaryItems,activeQuick]);
   const preparationGroups=(byPreparation||byStatus)&&plan.bookPreparation?preparationBookGroups(schoolBooks,activeQuick?plan.bookPreparation.map(record=>({...record,formats:record.formats.filter(f=>quickFormatIds.get(record.resourceId)?.includes(f.id))})):plan.bookPreparation,filters,byStatus?"status":"preparation"):[];
   const [collapsedPreparation,setCollapsedPreparation]=useState<string[]>(["ready"]);
@@ -101,10 +98,10 @@ export default function BookPlanningContent({ variant = "portable" }: {
     const [courseId,topicId=null]=JSON.parse(context) as [string,string?];
     const key=JSON.stringify([context,book.id]);
     return <BookResourceRow key={book.id} book={book} decisionCourseId={courseId} decisionTopicId={topicId}
-      controlledDetails={variant==="portable"?(density==="detailed"?!hiddenBooks.includes(key):openBook===key):undefined}
-      onToggleDetails={variant==="portable"?()=>density==="detailed"?setHiddenBooks(old=>old.includes(key)?old.filter(id=>id!==key):[...old,key]):setOpenBook(old=>old===key?null:key):undefined}
+      controlledDetails={density==="detailed"?!hiddenBooks.includes(key):openBook===key}
+      onToggleDetails={()=>density==="detailed"?setHiddenBooks(old=>old.includes(key)?old.filter(id=>id!==key):[...old,key]):setOpenBook(old=>old===key?null:key)}
       density={density}
-      courseByEdition={courseByEdition} mini={variant==="portable"}
+      courseByEdition={courseByEdition} mini
       planningView preparationFormatIds={activeQuick?quickFormatIds.get(book.id):undefined} schoolSharing={sharing.get(book.id)} showLocation={false} groupedChoice={groupedChoice} memberView={status==="signed-in"}/>;
   });
   const renderResourceGroups=(books:typeof schoolBooks,context:string)=>{
@@ -128,11 +125,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
 
   const bookContent=<div className="bp-section" ref={focusRoot}>
     {focus&&<button type="button" className="bk-prep-inline-small" onClick={desk.clearBookPreparationFocus}>Return to selected view</button>}
-    {variant==="full"&&<header className="bp-section-heading">
-      <h3>My Books</h3>
-      <span className="bp-subtle">{schoolBooks.length} {schoolBooks.length===1?"resource":"resources"}</span>
-    </header>}
-    {!(variant==="portable"&&!focus&&plan.ready&&plan.bookDecisions&&plan.bookPreparation)&&<p className="pd-intro pd-planning-guidance bp-book-guidance">{variant==="portable"&&desk.bookTab==="budget"?"Review your resources and enter estimated purchase costs.":variant==="portable"&&desk.bookTab==="preparation"?"Gather and prepare your resources for school.":plan.bookDecisions?"Books you’ve chosen to use in your school.":"Recommended books for your chosen courses, ready to review."}</p>}
+    {!(!focus&&plan.ready&&plan.bookDecisions&&plan.bookPreparation)&&<p className="pd-intro pd-planning-guidance bp-book-guidance">{desk.bookTab==="budget"?"Review your resources and enter estimated purchase costs.":desk.bookTab==="preparation"?"Gather and prepare your resources for school.":plan.bookDecisions?"Books you’ve chosen to use in your school.":"Recommended books for your chosen courses, ready to review."}</p>}
     {!plan.ready ? <p className="bp-empty">Loading your course selections…</p> :
       !plannedCourses.length ? <div className="bp-empty">
         <p>As you add courses to My Plan, their recommended books will appear here automatically.</p>
@@ -209,7 +202,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
             </div>
             {!collapsed&&<div className="pd-subject-items pd-think-course-list">
               {section.courses.map(group=><details key={group.course.id} className="bp-desk-course" open={density!=="compact"||openCourse===group.course.id||(focus!==handledFocus.current&&focus?.courseId===group.course.id)}>
-                <summary onClick={event=>{if(variant==="portable"&&density==="compact"){event.preventDefault();setOpenCourse(old=>old===group.course.id?null:group.course.id);setOpenBook(null);}}}>{group.course.title}<small>{group.count} {group.count===1?"book":"books"}</small></summary>
+                <summary onClick={event=>{if(density==="compact"){event.preventDefault();setOpenCourse(old=>old===group.course.id?null:group.course.id);setOpenBook(null);}}}>{group.course.title}<small>{group.count} {group.count===1?"book":"books"}</small></summary>
                 <div className="bp-desk-course-content">
                 {group.directBooks.length>0&&<div className="bp-desk-direct-books">
                   {renderResourceGroups(group.directBooks,JSON.stringify([group.course.id]))}
@@ -224,7 +217,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
           </section>;
         })}
       </div> : <p className="bp-empty">{plan.bookDecisions?"No confirmed books match this view. Try adjusting your filters or choose books in the list.":"No assigned books match this term. You can choose another term to see more resources."}</p>}
-    {!focus&&(desk.bookTerm!=="all"||personalFilterCount(filters)>0)&&!grouped.sections.length&&<div className="bp-empty-actions"><button type="button" className="bk-browse-switch" onClick={()=>{desk.setBookDeskFilters(emptyBookFilters());desk.setBookTerm("all");}}>Clear personal filters</button></div>}
+    {!focus&&(desk.bookTerm!=="all"||personalFilterCount(filters)>0)&&!grouped.sections.length&&<div className="bp-empty-actions"><button type="button" className="bk-browse-switch" onClick={()=>{desk.setBookDeskFilters(emptyBookFilters());desk.setBookTerm("all");setQuick(null);}}>Clear personal filters</button></div>}
     <div className="bp-library-summary">
       <BookOpen size={16} aria-hidden="true"/>
       <div><strong>My Library — Coming later</strong>
@@ -233,27 +226,7 @@ export default function BookPlanningContent({ variant = "portable" }: {
     </div>
   </div>;
 
-  const budgetContent=<div className="bp-section">
-    <header className="bp-section-heading"><h3>Book Budget</h3>
-      <span className="bp-subtle">{bookTermLabel(desk.bookTerm)}</span>
-    </header>
-    <p className="bp-notice">This view follows the same school-book and term selection as My Books.</p>
-    <div className="bp-budget-item"><span>Resources in this view</span>
-      <strong>{schoolBooks.length}</strong></div>
-    <div className="bp-budget-item"><span>Estimated purchases</span>
-      <span>Not entered yet</span></div>
-    <div className="bp-budget-item"><span>Amount paid</span>
-      <span>Not entered yet</span></div>
-    <div className="bp-budget-item"><span>Remaining estimate</span>
-      <span>Not available yet</span></div>
-    <p className="bp-help">We won't show $0 or count anything as a purchase
-      until you've chosen how to obtain these books and recorded the relevant costs.
-      A book used in two courses is still one resource in this list.</p>
-  </div>;
-
-  const filterControl=plan.bookDecisions?<BookPersonalFilter value={filters} onChange={desk.setBookDeskFilters} students={plan.students} preparationAvailable={Boolean(plan.bookPreparation)} term={desk.bookTerm} onTermChange={desk.setBookTerm} confirmed/>:<BookTermPicker className="bp-term-filter" value={desk.bookTerm} onChange={desk.setBookTerm}/>;
-
-  if(variant==="portable")return <div className="bp-mini-content">
+  const ledger=<div className={"bp-mini-content"+(variant==="full"?" bp-full-ledger":"")}>
     <BookLedgerOverview books={overviewBooks} items={overviewItems} sharing={sharing} annualBudgetItems={annualBudgetItems} budgetItems={budgetItems} quick={activeQuick} onQuick={setQuick} available={Boolean(!focus&&plan.ready&&plan.bookDecisions&&plan.bookPreparation)} controls={<BookLedgerToolbar filters={filters} students={plan.students} confirmed={Boolean(plan.bookDecisions)} preparationAvailable={Boolean(plan.bookPreparation)}/>}/>
     {bookContent}
     <Link className="bp-open-list" href="/books"
@@ -262,43 +235,18 @@ export default function BookPlanningContent({ variant = "portable" }: {
     </Link>
   </div>;
 
+  if(variant==="portable")return ledger;
+
   return <section className="bp-full" aria-label="Book Planning">
     <header className="bp-full-header">
-      <div>
-        <h2>Book Planning</h2>
-        <p>See your actual school book recommendations and change the emphasis without losing them.</p>
-      </div>
+      <div><h2>Book Planning</h2><p>Choose how to view and prepare your school resources.</p></div>
       <div className="bp-focus-tabs" role="group" aria-label="Book Planning focus">
-        <button type="button" className={desk.bookTab!=="budget"?"is-active":""}
-          aria-pressed={desk.bookTab!=="budget"} onClick={()=>desk.setBookTab("books")}>
-          <BookOpen size={15}/> My Books
-        </button>
-        <button type="button" className={desk.bookTab==="budget"?"is-active":""}
-          aria-pressed={desk.bookTab==="budget"} onClick={()=>desk.setBookTab("budget")}>
-          <Wallet size={15}/> Budget
-        </button>
+        {([{key:"books",label:"My Books",Icon:BookOpen},{key:"preparation",label:"Preparation",Icon:ListChecks},{key:"budget",label:"Budget",Icon:Wallet}] as const).map(({key,label,Icon})=><button key={key} type="button" className={desk.bookTab===key?"is-active":""} aria-pressed={desk.bookTab===key} onClick={()=>desk.setBookTab(key)}><Icon size={15}/>{label}</button>)}
+      </div>
+      <div className="bp-full-density" role="group" aria-label="Book detail level">
+        {([{key:"compact",label:"Compact"},{key:"topics",label:"Expanded"},{key:"detailed",label:"Detailed"}] as const).map(({key,label})=><button key={key} type="button" aria-pressed={desk.bookDetails===key} onClick={()=>desk.setBookDetails(key)}>{label}</button>)}
       </div>
     </header>
-    <div className="bk-full-filter-row">{filterControl}</div>
-    <div className="bp-related-controls">
-      <button type="button" aria-expanded={relatedOpen}
-        onClick={()=>setRelatedOpen(open=>!open)}>
-        {relatedOpen?<PanelRightClose size={15}/>:<PanelRightOpen size={15}/>}
-        {relatedOpen?"Hide related information":
-          desk.bookTab!=="budget"?"Show budget beside books":"Show books beside budget"}
-      </button>
-    </div>
-    <div className={"bp-full-layout"+(relatedOpen?" has-related":"")}>
-      <div className="bp-primary" aria-label={desk.bookTab!=="budget"?"My Books":"Budget"}>
-        {desk.bookTab!=="budget"?bookContent:budgetContent}
-      </div>
-      {relatedOpen && <aside className="bp-related" aria-label="Related information">
-        <header className="bp-related-header">
-          {desk.bookTab!=="budget"?<><Wallet size={16}/> Related budget</>:
-            <><GraduationCap size={16}/> Related school books</>}
-        </header>
-        {desk.bookTab!=="budget"?budgetContent:bookContent}
-      </aside>}
-    </div>
+    {ledger}
   </section>;
 }
