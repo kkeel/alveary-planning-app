@@ -1138,12 +1138,13 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
    instead of assuming the viewport is available beside the navigation. */
 .bp-full-ledger { container-type:inline-size; }
 .bp-ledger-column-head { display:none; }
-@container (min-width:960px) {
  .bp-full-ledger { --bp-resource-track:minmax(225px,1.15fr); --bp-meta-track:minmax(135px,.65fr); --bp-prep-track:minmax(280px,1.2fr); --bp-action-track:86px; --bp-format-tracks:minmax(70px,1fr) minmax(70px,1fr) minmax(75px,1fr) 16px; }
- .bp-full-ledger[data-ledger-costs="true"] { --bp-prep-track:minmax(440px,1.65fr); --bp-format-tracks:minmax(70px,1fr) minmax(70px,1fr) minmax(75px,1fr) minmax(145px,1.65fr) 16px; }
+ .bp-full-ledger[data-ledger-costs="true"] { --bp-prep-track:minmax(420px,1.65fr); --bp-format-tracks:minmax(70px,1fr) minmax(70px,1fr) minmax(75px,1fr) minmax(145px,1.65fr) 16px; }
  .bp-full-ledger[data-ledger-prep="false"][data-ledger-costs="true"] { --bp-prep-track:minmax(330px,1.35fr); --bp-format-tracks:minmax(70px,1fr) minmax(70px,1fr) minmax(145px,1.65fr); }
  .bp-full-ledger[data-ledger-prep="false"][data-ledger-costs="false"] { --bp-prep-track:0px; }
  .bp-full-ledger[data-ledger-connections="false"][data-ledger-terms="false"] { --bp-meta-track:0px; }
+
+@container (min-width:960px) {
  .bp-full-ledger .bp-ledger-column-head,
  .bp-full-ledger .bk-ledger-row .bk-book-line,
  .bp-full-ledger .bk-ledger-row .bk-book-line.has-book-actions {
