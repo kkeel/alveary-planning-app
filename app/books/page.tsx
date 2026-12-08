@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, BookOpen, ChevronDown, List, NotebookPen, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, BookOpen, DollarSign, ListChecks, ChevronDown, List, NotebookPen, Search, SlidersHorizontal } from "lucide-react";
 import courses from "../courses/catalog-preview.json";
 import resources from "./catalog-resources-preview.json";
 import { buildBookCourseGroups } from "./book-course-groups.mjs";
@@ -153,7 +153,7 @@ function BookListContent() {
     desk.grades.length===1?"Grade "+desk.grades[0]:"Grades "+desk.grades.join(", ");
   const countrySummary=desk.country==="all"?"":desk.country==="us"?"U.S.":"Canada";
 
-  return <div className="bk-page">
+  return <div className={"bk-page"+(mode==="plan"?" is-book-planning":"")}>
     <header className="cx-heading bk-list-heading">
       <div className="bk-list-heading-top">
         <div>
@@ -167,7 +167,7 @@ function BookListContent() {
         </div>
       </div>
     </header>
-    <div className="cx-toolbar-sticky bk-list-toolbar">
+    <div className="cx-toolbar-sticky bk-list-toolbar" id="bk-page-toolbar">
       <div className="cx-toolbar" aria-label="Book List tools">
         {signedIn && <div className="cx-mode-switch" role="group" aria-label="Book views">
           <button type="button" className={mode==="browse"?"is-current":""}
@@ -175,6 +175,7 @@ function BookListContent() {
           <button type="button" className={mode==="plan"?"is-current":""}
             aria-pressed={mode==="plan"} onClick={()=>{setGradesOpen(false);desk.setBookMode("plan");}}><NotebookPen size={14}/> Planning</button>
         </div>}
+        {mode==="plan"&&<div className="bp-focus-tabs" role="group" aria-label="Book Planning focus">{([{key:"books",label:"My Books",Icon:BookOpen},{key:"preparation",label:"Preparation",Icon:ListChecks},{key:"budget",label:"Budget",Icon:DollarSign}] as const).map(({key,label,Icon})=><button key={key} type="button" className={desk.bookTab===key?"is-active":""} aria-pressed={desk.bookTab===key} onClick={()=>desk.setBookTab(key)}><Icon size={15} aria-hidden="true"/>{label}</button>)}</div>}
         {mode==="browse" && <>
           <div className="bk-detail-scope-controls">
             <DetailViewSwitch label="Book List" value={density} onChange={changeDensity} resourceMode/>
@@ -210,6 +211,7 @@ function BookListContent() {
           </div>
         </>}
       </div>
+      {mode==="plan"&&<div id="bk-full-overview-slot"/>}
       {mode==="browse" && <div className="cx-mobile-filter-summary" aria-label="Current book filters">
         {!requestedId && <><span>{gradeSummary}</span>{countrySummary && <span>{countrySummary}</span>}{subject && <span>{subject}</span>}</>}
         {term!=="all" && <span>{bookTermLabel(term)}</span>}{query && <span>Search active</span>}

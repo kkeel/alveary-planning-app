@@ -65,7 +65,7 @@ assert.doesNotMatch(bookContent,/if\(variant==="portable"\)return <div className
 assert.match(bookContent,/bp-desk-course-content/);
 assert.match(bookContent,/bp-desk-topic-content/);
 assert.match(bookContent,/openBook===key/);
-assert.match(bookContent,/density==="detailed"\?!hiddenBooks.includes\(key\)/);
+assert.doesNotMatch(bookContent,/hiddenBooks/);
 
 // Rails identify the closest curriculum parent, never an enclosing course plus topic.
 const bookCss=file("app/books/book-planning.css");
@@ -157,11 +157,17 @@ assert.doesNotMatch(ledgerOverview,/Known estimate/);
 
 assert.match(bookContent,/if\(variant==="portable"\)return ledger/);
 assert.match(bookContent,/\{ledger\}/);
-assert.match(bookContent,/key:"preparation",label:"Preparation"/);
-assert.match(bookContent,/onChange=\{desk.setBookDetails\}/);
+assert.match(books,/key:"preparation",label:"Preparation"/);
+assert.doesNotMatch(bookContent,/<DetailViewSwitch/);
 assert.doesNotMatch(bookContent,/budgetContent|relatedOpen/);
 
 assert.match(books,/mode==="plan" \? "Planning Desk"/);
-assert.match(bookContent,/key:"budget",label:"Budget",Icon:DollarSign/);
+assert.match(books,/key:"budget",label:"Budget",Icon:DollarSign/);
 assert.doesNotMatch(bookContent,/<h2>Book Planning<\/h2>/);
-assert.match(bookContent,/<DetailViewSwitch label="Book Planning Desk"/);
+assert.match(books,/id="bk-full-overview-slot"/);
+assert.match(ledgerOverview,/createPortal\(heading,slot\)/);
+
+assert.match(bookContent,/bp-ledger-column-head/);
+assert.match(bookContent,/data-ledger-prep=\{showPrep\}/);
+assert.match(bookCss,/@container \(min-width:960px\)/);
+assert.match(bookCss,/grid-template-columns:28px var\(--bp-resource-track\)/);
