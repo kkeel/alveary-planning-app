@@ -99,7 +99,7 @@ assert.match(row,/canPrepare&&ledger&&\(showPreparation\|\|showCosts\)&&<div cla
 
 assert.match(row,/formatIds=\{showDetails\?undefined:preparationFormatIds\}/,"Expanded resource details restore all preparation lines");
 
-assert.match(row,/trailing=\{showTerms&&/);
+assert.match(row,/trailing=\{\(showTerms\|\|fullLedger&&showDetails\)&&/,"Terms remain visible when selected or when full ledger details are expanded");
 assert.match(row,/bk-ledger-term-label/);
 assert.match(row,/bookLedgerTermLabel\(book\)/);
 assert.match(css,/\.bk-ledger-metadata \{[^}]*flex-wrap:wrap/);

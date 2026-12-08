@@ -11,6 +11,9 @@ type DetailMode = CourseDetailMode;
 export type BookDisplayField = "preparation" | "connections" | "terms" | "costs";
 const bookDisplayFields:BookDisplayField[]=["preparation","connections","terms","costs"];
 function normalizeBookDisplay(value:unknown):BookDisplayField[]{return Array.isArray(value)?bookDisplayFields.filter(field=>value.includes(field)):["preparation"];}
+export type FullBookColumn = "terms" | "courses" | "students" | "preparation" | "costs";
+const fullBookColumns:FullBookColumn[]=["terms","courses","students","preparation","costs"];
+const defaultFullBookColumns:FullBookColumn[]=["terms","students","preparation","costs"];
 type BookFocus = "books" | "preparation" | "budget";
 type BookFocusDisplays = Record<BookFocus,BookDisplayField[]>;
 const initialBookDisplays:BookFocusDisplays={books:["connections"],preparation:["preparation"],budget:["preparation","terms","costs"]};
@@ -45,6 +48,7 @@ type PlanningDeskState = {
   bookDetails: DetailMode;
   bookDeskDetails: DetailMode;
   bookDisplay: BookDisplayField[];
+  fullBookColumns:FullBookColumn[];
   bookFocusDisplays:BookFocusDisplays;
   bookOverviewCollapsed:Record<BookFocus,boolean>;
   grades: number[];
@@ -69,6 +73,8 @@ type PlanningDeskContextValue = PlanningDeskState & {
   setBookDetails: (detail: DetailMode) => void;
   setBookDeskDetails: (detail: DetailMode) => void;
   toggleBookDisplay:(field:BookDisplayField)=>void;
+  toggleFullBookColumn:(field:FullBookColumn)=>void;
+  restoreFullBookColumns:()=>void;
   toggleBookOverview:()=>void;
   restoreBookDisplay:()=>void;
   setListDetails: (mode: CourseDetailMode) => void;
@@ -99,6 +105,7 @@ const defaults: PlanningDeskState = {
   listDetails: "detailed", thinkDetails: "topics", planDetails: "topics",
   thinkTankIds: [], excludedTopicIdsByCourse: {}, subjectOrder: [], orderedIdsBySubject: {},
   collapsedSubjects: [], quiet: false, tab: "plan", tabExplicit: false, courseMode: "browse", bookMode: "browse", bookTab: "preparation", bookTerm: "all", bookDetails: "detailed", bookDeskDetails: "topics", bookScope: "school", bookOrganize: "status",
+  fullBookColumns:defaultFullBookColumns,
   bookDisplay:["preparation"],bookFocusDisplays:initialBookDisplays,bookOverviewCollapsed:{books:false,preparation:false,budget:false},
   bookListFilters:emptyBookFilters(),bookDeskFilters:emptyBookFilters(),
   grades: [], country: "all", subjectFilter: "", courseSearch: "", notes: "",
@@ -170,6 +177,7 @@ export function PlanningDeskProvider({ children, storageScope }: { children: Rea
           courseMode: saved.courseMode === "plan" ? "plan" : "browse",
           bookMode: saved.bookMode === "plan" ? "plan" : "browse",
           bookOverviewCollapsed:{books:saved.bookOverviewCollapsed?.books===true,preparation:saved.bookOverviewCollapsed?.preparation===true,budget:saved.bookOverviewCollapsed?.budget===true},
+          fullBookColumns:Array.isArray(saved.fullBookColumns)?fullBookColumns.filter(field=>saved.fullBookColumns!.includes(field)):defaultFullBookColumns,
           bookFocusDisplays:normalizeBookFocusDisplays(saved.bookFocusDisplays,saved.bookDisplay),
           bookTab: saved.bookTab === "budget" ? "budget" : saved.bookTab === "books" && saved.bookFocusDisplays ? "books" : "preparation",
           bookDisplay:normalizeBookFocusDisplays(saved.bookFocusDisplays,saved.bookDisplay)[saved.bookTab === "budget" ? "budget" : saved.bookTab === "books" && saved.bookFocusDisplays ? "books" : "preparation"],
@@ -233,6 +241,8 @@ export function PlanningDeskProvider({ children, storageScope }: { children: Rea
     setBookDetails: detail => setValue(v => v.bookDetails === detail ? v : {...v,bookDetails:detail}),
     toggleBookOverview:()=>setValue(v=>({...v,bookOverviewCollapsed:{...v.bookOverviewCollapsed,[v.bookTab]:!v.bookOverviewCollapsed[v.bookTab]}})),
     restoreBookDisplay:()=>setValue(v=>({...v,bookDisplay:initialBookDisplays[v.bookTab],bookFocusDisplays:{...v.bookFocusDisplays,[v.bookTab]:initialBookDisplays[v.bookTab]}})),
+    toggleFullBookColumn:field=>setValue(v=>({...v,fullBookColumns:v.fullBookColumns.includes(field)?v.fullBookColumns.filter(x=>x!==field):[...v.fullBookColumns,field]})),
+    restoreFullBookColumns:()=>setValue(v=>({...v,fullBookColumns:defaultFullBookColumns})),
     toggleBookDisplay:field=>setValue(v=>{const next=v.bookDisplay.includes(field)?v.bookDisplay.filter(x=>x!==field):[...v.bookDisplay,field];return {...v,bookDisplay:next,bookFocusDisplays:{...v.bookFocusDisplays,[v.bookTab]:next}};}),
     setBookDeskDetails: detail => setValue(v => v.bookDeskDetails === detail ? v : {...v,bookDeskDetails:detail}),
     setListDetails: mode => setValue(v => v.listDetails === mode ? v : {...v,listDetails:mode}),

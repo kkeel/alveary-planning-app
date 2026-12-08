@@ -1224,3 +1224,57 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 }
 
 @container (min-width:960px) { .bp-full-ledger .bp-ledger-column-head { position:sticky; top:var(--bp-column-sticky-top,160px); z-index:4; } }
+
+/* Full ledger typography and fixed editing tracks. Editing a cell must not
+   change its placement or width; mini desk retains the inline expression. */
+.bp-full-ledger .bk-full-byline .bk-book-byline { font-size:12px; line-height:1.4; color:var(--bk-muted); }
+.bp-full-ledger .bk-full-byline { font-size:12px; }
+@container (min-width:960px) {
+ .bp-full-ledger .bk-ledger-row .bk-book-line { padding-block:7px; align-items:start; }
+ .bp-full-ledger .bk-ledger-row .bk-book-heading-text strong { font-size:13px; line-height:1.4; }
+ .bp-full-ledger .bp-ledger-column-head { font-size:11px; }
+ .bp-full-ledger .bk-prep-inline-row,.bp-full-ledger .bk-prep-inline-row.has-inline-cost,.bp-full-ledger .bk-prep-inline-row.is-cost-only.has-inline-cost { font-size:12px; }
+ .bp-full-ledger .bp-col-prep > span:nth-child(3):not(.bp-col-cost-head) { text-align:center; }
+ .bp-full-ledger .bp-col-links,.bp-full-ledger .bp-col-actions { text-align:center; }
+ .bp-full-ledger .bk-full-links .bk-book-links { align-items:center; }
+ .bp-full-ledger .bk-book-actions { justify-content:center; }
+ .bp-full-ledger .bp-col-cost-head,.bp-full-ledger .bk-inline-cost { grid-template-columns:34px minmax(60px,1fr) minmax(60px,1fr) 30px; gap:5px; }
+ .bp-full-ledger .bp-col-cost-head > :first-child,.bp-full-ledger .bp-col-paid { text-align:center; }
+ .bp-full-ledger .bk-inline-cost-summary,.bp-full-ledger .bk-inline-cost-input { box-sizing:border-box; width:100%; min-width:0; min-height:24px; padding:3px 4px; border:1px solid transparent; border-radius:3px; font:inherit; line-height:1.2; }
+ .bp-full-ledger .bk-inline-cost-summary.is-quantity,.bp-full-ledger .bk-inline-cost-input.is-quantity { grid-column:1; grid-row:1; text-align:center; }
+ .bp-full-ledger .bk-inline-cost-summary.is-price,.bp-full-ledger .bk-inline-price-input { grid-column:2; grid-row:1; }
+ .bp-full-ledger .bk-inline-price-input { display:flex; width:100%; gap:0; box-sizing:border-box; border:1px solid var(--bk-sage); border-radius:3px; padding-left:3px; min-height:24px; }
+ .bp-full-ledger .bk-inline-price-input .bk-inline-cost-input { flex:1; width:0; border:0; text-align:right; }
+ .bp-full-ledger .bk-inline-cost-input.is-quantity { border-color:var(--bk-sage); }
+ .bp-full-ledger .bk-inline-cost-input:focus,.bp-full-ledger .bk-inline-cost-summary:focus-visible { outline:1px solid var(--bk-sage); outline-offset:0; }
+ .bp-full-ledger .bk-inline-price-input:focus-within { outline:1px solid var(--bk-sage); }
+ .bp-full-ledger .bk-inline-price-input .bk-inline-cost-input:focus { outline:none; }
+ .bp-full-ledger .bk-inline-cost-total { grid-column:3; grid-row:1; padding-right:4px; }
+ .bp-full-ledger .bk-payment-toggle { grid-column:4; grid-row:1; min-height:24px; }
+ .bp-full-ledger .bk-ledger-terms { justify-content:center; }
+ .bp-full-ledger[data-ledger-connections="false"][data-ledger-terms="true"] .bp-col-metadata { text-align:center; }
+ .bp-full-ledger[data-ledger-connections="false"][data-ledger-terms="true"] .bk-ledger-metadata { justify-content:center; }
+}
+
+/* Independent connection columns: fixed semantic tracks shared by headings and rows. */
+.bp-full-ledger { --bp-meta-courses:0px; --bp-meta-students:0px; --bp-meta-terms:0px; --bp-meta-track:0px; }
+.bp-full-ledger[data-ledger-courses="true"] { --bp-meta-courses:138px; }
+.bp-full-ledger[data-ledger-students="true"] { --bp-meta-students:110px; }
+.bp-full-ledger[data-ledger-terms="true"] { --bp-meta-terms:64px; }
+.bp-full-ledger[data-ledger-connections][data-ledger-terms] { --bp-meta-track:calc(var(--bp-meta-courses) + var(--bp-meta-students) + var(--bp-meta-terms)); }
+.bp-full-ledger .bk-full-meta-courses span { display:block; }
+.bp-full-ledger .bk-full-metadata-grid { display:flex; flex-wrap:wrap; gap:5px 12px; font-size:12px; min-width:0; }
+@container (min-width:960px) {
+ .bp-full-ledger .bp-col-metadata,.bp-full-ledger .bk-full-metadata-grid { display:grid; grid-template-columns:var(--bp-meta-courses) var(--bp-meta-students) var(--bp-meta-terms); gap:0; text-align:left; min-width:0; }
+ .bp-full-ledger .bp-meta-courses,.bp-full-ledger .bk-full-meta-courses { grid-column:1; min-width:0; padding-right:8px; overflow-wrap:break-word; }
+ .bp-full-ledger .bp-meta-students,.bp-full-ledger .bk-full-meta-students { grid-column:2; min-width:0; padding-right:8px; overflow-wrap:break-word; }
+ .bp-full-ledger .bp-meta-terms,.bp-full-ledger .bk-full-metadata-grid .bk-ledger-terms { grid-column:3; text-align:center; justify-content:center; margin:0; }
+ .bp-full-ledger .bk-full-metadata-grid .bk-ledger-terms { font-size:11px; }
+ .bp-full-ledger .bk-full-metadata-grid .bk-ledger-terms svg { display:none; }
+}
+/* When all context fields are requested, keep the ledger usable at intermediate widths. */
+@container (min-width:960px) and (max-width:1199px) {
+ .bp-full-ledger[data-ledger-courses="true"][data-ledger-students="true"] .bp-col-metadata,
+ .bp-full-ledger[data-ledger-courses="true"][data-ledger-students="true"] .bk-full-metadata-grid { grid-template-columns:var(--bp-meta-courses) var(--bp-meta-students) var(--bp-meta-terms); }
+}
+.bp-full-ledger[data-ledger-costs="true"] .bp-section { overflow-x:auto; }

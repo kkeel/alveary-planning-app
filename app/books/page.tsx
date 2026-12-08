@@ -175,7 +175,7 @@ function BookListContent() {
           <button type="button" className={mode==="plan"?"is-current":""}
             aria-pressed={mode==="plan"} onClick={()=>{setGradesOpen(false);desk.setBookMode("plan");}}><NotebookPen size={14}/> Planning</button>
         </div>}
-        {mode==="plan"&&<div className="bp-focus-tabs" role="group" aria-label="Book Planning focus">{([{key:"books",label:"My Books",Icon:BookOpen},{key:"preparation",label:"Preparation",Icon:ListChecks},{key:"budget",label:"Budget",Icon:DollarSign}] as const).map(({key,label,Icon})=><button key={key} type="button" className={desk.bookTab===key?"is-active":""} aria-pressed={desk.bookTab===key} onClick={()=>desk.setBookTab(key)}><Icon size={15} aria-hidden="true"/>{label}</button>)}</div>}
+        {mode==="plan"&&<div className="bp-focus-tabs" role="group" aria-label="Book overview selection">{([{key:"books",label:"Books overview",Icon:BookOpen},{key:"preparation",label:"Preparation",Icon:ListChecks},{key:"budget",label:"Budget",Icon:DollarSign}] as const).map(({key,label,Icon})=><button key={key} type="button" className={desk.bookTab===key?"is-active":""} aria-pressed={desk.bookTab===key} onClick={()=>desk.setBookTab(key)}><Icon size={15} aria-hidden="true"/>{label}</button>)}</div>}
         {mode==="browse" && <>
           <div className="bk-detail-scope-controls">
             <DetailViewSwitch label="Book List" value={density} onChange={changeDensity} resourceMode/>
