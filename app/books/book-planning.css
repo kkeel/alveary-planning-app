@@ -1122,3 +1122,6 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bp-full-density button[aria-pressed=true],.bp-full-density button:hover { background:#e8e9e2; }
 .bp-full-density button:focus-visible { outline:2px solid var(--bk-sage); }
 @media(min-width:760px){ .bp-full .bk-ledger-row .bk-book-line { grid-template-columns:36px minmax(0,1fr) auto; } .bp-full .bk-book-cover-column { width:36px; } .bp-full .bk-cover { width:32px; height:44px; } }
+
+/* Keep the full planning toolbar aligned with the page heading and course desk. */
+.bp-full .bp-full-header { justify-content:space-between; margin-bottom:14px; }

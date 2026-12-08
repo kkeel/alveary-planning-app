@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useRef, type CSSProperties } from "react";
 import Link from "next/link";
-import { BookOpen, ChevronDown, ChevronRight, Wallet, UserRound, ShoppingCart, Library, Save, Printer, House, Globe, ListChecks } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronRight, DollarSign, UserRound, ShoppingCart, Library, Save, Printer, House, Globe, ListChecks } from "lucide-react";
 import courses from "../courses/catalog-preview.json";
 import resources from "./catalog-resources-preview.json";
 import { buildBookCourseGroups, booksFromCourseGroups, bookContextsFromGroups } from "./book-course-groups.mjs";
@@ -15,6 +15,7 @@ import {confirmedBookGroups} from "./book-decisions.mjs";
 import {effectiveBookFilters,filterPersonalBookGroups,personalFilterCount,emptyBookFilters} from "./book-personal-filters.mjs";
 import {firstBookTerms} from "./book-term-filter.mjs";
 import BookResourceRow from "./BookResourceRow";
+import DetailViewSwitch from "../components/DetailViewSwitch";
 import BookLedgerOverview from "./BookLedgerOverview";
 import BookLedgerToolbar from "./BookLedgerToolbar";
 import {ledgerOverviewItems,ledgerQuickMatch,filterLedgerGroups,type LedgerQuick} from "./book-ledger-overview.mjs";
@@ -237,15 +238,12 @@ export default function BookPlanningContent({ variant = "portable" }: {
 
   if(variant==="portable")return ledger;
 
-  return <section className="bp-full" aria-label="Book Planning">
+  return <section className="bp-full" aria-label="Book Planning Desk">
     <header className="bp-full-header">
-      <div><h2>Book Planning</h2><p>Choose how to view and prepare your school resources.</p></div>
       <div className="bp-focus-tabs" role="group" aria-label="Book Planning focus">
-        {([{key:"books",label:"My Books",Icon:BookOpen},{key:"preparation",label:"Preparation",Icon:ListChecks},{key:"budget",label:"Budget",Icon:Wallet}] as const).map(({key,label,Icon})=><button key={key} type="button" className={desk.bookTab===key?"is-active":""} aria-pressed={desk.bookTab===key} onClick={()=>desk.setBookTab(key)}><Icon size={15}/>{label}</button>)}
+        {([{key:"books",label:"My Books",Icon:BookOpen},{key:"preparation",label:"Preparation",Icon:ListChecks},{key:"budget",label:"Budget",Icon:DollarSign}] as const).map(({key,label,Icon})=><button key={key} type="button" className={desk.bookTab===key?"is-active":""} aria-pressed={desk.bookTab===key} onClick={()=>desk.setBookTab(key)}><Icon size={15}/>{label}</button>)}
       </div>
-      <div className="bp-full-density" role="group" aria-label="Book detail level">
-        {([{key:"compact",label:"Compact"},{key:"topics",label:"Expanded"},{key:"detailed",label:"Detailed"}] as const).map(({key,label})=><button key={key} type="button" aria-pressed={desk.bookDetails===key} onClick={()=>desk.setBookDetails(key)}>{label}</button>)}
-      </div>
+      <DetailViewSwitch label="Book Planning Desk" value={desk.bookDetails} onChange={desk.setBookDetails} resourceMode/>
     </header>
     {ledger}
   </section>;
