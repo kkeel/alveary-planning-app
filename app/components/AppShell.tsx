@@ -10,6 +10,7 @@ import { PlannerAuthProvider, usePlannerAuth } from "./PlannerAuthProvider";
 import PlanningDesk from "./PlanningDesk";
 import PlanningCompanionPanel from "./PlanningCompanionPanel";
 import { PlanningCompanionProvider, usePlanningCompanion } from "./PlanningCompanionContext";
+import { CustomCourseEditorProvider } from "./CustomCourseEditor";
 import { PlanningDeskProvider, usePlanningDesk } from "./PlanningDeskContext";
 import { DemoPlanProvider } from "./DemoPlanContext";
 import {
@@ -296,7 +297,7 @@ function SessionPlanningShell({ children }: { children: ReactNode }) {
   return <DemoPlanProvider key={userId ?? "public"}>
     <PlanningDeskProvider key={userId ?? "public"} storageScope={userId ?? "public"}>
       <PlanningCompanionProvider key={userId ?? "public"} storageScope={userId ?? "public"}>
-        <AppShellInner>{children}</AppShellInner>
+        <CustomCourseEditorProvider><AppShellInner>{children}</AppShellInner></CustomCourseEditorProvider>
       </PlanningCompanionProvider>
     </PlanningDeskProvider>
   </DemoPlanProvider>;
