@@ -1,12 +1,15 @@
 "use client";
+import {createPortal} from "react-dom";
 import {useState,useRef,useEffect,type ReactNode} from "react";
 import {ChevronDown,ChevronUp,X,ShoppingCart,Printer,Save,Library,Package,PackageCheck,Clock,AlertCircle} from "lucide-react";
 import {usePlanningDesk} from "../components/PlanningDeskContext";
 import {budgetTotals,ledgerQuickMatch,type LedgerQuick,type LedgerOverviewItem} from "./book-ledger-overview.mjs";
 const money=(c:number)=>"$"+(c/100).toFixed(2);
-export default function BookLedgerOverview({books,items,sharing,annualBudgetItems,budgetItems,quick,onQuick,controls,available=true}:{books:{id:string}[];items:LedgerOverviewItem[];sharing:Map<string,{paths:string[];students:unknown[]}>;annualBudgetItems:LedgerOverviewItem[];budgetItems:LedgerOverviewItem[];quick:LedgerQuick|null;onQuick:(key:LedgerQuick|null)=>void;controls:ReactNode;available?:boolean}){
+export default function BookLedgerOverview({full=false,books,items,sharing,annualBudgetItems,budgetItems,quick,onQuick,controls,available=true}:{full?:boolean;books:{id:string}[];items:LedgerOverviewItem[];sharing:Map<string,{paths:string[];students:unknown[]}>;annualBudgetItems:LedgerOverviewItem[];budgetItems:LedgerOverviewItem[];quick:LedgerQuick|null;onQuick:(key:LedgerQuick|null)=>void;controls:ReactNode;available?:boolean}){
  const desk=usePlanningDesk(),focus=desk.bookTab,collapsed=desk.bookOverviewCollapsed[focus];
  const [detail,setDetail]=useState(false);
+ const [slot,setSlot]=useState<HTMLElement|null>(null);
+ useEffect(()=>{if(full)setSlot(document.getElementById("bk-full-overview-slot"));},[full]);
  const stickyRef=useRef<HTMLDivElement>(null);
  const expandedRef=useRef<HTMLDivElement>(null);
  const [overviewAway,setOverviewAway]=useState(false);
@@ -16,15 +19,16 @@ export default function BookLedgerOverview({books,items,sharing,annualBudgetItem
   const scrollTarget=scroller??window;
   const measure=()=>setOverviewAway(!collapsed&&Boolean(expandedRef.current&&expandedRef.current.getBoundingClientRect().top<sticky.getBoundingClientRect().bottom-2));
   measure();
-  scrollTarget.addEventListener("scroll",measure,{passive:true});
+  scrollTarget.addEventListener("scroll",measure,{passive:true,capture:full});
   const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(measure):null;
   observer?.observe(sticky);if(expandedRef.current)observer?.observe(expandedRef.current);
-  return()=>{scrollTarget.removeEventListener("scroll",measure);observer?.disconnect();};
- },[collapsed,available,focus,detail,quick]);
+  return()=>{scrollTarget.removeEventListener("scroll",measure,full);observer?.disconnect();};
+ },[collapsed,available,focus,detail,quick,slot,full]);
+ const returnToFullOverview=()=>{const target=expandedRef.current??document.querySelector(".bp-full-ledger");const toolbar=document.getElementById("bk-page-toolbar");if(!target||!toolbar)return;const top=target.getBoundingClientRect().top-toolbar.getBoundingClientRect().bottom;window.scrollBy({top,behavior:"instant"});};
  const showOverview=()=>{
   const scroller=stickyRef.current?.closest(".pd-body");
-  if(collapsed){desk.toggleBookOverview();scroller?.scrollTo({top:0,behavior:"instant"});}
-  else if(overviewAway){scroller?.scrollTo({top:0,behavior:"instant"});if(!scroller)stickyRef.current?.closest(".bp-full")?.scrollIntoView({block:"start"});}
+  if(collapsed){desk.toggleBookOverview();scroller?.scrollTo({top:0,behavior:"instant"});if(full)returnToFullOverview();}
+  else if(overviewAway){scroller?.scrollTo({top:0,behavior:"instant"});if(full)returnToFullOverview();}
   else desk.toggleBookOverview();
  };
  const count=(key:LedgerQuick)=>items.filter(i=>ledgerQuickMatch(i,key)).length;
@@ -34,9 +38,10 @@ export default function BookLedgerOverview({books,items,sharing,annualBudgetItem
  const nonzero=breakdown.filter(s=>count(s.key)>0);
  const toggle=(key:LedgerQuick)=>onQuick(quick===key?null:key);
  const activeLabel=quick==="unpriced"?"Unpriced": [...stats,...breakdown].find(s=>s.key===quick)?.label;
+ const heading=<div className="bp-overview-sticky" ref={stickyRef}><div className="bp-overview-toolbar"><button className="bp-overview-heading" type="button" aria-expanded={available&&!collapsed&&!overviewAway} disabled={!available} onClick={showOverview}><strong>{!available?"My Books":(collapsed||overviewAway)?(focus==="books"?books.length+" resources":focus==="preparation"?count("ready")+" of "+items.length+" ready":money(projected)+" estimated"):(focus==="books"?"Book":focus==="budget"?"Budget":"Preparation")+" overview"}</strong>{available&&((collapsed||overviewAway)?<ChevronDown size={13}/>:<ChevronUp size={13}/>)}</button>{controls}</div>
+ {quick&&<button type="button" className="bp-overview-active" onClick={()=>onQuick(null)}>Showing: {activeLabel??quick}<X size={12} aria-label="Clear quick filter"/></button>}</div>;
  return <section className="bp-mini-overview" aria-label={focus+" overview"}>
- <div className="bp-overview-sticky" ref={stickyRef}><div className="bp-overview-toolbar"><button className="bp-overview-heading" type="button" aria-expanded={available&&!collapsed&&!overviewAway} disabled={!available} onClick={showOverview}><strong>{!available?"My Books":(collapsed||overviewAway)?(focus==="books"?books.length+" resources":focus==="preparation"?count("ready")+" of "+items.length+" ready":money(projected)+" estimated"):(focus==="books"?"Book":focus==="budget"?"Budget":"Preparation")+" overview"}</strong>{available&&((collapsed||overviewAway)?<ChevronDown size={13}/>:<ChevronUp size={13}/>)}</button>{controls}</div>
- {quick&&<button type="button" className="bp-overview-active" onClick={()=>onQuick(null)}>Showing: {activeLabel??quick}<X size={12} aria-label="Clear quick filter"/></button>}</div>
+ {full&&slot?createPortal(heading,slot):heading}
  {available&&!collapsed&&<div className="bp-overview-expanded" ref={expandedRef}>
  {focus==="budget"&&<div className="bp-budget-total"><span>Total projected cost</span><strong>{money(projected)}</strong></div>}
  <div className="bp-overview-stats">{stats.map(s=><button key={s.key} type="button" aria-pressed={quick===s.key} onClick={()=>toggle(s.key)}><span>{s.label}</span><strong>{s.value}</strong></button>)}</div>

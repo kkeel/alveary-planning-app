@@ -1125,3 +1125,10 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 
 /* Keep the full planning toolbar aligned with the page heading and course desk. */
 .bp-full .bp-full-header { justify-content:space-between; margin-bottom:14px; }
+
+/* Full desk shares the existing page sticky region; expanded metrics stay in document flow. */
+.is-book-planning .bk-list-toolbar .cx-toolbar { justify-content:flex-start; gap:12px; flex-direction:row; flex-wrap:wrap; align-items:center; }
+.is-book-planning #bk-full-overview-slot .bp-overview-sticky { position:static; font-size:13px; padding:7px 12px; border:1px solid var(--bk-line); background:var(--bk-white); }
+.is-book-planning .bk-list-toolbar { padding-bottom:0; }
+.is-book-planning .bp-focus-tabs button { padding:6px 10px; }
+@media(max-width:600px){ .is-book-planning .bp-focus-tabs button { font-size:11px; padding:5px 6px; gap:3px; } }
