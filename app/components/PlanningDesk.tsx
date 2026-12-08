@@ -282,6 +282,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
                 {!isCollapsed && <div className="pd-subject-items pd-think-course-list">
                   {list.map(idea => {
                     const itemMenu = "idea:" + idea.id;
+                    if(cloud.pendingCustomCourseIds.includes(idea.id))return <div className="pd-idea" key={idea.id} aria-busy="true"><div className="pd-idea-heading"><span className="pd-idea-review"><Lightbulb size={14}/><span>{idea.title}<small className="pd-topic-count-note"> · Custom · Saving…</small></span></span></div></div>;
                     const custom = Boolean(customId(idea.id));
                     const courseTopics = custom ? [] : topicConnections.get(idea.editionId) ?? [];
                     const excludedTopicIds = desk.excludedTopicIdsByCourse[idea.id] ?? [];
