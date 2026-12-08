@@ -42,3 +42,9 @@ The endpoint signing secret and webhook setup require deliberate Memberstack das
 - No per-checkbox or per-bookmark Memberstack Admin API requests.
 
 For each future feature PR, measure request counts and private data access, and test both authorized and unauthorized paths. Review scaling and Supabase costs well before the June-August member-planning peak.
+
+## Deferred follow-up: warm browser refresh (December 8, 2026)
+
+After PR #215, owner testing reported immediate internal navigation and a branded startup screen lasting approximately 1–2 seconds on repeated browser refreshes (about 2 seconds initially). Accepted for now; prioritize optimistic custom course saves and failure recovery.
+
+If time permits before launch, measure session restoration, entitlement endpoint latency/cache hits, and private snapshot retrieval separately. Investigate a short-lived **server-verified access confirmation** for warm reloads, or combining authorization and initial snapshot retrieval to avoid redundant round trips. Review the existing two-minute server entitlement cache described above against actual deployed behavior before introducing another cache. Do not use browser-stored membership flags or cached snapshots as authorization. Any reusable proof must be server validated, bound to the current authenticated identity/session, application, school year, workspace and capability, expire promptly, and respect revocation. Preserve independent server authorization on private reads/writes, account isolation and fail-closed behavior. Test expiry, sign-out, account switching, revocation and public browsing before adoption. This is a deferred investigation, not an approved security relaxation or implementation.
