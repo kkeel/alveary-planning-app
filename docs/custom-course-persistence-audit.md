@@ -29,3 +29,19 @@ For simple custom courses, the course itself is the instructional unit. Future t
 ## Storage rollout — December 8
 
 Applied migration `20261208171702_private_custom_course_definitions` to development after a successful transactional DDL/fixture rollback test. Re-ran `supabase/review/custom-course-definitions-rollback-test.sql` against the deployed tables successfully. Both tables have RLS enabled, no browser grants, and service-role CRUD only. Security advisor reports the expected informational RLS-without-policy notice for both tables; intentional server-only design. No existing course choices, RPCs, UI or household data changed. Grade range 0–12 follows existing student placements; subject vocabulary follows 2027–28 catalog plus Other. Length limits are initial technical defaults. No app write/read endpoint is enabled yet. The migration filename matches the actual remote migration history.
+
+
+## Choice identity review — December 8
+
+Prepared `supabase/review/custom-course-choice-identity.sql` and its companion rollback test. Ran the proposed DDL plus fixture checks in a transaction against development; checks passed and all DDL/fixtures were rolled back. Not an applied migration. Proposed design retains catalog release context and existing catalog FK/conflict target, adds nullable custom definition UUID with composite workspace/year FK, exactly-one-source check, unique custom choice per year, and catalog-only topic FK marker. Deleting a choice does not delete its custom definition; deleting a referenced definition must be deliberate.
+
+Reviewed deployed bodies of demo_plan_apply, demo_plan_manage, demo_plan_list_action, demo_plan_demote_if_unassigned, demo_plan_prune_empty_choice, demo_plan_priorities, demo_plan_arrangements, demo_plan_shared_priorities, demo_plan_shared_arrangements, demo_plan_book_decisions and demo_book_preparation_eligible. Remaining helper review: demo_plan_topic_has_students and other indirect consumers, Edge/client validation.
+
+Critical integration gates:
+- Existing apply/list actions validate published editions and create a catalog topic even for single-topic courses. Custom simple courses must instead use the course as the instructional unit.
+- Existing demotion and pruning helpers infer presence exclusively from included topic rows; a topicless custom course would be incorrectly demoted/pruned. Adapt both before any custom writes.
+- Existing manage and preference functions resolve source_plan_id and emit that field in snapshots. Resolve source-discriminated IDs and emit a non-null custom identity consistently across all responses. Keep legacy catalog IDs unchanged.
+- Book eligibility remains catalog-only until explicit custom resource connections exist; never imply an Alveary resource assignment by matching title or custom ID.
+- Before deployment test both existing catalog and custom fixtures, actual authorized service paths, active student checks, last-assignment removal, foreign workspace/year IDs, snapshot round trips, priority/arrangement inheritance, and direct browser denial. No custom choice API or schema alteration enabled yet.
+
+The review SQL is intentionally not in migrations: enabling the schema alone would permit rows that the current snapshot/assignment functions cannot handle safely.
