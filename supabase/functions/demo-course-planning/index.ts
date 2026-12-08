@@ -222,7 +222,8 @@ Deno.serve(async (req: Request) => {
       p.action = "load";
       delete p.courseId;
     }
-    const route = customRoute(p);
+    const privateDecision = privateBooksEnabled && p.action === "set_book_decision";
+    const route = privateDecision ? null : customRoute(p);
     if (route && (Deno.env.get("ENABLE_PRIVATE_CUSTOM_COURSES") !== "true" || "error" in route)) {
       return response(req, 400, { error: "custom_course_unavailable" });
     }
@@ -251,7 +252,7 @@ Deno.serve(async (req: Request) => {
       return response(req, 400, { error: "invalid_action" });
     }
     const manage = manageActions.has(p.action);
-    const courseId = typeof p.courseId === "string" && (/^[A-Za-z0-9_-]{1,80}$/.test(p.courseId) || Boolean(route && "preference" in route))
+    const courseId = typeof p.courseId === "string" && (/^[A-Za-z0-9_-]{1,80}$/.test(p.courseId) || Boolean(route && "preference" in route) || (privateDecision && /^custom:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(p.courseId)))
       ? p.courseId : null;
     const topicId = typeof p.topicId === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(p.topicId)
       ? p.topicId : null;
