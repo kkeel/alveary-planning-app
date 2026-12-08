@@ -143,3 +143,8 @@ assert.match(ledgerToolbar,/FloatingChoiceMenu open=/);
 // The sticky overview must cover the scrollport from its very first pixel.
 assert.match(bookCss,/\.pd-desk \.pd-body:has\(> \.bp-mini-content\) \{ padding-top:0;/);
 assert.match(bookCss,/\.bp-overview-sticky \{ position:sticky; top:0;[^}]*background:var\(--bk-white\)/);
+
+assert.match(bookCss,/\.bp-ledger-menu\.floating-choice-menu \{ background:#fbfbf9;/);
+assert.match(bookCss,/\.bp-mini-content > \.bp-section \{ padding-top:10px;/);
+assert.match(ledgerOverview,/else if\(overviewAway\)\{scroller\?\.scrollTo/);
+assert.match(ledgerOverview,/aria-expanded=\{available&&!collapsed&&!overviewAway\}/);

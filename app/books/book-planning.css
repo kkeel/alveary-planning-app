@@ -1090,3 +1090,10 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
    toolbar instead, so its scrollport must begin flush against the tabs. */
 .pd-desk .pd-body:has(> .bp-mini-content) { padding-top:0; scroll-padding-top:40px; }
 .bp-overview-sticky { isolation:isolate; }
+
+/* Portaled menus are outside the book palette scope: use its approved opaque
+   surface directly, not an inherited custom property that is absent on body. */
+.bp-ledger-menu.floating-choice-menu { background:#fbfbf9; }
+/* Restore breathing room below the overview without exposing scrolling content
+   above the sticky bar. This gap travels with the ledger. */
+.bp-mini-content > .bp-section { padding-top:10px; }
