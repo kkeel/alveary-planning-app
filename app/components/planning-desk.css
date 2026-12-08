@@ -660,7 +660,7 @@
 .pd-full-column-heading h2 svg { flex:none; color:#6c8c70; }
 .pd-full-count { font-size:11px; color:#728474; white-space:nowrap; }
 .pd-full-column-body { padding:15px 16px 24px; overflow-y:auto; overflow-x:hidden;
-  max-height:calc(100vh - 315px); min-height:330px; overscroll-behavior:contain;
+  min-height:0; overscroll-behavior:contain;
   scrollbar-gutter:stable; }
 /* Full Planning Desk: the mode switch is a fixed sibling of the heading,
    OUTSIDE the independently scrolling subject list. It never overlays rows. */
@@ -679,7 +679,17 @@
 .pd-full-column-body .pd-notes-label { display:block; margin-top:14px; }
 @media(max-width:950px) {
   .pd-full-columns { grid-template-columns:minmax(0,1fr); }
-  .pd-full-column-body { max-height:none; min-height:0; overflow:visible; }
+}
+/* Narrow or short windows use natural page scrolling, never two nested scrollbars. */
+@media screen and (max-width:950px), screen and (max-height:649px) {
+  .pd-full-column-body { overflow:visible; overscroll-behavior:auto; }
+}
+@media screen and (min-width:951px) and (min-height:650px) {
+  .pd-full-page { flex:1 1 0; display:flex; flex-direction:column; min-height:0; }
+  .pd-full-columns { flex:1 1 0; min-height:0; align-items:stretch; }
+  .pd-full-column { display:flex; flex-direction:column; min-height:0; }
+  .pd-full-column-heading,.pd-full-density { flex:0 0 auto; }
+  .pd-full-column-body { flex:1 1 0; min-height:0; overflow-y:auto; }
 }
 @media print {
   .pd-full-column-body { max-height:none; overflow:visible; }
