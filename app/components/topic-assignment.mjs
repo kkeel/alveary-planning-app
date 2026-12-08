@@ -1,3 +1,5 @@
+import {customHasStudents} from "./custom-course-snapshot.mjs";
+
 /**
  * Effective assignment inside ONE saved parent course.
  * A course-student link assigns all included topics unless a per-topic
@@ -44,7 +46,7 @@ export function shouldPromoteChoiceOnDone(course, topicId, students) {
  * Called only after an actual unassignment or topic exclusion. */
 export function demoteIfNoAssignedTopics(course, students) {
   if (course.stage !== "planned") return course;
-  return course.topics.some(topic => topic.included &&
+  return customHasStudents(course,students) || course.topics.some(topic => topic.included &&
     topicHasAssignedStudent(course, topic.topicId, students))
     ? course : { ...course, stage: "idea" };
 }
