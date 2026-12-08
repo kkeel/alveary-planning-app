@@ -17,7 +17,7 @@ assert.ok(!desk.includes('{reviewOpen && <PlanningScheduleGradeMeta course={idea
 assert.ok(desk.includes('desk.thinkDetails === "topics" && hasTopics'));
 // Every nested topic owns its own recommendation in either planning column, visible only in details;
 // it is not copied onto its combined-course parent or the collapsed topic row.
-const topicInfo = topics.indexOf('{infoOpen && <div className="pd-topic-info"');
+const topicInfo = topics.indexOf('{infoOpen && hasDetails && <div className="pd-topic-info"');
 const topicMeta = topics.indexOf('<PlanningScheduleGradeMeta course={topic} detailed/>');
 assert.ok(topicInfo >= 0 && topicMeta > topicInfo,
   "Topic schedule must appear in the opened topic detail disclosure");
@@ -45,3 +45,12 @@ assert.equal(single?.type, "Single-Topic Course");
 assert.ok(single.schedules.length > 0 && single.gradeDisplay);
 
 console.log("Think Tank condensed schedule and complete detailed metadata: OK");
+
+const plan=read("app/components/MyPlanPanel.tsx");
+const disclosure=read("app/components/CourseInfoDisclosure.tsx");
+assert.match(css,/\.pd-course-inline-details \.pd-schedule-grade-meta\.is-detailed \.pd-schedule-grade-range \{ align-self:stretch; \}/);
+assert.match(meta,/custom && !course\.grades\.length \? null/);
+assert.match(desk,/const infoOpen = hasDetails &&/);
+assert.match(plan,/const infoOpen = hasDetails &&/);
+assert.match(disclosure,/!course\.description\?\.trim\(\) && !course\.tips\?\.trim\(\)/);
+assert.match(topics,/infoOpen && hasDetails &&/);

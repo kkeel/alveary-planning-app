@@ -16,7 +16,7 @@ import FloatingChoiceMenu from "./FloatingChoiceMenu";
 import { coursePriorityRollup } from "./shared-priority.mjs";
 import { isTopicAssigned } from "./topic-assignment.mjs";
 import CourseInfoDisclosure from "./CourseInfoDisclosure";
-import PlanningScheduleGradeMeta from "./PlanningScheduleGradeMeta";
+import PlanningScheduleGradeMeta, {hasCourseDetails} from "./PlanningScheduleGradeMeta";
 import DetailViewSwitch from "./DetailViewSwitch";
 import { buildTopicSharingIndex, hasSharedTopic } from "./topic-sharing";
 import PlacementSymbol from "./PlacementSymbol";
@@ -216,14 +216,15 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
               if(demo.pendingCustomCourseIds.includes(course.courseId))return <div className="pd-idea myplan-row" key={course.courseId} aria-busy="true"><div className="pd-idea-heading"><span className="pd-idea-review"><SquareCheckBig size={14}/><span>{item?.title ?? "Custom course"}<small className="pd-topic-count-note"> · Custom · Saving…</small><small className="myplan-summary">{studentSummary(course,demo.students,demo.assignmentArrangements,demo.sharedArrangements)}</small></span></span></div></div>;
               const custom = Boolean(customId(course.courseId));
               const hasTopics = item?.type === "Combined Course";
-              const infoOpen = desk.planDetails === "detailed"
+              const hasDetails=Boolean(item && hasCourseDetails(item));
+              const infoOpen = hasDetails && (desk.planDetails === "detailed"
                 ? !hiddenDetailedCourseIds.includes(course.courseId)
-                : infoId === course.courseId;
+                : infoId === course.courseId);
               const editing = editingStudentsId === course.courseId;
               const open = Boolean(
                 (desk.planDetails === "topics" && hasTopics) ||
                 (desk.planDetails === "detailed" && (hasTopics || infoOpen)) ||
-                (desk.planDetails === "compact" && openId === course.courseId) ||
+                (desk.planDetails === "compact" && openId === course.courseId && (hasDetails || hasTopics)) ||
                 infoOpen || editing || editingTopicCourseId === course.courseId);
               const topicsOnly = desk.planDetails === "topics" && hasTopics &&
                 !infoOpen && !editing && editingTopicCourseId !== course.courseId;
@@ -309,7 +310,7 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
                 </FloatingChoiceMenu>
                   </div>
 </div>
-                {open && <div className="pd-review pd-think-review myplan-review"
+                {open && (infoOpen || hasTopics || editing || editingTopicCourseId === course.courseId || shared) && <div className="pd-review pd-think-review myplan-review"
                   id={detailsId} role="region" aria-label={"Details for " + title}>
                   {item && infoOpen && <div className="pd-course-inline-details">
                      <PlanningScheduleGradeMeta course={item} detailed/>

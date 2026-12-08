@@ -39,11 +39,15 @@ function shortSchedule(course: Course): string | null {
  * The condensed line is shown during normal browsing. Exact published lines
  * (including Morning/Afternoon and teacher-attention symbols) stay available
  * in Detailed mode or an individual course/topic information disclosure. */
+export function hasCourseDetails(course:Course):boolean {
+  return Boolean(course.description?.trim() || course.tips?.trim() || course.schedules.length || course.gradeDisplay?.trim() || course.grades.length || !course.id.startsWith("custom:"));
+}
+
 export default function PlanningScheduleGradeMeta({
   course, detailed = false,
 }: { course: Course; detailed?: boolean }) {
   const custom = course.id.startsWith("custom:");
-  const displayGrade = course.gradeDisplay || (custom && !course.grades.length ? null : gradeLabel(course.grades));
+  const displayGrade = course.gradeDisplay?.trim() || (custom && !course.grades.length ? null : gradeLabel(course.grades));
   const summary = shortSchedule(course);
   const schedules = [...course.schedules].sort((a,b)=>
     Number.parseInt(a.gradeBand ?? "0",10) - Number.parseInt(b.gradeBand ?? "0",10));
