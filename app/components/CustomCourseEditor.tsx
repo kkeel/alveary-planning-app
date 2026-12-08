@@ -1,6 +1,6 @@
 "use client";
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from "react";
-import {BookPlus,Lightbulb,SquareCheckBig,Plus,Trash2,X} from "lucide-react";
+import {Lightbulb,SquareCheckBig,Plus,Trash2,X} from "lucide-react";
 import {useDemoPlan,type CustomCourseDraft,type PrivateCustomCourse} from "./DemoPlanContext";
 import {usePlanningDesk} from "./PlanningDeskContext";
 import "./custom-course-editor.css";
@@ -14,7 +14,7 @@ const EditorContext=createContext<EditorAccess>({available:false,open:()=>{}});
 export function useCustomCourseEditor(){return useContext(EditorContext);}
 export function AddCustomCourseButton({className="planning-icon-control"}:{className?:string}){
   const editor=useCustomCourseEditor();
-  return editor.available?<button type="button" className={className} title="Add custom course" aria-label="Add custom course" onClick={()=>editor.open()}><BookPlus size={18} aria-hidden="true"/></button>:null;
+  return editor.available?<button type="button" className={className} title="Add custom course" aria-label="Add custom course" onClick={()=>editor.open()}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polygon points="5.5 20 18 20 19.5 18.5 19.5 3.5 18 2 5.5 2 5.5 20"/><path d="M9 20v2.5M15 2v18M10.25 8.5v5M7.75 11h5"/></svg></button>:null;
 }
 export function CustomCourseEditorProvider({children}:{children:ReactNode}){
   const demo=useDemoPlan(), desk=usePlanningDesk();
@@ -37,16 +37,17 @@ function CustomCourseEditor({definition,onClose,onSaved}:{definition?:PrivateCus
   const [error,setError]=useState("");
   const [selecting,setSelecting]=useState(false);
   const [confirmDelete,setConfirmDelete]=useState(false);
+  const [confirmDiscard,setConfirmDiscard]=useState(false);
   const dirty=JSON.stringify(draft)!==JSON.stringify(definition?{...definition,schedules:definition.schedules}:blank())||students.length>0;
   useEffect(()=>{const el=dialog.current;el?.showModal();return()=>{el?.close();};},[]);
-  function dismiss(){if(!saving&&(!dirty||window.confirm("Discard unsaved course changes?")))onClose();}
+  function dismiss(){if(saving)return;if(confirmDiscard){setConfirmDiscard(false);return;}if(dirty)setConfirmDiscard(true);else onClose();}
   function patch<K extends keyof CustomCourseDraft>(key:K,value:CustomCourseDraft[K]){setDraft(d=>({...d,[key]:value}));}
   function schedulePatch(index:number,change:Partial<Schedule>){setDraft(d=>({...d,schedules:d.schedules.map((s,i)=>i===index?{...s,...change}:s)}));}
-  const valid=Boolean(draft.title.trim()&&draft.subject&&draft.schedules.every(s=>[s.weekly,s.minutes].every(v=>v===null||(Number.isInteger(v)&&v>0&&v<=2147483647))));
+  const valid=Boolean(draft.title.trim()&&draft.subject&&draft.schedules.every(s=>[s.weekly,s.minutes].every(v=>v!==null&&Number.isInteger(v)&&v>0&&v<=2147483647)));
   async function save(planned:boolean){
     if(!valid||saving||(!definition&&planned&&!students.length))return;
     setSaving(true);setError("");
-    const normalized={...draft,title:draft.title.trim(),schedules:draft.schedules.filter(s=>s.weekly!==null||s.minutes!==null||s.period||s.teacher||s.gradeBand?.trim()||s.note?.trim())};
+    const normalized={...draft,title:draft.title.trim(),schedules:draft.schedules};
     const ok=await demo.saveCustomCourse(normalized,definition?"custom:"+definition.id:undefined,planned?students:[]);
     setSaving(false);
     if(ok)onSaved(planned);else setError("Your course couldn't be saved. Your changes are still here.");
@@ -60,40 +61,40 @@ function CustomCourseEditor({definition,onClose,onSaved}:{definition?:PrivateCus
   }
   return <dialog ref={dialog} className="custom-course-editor" aria-labelledby="custom-course-heading" onCancel={e=>{e.preventDefault();dismiss();}}>
     <header><h2 id="custom-course-heading">{definition?"Edit custom course":"Add custom course"}</h2><button type="button" aria-label="Close" title="Close" disabled={saving} onClick={dismiss}><X size={19}/></button></header>
-    <div className="custom-course-body">
+    <div className="custom-course-body" inert={confirmDiscard || saving}>
       <p className="custom-course-note">Only your family can see this course.</p>
       <label>Course name<input autoFocus maxLength={300} value={draft.title} onChange={e=>patch("title",e.target.value)} placeholder="e.g. Algebra II"/></label>
       <label>Subject<select value={draft.subject} onChange={e=>patch("subject",e.target.value)}><option value="">Choose a subject</option>{subjects.map(s=><option key={s}>{s}</option>)}</select></label>
-      <details open={undefined}><summary>Recommended grades {draft.grades.length>0&&<small> · {draft.grades.map(g=>g===0?"K":g).join(", ")}</small>}</summary>
+      <details name="custom-course-optional"><summary>Recommended grades {draft.grades.length>0&&<small> · {draft.grades.map(g=>g===0?"K":g).join(", ")}</small>}</summary>
         <div className="custom-grade-options">{Array.from({length:13},(_,g)=><button key={g} type="button" aria-pressed={draft.grades.includes(g)} onClick={()=>patch("grades",draft.grades.includes(g)?draft.grades.filter(x=>x!==g):[...draft.grades,g].sort((a,b)=>a-b))}>{g===0?"K":g}</button>)}</div>
         <p className="custom-course-note">Optional guidance, not a restriction on student assignments.</p>
       </details>
-      <details><summary>Scheduling {draft.schedules.length>0&&<small> · {draft.schedules.length} {draft.schedules.length===1?"option":"options"}</small>}</summary>
+      <details name="custom-course-optional"><summary>Scheduling {draft.schedules.length>0&&<small> · {draft.schedules.length} {draft.schedules.length===1?"option":"options"}</small>}</summary>
         {draft.schedules.map((s,i)=><div className="custom-schedule-line" key={s.id??i}>
           <div className="custom-schedule-fields">
-            <label><span className="sr-only">Sessions per week</span><input aria-label="Sessions per week" type="number" min={1} max={2147483647} step={1} placeholder="—" value={s.weekly??""} onChange={e=>schedulePatch(i,{weekly:e.target.value===""?null:Number(e.target.value),...(e.target.value===""?{weeklyPlus:false}:{})})}/></label>
+            <label><span className="sr-only">Sessions per week</span><input aria-label="Sessions per week" required type="number" min={1} max={2147483647} step={1} placeholder="—" value={s.weekly??""} onChange={e=>schedulePatch(i,{weekly:e.target.value===""?null:Number(e.target.value),...(e.target.value===""?{weeklyPlus:false}:{})})}/></label>
             <button type="button" aria-label="Or more sessions per week" aria-pressed={s.weeklyPlus} disabled={s.weekly===null} onClick={()=>schedulePatch(i,{weeklyPlus:!s.weeklyPlus})}>+</button><span>×/week</span>
-            <label><span className="sr-only">Minutes per session</span><input aria-label="Minutes per session" type="number" min={1} max={2147483647} step={1} placeholder="—" value={s.minutes??""} onChange={e=>schedulePatch(i,{minutes:e.target.value===""?null:Number(e.target.value),...(e.target.value===""?{minutesPlus:false}:{})})}/></label>
+            <label><span className="sr-only">Minutes per session</span><input aria-label="Minutes per session" required type="number" min={1} max={2147483647} step={1} placeholder="—" value={s.minutes??""} onChange={e=>schedulePatch(i,{minutes:e.target.value===""?null:Number(e.target.value),...(e.target.value===""?{minutesPlus:false}:{})})}/></label>
             <button type="button" aria-label="Or more minutes per session" aria-pressed={s.minutesPlus} disabled={s.minutes===null} onClick={()=>schedulePatch(i,{minutesPlus:!s.minutesPlus})}>+</button><span>min</span>
             <select aria-label="Lesson period" value={s.period??""} onChange={e=>schedulePatch(i,{period:e.target.value||null})}><option value="">Period</option><option value="*">* Morning</option><option value="_">_ Afternoon</option><option value="*or_">*or_ Either</option></select>
             <select aria-label="Teacher attention" value={s.teacher??""} onChange={e=>schedulePatch(i,{teacher:e.target.value||null})}><option value="">Attention</option><option value="🅃">🅃 Teacher-led</option><option value="⬔">⬔ Some help</option><option value="☐">☐ Independent</option></select>
             <button type="button" aria-label={"Remove schedule option "+(i+1)} onClick={()=>patch("schedules",draft.schedules.filter((_,j)=>j!==i))}><Trash2 size={15}/></button>
           </div>
-          <details><summary>Grade band / notes</summary><label>Grade band<input maxLength={100} value={s.gradeBand??""} onChange={e=>schedulePatch(i,{gradeBand:e.target.value||null})}/></label><label>Scheduling note<input maxLength={2000} value={s.note??""} onChange={e=>schedulePatch(i,{note:e.target.value||null})}/></label></details>
         </div>)}
         <button type="button" className="custom-add-option" disabled={draft.schedules.length>=30} onClick={()=>patch("schedules",[...draft.schedules,blankSchedule()])}><Plus size={15}/> Add scheduling option</button>
-        <p className="custom-course-note">Leave any field blank if you haven't decided yet.</p>
+        <p className="custom-course-note">Scheduling is optional. Each option requires times per week and minutes; period and teacher attention may be blank.</p>
       </details>
-      <details><summary>Description &amp; tips</summary><label>Description<textarea rows={3} maxLength={20000} value={draft.description??""} onChange={e=>patch("description",e.target.value||null)}/></label><label>Tips<textarea rows={2} maxLength={20000} value={draft.tips??""} onChange={e=>patch("tips",e.target.value||null)}/></label></details>
+      <details name="custom-course-optional"><summary>Description &amp; tips</summary><label>Description<textarea rows={3} maxLength={20000} value={draft.description??""} onChange={e=>patch("description",e.target.value||null)}/></label><label>Tips<textarea rows={2} maxLength={20000} value={draft.tips??""} onChange={e=>patch("tips",e.target.value||null)}/></label></details>
       {!definition&&selecting&&<section className="custom-student-selection" aria-label="Assign students"><h3>Assign students</h3>{demo.students.length?demo.students.map(s=><label key={s.id}><input type="checkbox" checked={students.includes(s.id)} onChange={e=>setStudents(prev=>e.target.checked?[...prev,s.id]:prev.filter(id=>id!==s.id))}/>{s.displayName}</label>):<p>Add students from the Students page before adding this course to My Plan.</p>}</section>}
+      {!valid&&draft.schedules.some(s=>s.weekly===null||s.minutes===null)&&<p className="custom-course-note" role="status">Enter times per week and minutes for every scheduling option, or remove the unfinished option.</p>}
       {error&&<p role="alert" className="custom-course-error">{error}</p>}
       {confirmDelete&&<div role="alert"><p>Delete this custom course and its planning connections?</p><button type="button" disabled={saving} onClick={remove}>Delete course</button> <button type="button" onClick={()=>setConfirmDelete(false)}>Cancel</button></div>}
     </div>
-    <footer>
+    {confirmDiscard?<div className="custom-discard-confirm" role="alert"><strong>You have unsaved changes</strong><p>Would you like to keep editing or discard your changes?</p><div><button type="button" onClick={onClose}>Discard changes</button><button type="button" className="custom-primary" onClick={()=>setConfirmDiscard(false)}>Keep editing</button></div></div>:<footer>
       {definition?<><button type="button" disabled={saving} onClick={()=>setConfirmDelete(true)}><Trash2 size={16}/> Delete</button><button type="button" className="custom-primary" disabled={!valid||saving} onClick={()=>save(false)}>Save changes</button></>:<>
         <button type="button" disabled={!valid||saving} onClick={()=>save(false)}><Lightbulb size={17}/> Think Tank</button>
         <button type="button" className="custom-primary" disabled={!valid||saving||(selecting&&!students.length)} onClick={()=>selecting?save(true):setSelecting(true)}><SquareCheckBig size={17}/> {selecting?"Add to My Plan":"Assign students"}</button>
       </>}
-    </footer>
+    </footer>}
   </dialog>;
 }
