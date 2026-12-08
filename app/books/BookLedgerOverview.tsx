@@ -12,18 +12,19 @@ export default function BookLedgerOverview({books,items,sharing,annualBudgetItem
  const [overviewAway,setOverviewAway]=useState(false);
  useEffect(()=>{
   const sticky=stickyRef.current,scroller=sticky?.closest(".pd-body");
-  if(!sticky||!scroller)return;
+  if(!sticky)return;
+  const scrollTarget=scroller??window;
   const measure=()=>setOverviewAway(!collapsed&&Boolean(expandedRef.current&&expandedRef.current.getBoundingClientRect().top<sticky.getBoundingClientRect().bottom-2));
   measure();
-  scroller.addEventListener("scroll",measure,{passive:true});
+  scrollTarget.addEventListener("scroll",measure,{passive:true});
   const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(measure):null;
   observer?.observe(sticky);if(expandedRef.current)observer?.observe(expandedRef.current);
-  return()=>{scroller.removeEventListener("scroll",measure);observer?.disconnect();};
+  return()=>{scrollTarget.removeEventListener("scroll",measure);observer?.disconnect();};
  },[collapsed,available,focus,detail,quick]);
  const showOverview=()=>{
   const scroller=stickyRef.current?.closest(".pd-body");
   if(collapsed){desk.toggleBookOverview();scroller?.scrollTo({top:0,behavior:"instant"});}
-  else if(overviewAway){scroller?.scrollTo({top:0,behavior:"instant"});}
+  else if(overviewAway){scroller?.scrollTo({top:0,behavior:"instant"});if(!scroller)stickyRef.current?.closest(".bp-full")?.scrollIntoView({block:"start"});}
   else desk.toggleBookOverview();
  };
  const count=(key:LedgerQuick)=>items.filter(i=>ledgerQuickMatch(i,key)).length;

@@ -35,7 +35,7 @@ assert.match(bookContent, /booksFromCourseGroups\(grouped\)/);
 assert.match(bookContent, /pd-subject-heading/);
 assert.match(bookContent, /subjectColor\(section.subject\)/);
 assert.match(bookContent, /group\.topics\.map/);
-assert.match(bookContent, /won't show \$0/i);
+assert.doesNotMatch(bookContent,/Not entered yet|Not available yet/);
 assert.doesNotMatch(bookContent, /Math\.random|mockPurchase|fakePrice/);
 
 // Verify deep-link identities against actual 2027–28 data, including
@@ -78,9 +78,9 @@ const sharedBook={id:"one",title:"One",uses:[{assignmentId:"a"}]};
 const combined={sections:[{courses:[{course:{id:"c1",title:"First"},directBooks:[sharedBook],topics:[]},{course:{id:"c2",title:"Second"},directBooks:[],topics:[{topic:{id:"t",title:"Topic"},books:[sharedBook]}]}]}]};
 assert.equal(booksFromCourseGroups(combined).length,1);
 assert.deepEqual(bookContextsFromGroups(combined).get("one").map(c=>[c.courseId,c.topicId,c.path]),[["c1",null,"First"],["c2","t","Second › Topic"]]);
-assert.match(bookContent,/variant==="portable"&&desk.bookOrganize==="book"&&!desk.bookPreparationFocus/);
+assert.match(bookContent,/desk.bookOrganize==="book"&&!desk.bookPreparationFocus/);
 assert.match(desk,/desk.setBookTab\("preparation"\)/);
-assert.match(bookContent,/bp-mini-content">[\s\S]*?<BookLedgerOverview[\s\S]*?\{bookContent\}/);
+assert.match(bookContent,/const ledger=<div[\s\S]*?<BookLedgerOverview[\s\S]*?\{bookContent\}/);
 assert.doesNotMatch(books,/bp-header-organize/);
 assert.match(file("app/books/BookStatusEditor.tsx"),/if\(needsContext&&!selected\)return/);
 
@@ -95,7 +95,7 @@ const studentCombined=studentBookGroups(combined,studentCourses,studentFixture);
 assert.deepEqual(studentCombined.map(g=>[g.student.id,g.books.length,g.contexts.get("one").map(c=>c.path)]),[["a",1,["First"]],["b",1,["Second › Topic"]]]);
 assert.deepEqual(studentBookGroups(combined,studentCourses,studentFixture,["b"]).map(g=>g.student.id),["b"]);
 assert.deepEqual(sharedBookConnections(combined,studentCourses,studentFixture).get("one").students.map(s=>s.id),["a","b"]);
-assert.match(bookContent,/variant==="portable"&&desk.bookOrganize==="student"/);
+assert.match(bookContent,/desk.bookOrganize==="student"/);
 assert.match(bookContent,/annualConfirmed\?sharedBookConnections/);
 
 import {preparationBookGroups} from "../app/books/book-preparation-groups.mjs";
@@ -154,3 +154,9 @@ assert.match(ledgerOverview,/key:"spent",label:"Spent"/);
 assert.match(ledgerOverview,/key:"cart",label:"In Cart"/);
 assert.match(ledgerOverview,/key:"remaining",label:"Still to buy"/);
 assert.doesNotMatch(ledgerOverview,/Known estimate/);
+
+assert.match(bookContent,/if\(variant==="portable"\)return ledger/);
+assert.match(bookContent,/\{ledger\}/);
+assert.match(bookContent,/key:"preparation",label:"Preparation"/);
+assert.match(bookContent,/desk.setBookDetails\(key\)/);
+assert.doesNotMatch(bookContent,/budgetContent|relatedOpen/);

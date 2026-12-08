@@ -1107,3 +1107,18 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bp-budget-terms button[aria-pressed=true],.bp-budget-terms button:hover { background:#e8e9e2; }
 .bp-budget-terms strong { display:block; }
 .bk-payment-toggle { display:inline-flex; align-items:center; border:0; background:transparent; color:#596e5e; cursor:pointer; padding:0 2px; }
+
+/* Full planning uses the same ledger; wider space changes presentation only. */
+.bp-full .bp-full-ledger { border:1px solid var(--bk-line); background:var(--bk-surface); border-radius:6px; }
+.bp-full .bp-overview-expanded { font-size:13px; padding:8px 16px 12px; }
+.bp-full .bp-overview-sticky { font-size:13px; padding:7px 16px; }
+.bp-full .bp-overview-stats strong { font-size:22px; }
+.bp-full .bk-book-heading-text strong { font-size:14px; }
+.bp-full .bk-ledger-row .bk-book-line { padding-block:9px; }
+.bp-full .bk-ledger-preparation .bk-prep-lines { max-width:720px; }
+.bp-full .bk-ledger-metadata-row { font-size:12px; }
+.bp-full-density { display:flex; flex-wrap:wrap; gap:3px; }
+.bp-full-density button { border:0; background:transparent; color:#596e5e; font:inherit; font-size:12px; padding:6px 9px; cursor:pointer; border-radius:4px; }
+.bp-full-density button[aria-pressed=true],.bp-full-density button:hover { background:#e8e9e2; }
+.bp-full-density button:focus-visible { outline:2px solid var(--bk-sage); }
+@media(min-width:760px){ .bp-full .bk-ledger-row .bk-book-line { grid-template-columns:36px minmax(0,1fr) auto; } .bp-full .bk-book-cover-column { width:36px; } .bp-full .bk-cover { width:32px; height:44px; } }
