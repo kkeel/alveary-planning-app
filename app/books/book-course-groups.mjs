@@ -17,13 +17,17 @@ export function buildBookCourseGroups(bookCatalog,courseCatalog,options={}) {
   const {
     scope="all",savedCourses=[],students=[],subject="",grades=[],country="all",
     query="",term="all",focusCourseId=null,focusTopicId=null,bookDecisions=null,confirmedOnly=false,
+    privateBooks=null,customCourses=[],
   }=options;
+  // Private overlay is never applied to public/catalog browsing.
+  const privateScope=scope==="school"&&privateBooks;
   const newTerm=term.startsWith("new")?Number(term.slice(3)):null;
   // Derive eligible uses from the complete unfiltered household plan.
   // Explicit contextual exclusions must be removed before taking the minimum.
   const firstTerms=newTerm!==null&&scope==="school"&&!focusCourseId?firstBookTerms(
-    buildBookCourseGroups(bookCatalog,courseCatalog,{scope:"school",savedCourses,students,term:"all"}),
+    buildBookCourseGroups(bookCatalog,courseCatalog,{scope:"school",savedCourses,students,term:"all",privateBooks,customCourses,bookDecisions}),
     (book,courseId,topicId)=>{
+      if(book.replacedBy?.length)return false;
       if(!bookDecisions)return true;
       const local=bookDecisions.contexts.find(entry=>entry.courseId===courseId&&
         (entry.topicId??null)===(topicId??null)&&entry.resourceId===book.id);
@@ -36,6 +40,15 @@ export function buildBookCourseGroups(bookCatalog,courseCatalog,options={}) {
   const byEdition=new Map(courseCatalog.courses.map(course=>[course.editionId,course]));
   const byId=new Map(courseCatalog.courses.map(course=>[course.id,course]));
   const resources=new Map(bookCatalog.resources.map(book=>[book.id,book]));
+  if(privateScope){
+    for(const d of privateBooks.definitions){
+      if(!resources.has(d.id))resources.set(d.id,{id:d.id,title:d.title,author:d.author,isbn:d.isbn,type:"📕 Book",rationale:d.notes,memberOnly:false,links:[]});
+    }
+    for(const c of customCourses){
+      const id=c.id.startsWith("custom:")?c.id:"custom:"+c.id;
+      if(!byId.has(id))byId.set(id,{...c,id,editionId:"private-course:"+id,type:"Single-Topic Course",country:"Both",grades:c.grades??[]});
+    }
+  }
   const sharedLocations=buildBookSharedContexts(bookCatalog,courseCatalog);
   const sharedGroups=buildBookSharedGroups(bookCatalog,courseCatalog);
   const byEditionAssignment=new Map();
@@ -71,8 +84,8 @@ export function buildBookCourseGroups(bookCatalog,courseCatalog,options={}) {
         byEditionAssignment.has(course.editionId)));
   }
 
-  const subjectOrder=curriculumSubjects(courseCatalog.courses.filter(course=>course.type!=="Topic"));
-  const remainingSubjects=curriculumSubjects(courseCatalog.courses).filter(name=>!subjectOrder.includes(name));
+  const subjectOrder=curriculumSubjects([...byId.values()].filter(course=>course.type!=="Topic"));
+  const remainingSubjects=curriculumSubjects([...byId.values()]).filter(name=>!subjectOrder.includes(name));
   subjectOrder.push(...remainingSubjects);
   const sections=new Map();
   // Resource category is contextual to its assignment, never the global book.
@@ -122,6 +135,29 @@ export function buildBookCourseGroups(bookCatalog,courseCatalog,options={}) {
         });
       }
     }
+    if(privateScope){
+      const planned=plannedById.get(courseId);
+      const active=planned&&(topicId?topicHasAssignedStudent(planned,topicId,students):students.some(student=>planned.studentIds.includes(student.id)));
+      if(active){
+        const links=privateBooks.uses.filter(u=>u.courseId===courseId&&(u.topicId??null)===topicId);
+        // Keep original rows for decisions; confirmed desks exclude replaced
+        // rows. Never mutate the shared catalog resource or edition.
+        for(const link of links){
+          const resource=resources.get(link.resourceId);
+          if(!resource)continue;
+          const decision=bookDecisions?.contexts.find(d=>d.courseId===courseId&&(d.topicId??null)===topicId&&d.resourceId===link.resourceId)?.decision;
+          if(link.replacesResourceId&&decision!=="not_using"&&decision!=="unreviewed"){
+            const original=bookRows.get(link.replacesResourceId);
+            if(original)original.replacedBy=[...new Set([...(original.replacedBy??[]),link.resourceId])];
+          }
+          if(term!=="all"&&newTerm===null&&!link.terms.includes(Number(term)))continue;
+          if(search&&!contextMatches&&![resource.title,resource.author,resource.isbn].some(v=>String(v??"").toLocaleLowerCase().includes(search)))continue;
+          let entry=bookRows.get(link.resourceId);
+          if(!entry){entry={...resource,uses:[],sharedIn:sharedLocations.get(resource.id)??[],sharedGroups:sharedGroups.get(resource.id)??[],_order:[0,1,link.terms[0]??4],_position:bookRows.size};bookRows.set(resource.id,entry);}
+          entry.uses.push({assignmentId:"private:"+link.id,editionId,role:null,optional:false,chooseOne:false,choiceCount:1,term1:link.terms.includes(1)?"Planned":null,term2:link.terms.includes(2)?"Planned":null,term3:link.terms.includes(3)?"Planned":null,privateUse:true,replacesResourceId:link.replacesResourceId});
+        }
+      }
+    }
     return [...bookRows.values()].sort((a,b)=>
       compareOrder(a._order,b._order) || a._position-b._position)
       .map(({_order,_position,...book})=>book)
@@ -129,7 +165,7 @@ export function buildBookCourseGroups(bookCatalog,courseCatalog,options={}) {
         if(newTerm===null)return true;
         const localFirst=[1,2,3].find(n=>book.uses.some(use=>Boolean(use["term"+n])));
         const status=bookDecisions&&scope==="school"?bookDecision(bookDecisions,book,courseId,topicId):null;
-        if(status==="not_using")return false;
+        if(status==="not_using"||book.replacedBy?.length)return false;
         if(confirmedOnly&&status==="unreviewed")return false;
         // Unreviewed optional/alternative uses are still discoverable at their
         // local first term, but never push household timing earlier.
