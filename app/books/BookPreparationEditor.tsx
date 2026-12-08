@@ -19,12 +19,12 @@ export function BookPreparationLines({record,title,onChange,onAdd,formatIds,show
  {tasks.map((t,i)=>{
  const method=t.action==="request"?"borrow":t.action??f.method;
  const status=f.ready?"ready":t.progress;
- const choices=t.action?taskProgress[t.action]:method==="free"?taskProgress.free:["pending"] as PreparationProgress[];
+ const choices=t.action?taskProgress[t.action]:method==="purchase"?taskProgress.purchase:method==="free"?taskProgress.free:["pending"] as PreparationProgress[];
  const cost=showCosts&&(method==="purchase"||f.unitPriceCents!=null);
  return <div className={"bk-prep-inline-row"+(showCosts?" has-inline-cost":"")+(showPreparation?"":" is-cost-only")} key={t.action??"method"}>
  <span className="bk-prep-inline-field"><Icon size={12} aria-hidden="true"/><select aria-label={title+": format"} value={f.format} onChange={e=>onChange({action:"set_format",formatId:f.id,format:e.target.value as BookFormat})}>{formats.map(v=><option key={v} value={v}>{shortFormat[v]}</option>)}</select></span>
  <span className="bk-prep-inline-field"><select aria-label={title+": preparation"} value={method} onChange={e=>onChange({action:"replace_task",formatId:f.id,previousTask:t.action,method:e.target.value as "purchase"|"borrow"|"request"|"save"|"print"|"have"|"free"|"undecided"})}>{["undecided","purchase","borrow","have","save","print","free"].map(v=><option key={v} value={v}>{({borrow:"Borrow",have:"Have",free:"Free access",undecided:"Undecided"} as Record<string,string>)[v]??taskLabels[v as PreparationAction]}</option>)}</select></span>
- {showPreparation&&<select className="bk-prep-inline-status" data-prep-progress={status} aria-label={title+": readiness"} value={status} onChange={e=>{const v=e.target.value;if(v==="ready"||(!t.action&&method!=="free"))onChange({action:"format_ready",formatId:f.id,ready:v==="ready"});else onChange({action:"set_task",formatId:f.id,task:t.action??"free",progress:v as PreparationProgress});}}>{[...choices,"ready"].map(v=><option key={v} value={v}>{label(v)}</option>)}</select>}
+ {showPreparation&&<select className="bk-prep-inline-status" data-prep-progress={status} aria-label={title+": readiness"} value={status} onChange={e=>{const v=e.target.value;if(v==="ready"||(!t.action&&method!=="free"&&method!=="purchase"))onChange({action:"format_ready",formatId:f.id,ready:v==="ready"});else onChange({action:"set_task",formatId:f.id,task:t.action??(method==="purchase"?"purchase":"free"),progress:v as PreparationProgress});}}>{[...choices,"ready"].map(v=><option key={v} value={v}>{label(v)}</option>)}</select>}
  {showCosts&&(cost?<BookInlineCost format={f} title={title} onChange={onChange}/>:<span className="bk-inline-cost-placeholder" aria-hidden="true"/>)}
  {showPreparation&&<button type="button" className="bk-prep-inline-small" aria-label="Remove preparation line" title="Remove preparation line" onClick={()=>onChange({action:"remove_format",formatId:f.id})}><X size={11}/></button>}
  </div>;

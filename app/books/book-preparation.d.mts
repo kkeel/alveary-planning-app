@@ -1,14 +1,15 @@
 export type BookFormat="physical"|"ebook"|"audio"|"pdf"|"unspecified";
 export type AcquisitionMethod="undecided"|"have"|"purchase"|"borrow"|"free";
 export type PreparationAction="purchase"|"request"|"save"|"print"|"free";
-export type PreparationProgress="pending"|"ordered"|"requested"|"received"|"saved"|"printed"|"backordered"|"unavailable";
+export type PreparationProgress="pending"|"in-cart"|"ordered"|"requested"|"received"|"saved"|"printed"|"backordered"|"unavailable";
 export type PreparationTask={action:PreparationAction;progress:PreparationProgress};
-export type FormatPreparation={id:string;format:BookFormat;method:AcquisitionMethod;ready:boolean;quantity:number|null;unitPriceCents?:number|null;tasks:PreparationTask[]};
+export type FormatPreparation={id:string;format:BookFormat;method:AcquisitionMethod;ready:boolean;quantity:number|null;unitPriceCents?:number|null;paid?:boolean;tasks:PreparationTask[]};
 export type BookPreparation={resourceId:string;quickReady:boolean;revision:number;formats:FormatPreparation[]};
 export type PreparationCommand=
  | {action:"add_format";formatId:string;format:BookFormat}
  | {action:"add_default";formatId:string}
  | {action:"ensure_smart"|"add_smart";formatId:string;format:BookFormat;method:"purchase"|"have"|"borrow"|"save"|"print"|"free"}
+ | {action:"set_paid";formatId:string;paid:boolean}
  | {action:"set_cost";formatId:string;quantity:number;unitPriceCents:number|null}
  | {action:"set_format";formatId:string;format:BookFormat}
  | {action:"replace_task";formatId:string;previousTask:PreparationAction|null;method:AcquisitionMethod|PreparationAction}
@@ -25,7 +26,7 @@ export const progressLabels:Readonly<Record<PreparationProgress,string>>;
 export const taskLabels:Readonly<Record<PreparationAction,string>>;
 export function isPreparationReady(record:BookPreparation|undefined):boolean;
 export function taskComplete(task:PreparationTask):boolean;
-export type ReadinessStatus="unset"|"not-ready"|"ordered"|"backordered"|"requested"|"received"|"saved"|"printed"|"complete"|"ready"|"unavailable"|"waiting"|"mixed";
+export type ReadinessStatus="in-cart"|"unset"|"not-ready"|"ordered"|"backordered"|"requested"|"received"|"saved"|"printed"|"complete"|"ready"|"unavailable"|"waiting"|"mixed";
 export const statusColors:Readonly<Partial<Record<ReadinessStatus,string>>>;
 export const statusLabels:Readonly<Record<ReadinessStatus,string>>;
 export function preparationSummary(record:BookPreparation|undefined):ReadinessStatus;

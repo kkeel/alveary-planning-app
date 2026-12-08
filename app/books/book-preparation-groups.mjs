@@ -1,7 +1,7 @@
 import {formatStatus} from "./book-preparation.mjs";
 import {normalizeBookFilters,preparationMatches} from "./book-personal-filters.mjs";
 const methods=[["purchase","Purchase"],["borrow","Borrow"],["save","Save"],["print","Print"],["have","Already Have"],["free","Free Access"],["unset","Still Planning"]];
-const statuses=[["unset","Still Planning"],["not-ready","Needed"],["ordered","Ordered"],["backordered","Backordered"],["requested","Requested"],["received","Received"],["saved","Saved"],["printed","Printed"],["unavailable","Unavailable"],["ready","Ready"]];
+const statuses=[["unset","Still Planning"],["not-ready","Needed"],["in-cart","In Cart"],["ordered","Ordered"],["backordered","Backordered"],["requested","Requested"],["received","Received"],["saved","Saved"],["printed","Printed"],["unavailable","Unavailable"],["ready","Ready"]];
 export function preparationBookGroups(books,records,filters={},mode="preparation"){
  const f=normalizeBookFilters(filters);
  const byId=new Map(records.map(record=>[record.resourceId,record]));
