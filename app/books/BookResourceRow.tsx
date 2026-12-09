@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BookOpen, CalendarDays, ExternalLink, Info, LockKeyhole, Plus, Pencil } from "lucide-react";
 import type {SharedBookConnections} from "./book-student-groups.mjs";
 import type {BookUseContext} from "./book-course-groups.mjs";
@@ -16,6 +16,8 @@ import {useDemoPlan} from "../components/DemoPlanContext";
 import {bookDecision} from "./book-decisions.mjs";
 import {topicHasAssignedStudent} from "../components/topic-assignment.mjs";
 import ResourceCover from "./ResourceCover";
+import StudentAssignmentEditor from "../components/StudentAssignmentEditor";
+import curriculum from "../courses/catalog-preview.json";
 import publishedNotes from "./public-resource-notes-preview.json";
 
 type Density = "compact" | "topics" | "detailed";
@@ -49,6 +51,12 @@ export default function BookResourceRow({
   const customDefinition=memberView&&plan.privateBooks?.definitions.some(d=>d.id===book.id)&&book.uses.some(u=>u.privateUse);
   const editControl=customDefinition&&customEditor.available?<button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" aria-label={"Edit custom book "+book.title} title="Edit custom book" onClick={()=>customEditor.open(book.id)}><Pencil size={14}/></button>:null;
   const desk=usePlanningDesk();
+  const [assigning,setAssigning]=useState(false);
+  const assignmentDialog=useRef<HTMLDialogElement>(null);
+  const assignmentCourse=plan.courses.find(c=>c.courseId===decisionCourseId);
+  const associatedCourse=curriculum.courses.find(c=>c.id===decisionCourseId);
+  useEffect(()=>{const el=assignmentDialog.current;if(assigning&&el&&!el.open)el.showModal();else if(!assigning&&el?.open)el.close();},[assigning]);
+  function addAssociatedCourse(){if(!decisionCourseId)return;plan.prepareListPlan(decisionCourseId,decisionTopicId);setAssigning(true);}
   const saved=plan.courses.find(c=>c.courseId===decisionCourseId&&c.stage==="planned");
   const canDecide=Boolean(memberView&&plan.ready&&plan.bookDecisions&&decisionCourseId&&saved&&(!decisionTopicId||topicHasAssignedStudent(saved,decisionTopicId,plan.students)));
   const status=canDecide&&plan.bookDecisions&&decisionCourseId?bookDecision(plan.bookDecisions,consolidatedContexts?.find(c=>c.courseId===decisionCourseId&&c.topicId===decisionTopicId)?.book??book,decisionCourseId,decisionTopicId):"unreviewed";
@@ -61,7 +69,7 @@ export default function BookResourceRow({
   };
   const decisionContexts=consolidatedContexts?.map(c=>({key:JSON.stringify([c.courseId,c.topicId]),path:c.path,status:plan.bookDecisions?bookDecision(plan.bookDecisions,c.book,c.courseId,c.topicId):"unreviewed" as const,onChange:(value:import("./book-decisions.mjs").BookStatus)=>chooseBook(c.courseId,c.topicId,value)}));
   const libraryAvailable=Boolean(memberView&&plan.ready&&plan.privateBooks);
-  const statusControl=(canDecide&&decisionCourseId||libraryAvailable)?<BookStatusEditor status={status} title={book.title} contexts={canDecide?decisionContexts:undefined} eligible={canDecide} defaultArea={planningView||desk.bookScope==="school"?"school":undefined} libraryStatus={plan.privateBooks?.libraryStatuses?.find(s=>s.resourceId===book.id)?.status} onLibraryChange={libraryAvailable?value=>{void plan.savePrivateBook({action:"set_library_status",resourceId:book.id,status:value});}:undefined} onChange={value=>{if(canDecide&&decisionCourseId)chooseBook(decisionCourseId,decisionTopicId,value);}}/>:null;
+  const statusControl=(canDecide&&decisionCourseId||libraryAvailable)?<BookStatusEditor status={status} title={book.title} contexts={canDecide?decisionContexts:undefined} eligible={canDecide} onAddCourse={libraryAvailable&&associatedCourse?addAssociatedCourse:undefined} onAddConnection={libraryAvailable&&customEditor.available?()=>customEditor.connect(book.id):undefined} defaultArea={planningView||desk.bookScope==="school"?"school":undefined} libraryStatus={plan.privateBooks?.libraryStatuses?.find(s=>s.resourceId===book.id)?.status} onLibraryChange={libraryAvailable?value=>{void plan.savePrivateBook({action:"set_library_status",resourceId:book.id,status:value});}:undefined} onChange={value=>{if(canDecide&&decisionCourseId)chooseBook(decisionCourseId,decisionTopicId,value);}}/>:null;
   const canPrepare=Boolean(canDecide&&plan.bookPreparation&&status!=="unreviewed"&&status!=="not_using"&&saved&&(decisionTopicId||saved.studentIds.some(id=>plan.students.some(student=>student.id===id))));
   const preparation=canPrepare?plan.bookPreparation?.find(r=>r.resourceId===book.id):undefined;
   const changePreparation=(command:import("./book-preparation.mjs").PreparationCommand)=>plan.setBookPreparation(book.id,command);
@@ -324,5 +332,6 @@ export default function BookResourceRow({
             </div>}/></div>}
       {canPrepare&&ledger&&(showPreparation||showCosts)&&<div className="bk-ledger-preparation"><BookPreparationLines {...prepProps} showCosts={showCosts} showPreparation={showPreparation} hideAdd={fullLedger} formatIds={showDetails?undefined:preparationFormatIds}/></div>}
     </div>
+    {assigning&&<dialog ref={assignmentDialog} className="bk-course-assignment-dialog" onCancel={e=>{e.preventDefault();setAssigning(false);}}><header><strong>{associatedCourse?.title??"Assign course"}</strong><button type="button" className="planning-icon-control" onClick={()=>setAssigning(false)} aria-label="Close assignment">×</button></header>{assignmentCourse?<StudentAssignmentEditor course={assignmentCourse} topicId={decisionTopicId??undefined} onClose={()=>setAssigning(false)} onCancel={()=>setAssigning(false)}/>:<p role="status">Preparing course…</p>}</dialog>}
   </article>;
 }
