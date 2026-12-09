@@ -5,7 +5,11 @@ const editor=readFileSync(new URL("../app/books/BookStatusEditor.tsx",import.met
 const css=readFileSync(new URL("../app/books/book-planning.css",import.meta.url),"utf8");
 assert.ok(row.indexOf('className="bk-book-actions"')>row.indexOf('className="bk-book-description"'));
 assert.match(row,/has-book-actions/);
-assert.match(editor,/data-book-status=\{status\}/);
+assert.match(editor,/const displayStatus=status==="use"\?"unreviewed":status;/);
+assert.match(editor,/data-book-status=\{displayStatus\}/);
+assert.match(editor,/resourceDecisionIcons\[displayStatus\]/);
+assert.match(editor,/Acquisition not decided/);
+assert.match(editor,/filter\(option=>option.value!=="use"\)/);
 for(const status of ["use","have","need","borrow","not_using"])assert.ok(css.includes('[data-book-status="'+status+'"]'));
 assert.match(css,/\.bk-book-line\.has-book-actions\s*\{\s*grid-template-columns:64px minmax\(0,1fr\) auto/);
 assert.match(css,/\.bk-book-line\.has-book-actions \.bk-book-rationale\s*\{\s*max-width:none/);
