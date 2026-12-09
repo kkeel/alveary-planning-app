@@ -4,6 +4,7 @@
 // The membership response is not cached. Never use browser-supplied owner IDs.
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 import { customRoute } from "./custom-course-routing.mjs";
+import { privateBookRoute } from "./private-book-routing.mjs";
 
 const year = "2027-28";
 const appId = "app_clbb9rspy00160ujl6tsxbsrj";
@@ -207,7 +208,22 @@ Deno.serve(async (req: Request) => {
     }
     const p = input as Record<string, unknown>;
     // Explicit development opt-in only after the coordinated database and UI rollout.
-    const route = customRoute(p);
+    const privateBooksEnabled = Deno.env.get("ENABLE_PRIVATE_BOOKS") === "true";
+    const bookRoute = privateBookRoute(p);
+    if (bookRoute && (!privateBooksEnabled || "error" in bookRoute)) {
+      return response(req, 400, { error: "private_book_unavailable" });
+    }
+    if (bookRoute && "rpc" in bookRoute) {
+      const { error: privateError } = await admin.rpc(bookRoute.rpc, {
+        ...bookRoute.args, p_auth_user_id: caller.user.id, p_member_id: memberId,
+        p_workspace_id: workspaceId, p_school_year: year,
+      });
+      assertDatabase(privateError, "private_book_save_failed");
+      p.action = "load";
+      delete p.courseId;
+    }
+    const privateDecision = privateBooksEnabled && p.action === "set_book_decision";
+    const route = privateDecision ? null : customRoute(p);
     if (route && (Deno.env.get("ENABLE_PRIVATE_CUSTOM_COURSES") !== "true" || "error" in route)) {
       return response(req, 400, { error: "custom_course_unavailable" });
     }
@@ -236,7 +252,7 @@ Deno.serve(async (req: Request) => {
       return response(req, 400, { error: "invalid_action" });
     }
     const manage = manageActions.has(p.action);
-    const courseId = typeof p.courseId === "string" && (/^[A-Za-z0-9_-]{1,80}$/.test(p.courseId) || Boolean(route && "preference" in route))
+    const courseId = typeof p.courseId === "string" && (/^[A-Za-z0-9_-]{1,80}$/.test(p.courseId) || Boolean(route && "preference" in route) || (privateDecision && /^custom:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(p.courseId)))
       ? p.courseId : null;
     const topicId = typeof p.topicId === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(p.topicId)
       ? p.topicId : null;
@@ -527,8 +543,29 @@ Deno.serve(async (req: Request) => {
     });
     const preparationReady=booksReady&&!preparationError&&Array.isArray(bookPreparation);
     if(p.action==="set_book_preparation"&&!preparationReady)throw new Error("book_preparation_read_failed");
+    // Only emit the new snapshot after explicit backend opt-in.
+    let privateBooks;
+    if (privateBooksEnabled) {
+      const {data, error: privateReadError} = await admin.rpc("demo_plan_private_books", {
+        p_auth_user_id:caller.user.id,p_member_id:memberId,p_workspace_id:workspaceId,
+        p_school_year:year,p_action:"load",
+      });
+      assertDatabase(privateReadError,"private_book_read_failed");
+      if (!data || !Array.isArray(data.definitions) || !Array.isArray(data.uses) || !Array.isArray(data.library)) {
+        throw new Error("private_book_response_unrecognized");
+      }
+      const {data:financial,error:financialError}=await admin.rpc("demo_private_book_financial_snapshot",{
+        p_auth_user_id:caller.user.id,p_member_id:memberId,p_workspace_id:workspaceId,p_school_year:year,
+      });
+      assertDatabase(financialError,"private_book_financial_read_failed");
+      if (!financial || !Array.isArray(financial.courseChoices) || !Array.isArray(financial.purchaseLines)) {
+        throw new Error("private_book_financial_response_unrecognized");
+      }
+      privateBooks={...data,courseChoices:financial.courseChoices,purchaseLines:financial.purchaseLines};
+    }
     return response(req, 200, {
       ...(plan as object),
+      ...(privateBooks?{privateBooks}:{}),
       ...(preparationReady?{bookPreparation}:{}),
       ...(booksReady?{bookDecisions}:{}),
       assignmentPriorities,

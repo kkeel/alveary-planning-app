@@ -17,6 +17,8 @@ export type GroupedBookCourses = {
 };
 export declare function buildBookCourseGroups(bookCatalog:any,courseCatalog:any,options?:{
   scope?:"all"|"school";savedCourses?:any[];students?:any[];
+  privateBooks?:import("../components/DemoPlanContext").PrivateBooksSnapshot|null;
+  customCourses?:import("../components/DemoPlanContext").PrivateCustomCourse[];
   subject?:string;grades?:number[];country?:string;
   bookDecisions?:BookDecisions|null;confirmedOnly?:boolean;
   query?:string;term?:string;focusCourseId?:string|null;focusTopicId?:string|null;

@@ -7,6 +7,7 @@ import { ArrowLeft, BookOpen, DollarSign, ListChecks, ChevronDown, List, Noteboo
 import courses from "../courses/catalog-preview.json";
 import resources from "./catalog-resources-preview.json";
 import { buildBookCourseGroups } from "./book-course-groups.mjs";
+import CustomBookEditor,{AddBookIcon} from "./CustomBookEditor";
 import BookPersonalFilter from "./BookPersonalFilter";
 import {effectiveBookFilters,filterPersonalBookGroups,personalFilterCount,emptyBookFilters} from "./book-personal-filters.mjs";
 import BookTermPicker from "./BookTermPicker";
@@ -42,6 +43,7 @@ function BookListContent() {
   const params = useSearchParams();
   const router = useRouter();
   const [query,setQuery] = useState("");
+  const [customBookOpen,setCustomBookOpen]=useState(false);
   const [gradesOpen,setGradesOpen] = useState(false);
   const [mobileFiltersOpen,setMobileFiltersOpen] = useState(false);
   const [detailRevision,setDetailRevision] = useState(0);
@@ -132,10 +134,11 @@ function BookListContent() {
     scope:requestedId?"all":signedInScope,
     savedCourses:plan.courses,
     students:plan.students,bookDecisions:plan.bookDecisions,
+    privateBooks:signedIn?plan.privateBooks:undefined,customCourses:signedIn?plan.customCourses:[],
     subject:requestedId?"":subject,grades:desk.grades,country:desk.country,query,term,
     focusCourseId:focusError?"unknown-course-focus":requestedId,
     focusTopicId:validTopic?.id??null,
-  }),[signedInScope,plan.courses,plan.students,plan.bookDecisions,subject,desk.grades,
+  }),[signedIn,signedInScope,plan.courses,plan.students,plan.bookDecisions,plan.privateBooks,plan.customCourses,subject,desk.grades,
     desk.country,query,term,requestedId,validTopic?.id,focusError]);
   const personalEnabled=signedIn&&signedInScope==="school"&&!requestedId&&Boolean(plan.bookDecisions);
   const personalFilters=effectiveBookFilters(desk.bookListFilters,plan.students,false,Boolean(plan.bookPreparation));
@@ -167,6 +170,7 @@ function BookListContent() {
         </div>
       </div>
     </header>
+    {customBookOpen&&signedIn&&plan.privateBooks&&<CustomBookEditor onClose={()=>setCustomBookOpen(false)} onSaved={()=>{setQuery("");setTerm("all");setSubject("");desk.setGrades([]);desk.setCountry("all");desk.setBookListFilters(emptyBookFilters());}}/>}
     <div className="cx-toolbar-sticky bk-list-toolbar" id="bk-page-toolbar">
       <div className="cx-toolbar" aria-label="Book List tools">
         {signedIn && <div className="cx-mode-switch" role="group" aria-label="Book views">
@@ -183,6 +187,7 @@ function BookListContent() {
               onClick={signedInScope==="school"?browseBookList:returnToMyBooks}>
               {signedInScope==="school" ? "Browse Book List" : "Return to My Books"}
             </button>}
+            {signedIn&&signedInScope==="school"&&!requestedId&&plan.ready&&plan.privateBooks&&<button type="button" className="planning-icon-control" title="Add Custom Book" aria-label="Add Custom Book" onClick={()=>setCustomBookOpen(true)}><AddBookIcon/></button>}
           </div>
           <button type="button" className="cx-mobile-filter-toggle"
             aria-controls="bk-toolbar-filter-tools" aria-expanded={mobileFiltersOpen}
