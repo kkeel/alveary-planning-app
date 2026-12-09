@@ -19,8 +19,8 @@ test("Courses and Books are canonical same-URL public/member pages", () => {
     "Ordinary public catalog visitors bypass member-session loading");
   assert.match(shell, /signedIn && \(!deskReady \|\| !companionReady \|\| \(!cloud.ready && !cloud.error\)\)/,
     "Verified members must not see a misleading empty plan during initial loading");
-  assert.match(shell, /\{!publicCatalog && <AuthStatusBar \/>\}/,
-    "Catalogs should not require or advertise a sign-in before reading");
+  assert.match(shell, /\{\(!publicCatalog \|\| status === "public"\) && <AuthStatusBar \/>\}/,
+    "Public catalogs offer optional direct Alveary sign-in without gating reading");
   assert.match(courseExplorer, /const mode: Mode = signedIn \? desk\.courseMode : "browse"/,
     "Unsigned visitors must stay browse-only; signed members can use their saved mode");
   assert.match(books, /const signedIn = status === "signed-in"/);
