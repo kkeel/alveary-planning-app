@@ -13,6 +13,7 @@ export default function CustomBookEditor({onClose,onSaved}:{onClose:()=>void;onS
  const dialog=useRef<HTMLDialogElement>(null);
  const [draft,setDraft]=useState<PrivateBookDraft>({title:"",author:null,isbn:null,notes:null});
  const [school,setSchool]=useState(true),[library,setLibrary]=useState(false),[destination,setDestination]=useState(""),[terms,setTerms]=useState<number[]>([]);
+ const [search,setSearch]=useState("");
  const [saving,setSaving]=useState(false),[error,setError]=useState(""),[discard,setDiscard]=useState(false);
  const [retry,setRetry]=useState<Extract<PrivateBookCommand,{action:"create_connected_book"}>|null>(null);
  const busy=useRef(false);
@@ -21,12 +22,20 @@ export default function CustomBookEditor({onClose,onSaved}:{onClose:()=>void;onS
   const choice=plan.privateBooks?.courseChoices.find(x=>x.courseId===c.courseId);
   const published=catalog.get(c.courseId),custom=plan.customCourses.find(d=>"custom:"+d.id===c.courseId);
   if(!choice||(!published&&!custom))return [];
-  const name=(published?.title??custom?.title??"Course")+(published?.gradeDisplay?" · "+published.gradeDisplay:custom?.grades.length?" · Grades "+custom.grades.join(", "):"");
+  const name=published?.title??custom?.title??"Course";
+  const subject=published?.subject??custom?.subject??"Other";
+  const studentNames=(ids:string[])=>plan.students.filter(s=>ids.includes(s.id)).map(s=>s.displayName).join(", ");
+  const root={key:choice.courseChoiceId,courseChoiceId:choice.courseChoiceId,topicId:null,label:name,subject,parent:name,students:studentNames(c.studentIds),custom:Boolean(custom)};
+  const assigned=c.topics.filter(t=>topicHasAssignedStudent(c,t.topicId,plan.students));
+  // A single-topic catalog course uses its actual topic edition, not a duplicate root.
+  const single=published?.type==="Single-Topic Course"&&assigned.length===1;
   return [
-    ...(c.studentIds.some(id=>plan.students.some(s=>s.id===id))?[{key:choice.courseChoiceId,courseChoiceId:choice.courseChoiceId,topicId:null,label:name}]:[]),
-    ...c.topics.filter(t=>topicHasAssignedStudent(c,t.topicId,plan.students)).map(t=>({key:choice.courseChoiceId+":"+t.topicId,courseChoiceId:choice.courseChoiceId,topicId:t.topicId,label:name+" › "+(catalog.get(t.topicId)?.title??"Topic")})),
+    ...(!single&&c.studentIds.some(id=>plan.students.some(s=>s.id===id))?[{...root,label:published?.type==="Combined Course"?"Course resources":name}]:[]),
+    ...assigned.map(t=>({...root,key:choice.courseChoiceId+":"+t.topicId,topicId:t.topicId,label:single?name:(catalog.get(t.topicId)?.title??"Topic"),students:studentNames(plan.students.filter(s=>topicHasAssignedStudent(c,t.topicId,[s])).map(s=>s.id))})),
   ];
- }).sort((a,b)=>a.label.localeCompare(b.label));
+ }).sort((a,b)=>a.subject.localeCompare(b.subject)||a.parent.localeCompare(b.parent));
+ const visible=options.filter(o=>[o.subject,o.parent,o.label,o.students].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
+ const subjects=[...new Set(visible.map(o=>o.subject))];
  const selected=options.find(o=>o.key===destination);
  const valid=Boolean(draft.title.trim()&&(school?selected:library));
  const dirty=Boolean(draft.title||draft.author||draft.isbn||draft.notes||destination||library||terms.length);
@@ -52,7 +61,14 @@ export default function CustomBookEditor({onClose,onSaved}:{onClose:()=>void;onS
      <label><input type="checkbox" checked={school} onChange={e=>setSchool(e.target.checked)}/> School</label>
      <label><input type="checkbox" checked={library} onChange={e=>setLibrary(e.target.checked)}/> Family Library</label>
     </div>
-    {school&&<><label>Course or topic<select value={destination} onChange={e=>setDestination(e.target.value)}><option value="">Choose a planned course or topic</option>{options.map(o=><option key={o.key} value={o.key}>{o.label}</option>)}</select></label>
+    {school&&<><div className="custom-book-picker"><label>Find a course or topic<input type="search" placeholder="Search courses, topics or students" value={search} onChange={e=>setSearch(e.target.value)}/></label>
+    <div className="custom-book-picker-list" role="group" aria-label="Choose course or topic">
+      {subjects.map(subject=><section key={subject}><h3>{subject}</h3>{[...new Set(visible.filter(o=>o.subject===subject).map(o=>o.parent))].map(parent=>{
+        const rows=visible.filter(o=>o.subject===subject&&o.parent===parent);
+        return <div key={parent} className="custom-book-picker-course">{rows.some(o=>o.label!==parent)&&<strong>{parent}</strong>}{rows.map(o=><button type="button" key={o.key} aria-pressed={destination===o.key} onClick={()=>setDestination(o.key)}><span>{o.label}</span><small>{o.custom?"Custom · ":""}{o.students}</small></button>)}</div>;
+      })}</section>)}
+      {!visible.length&&<p className="custom-course-note">No matching planned courses or topics.</p>}
+    </div>{selected&&<p className="custom-course-note">Selected: {selected.parent}{selected.label!==selected.parent?" › "+selected.label:""}</p>}</div>
     {!options.length&&<p className="custom-course-note">Assign students to a course in My Plan first, or save this book to the Family Library.</p>}
     <p className="custom-course-note">Students are inherited from the selected course or topic.</p>
     <label>Terms (optional)</label><div className="custom-grade-options">{[1,2,3].map(t=><button type="button" key={t} aria-pressed={terms.includes(t)} onClick={()=>setTerms(v=>v.includes(t)?v.filter(x=>x!==t):[...v,t])}>Term {t}</button>)}</div></>}
