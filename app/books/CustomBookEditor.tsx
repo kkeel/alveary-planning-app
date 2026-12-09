@@ -1,65 +1,115 @@
 "use client";
-import {useEffect,useRef,useState} from "react";
+import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from "react";
 import {X} from "lucide-react";
-import {useDemoPlan,type PrivateBookDraft,type PrivateBookCommand} from "../components/DemoPlanContext";
+import {useDemoPlan,type PrivateBookDraft,type PrivateBookCommand,type PrivateBookDefinition} from "../components/DemoPlanContext";
 import {topicHasAssignedStudent} from "../components/topic-assignment.mjs";
 import courses from "../courses/catalog-preview.json";
 import "../components/custom-course-editor.css";
 
 export function AddBookIcon(){return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 6v15"/><polygon points="9 3 2 3 2 18 9 18 12 21 15 18 22 18 22 3 15 3 12 6 9 3"/><path d="M5 10h5M7.5 7.5v5"/></svg>;}
 const catalog=new Map(courses.courses.map(c=>[c.id,c]));
-export default function CustomBookEditor({onClose,onSaved}:{onClose:()=>void;onSaved:()=>void}){
+type BookEditorAccess={available:boolean;open:(id?:string)=>void};
+const BookEditorContext=createContext<BookEditorAccess>({available:false,open:()=>{}});
+export function useCustomBookEditor(){return useContext(BookEditorContext);}
+export function CustomBookEditorProvider({children}:{children:ReactNode}){
+ const plan=useDemoPlan();
+ const [target,setTarget]=useState<string|null>(null),[recovery,setRecovery]=useState<PrivateBookCommand|null>(null),[pending,setPending]=useState(false);
+ const busy=useRef(false),active=useRef(true);
+ useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
+ const available=plan.ready&&Boolean(plan.privateBooks);
+ async function submit(command:PrivateBookCommand){
+  if(busy.current)return;
+  busy.current=true;setPending(true);setTarget(null);setRecovery(null);
+  let ok=false;try{ok=await plan.savePrivateBook(command);}catch{}
+  if(!active.current)return;
+  busy.current=false;setPending(false);if(!ok)setRecovery(command);
+ }
+ const definition=target&&target!=="new"?plan.privateBooks?.definitions.find(d=>d.id===target):undefined;
+ return <BookEditorContext.Provider value={{available:available&&!pending&&!recovery,open:id=>{if(available&&!busy.current&&!recovery)setTarget(id??"new");}}}>
+  {children}
+  {available&&recovery&&<div className="custom-save-recovery" role="alert"><strong>Custom book save not confirmed</strong><p>Your changes were kept for retry. Creating again with this same request will not duplicate the book.</p><div><button type="button" onClick={()=>setRecovery(null)}>Dismiss</button><button type="button" onClick={()=>void submit(recovery)}>Retry save</button></div></div>}
+  {available&&target&&(target==="new"||definition)&&<CustomBookEditor key={target} definition={definition} onClose={()=>setTarget(null)} onSubmit={submit}/>}
+ </BookEditorContext.Provider>;
+}
+function CustomBookEditor({onClose,onSubmit,definition}:{onClose:()=>void;onSubmit:(command:PrivateBookCommand)=>void;definition?:PrivateBookDefinition}){
+
  const plan=useDemoPlan();
  const dialog=useRef<HTMLDialogElement>(null);
- const [draft,setDraft]=useState<PrivateBookDraft>({title:"",author:null,isbn:null,notes:null});
+ const [draft,setDraft]=useState<PrivateBookDraft>(()=>definition?{title:definition.title,author:definition.author,isbn:definition.isbn,notes:definition.notes}:{title:"",author:null,isbn:null,notes:null});
  const [school,setSchool]=useState(true),[library,setLibrary]=useState(false),[destination,setDestination]=useState(""),[terms,setTerms]=useState<number[]>([]);
- const [saving,setSaving]=useState(false),[error,setError]=useState(""),[discard,setDiscard]=useState(false);
- const [retry,setRetry]=useState<Extract<PrivateBookCommand,{action:"create_connected_book"}>|null>(null);
- const busy=useRef(false);
+ const [search,setSearch]=useState("");
+ const [discard,setDiscard]=useState(false);
+ const existingUses=definition?plan.privateBooks?.uses.filter(u=>u.resourceId===definition.id)??[]:[];
+ const [manage,setManage]=useState(false);
+ const [connectionBusy,setConnectionBusy]=useState(false);
+ const [connectionError,setConnectionError]=useState("");
+ async function changeConnection(command:PrivateBookCommand){if(connectionBusy)return;setConnectionBusy(true);setConnectionError("");let ok=false;try{ok=await plan.savePrivateBook(command);}catch{}setConnectionBusy(false);if(!ok)setConnectionError("Connection change was not confirmed. Please try again.");}
  useEffect(()=>{const el=dialog.current;el?.showModal();return()=>el?.close();},[]);
  const options=plan.courses.filter(c=>c.stage==="planned").flatMap(c=>{
   const choice=plan.privateBooks?.courseChoices.find(x=>x.courseId===c.courseId);
   const published=catalog.get(c.courseId),custom=plan.customCourses.find(d=>"custom:"+d.id===c.courseId);
   if(!choice||(!published&&!custom))return [];
-  const name=(published?.title??custom?.title??"Course")+(published?.gradeDisplay?" · "+published.gradeDisplay:custom?.grades.length?" · Grades "+custom.grades.join(", "):"");
+  const name=published?.title??custom?.title??"Course";
+  const subject=published?.subject??custom?.subject??"Other";
+  const studentNames=(ids:string[])=>plan.students.filter(s=>ids.includes(s.id)).map(s=>s.displayName).join(", ");
+  const root={key:choice.courseChoiceId,courseChoiceId:choice.courseChoiceId,topicId:null,label:name,subject,parent:name,students:studentNames(c.studentIds),custom:Boolean(custom)};
+  const assigned=c.topics.filter(t=>topicHasAssignedStudent(c,t.topicId,plan.students));
+  // A single-topic catalog course uses its actual topic edition, not a duplicate root.
+  const single=published?.type==="Single-Topic Course"&&assigned.length===1;
   return [
-    ...(c.studentIds.some(id=>plan.students.some(s=>s.id===id))?[{key:choice.courseChoiceId,courseChoiceId:choice.courseChoiceId,topicId:null,label:name}]:[]),
-    ...c.topics.filter(t=>topicHasAssignedStudent(c,t.topicId,plan.students)).map(t=>({key:choice.courseChoiceId+":"+t.topicId,courseChoiceId:choice.courseChoiceId,topicId:t.topicId,label:name+" › "+(catalog.get(t.topicId)?.title??"Topic")})),
+    ...(!single&&c.studentIds.some(id=>plan.students.some(s=>s.id===id))?[{...root,label:published?.type==="Combined Course"?"Course resources":name}]:[]),
+    ...assigned.map(t=>({...root,key:choice.courseChoiceId+":"+t.topicId,topicId:t.topicId,label:single?name:(catalog.get(t.topicId)?.title??"Topic"),students:studentNames(plan.students.filter(s=>topicHasAssignedStudent(c,t.topicId,[s])).map(s=>s.id))})),
   ];
- }).sort((a,b)=>a.label.localeCompare(b.label));
+ }).sort((a,b)=>a.subject.localeCompare(b.subject)||a.parent.localeCompare(b.parent));
+ const visible=options.filter(o=>[o.subject,o.parent,o.label,o.students].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
+ const subjects=[...new Set(visible.map(o=>o.subject))];
  const selected=options.find(o=>o.key===destination);
- const valid=Boolean(draft.title.trim()&&(school?selected:library));
- const dirty=Boolean(draft.title||draft.author||draft.isbn||draft.notes||destination||library||terms.length);
- function dismiss(){if(busy.current)return;if(dirty||retry)setDiscard(true);else onClose();}
- async function save(){
-  if(busy.current||(!retry&&!valid))return;
-  const command=retry??{action:"create_connected_book" as const,requestId:crypto.randomUUID(),definition:{title:draft.title.trim(),author:draft.author?.trim()||null,isbn:draft.isbn?.trim()||null,notes:draft.notes?.trim()||null},courseChoiceId:school?selected!.courseChoiceId:null,topicId:school?selected!.topicId:null,terms:school?terms:[],library};
-  busy.current=true;setSaving(true);setRetry(command);setError("");
-  let ok=false;try{ok=await plan.savePrivateBook(command);}catch{}
-  busy.current=false;setSaving(false);
-  if(ok){onSaved();onClose();}else setError("Save was not confirmed. Retry the same request without creating a duplicate, or close and check My Books before starting again.");
+ const valid=Boolean(draft.title.trim()&&(definition||(school?selected:library)));
+ const dirty=definition?JSON.stringify(draft)!==JSON.stringify({title:definition.title,author:definition.author,isbn:definition.isbn,notes:definition.notes}):Boolean(draft.title||draft.author||draft.isbn||draft.notes||destination||library||terms.length);
+ function dismiss(){if(connectionBusy)return;if(dirty)setDiscard(true);else onClose();}
+ function save(){
+  if(!valid||connectionBusy)return;
+  const normalized={title:draft.title.trim(),author:draft.author?.trim()||null,isbn:draft.isbn?.trim()||null,notes:draft.notes?.trim()||null};
+  if(definition)onSubmit({action:"edit_book",resourceId:definition.id,definition:normalized});
+  else onSubmit({action:"create_connected_book",requestId:crypto.randomUUID(),definition:normalized,courseChoiceId:school?selected!.courseChoiceId:null,topicId:school?selected!.topicId:null,terms:school?terms:[],library});
  }
  return <dialog ref={dialog} className="custom-course-editor" aria-labelledby="custom-book-heading" onCancel={e=>{e.preventDefault();dismiss();}}>
-  <header><h2 id="custom-book-heading">Add Custom Book</h2><button type="button" aria-label="Close" onClick={dismiss} disabled={saving}><X size={17}/></button></header>
+  <header><h2 id="custom-book-heading">{definition?"Edit Custom Book":"Add Custom Book"}</h2><button type="button" aria-label="Close" onClick={dismiss}><X size={17}/></button></header>
   <div className="custom-course-body">
-   <fieldset disabled={Boolean(retry)||saving} style={{border:0,padding:0,margin:0,display:"grid",gap:12,minWidth:0}}>
+   <fieldset style={{border:0,padding:0,margin:0,display:"grid",gap:12,minWidth:0}}>
     <label>Book title *<input autoFocus maxLength={300} value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})}/></label>
     <label>Author<input maxLength={300} value={draft.author??""} onChange={e=>setDraft({...draft,author:e.target.value})}/></label>
     <label>ISBN (optional)<input maxLength={80} value={draft.isbn??""} onChange={e=>setDraft({...draft,isbn:e.target.value})}/></label>
     <label>Notes<textarea rows={3} maxLength={20000} value={draft.notes??""} onChange={e=>setDraft({...draft,notes:e.target.value})}/></label>
-    <h3>Where will you use this book?</h3>
+    {definition&&<details open={manage} onToggle={e=>setManage(e.currentTarget.open)}><summary>Course connections &amp; Family Library</summary>
+      <div className="custom-book-picker">
+      {existingUses.map(u=>{const o=options.find(o=>o.courseChoiceId===u.courseChoiceId&&o.topicId===u.topicId);return <div key={u.id} className="custom-book-picker-course"><strong>{o?o.parent+(o.label!==o.parent?" › "+o.label:""):(catalog.get(u.courseId)?.title??plan.customCourses.find(c=>"custom:"+c.id===u.courseId)?.title??"Saved course")+(u.topicId?" › "+(catalog.get(u.topicId)?.title??"Topic"):"")}</strong>
+      {u.replacesResourceId?<small>Substitution connection</small>:<><div className="custom-grade-options">{[1,2,3].map(t=><button key={t} type="button" disabled={connectionBusy||!o} aria-pressed={u.terms.includes(t)} onClick={()=>void changeConnection({action:"connect_book",resourceId:definition.id,courseChoiceId:u.courseChoiceId,topicId:u.topicId,terms:u.terms.includes(t)?u.terms.filter(n=>n!==t):[...u.terms,t]})}>Term {t}</button>)}</div><button type="button" disabled={connectionBusy} onClick={()=>{if(window.confirm("Remove this course connection? The book and its preparation history will be retained."))void changeConnection({action:"disconnect_book",resourceId:definition.id,courseChoiceId:u.courseChoiceId,topicId:u.topicId});}}>Remove connection</button></>}</div>})}
+      <label>Add another course or topic<input type="search" placeholder="Search courses, topics or students" value={search} onChange={e=>setSearch(e.target.value)}/></label>
+      <div className="custom-book-picker-list" role="group" aria-label="Additional course connections">{subjects.map(subject=><section key={subject}><h3>{subject}</h3>{visible.filter(o=>o.subject===subject&&!existingUses.some(u=>u.courseChoiceId===o.courseChoiceId&&u.topicId===o.topicId)).map(o=><button type="button" key={o.key} aria-pressed={destination===o.key} onClick={()=>setDestination(o.key)}>{o.parent}{o.label!==o.parent?" › "+o.label:""} · {o.students}</button>)}</section>)}</div>
+      <div className="custom-grade-options">{[1,2,3].map(t=><button type="button" key={t} aria-pressed={terms.includes(t)} onClick={()=>setTerms(v=>v.includes(t)?v.filter(x=>x!==t):[...v,t])}>Term {t}</button>)}</div>
+      <button type="button" disabled={connectionBusy||!selected||existingUses.some(u=>u.courseChoiceId===selected.courseChoiceId&&u.topicId===selected.topicId)} onClick={()=>{if(selected)void changeConnection({action:"connect_book",resourceId:definition.id,courseChoiceId:selected.courseChoiceId,topicId:selected.topicId,terms});}}>Add connection</button>
+      <div className="custom-student-selection"><label><input type="checkbox" disabled={connectionBusy} checked={Boolean(plan.privateBooks?.library.includes(definition.id))} onChange={e=>void changeConnection({action:e.target.checked?"library_add_book":"library_remove_book",resourceId:definition.id})}/> Family Library</label></div>
+      <p className="custom-course-note">Connection and library changes save separately from book details.</p>{connectionError&&<p role="alert" className="custom-course-error">{connectionError}</p>}</div></details>}
+    {!definition&&<><h3>Where will you use this book?</h3>
     <div className="custom-student-selection">
      <label><input type="checkbox" checked={school} onChange={e=>setSchool(e.target.checked)}/> School</label>
      <label><input type="checkbox" checked={library} onChange={e=>setLibrary(e.target.checked)}/> Family Library</label>
     </div>
-    {school&&<><label>Course or topic<select value={destination} onChange={e=>setDestination(e.target.value)}><option value="">Choose a planned course or topic</option>{options.map(o=><option key={o.key} value={o.key}>{o.label}</option>)}</select></label>
+    {school&&<><div className="custom-book-picker"><label>Find a course or topic<input type="search" placeholder="Search courses, topics or students" value={search} onChange={e=>setSearch(e.target.value)}/></label>
+    <div className="custom-book-picker-list" role="group" aria-label="Choose course or topic">
+      {subjects.map(subject=><section key={subject}><h3>{subject}</h3>{[...new Set(visible.filter(o=>o.subject===subject).map(o=>o.parent))].map(parent=>{
+        const rows=visible.filter(o=>o.subject===subject&&o.parent===parent);
+        return <div key={parent} className="custom-book-picker-course">{rows.some(o=>o.label!==parent)&&<strong>{parent}</strong>}{rows.map(o=><button type="button" key={o.key} aria-pressed={destination===o.key} onClick={()=>setDestination(o.key)}><span>{o.label}</span><small>{o.custom?"Custom · ":""}{o.students}</small></button>)}</div>;
+      })}</section>)}
+      {!visible.length&&<p className="custom-course-note">No matching planned courses or topics.</p>}
+    </div>{selected&&<p className="custom-course-note">Selected: {selected.parent}{selected.label!==selected.parent?" › "+selected.label:""}</p>}</div>
     {!options.length&&<p className="custom-course-note">Assign students to a course in My Plan first, or save this book to the Family Library.</p>}
     <p className="custom-course-note">Students are inherited from the selected course or topic.</p>
     <label>Terms (optional)</label><div className="custom-grade-options">{[1,2,3].map(t=><button type="button" key={t} aria-pressed={terms.includes(t)} onClick={()=>setTerms(v=>v.includes(t)?v.filter(x=>x!==t):[...v,t])}>Term {t}</button>)}</div></>}
-    {library&&<p className="custom-course-note">Library membership is separate from school purchases. The full library view will be added later.</p>}
+    {library&&<p className="custom-course-note">Library membership is separate from school purchases. The full library view will be added later.</p>}</>}
    </fieldset>
-   {error&&<p role="alert" className="custom-course-error">{error}</p>}
   </div>
-  {discard?<div className="custom-discard-confirm"><strong>Close this draft?</strong><p>{retry?"Check your plan before creating the book again.":"Unsaved changes will be discarded."}</p><div><button type="button" onClick={()=>setDiscard(false)}>Keep editing</button><button type="button" onClick={onClose}>Close draft</button></div></div>:<footer><button type="button" onClick={dismiss} disabled={saving}>Cancel</button><button className="custom-primary" type="button" disabled={saving||(!retry&&!valid)} onClick={()=>void save()}>{saving?"Saving…":retry?"Retry save":"Save Book"}</button></footer>}
+  {discard?<div className="custom-discard-confirm"><strong>Close this draft?</strong><p>Unsaved changes will be discarded.</p><div><button type="button" onClick={()=>setDiscard(false)}>Keep editing</button><button type="button" onClick={onClose}>Close draft</button></div></div>:<footer><button type="button" onClick={dismiss}>Cancel</button><button className="custom-primary" type="button" disabled={!valid||connectionBusy} onClick={save}>Save Book</button></footer>}
  </dialog>;
 }

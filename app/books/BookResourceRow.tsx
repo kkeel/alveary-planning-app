@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BookOpen, CalendarDays, ExternalLink, Info, LockKeyhole, Plus } from "lucide-react";
+import { BookOpen, CalendarDays, ExternalLink, Info, LockKeyhole, Plus, MoreHorizontal } from "lucide-react";
 import type {SharedBookConnections} from "./book-student-groups.mjs";
 import type {BookUseContext} from "./book-course-groups.mjs";
 import type { ResourceBook } from "./book-relationships.mjs";
 import { bookLedgerTermLabel, bookTermSummary, noteExplainsMemberAccess } from "./book-relationships.mjs";
 import BookLedgerConnections from "./BookLedgerConnections";
 import BookStatusEditor from "./BookStatusEditor";
+import {useCustomBookEditor} from "./CustomBookEditor";
 import {smartPreparationDefault} from "./book-smart-preparation.mjs";
 import BookPreparationEditor,{BookPreparationLines} from "./BookPreparationEditor";
 import {usePlanningDesk} from "../components/PlanningDeskContext";
@@ -59,6 +60,9 @@ export default function BookResourceRow({
   preparationFormatIds?:string[];
 }) {
   const plan=useDemoPlan();
+  const customEditor=useCustomBookEditor();
+  const customDefinition=memberView&&plan.privateBooks?.definitions.some(d=>d.id===book.id)&&book.uses.some(u=>u.privateUse);
+  const editControl=customDefinition&&customEditor.available?<button type="button" className="planning-icon-control pd-row-tool" aria-label={"Edit custom book "+book.title} title="Edit custom book" onClick={()=>customEditor.open(book.id)}><MoreHorizontal size={15}/></button>:null;
   const desk=usePlanningDesk();
   const saved=plan.courses.find(c=>c.courseId===decisionCourseId&&c.stage==="planned");
   const canDecide=Boolean(memberView&&plan.ready&&plan.bookDecisions&&decisionCourseId&&saved&&(!decisionTopicId||topicHasAssignedStudent(saved,decisionTopicId,plan.students)));
@@ -168,7 +172,7 @@ export default function BookResourceRow({
   const hasDetailedPrimary=Boolean(publicNote||hasGuidance||hasPublicMemberNote||
     false);
 
-  if(excluded&&!showDetails)return <article className="bk-book-row bk-excluded-row"><button type="button" className="bk-book-expand" aria-expanded={false} onClick={toggleDetails}><strong>{book.title}</strong></button><button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" aria-label={"Show details for "+book.title} onClick={toggleDetails}><Info size={15}/></button>{statusControl}</article>;
+  if(excluded&&!showDetails)return <article className="bk-book-row bk-excluded-row"><button type="button" className="bk-book-expand" aria-expanded={false} onClick={toggleDetails}><strong>{book.title}</strong></button><button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" aria-label={"Show details for "+book.title} onClick={toggleDetails}><Info size={15}/></button>{editControl}{statusControl}</article>;
   return <article data-preparation-book={planningView?book.id:undefined} data-preparation-course={planningView?decisionCourseId:undefined} data-preparation-topic={planningView?(decisionTopicId??""):undefined} className={"bk-book-row" + (mini ? " is-mini" : "")+(ledger?" bk-ledger-row":"")+(ledgerClosed?" is-ledger-closed":"")}>
 
     <div className={"bk-book-line"+(statusControl?" has-book-actions":"")}>
@@ -247,7 +251,7 @@ export default function BookResourceRow({
       {hasRationale && <div className="bk-book-rationale">
           <div className="bk-book-rationale-head">
             {book.rationale || additionalRationales.length>0
-              ? <strong>Why we recommend it</strong> : <span />}
+              ? <strong>{customDefinition?"Personal notes":"Why we recommend it"}</strong> : <span />}
             <span className="bk-book-scope">Scope: {bookTermSummary(book)}</span>
           </div>
           {book.rationale && <p>{book.rationale}</p>}
@@ -322,6 +326,7 @@ export default function BookResourceRow({
         </button>}
         {(!fullLedger||!showPreparation)&&preparationControl}
         {statusControl}
+        {editControl}
         {fullLedger&&canPrepare&&(showPreparation||showCosts)&&<button type="button" className="planning-icon-control pd-row-tool bk-full-add-format" title="Add format" aria-label={"Add format for "+book.title} onClick={addPreparation}><Plus size={14} aria-hidden="true"/></button>}
       </div>}
 

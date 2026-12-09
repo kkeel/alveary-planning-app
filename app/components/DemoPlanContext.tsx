@@ -666,8 +666,19 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
   const savePrivateBook=useCallback(async(command:PrivateBookCommand)=>{
     if(!snapshot.privateBooks)return false;
     const {action,...fields}=command;
-    // First integration uses confirmed responses only; no fabricated resource IDs.
-    return (await mutate(action,fields,undefined,true))===true;
+    const optimistic=(current:DemoPlanSnapshot):DemoPlanSnapshot=>{
+      const books=current.privateBooks;if(!books)return current;
+      if(command.action==="edit_book")return {...current,privateBooks:{...books,definitions:books.definitions.map(d=>d.id===command.resourceId?{...d,...command.definition}:d)}};
+      if(command.action!=="create_connected_book")return current;
+      const id="custom-"+command.requestId;
+      const choice=books.courseChoices.find(c=>c.courseChoiceId===command.courseChoiceId);
+      const definitions=[...books.definitions.filter(d=>d.id!==id),{id,...command.definition}];
+      const uses=choice&&!books.uses.some(u=>u.resourceId===id&&u.courseChoiceId===choice.courseChoiceId&&u.topicId===command.topicId)?[...books.uses,{id:command.requestId,courseChoiceId:choice.courseChoiceId,courseId:choice.courseId,topicId:command.topicId,resourceId:id,terms:command.terms,replacesResourceId:null}]:books.uses;
+      const library=command.library?[...new Set([...books.library,id])]:books.library;
+      const decisions=current.bookDecisions;
+      return {...current,privateBooks:{...books,definitions,uses,library},bookDecisions:choice&&decisions&&!decisions.resources.some(r=>r.resourceId===id)?{...decisions,resources:[...decisions.resources,{resourceId:id,status:"use"}]}:decisions};
+    };
+    return (await mutate(action,fields,optimistic,true))===true;
   },[mutate,snapshot.privateBooks]);
 
   const setBookPreparation=useCallback((resourceId:string,command:PreparationCommand)=>{
