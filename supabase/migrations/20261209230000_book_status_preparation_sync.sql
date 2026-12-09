@@ -89,6 +89,8 @@ begin
          insert into public.plan_book_preparation_tasks(year_plan_id,resource_id,format_id,action,progress) values(v_year,p_resource_id,v_format,v_task,'pending');
        end if;
        update public.plan_book_preparation set quick_ready=false,revision=revision+1 where year_plan_id=v_year and resource_id=p_resource_id;
+     elsif not exists(select 1 from public.plan_book_formats where year_plan_id=v_year and resource_id=p_resource_id) then
+       update public.plan_book_preparation set quick_ready=false,revision=revision+1 where year_plan_id=v_year and resource_id=p_resource_id and quick_ready;
      end if;
    end if;
    if p_status='have' then
