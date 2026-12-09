@@ -22,14 +22,17 @@ const page=read("app/books/page.tsx");
 const desk=read("app/components/PlanningDesk.tsx");
 const publisher=read("tools/sync-book-covers-from-airtable.mjs");
 
-assert.ok(row.includes("book-cover-map.json"));
+const cover=read("app/books/ResourceCover.tsx");
+assert.ok(cover.includes("book-cover-map.json"));
+assert.ok(cover.includes("subjectColor"));
+assert.ok(cover.includes("bk-generated-cover"));
 assert.ok(row.includes("book.memberOnly ? [] : book.links"));
 assert.ok(row.includes("Why we recommend it"));
 assert.ok(css.includes(".bk-book-rationale-head"));
 assert.ok(row.includes("book.rationale"));
 assert.ok(row.includes("ResourceCover book={book}"));
-assert.ok(row.includes('local ? "/book-covers/"'));
-assert.ok(row.includes('loading="lazy"'));
+assert.match(cover,/local\s*\?\s*"\/book-covers\/"/);
+assert.ok(cover.includes('loading="lazy"'));
 assert.ok(page.includes('import "../courses/course-explorer.css";'),
   "Book List directly loads shared controls even on a fresh visit");
 assert.ok(page.includes('className="cx-mode-switch"'));
