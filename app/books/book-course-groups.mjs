@@ -42,7 +42,7 @@ export function buildBookCourseGroups(bookCatalog,courseCatalog,options={}) {
   const resources=new Map(bookCatalog.resources.map(book=>[book.id,book]));
   if(privateScope){
     for(const d of privateBooks.definitions){
-      if(!resources.has(d.id))resources.set(d.id,{id:d.id,title:d.title,author:d.author,isbn:d.isbn,type:"📕 Book",rationale:d.notes,memberOnly:false,links:[]});
+      if(!resources.has(d.id))resources.set(d.id,{id:d.id,title:d.title,author:d.author,isbn:d.isbn,type:"📕 Book",rationale:d.notes,memberOnly:false,links:d.links??[]});
     }
     for(const c of customCourses){
       const id=c.id.startsWith("custom:")?c.id:"custom:"+c.id;
