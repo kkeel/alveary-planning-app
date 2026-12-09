@@ -240,10 +240,11 @@ export default function BookResourceRow({
         </details>}
         
         </>}
+      {replacementBook&&<div className="bk-substitution-line"><span><Replace size={14}/> Substitute</span><ResourceCover book={replacementBook} mini/><strong>{replacementBook.title}</strong><button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" aria-label="Change substitute" onClick={()=>setSubstitution({resourceId:book.id,courseId:decisionCourseId,topicId:decisionTopicId})}><Pencil size={14}/></button><button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" aria-label="Remove substitution" onClick={()=>void undoSubstitution()}>×</button>{undoError&&<small role="alert">{undoError}</small>}</div>}
+      {!ledger?<div className="bk-responsive-scope-links">
         {!ledger&& !showSummary && <p className="bk-book-compact-scope">
           Scope: {bookTermSummary(book)}
         </p>}
-      {replacementBook&&<div className="bk-substitution-line"><span><Replace size={14}/> Substitute</span><ResourceCover book={replacementBook} mini/><strong>{replacementBook.title}</strong><button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" aria-label="Change substitute" onClick={()=>setSubstitution({resourceId:book.id,courseId:decisionCourseId,topicId:decisionTopicId})}><Pencil size={14}/></button><button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" aria-label="Remove substitution" onClick={()=>void undoSubstitution()}>×</button>{undoError&&<small role="alert">{undoError}</small>}</div>}
       {showDetails&&!ledger&&<p className="bk-book-scope-only bk-scope-before-links">Scope: {bookTermSummary(book)}</p>}
       {visibleLinks.length>0 && !fullLedger &&
             <div className="bk-book-heading-links bk-book-links" aria-label="Resource links">
@@ -252,6 +253,14 @@ export default function BookResourceRow({
                 <ExternalLink size={12} aria-hidden="true"/>{link.label}
               </a>)}
             </div>}
+      </div>:<>      {visibleLinks.length>0 && !fullLedger &&
+            <div className="bk-book-heading-links bk-book-links" aria-label="Resource links">
+              {visibleLinks.map((link,i)=><a key={i} href={link.url}
+                target="_blank" rel="noopener noreferrer">
+                <ExternalLink size={12} aria-hidden="true"/>{link.label}
+              </a>)}
+            </div>}
+</>}
       {showDetails && <div className="bk-book-description">
       {hasRationale && <div className="bk-book-rationale">
           <div className="bk-book-rationale-head">

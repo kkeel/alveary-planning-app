@@ -9,3 +9,6 @@
 .bk-cover.is-shelf .bk-generated-frame strong{font-size:14px;-webkit-line-clamp:5}
 .bk-cover.is-shelf .bk-generated-frame strong.is-long-title{font-size:11px}
 .bk-generated-frame small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Shelf slots are bottom-aligned by the shelf itself, not by a fixed-height cover box. */
+.bk-cover.is-shelf{height:auto;min-height:0;width:max-content;max-width:112px;align-items:flex-end;overflow:visible;box-shadow:none}.bk-cover.is-shelf img,.bk-cover.is-shelf .bk-generated-cover{flex:none;box-shadow:2px 3px 5px #30291f26}.bk-cover.is-shelf img{display:block;width:auto;height:auto;max-width:112px;max-height:152px;object-fit:contain}
