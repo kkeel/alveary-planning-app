@@ -34,8 +34,8 @@ export function CustomBookEditorProvider({children}:{children:ReactNode}){
    ok=await plan.savePrivateBook(command);
    if(ok&&acquisition!=="use"&&(command.action==="connect_book"||command.action==="create_connected_book")&&command.courseChoiceId){
     const choice=plan.privateBooks?.courseChoices.find(c=>c.courseChoiceId===command.courseChoiceId);
-    const id=command.action==="connect_book"?command.resourceId:"custom-"+command.requestId;
-    const resource=command.action==="connect_book"?[...books.resources,...(plan.privateBooks?.definitions??[])].find(b=>b.id===id):{...command.definition,id};
+    const id=command.action==="create_connected_book"?"custom-"+command.requestId:command.resourceId;
+    const resource=command.action==="create_connected_book"?{...command.definition,id}:[...books.resources,...(plan.privateBooks?.definitions??[])].find(b=>b.id===id);
     if(choice&&resource){
      plan.setBookDecision(choice.courseId,command.topicId??null,id,acquisition);
      if(plan.bookPreparation){const initial=smartPreparationDefault({...resource,type:"type" in resource?resource.type:null,rationale:"rationale" in resource?resource.rationale:null,memberOnly:"memberOnly" in resource?resource.memberOnly:false,links:resource.links??[],uses:[]} as ResourceBook,acquisition);if(initial)plan.setBookPreparation(id,{action:"ensure_smart",formatId:crypto.randomUUID(),...initial});}
