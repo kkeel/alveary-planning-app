@@ -174,6 +174,10 @@ assert.match(bookCss,/grid-template-columns:28px var\(--bp-resource-track\)/);
 
 assert.match(bookContent,/full\?<div className="bp-sheet-scroll"/);
 assert.match(bookContent,/data-frozen=\{freezeResource\} data-slim=\{sheetNarrow\}/);
-assert.match(bookCss,/\.bp-full-ledger \.bp-sheet-scroll \{ overflow:auto/);
+assert.match(bookContent,/data-narrow=\{sheetNarrow\}/);
+assert.match(bookContent,/el\.clientWidth<sheetMinimum/);
+assert.match(bookCss,/\.bp-full-ledger \.bp-sheet-scroll \{ overflow:visible; max-height:none/);
+assert.match(bookCss,/\.bp-full-ledger \.bp-sheet-scroll\[data-narrow="true"\] \{ overflow:auto; max-height:min\(72svh,900px\); overscroll-behavior-y:auto/);
+assert.match(bookCss,/\.bp-sheet-scroll\[data-narrow="false"\] \.bp-sheet-grid \.bp-ledger-column-head \{ top:var\(--bp-column-sticky-top,160px\)/);
 assert.match(bookCss,/\.bp-full-ledger \.bp-sheet-grid \{ container-type:inline-size; min-width:var\(--bp-sheet-min\)/);
 assert.match(bookCss,/\.bp-sheet-grid \.bp-ledger-column-head \{ top:0/);
