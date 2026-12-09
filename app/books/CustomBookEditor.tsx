@@ -49,7 +49,7 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope}:{initialSco
  const existing=[...books.resources,...(plan.privateBooks?.definitions??[])].find(b=>b.id===existingId);
  const isbnKey=(v:string|null|undefined)=>(v??"").replace(/[^0-9X]/gi,"").toUpperCase();
  const titleKey=(v:string|null|undefined)=>(v??"").normalize("NFKD").replace(/[^a-z0-9]/gi,"").toLowerCase();
- const duplicate=!definition&&createNew&&[...books.resources,...(plan.privateBooks?.definitions??[])].find(b=>(isbnKey(draft.isbn)&&isbnKey(b.isbn)===isbnKey(draft.isbn))||(titleKey(draft.title)&&titleKey(b.title)===titleKey(draft.title)&&titleKey(b.author)===titleKey(draft.author)));
+ const duplicate=!definition&&createNew&&[...books.resources,...(plan.privateBooks?.definitions??[])].find(b=>(isbnKey(draft.isbn)&&isbnKey(b.isbn)===isbnKey(draft.isbn))||(titleKey(draft.title)&&titleKey(b.title)===titleKey(draft.title)&&titleKey(b.author)===titleKey(draft.author)&&(!isbnKey(draft.isbn)||!isbnKey(b.isbn))));
  const [discard,setDiscard]=useState(false);
  const existingUses=definition?plan.privateBooks?.uses.filter(u=>u.resourceId===definition.id)??[]:[];
  const [manage,setManage]=useState(false);
@@ -87,7 +87,7 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope}:{initialSco
    return;
   }
   if(definition)onSubmit({action:"edit_book",resourceId:definition.id,definition:normalized});
-  else onSubmit({action:"create_connected_book",requestId:crypto.randomUUID(),definition:normalized,courseChoiceId:school?selected!.courseChoiceId:null,topicId:school?selected!.topicId:null,terms:school?terms:[],library});
+  else onSubmit({action:"create_connected_book",requestId:crypto.randomUUID(),definition:normalized,courseChoiceId:school?selected!.courseChoiceId:null,topicId:school?selected!.topicId:null,terms:school?terms:[],library,...(library?{libraryStatus}:{})});
  }
  return <dialog ref={dialog} className="custom-course-editor" aria-labelledby="custom-book-heading" onCancel={e=>{e.preventDefault();dismiss();}}>
   <header><h2 id="custom-book-heading">{definition?"Edit Custom Book":"Add Book"}</h2><button type="button" aria-label="Close" onClick={dismiss}><X size={17}/></button></header>
@@ -104,7 +104,7 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope}:{initialSco
       {detailsOpen&&<><h3>Find a book</h3><label>Title, author or ISBN<input value={bookQuery} onChange={e=>{setBookQuery(e.target.value);setExistingId("");setCreateNew(false);}} placeholder="Search Alveary and your books"/></label>
       {matches.length>0&&<div className="custom-book-picker-list">{matches.map(b=><button type="button" key={b.id} aria-pressed={existingId===b.id} onClick={()=>{setExistingId(b.id);setCreateNew(false);}}><span>{b.title}</span><small>{b.author} · {b.id.startsWith("custom-")?"Your book":"Alveary"}</small></button>)}</div>}
       {bookQuery.trim().length>=2&&<button type="button" className="custom-add-option" onClick={()=>{setCreateNew(true);setExistingId("");setDraft(d=>({...d,title:d.title||bookQuery}));}}>+ Create a custom book</button>}
-      {library&&existing&&<label>Collection status<select value={libraryStatus} onChange={e=>setLibraryStatus(e.target.value as typeof libraryStatus)}><option value="owned">Owned</option><option value="borrowed">Borrowed</option><option value="wish">Wish List</option></select></label>}
+      {library&&(existing||createNew)&&<label>Collection status<select value={libraryStatus} onChange={e=>setLibraryStatus(e.target.value as typeof libraryStatus)}><option value="owned">Owned</option><option value="borrowed">Borrowed</option><option value="wish">Wish List</option></select></label>}
       {school&&<><label>Terms (optional)</label><div className="custom-grade-options">{[1,2,3].map(t=><button type="button" key={t} aria-pressed={terms.includes(t)} onClick={()=>setTerms(v=>v.includes(t)?v.filter(x=>x!==t):[...v,t])}>Term {t}</button>)}</div></>}
       </>}
     </>}
