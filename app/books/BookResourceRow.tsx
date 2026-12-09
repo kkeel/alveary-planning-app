@@ -209,6 +209,7 @@ export default function BookResourceRow({
               </span>}</>}
             </span>
           </button>
+          {!ledger&&visibleLinks.length>0&&<div className="bk-links-wide bk-book-heading-links bk-book-links" aria-label="Resource links">{visibleLinks.map((link,i)=><a key={i} href={link.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={12} aria-hidden="true"/>{link.label}</a>)}</div>}
           {fullLedger&&<div className="bk-full-byline"><span className="bk-book-byline">{book.author?"by "+book.author:""}{showDetails&&book.isbn?(book.author?" · ":"")+"ISBN/ASIN: "+book.isbn:""}</span><button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action bk-mini-info" aria-expanded={showDetails} aria-label={(showDetails?"Hide":"View")+" details for "+book.title} title={showDetails?"Hide details":"View details"} onClick={toggleDetails}><Info size={13} aria-hidden="true"/></button></div>}
           {book.memberOnly && !memberView && <span className="bk-book-member-icon"
             title="Alveary member resource — links are not public">
@@ -247,21 +248,21 @@ export default function BookResourceRow({
           Scope: {bookTermSummary(book)}
         </p>}
       {showDetails&&!ledger&&<p className="bk-book-scope-only bk-scope-before-links">Scope: {bookTermSummary(book)}</p>}
-      {visibleLinks.length>0 && !fullLedger &&
+
+        <div className="bk-links-narrow">{visibleLinks.length>0 && !fullLedger &&
             <div className="bk-book-heading-links bk-book-links" aria-label="Resource links">
               {visibleLinks.map((link,i)=><a key={i} href={link.url}
                 target="_blank" rel="noopener noreferrer">
                 <ExternalLink size={12} aria-hidden="true"/>{link.label}
               </a>)}
-            </div>}
-      </div>:<>      {visibleLinks.length>0 && !fullLedger &&
+            </div>}</div>
+      </div>:<>{visibleLinks.length>0 && !fullLedger &&
             <div className="bk-book-heading-links bk-book-links" aria-label="Resource links">
               {visibleLinks.map((link,i)=><a key={i} href={link.url}
                 target="_blank" rel="noopener noreferrer">
                 <ExternalLink size={12} aria-hidden="true"/>{link.label}
               </a>)}
-            </div>}
-</>}
+            </div>}</>}
       {showDetails && <div className="bk-book-description">
       {hasRationale && <div className="bk-book-rationale">
           <div className="bk-book-rationale-head">
