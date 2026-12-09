@@ -98,7 +98,8 @@ export default function BookResourceRow({
   const replacement=memberView&&plan.privateBooks?.uses.find(u=>u.replacesResourceId===book.id&&u.courseId===decisionCourseId&&u.topicId===decisionTopicId);
   const replacementBook=replacement&&([...catalog.resources,...(plan.privateBooks?.definitions??[])].find(b=>b.id===replacement.resourceId));
   const [undoError,setUndoError]=useState("");
-  async function undoSubstitution(){if(!replacement)return;setUndoError("");if(!await plan.savePrivateBook({action:"undo_book_substitution",courseChoiceId:replacement.courseChoiceId,topicId:replacement.topicId,originalId:book.id}))setUndoError("Could not remove the substitution. Please try again.");}
+  async function undoSubstitution(link=replacement){if(!link||!link.replacesResourceId)return;setUndoError("");if(!await plan.savePrivateBook({action:"undo_book_substitution",courseChoiceId:link.courseChoiceId,topicId:link.topicId,originalId:link.replacesResourceId}))setUndoError("Could not remove the substitution. Please try again.");}
+  const effectiveSubstitutions=planningView&&memberView?(plan.privateBooks?.uses??[]).filter(u=>u.resourceId===book.id&&u.replacesResourceId&&(consolidatedContexts?.length?consolidatedContexts.some(c=>c.courseId===u.courseId&&c.topicId===u.topicId):u.courseId===decisionCourseId&&u.topicId===decisionTopicId)):[];
   const excluded=status==="not_using"&&!replacement;
   const showDetails = excluded?excludedDetails:(controlledDetails ?? opened ?? defaultDetails);
   const toggleDetails = () => excluded?setExcludedDetails(v=>!v):onToggleDetails ? onToggleDetails() : setOpened(value=>!(value??defaultDetails));
@@ -179,6 +180,7 @@ export default function BookResourceRow({
   if(replacement&&replacementBook&&!ledger){
     const replacementStatus=plan.bookDecisions?.resources.find(r=>r.resourceId===replacement.resourceId)?.status??"use";
     const replacementResource={...replacementBook,type:"type" in replacementBook?replacementBook.type:null,rationale:"rationale" in replacementBook?replacementBook.rationale:("notes" in replacementBook?replacementBook.notes:null),memberOnly:"memberOnly" in replacementBook?replacementBook.memberOnly:false,links:replacementBook.links??[],uses:[]} as ResourceBook;
+    const replacementPrep=plan.bookPreparation?.find(r=>r.resourceId===replacement.resourceId);
     const replacementLinks=replacementResource.memberOnly?[]:replacementResource.links.filter(l=>/^https:\/\//.test(l.url));
     const changeReplacement=(value:import("./book-decisions.mjs").BookStatus)=>{if(!decisionCourseId)return;plan.setBookDecision(decisionCourseId,decisionTopicId,replacement.resourceId,value);if(plan.bookPreparation&&["need","have","borrow"].includes(value)){const initial=smartPreparationDefault(replacementResource,value);if(initial)plan.setBookPreparation(replacement.resourceId,{action:"ensure_smart",formatId:crypto.randomUUID(),...initial});}};
     return <article className="bk-book-row bk-replaced-row">
@@ -195,6 +197,7 @@ export default function BookResourceRow({
         <div className="bk-replacement-actions">
           <button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" aria-label="Change substitute" title="Change substitute" onClick={()=>setSubstitution({resourceId:book.id,courseId:decisionCourseId,topicId:decisionTopicId})}><Pencil size={14}/></button>
           <button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" aria-label="Remove substitution" title="Restore original recommendation" onClick={()=>void undoSubstitution()}>×</button>
+          {canDecide&&plan.bookPreparation&&<BookPreparationEditor record={replacementPrep} title={replacementBook.title} onChange={command=>plan.setBookPreparation(replacement.resourceId,command)} onAdd={()=>{plan.setBookPreparation(replacement.resourceId,{action:"add_smart",formatId:crypto.randomUUID(),...smartPreparationDefault(replacementResource,replacementStatus)});desk.focusBookPreparation(replacement.courseId,replacement.topicId,replacement.resourceId);}} onView={()=>desk.focusBookPreparation(replacement.courseId,replacement.topicId,replacement.resourceId)}/>}
           <BookStatusEditor status={replacementStatus} title={replacementBook.title} eligible={canDecide} defaultArea="school" onChange={changeReplacement}/>
         </div>
       </div>
@@ -260,6 +263,8 @@ export default function BookResourceRow({
         {!ledgerClosed && chooseOne && !groupedChoice && alternateTitles.length>0 &&
           <p className="bk-book-choices-inline">Choose this or {alternateTitles.join(" / ")}</p>}
 
+        {effectiveSubstitutions.length>1&&<details className="bk-original-reference"><summary><span>Substitutions</span><strong>{effectiveSubstitutions.length} original recommendations</strong></summary>{effectiveSubstitutions.map(u=><div className="bk-desk-substitution-context" key={u.id}><span>{catalog.resources.find(r=>r.id===u.replacesResourceId)?.title??u.replacesResourceId} · {curriculum.courses.find(c=>c.id===(u.topicId??u.courseId))?.title??u.courseId}</span><button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" aria-label="Change substitute for this recommendation" onClick={()=>setSubstitution({resourceId:u.replacesResourceId!,courseId:u.courseId,topicId:u.topicId})}><Pencil size={14}/></button><button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" aria-label="Remove this substitution" onClick={()=>void undoSubstitution(u)}>×</button></div>)}</details>}
+        {effectiveSubstitutions.length>0&&undoError&&<small role="alert">{undoError}</small>}
         {!ledger&&<>
         {!ledgerClosed&&consolidatedContexts&&<div className="bk-consolidated-contexts"><strong>Used with</strong>{consolidatedContexts.map(c=><span key={JSON.stringify([c.courseId,c.topicId])}>{c.path}</span>)}</div>}
         {schoolSharing&&(schoolSharing.paths.length>1||schoolSharing.students.length>1)&&<details className="bk-school-shared">
@@ -361,7 +366,8 @@ export default function BookResourceRow({
               </a>)}
             </div>}</div>}
       {statusControl && <div className="bk-book-actions">
-        {editControl}
+        {effectiveSubstitutions.length===1&&<><button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" title="Change substitute" aria-label="Change substitute" onClick={()=>{const u=effectiveSubstitutions[0];setSubstitution({resourceId:u.replacesResourceId!,courseId:u.courseId,topicId:u.topicId});}}><Pencil size={14}/></button><button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" title="Restore original recommendation" aria-label="Remove substitution" onClick={()=>void undoSubstitution(effectiveSubstitutions[0])}>×</button></>}
+        {effectiveSubstitutions.length===0&&editControl}
         {mini && !fullLedger && <button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action bk-mini-info"
           aria-expanded={showDetails} aria-label={(showDetails?"Hide":"View")+" details for "+book.title}
           title={showDetails?"Hide details":"View details"} onClick={toggleDetails}>
