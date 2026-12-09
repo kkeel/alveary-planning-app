@@ -50,12 +50,12 @@ export type PrivateCustomCourse = {
 export type CustomCourseDraft = Omit<PrivateCustomCourse,"id"|"schedules"> & {
   schedules: (Omit<PrivateCustomCourse["schedules"][number],"id"> & {id?:string})[];
 };
-export type PrivateBookDefinition = {id:string;title:string;author:string|null;isbn:string|null;notes:string|null;links?:{label:string;url:string}[]};
+export type PrivateBookDefinition = {primarySubject?:string|null;id:string;title:string;author:string|null;isbn:string|null;notes:string|null;links?:{label:string;url:string}[]};
 export type PrivateBookUse = {id:string;courseChoiceId:string;courseId:string;topicId:string|null;resourceId:string;terms:number[];replacesResourceId:string|null};
 export type PrivatePurchaseLine = {resourceId:string;formatId:string;purpose:"school"|"library";estimate:number|null;financial:"spent"|"cart"|"remaining";term:number|null};
 export type LibraryStatus = "owned"|"borrowed"|"wish";
 export type PrivateBooksSnapshot = {resourceId:string|null;definitions:PrivateBookDefinition[];uses:PrivateBookUse[];library:string[];libraryStatuses?:{resourceId:string;status:LibraryStatus}[];courseChoices:{courseId:string;courseChoiceId:string}[];purchaseLines:PrivatePurchaseLine[]};
-export type PrivateBookDraft = Omit<PrivateBookDefinition,"id">;
+export type PrivateBookDraft = Omit<PrivateBookDefinition,"id"|"primarySubject">;
 export type PrivateBookCommand =
   | {action:"create_custom_substitution";requestId:string;definition:PrivateBookDraft;courseChoiceId:string;topicId?:string|null;originalId:string}
   | {action:"create_connected_book";requestId:string;definition:PrivateBookDraft;courseChoiceId:string|null;topicId:string|null;terms:number[];library:boolean;libraryStatus?:LibraryStatus}
