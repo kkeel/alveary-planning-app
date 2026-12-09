@@ -175,6 +175,34 @@ export default function BookResourceRow({
   const hasDetailedPrimary=Boolean(publicNote||hasGuidance||hasPublicMemberNote||
     false);
 
+  // The original recommendation remains reference material; the effective resource owns the visible acquisition controls.
+  if(replacement&&replacementBook&&!ledger){
+    const replacementStatus=plan.bookDecisions?.resources.find(r=>r.resourceId===replacement.resourceId)?.status??"use";
+    const replacementResource={...replacementBook,type:"type" in replacementBook?replacementBook.type:null,rationale:"rationale" in replacementBook?replacementBook.rationale:("notes" in replacementBook?replacementBook.notes:null),memberOnly:"memberOnly" in replacementBook?replacementBook.memberOnly:false,links:replacementBook.links??[],uses:[]} as ResourceBook;
+    const replacementLinks=replacementResource.memberOnly?[]:replacementResource.links.filter(l=>/^https:\/\//.test(l.url));
+    const replacementPrep=plan.bookPreparation?.find(r=>r.resourceId===replacement.resourceId);
+    const changeReplacement=(value:import("./book-decisions.mjs").BookStatus)=>{if(!decisionCourseId)return;plan.setBookDecision(decisionCourseId,decisionTopicId,replacement.resourceId,value);if(plan.bookPreparation&&["need","have","borrow"].includes(value)){const initial=smartPreparationDefault(replacementResource,value);if(initial)plan.setBookPreparation(replacement.resourceId,{action:"ensure_smart",formatId:crypto.randomUUID(),...initial});}};
+    return <article className="bk-book-row bk-replaced-row">
+      <div className="bk-replacement-primary">
+        <ResourceCover book={replacementBook} mini={mini}/>
+        <div className="bk-replacement-main">
+          <div className="bk-replacement-label"><Replace size={13} aria-hidden="true"/> Substitute</div>
+          <div className="bk-book-heading-text"><span className="bk-book-title-line"><strong>{replacementBook.title}</strong></span>{(replacementBook.author||replacementBook.isbn)&&<span className="bk-book-byline">{replacementBook.author?"by "+replacementBook.author:""}{replacementBook.author&&replacementBook.isbn?" · ":""}{replacementBook.isbn?"ISBN/ASIN: "+replacementBook.isbn:""}</span>}</div>
+          <p className="bk-book-scope-only">Scope: {bookTermSummary(book)}</p>
+          {replacementLinks.length>0&&<div className="bk-book-links">{replacementLinks.map((link,i)=><a key={i} href={link.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={12}/>{link.label}</a>)}</div>}
+          {plan.bookPreparation&&replacementStatus!=="use"&&<BookPreparationLines record={replacementPrep} title={replacementBook.title} onChange={command=>plan.setBookPreparation(replacement.resourceId,command)} onAdd={()=>plan.setBookPreparation(replacement.resourceId,{action:"add_smart",formatId:crypto.randomUUID(),...smartPreparationDefault(replacementResource,replacementStatus)})}/>}
+          <details className="bk-original-reference"><summary><span>Original recommendation</span><strong>{book.title}</strong></summary><div className="bk-original-reference-body"><ResourceCover book={book} mini/><div>{book.author&&<span className="bk-book-byline">by {book.author}</span>}{book.isbn&&<span className="bk-book-byline">ISBN/ASIN: {book.isbn}</span>}{book.rationale&&<p>{book.rationale}</p>}{additionalRationales.map((text,i)=><p key={i}>{text}</p>)}{visibleLinks.length>0&&<div className="bk-book-links">{visibleLinks.map((link,i)=><a key={i} href={link.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={12}/>{link.label}</a>)}</div>}</div></div></details>
+          {undoError&&<small role="alert">{undoError}</small>}
+        </div>
+        <div className="bk-replacement-actions">
+          <button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" aria-label="Change substitute" title="Change substitute" onClick={()=>setSubstitution({resourceId:book.id,courseId:decisionCourseId,topicId:decisionTopicId})}><Pencil size={14}/></button>
+          <button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" aria-label="Remove substitution" title="Restore original recommendation" onClick={()=>void undoSubstitution()}>×</button>
+          <BookStatusEditor status={replacementStatus} title={replacementBook.title} eligible={canDecide} defaultArea="school" onChange={changeReplacement}/>
+        </div>
+      </div>
+      {substitution&&<BookSubstitutionEditor target={substitution} onClose={()=>setSubstitution(null)}/>}
+    </article>;
+  }
   if(excluded&&!showDetails)return <article className="bk-book-row bk-excluded-row"><button type="button" className="bk-book-expand" aria-expanded={false} onClick={toggleDetails}><strong>{book.title}</strong></button>{editControl}<button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" aria-label={"Show details for "+book.title} onClick={toggleDetails}><Info size={15}/></button>{statusControl}</article>;
   return <article data-preparation-book={planningView?book.id:undefined} data-preparation-course={planningView?decisionCourseId:undefined} data-preparation-topic={planningView?(decisionTopicId??""):undefined} className={"bk-book-row" + (mini ? " is-mini" : "")+(ledger?" bk-ledger-row":"")+(ledgerClosed?" is-ledger-closed":"")}>
 
