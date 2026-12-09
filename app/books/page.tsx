@@ -170,7 +170,7 @@ function BookListContent() {
         </div>
       </div>
     </header>
-    {customBookOpen&&signedIn&&plan.privateBooks&&<CustomBookEditor onClose={()=>setCustomBookOpen(false)} onSaved={()=>{setQuery("");setTerm("all");setSubject("");desk.setGrades([]);desk.setCountry("all");desk.setBookListFilters(emptyBookFilters());}}/>}
+    {customBookOpen&&signedIn&&plan.privateBooks&&<CustomBookEditor onClose={()=>setCustomBookOpen(false)} onSaved={()=>{}}/>}
     <div className="cx-toolbar-sticky bk-list-toolbar" id="bk-page-toolbar">
       <div className="cx-toolbar" aria-label="Book List tools">
         {signedIn && <div className="cx-mode-switch" role="group" aria-label="Book views">
@@ -180,6 +180,7 @@ function BookListContent() {
             aria-pressed={mode==="plan"} onClick={()=>{setGradesOpen(false);desk.setBookMode("plan");}}><NotebookPen size={14}/> Planning</button>
         </div>}
         {mode==="plan"&&<div className="bp-focus-tabs" role="group" aria-label="Book overview selection">{([{key:"books",label:"Books overview",Icon:BookOpen},{key:"preparation",label:"Preparation",Icon:ListChecks},{key:"budget",label:"Budget",Icon:DollarSign}] as const).map(({key,label,Icon})=><button key={key} type="button" className={desk.bookTab===key?"is-active":""} aria-pressed={desk.bookTab===key} onClick={()=>desk.setBookTab(key)}><Icon size={15} aria-hidden="true"/>{label}</button>)}</div>}
+        {signedIn&&mode==="plan"&&plan.ready&&plan.privateBooks&&<button type="button" className="cx-print" title="Add Custom Book" aria-label="Add Custom Book" onClick={()=>setCustomBookOpen(true)}><AddBookIcon/></button>}
         {mode==="browse" && <>
           <div className="bk-detail-scope-controls">
             <DetailViewSwitch label="Book List" value={density} onChange={changeDensity} resourceMode/>
@@ -187,7 +188,7 @@ function BookListContent() {
               onClick={signedInScope==="school"?browseBookList:returnToMyBooks}>
               {signedInScope==="school" ? "Browse Book List" : "Return to My Books"}
             </button>}
-            {signedIn&&signedInScope==="school"&&!requestedId&&plan.ready&&plan.privateBooks&&<button type="button" className="planning-icon-control" title="Add Custom Book" aria-label="Add Custom Book" onClick={()=>setCustomBookOpen(true)}><AddBookIcon/></button>}
+            
           </div>
           <button type="button" className="cx-mobile-filter-toggle"
             aria-controls="bk-toolbar-filter-tools" aria-expanded={mobileFiltersOpen}
@@ -213,6 +214,7 @@ function BookListContent() {
               <Search size={15} aria-hidden="true"/><span className="sr-only">Search books, courses, or topics</span>
               <input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find a book"/>
             </label>
+            {signedIn&&signedInScope==="school"&&!requestedId&&plan.ready&&plan.privateBooks&&<button type="button" className="cx-print" title="Add Custom Book" aria-label="Add Custom Book" onClick={()=>setCustomBookOpen(true)}><AddBookIcon/></button>}
           </div>
         </>}
       </div>
