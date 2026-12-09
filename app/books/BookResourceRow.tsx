@@ -15,26 +15,11 @@ import {usePlanningDesk} from "../components/PlanningDeskContext";
 import {useDemoPlan} from "../components/DemoPlanContext";
 import {bookDecision} from "./book-decisions.mjs";
 import {topicHasAssignedStudent} from "../components/topic-assignment.mjs";
-import covers from "./book-cover-map.json";
+import ResourceCover from "./ResourceCover";
 import publishedNotes from "./public-resource-notes-preview.json";
 
 type Density = "compact" | "topics" | "detailed";
 type CourseLabel = { title:string; subject:string };
-
-function ResourceCover({ book, mini }: { book:ResourceBook; mini:boolean }) {
-  const [failed,setFailed] = useState(false);
-  const legacyId = (covers.legacyResourceIds as Record<string,string>)[book.id];
-  // Airtable-sourced covers copied into this app's own GitHub Pages assets
-  // supersede the previous year's immutable GitHub thumbnail when available.
-  const local = (covers.newCoverIds as string[]).includes(book.id);
-  const src = local ? "/book-covers/" + encodeURIComponent(book.id) + ".webp"
-    : legacyId ? covers.imageBase + encodeURIComponent(legacyId) + ".webp" : null;
-  return <span className={"bk-cover" + (mini ? " is-mini" : "")} aria-hidden="true">
-    {src && !failed ? <img src={src} alt="" loading="lazy"
-      decoding="async" onError={()=>setFailed(true)} /> :
-      <BookOpen size={mini ? 17 : 27} strokeWidth={1.35}/>}
-  </span>;
-}
 
 /** Cover-led book list: familiar title, author, rationale and purchase options,
  * with the same expand-on-click behavior as the Course List. */
@@ -177,7 +162,7 @@ export default function BookResourceRow({
 
     <div className={"bk-book-line"+(statusControl?" has-book-actions":"")}>
       <div className="bk-book-cover-column">
-        <ResourceCover book={book} mini={mini}/>
+        <ResourceCover book={book} mini={mini} subject={courseByEdition.get(book.uses[0]?.editionId??"")?.subject??plan.customCourses.find(c=>"custom:"+c.id===decisionCourseId)?.subject}/>
         {!mini && coverRole && <span className="bk-book-role" title={role}>{coverRole}</span>}
       </div>
       <div className="bk-book-main">
