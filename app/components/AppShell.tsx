@@ -269,7 +269,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        {!publicCatalog && <AuthStatusBar />}
+        {(!publicCatalog || status === "public") && <AuthStatusBar />}
 
         <div className={"shell-page-layout" + (showDesk ? " has-planning-desk" : "") +
           (showCompanionRail ? " has-companion-rail" : "")}>
