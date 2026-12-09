@@ -169,7 +169,6 @@ function BookListContent() {
             "Browse the books and resources used in Alveary."}</p>
         </div>
       </div>
-      {signedIn&&mode==="browse"&&signedInScope==="school"&&!requestedId&&plan.ready&&plan.privateBooks&&<button type="button" className="bk-browse-switch" onClick={()=>setCustomBookOpen(true)}><AddBookIcon/> Add Custom Book</button>}
     </header>
     {customBookOpen&&signedIn&&plan.privateBooks&&<CustomBookEditor onClose={()=>setCustomBookOpen(false)} onSaved={()=>{setQuery("");setTerm("all");setSubject("");desk.setGrades([]);desk.setCountry("all");desk.setBookListFilters(emptyBookFilters());}}/>}
     <div className="cx-toolbar-sticky bk-list-toolbar" id="bk-page-toolbar">
@@ -188,6 +187,7 @@ function BookListContent() {
               onClick={signedInScope==="school"?browseBookList:returnToMyBooks}>
               {signedInScope==="school" ? "Browse Book List" : "Return to My Books"}
             </button>}
+            {signedIn&&signedInScope==="school"&&!requestedId&&plan.ready&&plan.privateBooks&&<button type="button" className="planning-icon-control" title="Add Custom Book" aria-label="Add Custom Book" onClick={()=>setCustomBookOpen(true)}><AddBookIcon/></button>}
           </div>
           <button type="button" className="cx-mobile-filter-toggle"
             aria-controls="bk-toolbar-filter-tools" aria-expanded={mobileFiltersOpen}
