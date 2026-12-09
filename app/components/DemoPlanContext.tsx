@@ -1,12 +1,15 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import {applyPreparation,validPreparationSnapshot,type BookPreparation,type PreparationCommand} from "../books/book-preparation.mjs";
+import {applyPreparation,syncPreparationStatus,acquiredBookStatus,validPreparationSnapshot,type BookPreparation,type PreparationCommand} from "../books/book-preparation.mjs";
 import type { BookDecisions,BookStatus } from "../books/book-decisions.mjs";
 import { usePlannerAuth } from "./PlannerAuthProvider";
 import { demoteIfNoAssignedTopics, isTopicAssigned } from "./topic-assignment.mjs";
 import { nextCourseIdeaAll, isUnusedSavedCourse } from "../courses/list-row-status.mjs";
 import catalog from "../courses/catalog-preview.json";
+import bookCatalog from "../books/catalog-resources-preview.json";
+import {smartPreparationDefault} from "../books/book-smart-preparation.mjs";
+import type {ResourceBook} from "../books/book-relationships.mjs";
 import { readConfirmedPlan, writeConfirmedPlan, clearConfirmedPlans, canAcceptRefresh } from "./confirmed-plan-cache.mjs";
 import { previewCustomCourse } from "./optimistic-custom-course.mjs";
 import { validCustomSnapshot, customId } from "./custom-course-snapshot.mjs";
@@ -665,7 +668,7 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
       const resources=status==="not_using"||status==="unreviewed"?previous.resources:[...previous.resources.filter(x=>x.resourceId!==resourceId),{resourceId,status}];
       const books=current.privateBooks;
       const privateBooks=status==="have"&&books?{...books,library:[...new Set([...books.library,resourceId])],libraryStatuses:[...(books.libraryStatuses??books.library.map(resourceId=>({resourceId,status:"wish" as const}))).filter(s=>s.resourceId!==resourceId),{resourceId,status:"owned" as const}]}:books;
-      return {...current,privateBooks,bookDecisions:{resources,contexts:[...contexts,{courseId,topicId,resourceId,decision}]}};
+      return {...current,privateBooks,bookPreparation:current.bookPreparation?syncPreparationStatus(current.bookPreparation,resourceId,previous.resources.find(r=>r.resourceId===resourceId)?.status,status,smartPreparationDefault((bookCatalog.resources.find(r=>r.id===resourceId)??{id:resourceId,links:[]}) as ResourceBook,"need").method):current.bookPreparation,bookDecisions:{resources,contexts:[...contexts,{courseId,topicId,resourceId,decision}]}};
     });
   },[mutate,snapshot.bookDecisions]);
 
@@ -715,7 +718,11 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
         const status:LibraryStatus=command.task==="purchase"||prior.some(s=>s.resourceId===resourceId&&s.status==="owned")?"owned":"borrowed";
         privateBooks={...books,library:[...new Set([...books.library,resourceId])],libraryStatuses:[...prior.filter(s=>s.resourceId!==resourceId),{resourceId,status}]};
       }
-      return {...current,privateBooks,bookPreparation:applyPreparation(current.bookPreparation,resourceId,command)};
+      const bookPreparation=applyPreparation(current.bookPreparation,resourceId,command);
+      const decisions=current.bookDecisions;
+      const prior=decisions?.resources.find(r=>r.resourceId===resourceId);
+      const next=prior&&["set_task","format_ready","resource_ready","remove_format"].includes(command.action)?acquiredBookStatus(bookPreparation.find(r=>r.resourceId===resourceId),prior.status):prior?.status;
+      return {...current,privateBooks,bookPreparation,bookDecisions:decisions&&prior&&next!==undefined&&next!==prior.status?{...decisions,resources:decisions.resources.map(r=>r.resourceId===resourceId?{...r,status:next}:r)}:decisions};
     });
   },[mutate,snapshot.bookPreparation]);
 

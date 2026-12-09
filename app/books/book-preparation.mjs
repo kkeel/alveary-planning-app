@@ -64,3 +64,22 @@ export function validPreparationSnapshot(value){
  const own=(obj,key)=>typeof key==="string"&&Object.hasOwn(obj,key);
  return Array.isArray(value)&&value.every(r=>object(r)&&typeof r.resourceId==="string"&&typeof r.quickReady==="boolean"&&Number.isSafeInteger(r.revision)&&r.revision>=0&&Array.isArray(r.formats)&&r.formats.every(f=>object(f)&&typeof f.id==="string"&&own(formatLabels,f.format)&&own(methodLabels,f.method)&&typeof f.ready==="boolean"&&(f.quantity===null||(Number.isInteger(f.quantity)&&f.quantity>=1&&f.quantity<=999))&&(f.unitPriceCents===undefined||f.unitPriceCents===null||(Number.isSafeInteger(f.unitPriceCents)&&f.unitPriceCents>=0&&f.unitPriceCents<=99999999))&&(f.paid===undefined||typeof f.paid==="boolean")&&Array.isArray(f.tasks)&&f.tasks.every(t=>object(t)&&own(taskProgress,t.action)&&taskProgress[t.action].includes(t.progress))));
 }
+
+/** A single unfinished acquisition can follow an explicit status change.
+ * Paid/received purchases keep their acquisition history. */
+export function syncPreparationStatus(records,resourceId,previous,status,defaultMethod="purchase"){
+ if(previous===status||!["need","have","borrow"].includes(status))return records;
+ const r=records.find(x=>x.resourceId===resourceId);
+ if(!r||r.formats.length>1)return records;
+ if(!r.formats.length)return r.quickReady?records.map(x=>x===r?{...x,quickReady:false,revision:x.revision+1}:x):records;
+ const f=r.formats[0],t=f.tasks[0];
+ if(f.paid||(t?.action==="purchase"&&["ordered","received","backordered"].includes(t.progress)))return records;
+ const method=status==="have"?"have":status==="borrow"?"borrow":defaultMethod;
+ const task=method==="borrow"?"request":method==="have"?null:method;
+ return records.map(x=>x===r?{...x,quickReady:false,revision:x.revision+1,formats:[{...f,method:method==="save"||method==="print"?"undecided":method,ready:false,tasks:task?[{action:task,progress:"pending"}]:[]}]}:x);
+}
+export function acquiredBookStatus(record,status){
+ if(!record||!["use","need","have","borrow"].includes(status)||!record.formats.length&&!record.quickReady)return status;
+ if(!record.quickReady&&!record.formats.every(f=>f.ready||f.tasks.some(taskComplete)))return status;
+ return status==="borrow"||record.formats.some(f=>f.method==="borrow"||f.tasks.some(t=>t.action==="request"))?"borrow":"have";
+}

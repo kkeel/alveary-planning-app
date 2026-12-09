@@ -167,3 +167,26 @@ assert.match(prepCss,/\.bk-prep-inline-row\.has-inline-cost \{ grid-template-col
 const alignedCostEditor=readFileSync(new URL("../app/books/BookPreparationEditor.tsx",import.meta.url),"utf8");
 assert.match(alignedCostEditor,/showCosts\?" has-inline-cost":""/);
 assert.match(alignedCostEditor,/showCosts&&\(cost\?<BookInlineCost[^>]*\/>:<span className="bk-inline-cost-placeholder" aria-hidden="true"\/>\)/);
+
+import {syncPreparationStatus,acquiredBookStatus} from "../app/books/book-preparation.mjs";
+let sync=applyPreparation([],"sync",{action:"add_smart",formatId:"digital",format:"ebook",method:"have"});
+sync=syncPreparationStatus(sync,"sync","have","need");
+assert.equal(sync[0].formats[0].format,"ebook");
+assert.equal(sync[0].formats[0].tasks[0].action,"purchase");
+assert.equal(sync[0].formats[0].ready,false);
+sync=syncPreparationStatus(sync,"sync","need","have");
+assert.equal(sync[0].formats[0].method,"have");
+assert.equal(sync[0].formats[0].ready,false);
+assert.equal(syncPreparationStatus(sync,"sync","have","have"),sync);
+sync=syncPreparationStatus(sync,"sync","have","need");
+sync=applyPreparation(sync,"sync",{action:"set_task",formatId:"digital",task:"purchase",progress:"received"});
+assert.equal(acquiredBookStatus(sync[0],"need"),"have");
+assert.equal(syncPreparationStatus(sync,"sync","need","have"),sync,"Preserve paid purchase history");
+sync=applyPreparation(sync,"sync",{action:"add_smart",formatId:"print",format:"pdf",method:"print"});
+assert.equal(acquiredBookStatus(sync[0],"need"),"need");
+assert.equal(syncPreparationStatus(sync,"sync","need","have"),sync,"Preserve multiple lines");
+sync=applyPreparation(sync,"sync",{action:"set_task",formatId:"print",task:"print",progress:"printed"});
+assert.equal(acquiredBookStatus(sync[0],"need"),"have");
+const borrowed=applyPreparation(applyPreparation([],"borrowed",{action:"add_smart",formatId:"physical",format:"physical",method:"borrow"}),"borrowed",{action:"set_task",formatId:"physical",task:"request",progress:"received"});
+assert.equal(acquiredBookStatus(borrowed[0],"borrow"),"borrow");
+console.log("Acquisition synchronization: format retention, readiness, paid history, multiple lines and borrowed receipt passed.");
