@@ -662,7 +662,9 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
       const contexts=previous.contexts.filter(x=>!(x.courseId===courseId&&x.topicId===topicId&&x.resourceId===resourceId));
       const decision=status==="not_using"||status==="unreviewed"?status:"include";
       const resources=status==="not_using"||status==="unreviewed"?previous.resources:[...previous.resources.filter(x=>x.resourceId!==resourceId),{resourceId,status}];
-      return {...current,bookDecisions:{resources,contexts:[...contexts,{courseId,topicId,resourceId,decision}]}};
+      const books=current.privateBooks;
+      const privateBooks=status==="have"&&books?{...books,library:[...new Set([...books.library,resourceId])],libraryStatuses:[...(books.libraryStatuses??books.library.map(resourceId=>({resourceId,status:"wish" as const}))).filter(s=>s.resourceId!==resourceId),{resourceId,status:"owned" as const}]}:books;
+      return {...current,privateBooks,bookDecisions:{resources,contexts:[...contexts,{courseId,topicId,resourceId,decision}]}};
     });
   },[mutate,snapshot.bookDecisions]);
 
@@ -672,6 +674,22 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
     const optimistic=(current:DemoPlanSnapshot):DemoPlanSnapshot=>{
       const books=current.privateBooks;if(!books)return current;
       if(command.action==="edit_book")return {...current,privateBooks:{...books,definitions:books.definitions.map(d=>d.id===command.resourceId?{...d,...command.definition}:d)}};
+      if(command.action==="set_library_status"||command.action==="library_add_book"||command.action==="library_remove_book"){
+        const id=command.resourceId;
+        const prior=books.libraryStatuses??books.library.map(resourceId=>({resourceId,status:"wish" as const}));
+        const status=command.action==="set_library_status"?command.status:prior.find(s=>s.resourceId===id)?.status??"wish";
+        const remove=command.action==="library_remove_book";
+        return {...current,privateBooks:{...books,library:remove?books.library.filter(x=>x!==id):[...new Set([...books.library,id])],libraryStatuses:remove?prior.filter(s=>s.resourceId!==id):[...prior.filter(s=>s.resourceId!==id),{resourceId:id,status}]}};
+      }
+      if(command.action==="connect_book"||command.action==="disconnect_book"){
+        const choice=books.courseChoices.find(c=>c.courseChoiceId===command.courseChoiceId);
+        if(!choice)return current;
+        const matches=(u:PrivateBookUse)=>u.resourceId===command.resourceId&&u.courseChoiceId===choice.courseChoiceId&&u.topicId===(command.topicId??null)&&!u.replacesResourceId;
+        const existing=books.uses.find(matches);
+        const uses=command.action==="disconnect_book"?books.uses.filter(u=>!matches(u)):existing?books.uses.map(u=>matches(u)?{...u,terms:command.terms??[]}:u):[...books.uses,{id:crypto.randomUUID(),resourceId:command.resourceId,courseChoiceId:choice.courseChoiceId,courseId:choice.courseId,topicId:command.topicId??null,terms:command.terms??[],replacesResourceId:null}];
+        const decisions=current.bookDecisions;
+        return {...current,privateBooks:{...books,uses},bookDecisions:command.action==="connect_book"&&decisions&&!decisions.resources.some(r=>r.resourceId===command.resourceId)?{...decisions,resources:[...decisions.resources,{resourceId:command.resourceId,status:"use"}]}:decisions};
+      }
       if(command.action!=="create_connected_book")return current;
       const id="custom-"+command.requestId;
       const choice=books.courseChoices.find(c=>c.courseChoiceId===command.courseChoiceId);
@@ -679,7 +697,8 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
       const uses=choice&&!books.uses.some(u=>u.resourceId===id&&u.courseChoiceId===choice.courseChoiceId&&u.topicId===command.topicId)?[...books.uses,{id:command.requestId,courseChoiceId:choice.courseChoiceId,courseId:choice.courseId,topicId:command.topicId,resourceId:id,terms:command.terms,replacesResourceId:null}]:books.uses;
       const library=command.library?[...new Set([...books.library,id])]:books.library;
       const decisions=current.bookDecisions;
-      return {...current,privateBooks:{...books,definitions,uses,library},bookDecisions:choice&&decisions&&!decisions.resources.some(r=>r.resourceId===id)?{...decisions,resources:[...decisions.resources,{resourceId:id,status:"use"}]}:decisions};
+      const libraryStatuses=command.library?[...(books.libraryStatuses??books.library.map(resourceId=>({resourceId,status:"wish" as const}))).filter(s=>s.resourceId!==id),{resourceId:id,status:"wish" as const}]:books.libraryStatuses;
+      return {...current,privateBooks:{...books,definitions,uses,library,libraryStatuses},bookDecisions:choice&&decisions&&!decisions.resources.some(r=>r.resourceId===id)?{...decisions,resources:[...decisions.resources,{resourceId:id,status:"use"}]}:decisions};
     };
     return (await mutate(action,fields,optimistic,true))===true;
   },[mutate,snapshot.privateBooks]);
