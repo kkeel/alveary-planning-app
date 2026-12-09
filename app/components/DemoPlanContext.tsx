@@ -705,7 +705,17 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
 
   const setBookPreparation=useCallback((resourceId:string,command:PreparationCommand)=>{
     if(!snapshot.bookPreparation)return;
-    void mutate("set_book_preparation",{resourceId,preparation:command},current=>current.bookPreparation?{...current,bookPreparation:applyPreparation(current.bookPreparation,resourceId,command)}:current);
+    void mutate("set_book_preparation",{resourceId,preparation:command},current=>{
+      if(!current.bookPreparation)return current;
+      const books=current.privateBooks;
+      let privateBooks=books;
+      if(books&&command.action==="set_task"&&command.progress==="received"&&(command.task==="purchase"||command.task==="request")){
+        const prior=books.libraryStatuses??books.library.map(resourceId=>({resourceId,status:"wish" as const}));
+        const status:LibraryStatus=command.task==="purchase"||prior.some(s=>s.resourceId===resourceId&&s.status==="owned")?"owned":"borrowed";
+        privateBooks={...books,library:[...new Set([...books.library,resourceId])],libraryStatuses:[...prior.filter(s=>s.resourceId!==resourceId),{resourceId,status}]};
+      }
+      return {...current,privateBooks,bookPreparation:applyPreparation(current.bookPreparation,resourceId,command)};
+    });
   },[mutate,snapshot.bookPreparation]);
 
   const saveGroup = useCallback((name: string, studentIds: string[], groupId?: string) =>
