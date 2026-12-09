@@ -70,7 +70,8 @@ export function validPreparationSnapshot(value){
 export function syncPreparationStatus(records,resourceId,previous,status,defaultMethod="purchase"){
  if(previous===status||!["need","have","borrow"].includes(status))return records;
  const r=records.find(x=>x.resourceId===resourceId);
- if(!r||r.formats.length!==1)return records;
+ if(!r||r.formats.length>1)return records;
+ if(!r.formats.length)return r.quickReady?records.map(x=>x===r?{...x,quickReady:false,revision:x.revision+1}:x):records;
  const f=r.formats[0],t=f.tasks[0];
  if(f.paid||(t?.action==="purchase"&&["ordered","received","backordered"].includes(t.progress)))return records;
  const method=status==="have"?"have":status==="borrow"?"borrow":defaultMethod;
