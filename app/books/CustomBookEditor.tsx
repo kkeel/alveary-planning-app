@@ -30,7 +30,7 @@ export function CustomBookEditorProvider({children}:{children:ReactNode}){
  const definition=target&&target!=="new"?plan.privateBooks?.definitions.find(d=>d.id===target):undefined;
  return <BookEditorContext.Provider value={{available:available&&!pending&&!recovery,open:(id,scope="school")=>{if(available&&!busy.current&&!recovery){setScope(scope);setTarget(id??"new");}}}}>
   {children}
-  {available&&recovery&&<div className="custom-save-recovery" role="alert"><strong>Custom book save not confirmed</strong><p>Your changes were kept for retry. Creating again with this same request will not duplicate the book.</p><div><button type="button" onClick={()=>setRecovery(null)}>Dismiss</button><button type="button" onClick={()=>void submit(recovery)}>Retry save</button></div></div>}
+  {available&&recovery&&<div className="custom-save-recovery" role="alert"><strong>Book save not confirmed</strong><p>Your changes were kept for retry. Retrying uses the same request.</p><div><button type="button" onClick={()=>setRecovery(null)}>Dismiss</button><button type="button" onClick={()=>void submit(recovery)}>Retry save</button></div></div>}
   {available&&target&&(target==="new"||definition)&&<CustomBookEditor key={target} definition={definition} initialScope={scope} onClose={()=>setTarget(null)} onSubmit={submit}/>}
  </BookEditorContext.Provider>;
 }
@@ -83,8 +83,7 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope}:{initialSco
   if(!valid||connectionBusy)return;
   const normalized={title:draft.title.trim(),author:draft.author?.trim()||null,isbn:draft.isbn?.trim()||null,notes:draft.notes?.trim()||null};
   if(!definition&&existing){
-   const ok=school&&selected?await changeConnection({action:"connect_book",resourceId:existing.id,courseChoiceId:selected.courseChoiceId,topicId:selected.topicId,terms}):await changeConnection({action:"set_library_status",resourceId:existing.id,status:libraryStatus});
-   if(ok)onClose();
+   onSubmit(school&&selected?{action:"connect_book",resourceId:existing.id,courseChoiceId:selected.courseChoiceId,topicId:selected.topicId,terms}:{action:"set_library_status",resourceId:existing.id,status:libraryStatus});
    return;
   }
   if(definition)onSubmit({action:"edit_book",resourceId:definition.id,definition:normalized});
