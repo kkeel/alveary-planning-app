@@ -65,6 +65,7 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope,preselected}
  const [acquisition,setAcquisition]=useState<Acquisition>("use");
  const [libraryStatus,setLibraryStatus]=useState<"owned"|"borrowed"|"wish">("wish");
  const courseEditor=useCustomCourseEditor();
+ const [addingCourse,setAddingCourse]=useState(false);
  const [newCourse,setNewCourse]=useState<{title:string;subject:string;before:string[]}|null>(null);
  const matches=[...books.resources,...(plan.privateBooks?.definitions??[])].filter(b=>bookQuery.trim().length>=2&&[b.title,b.author,b.isbn].join(" ").toLowerCase().includes(bookQuery.trim().toLowerCase())).slice(0,30);
  const existing=[...books.resources,...(plan.privateBooks?.definitions??[])].find(b=>b.id===existingId);
@@ -94,7 +95,7 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope,preselected}
     ...assigned.map(t=>({...root,key:choice.courseChoiceId+":"+t.topicId,topicId:t.topicId,label:single?name:(catalog.get(t.topicId)?.title??"Topic"),students:studentNames(plan.students.filter(s=>topicHasAssignedStudent(c,t.topicId,[s])).map(s=>s.id))})),
   ];
  }).sort((a,b)=>a.subject.localeCompare(b.subject)||a.parent.localeCompare(b.parent));
- useEffect(()=>{if(!newCourse)return;const matches=options.filter(o=>o.custom&&o.parent===newCourse.title&&o.subject===newCourse.subject&&!newCourse.before.includes(o.courseChoiceId));if(matches.length===1){setSubject(matches[0].subject);setCourseChoice(matches[0].courseChoiceId);setDestination(matches[0].key);setDetailsOpen(true);setNewCourse(null);}},[newCourse,options]);
+ useEffect(()=>{if(!newCourse)return;const matches=options.filter(o=>o.custom&&o.parent===newCourse.title&&o.subject===newCourse.subject&&!newCourse.before.includes(o.courseChoiceId));if(matches.length===1){setSubject(matches[0].subject);setCourseChoice(matches[0].courseChoiceId);setDestination(matches[0].key);setDetailsOpen(true);setNewCourse(null);setAddingCourse(false);}},[newCourse,options]);
  const visible=options.filter(o=>[o.subject,o.parent,o.label,o.students].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
  const subjects=[...new Set(visible.map(o=>o.subject))];
  const selected=options.find(o=>o.key===destination);
@@ -115,7 +116,7 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope,preselected}
  return <dialog ref={dialog} className="custom-course-editor custom-book-editor" aria-labelledby="custom-book-heading" onCancel={e=>{e.preventDefault();dismiss();}}>
   <header><h2 id="custom-book-heading">{definition?"Edit Custom Book":"Add Book"}</h2><button type="button" aria-label="Close" onClick={dismiss}><X size={17}/></button></header>
   <div className="custom-course-body">
-   <fieldset style={{border:0,padding:0,margin:0,display:"grid",gap:12,minWidth:0}}>
+   {addingCourse?<div className="bk-course-adding" role="status" aria-live="polite"><span className="bk-course-adding-spinner" aria-hidden="true"/><strong>Adding your course…</strong><p>Your book details will be ready in a moment.</p></div>:<fieldset style={{border:0,padding:0,margin:0,display:"grid",gap:12,minWidth:0}}>
     {!definition&&<>
       <div className="custom-book-destinations" role="group" aria-label="Book destination">
        <button type="button" aria-pressed={school} onClick={()=>{setSchool(true);setLibrary(false);setDetailsOpen(Boolean(destination));}}><span><BookDestinationIcon area="school"/>{school&&<Check size={16}/>}</span><strong>School Plan</strong><small>Connect to a course</small></button>
@@ -124,7 +125,7 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope,preselected}
       {school&&(!detailsOpen?<><h3>Choose a course</h3><label>Subject<select value={subject} onChange={e=>{setSubject(e.target.value);setCourseChoice("");setDestination("");}}><option value="">Choose subject</option>{[...new Set(options.map(o=>o.subject))].map(s=><option key={s}>{s}</option>)}</select></label>
       {subject&&<label>Course<select value={courseChoice} onChange={e=>{const id=e.target.value;setCourseChoice(id);const rows=options.filter(o=>o.courseChoiceId===id);setDestination(rows.length===1?rows[0].key:"");}}><option value="">Choose course</option>{[...new Map(options.filter(o=>o.subject===subject).map(o=>[o.courseChoiceId,o.parent]))].map(([id,name])=><option value={id} key={id}>{name}</option>)}</select></label>}
       {courseChoice&&options.filter(o=>o.courseChoiceId===courseChoice).length>1&&<label>Topic<select value={destination} onChange={e=>setDestination(e.target.value)}><option value="">Choose topic</option>{options.filter(o=>o.courseChoiceId===courseChoice).map(o=><option key={o.key} value={o.key}>{o.label}</option>)}</select></label>}
-      {courseEditor.available&&<button type="button" className="custom-add-option" onClick={()=>{const before=options.map(o=>o.courseChoiceId);courseEditor.open(undefined,(title,subject)=>setNewCourse({title,subject,before}));}}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polygon points="5.5 20 18 20 19.5 18.5 19.5 3.5 18 2 5.5 2 5.5 20"/><path d="M9 20v2.5M15 2v18M10.25 8.5v5M7.75 11h5"/></svg> Add Custom Course</button>}
+      {courseEditor.available&&<button type="button" className="custom-add-option" onClick={()=>{const before=options.map(o=>o.courseChoiceId);courseEditor.open(undefined,(title,subject)=>setNewCourse({title,subject,before}),{onSaving:()=>setAddingCourse(true),onSettled:success=>{if(!success)setAddingCourse(false);}});}}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polygon points="5.5 20 18 20 19.5 18.5 19.5 3.5 18 2 5.5 2 5.5 20"/><path d="M9 20v2.5M15 2v18M10.25 8.5v5M7.75 11h5"/></svg> Add Custom Course</button>}
       {selected&&<p className="custom-course-note">{selected.students}</p>}
       <button type="button" disabled={!selected} className="custom-primary" onClick={()=>setDetailsOpen(true)}>Add Book Details</button></>:<div className="custom-course-note">{selected?.parent}{selected&&selected.label!==selected.parent?" › "+selected.label:""} <button type="button" onClick={()=>setDetailsOpen(false)}>Edit</button></div>)}
       {detailsOpen&&<>{!existing&&!createNew?<><h3>Find a book</h3><label>Title, author or ISBN<input value={bookQuery} onChange={e=>{setBookQuery(e.target.value);setExistingId("");setCreateNew(false);}} placeholder="Search Alveary and your books"/></label>
@@ -160,8 +161,8 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope,preselected}
       <div className="custom-student-selection"><label><input type="checkbox" disabled={connectionBusy} checked={Boolean(plan.privateBooks?.library.includes(definition.id))} onChange={e=>void changeConnection({action:e.target.checked?"library_add_book":"library_remove_book",resourceId:definition.id})}/> Family Library</label></div>
       <p className="custom-course-note">Connection and library changes save separately from book details.</p>{connectionError&&<p role="alert" className="custom-course-error">{connectionError}</p>}</div></details>}
     {!definition&&connectionError&&<p role="alert">{connectionError}</p>}
-   </fieldset>
+   </fieldset>}
   </div>
-  {discard?<div className="custom-discard-confirm"><strong>Close this draft?</strong><p>Unsaved changes will be discarded.</p><div><button type="button" onClick={()=>setDiscard(false)}>Keep editing</button><button type="button" onClick={onClose}>Close draft</button></div></div>:<footer><button type="button" onClick={dismiss}>Cancel</button><button className="custom-primary" type="button" disabled={!valid||connectionBusy} onClick={()=>void save()}>Save Book</button></footer>}
+  {discard?<div className="custom-discard-confirm"><strong>Close this draft?</strong><p>Unsaved changes will be discarded.</p><div><button type="button" onClick={()=>setDiscard(false)}>Keep editing</button><button type="button" onClick={onClose}>Close draft</button></div></div>:<footer><button type="button" onClick={dismiss}>Cancel</button><button className="custom-primary" type="button" disabled={addingCourse||!valid||connectionBusy} onClick={()=>void save()}>Save Book</button></footer>}
  </dialog>;
 }
