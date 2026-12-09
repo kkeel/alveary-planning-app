@@ -815,17 +815,17 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 
 /* Match the shared neutral info treatment and keep readiness semantic colors
    identical in the list and desk, regardless of stylesheet import order. */
-:is(.bk-book-actions,.bk-excluded-row,.bk-book-heading) button.planning-icon-control.pd-mini-info-action {
+:is(.bk-book-actions,.bk-excluded-row,.bk-book-heading,.bk-replacement-actions) button.planning-icon-control.pd-mini-info-action {
  border-color:transparent; background:transparent; color:var(--planning-icon-unset);
 }
-:is(.bk-book-actions,.bk-excluded-row,.bk-book-heading) button.planning-icon-control.pd-mini-info-action:is(:hover,:focus-visible) {
+:is(.bk-book-actions,.bk-excluded-row,.bk-book-heading,.bk-replacement-actions) button.planning-icon-control.pd-mini-info-action:is(:hover,:focus-visible) {
  border-color:transparent; background:var(--planning-icon-hover-background); color:var(--planning-icon-hover-foreground);
 }
 [data-prep-progress="unset"] { --prep-bg:#e8e9e2; --prep-border:#d2d6d2; }
-:is(.bk-book-actions,.bk-excluded-row) button.planning-icon-control.bk-prep-trigger[data-prep-progress] {
+:is(.bk-book-actions,.bk-excluded-row,.bk-replacement-actions) button.planning-icon-control.bk-prep-trigger[data-prep-progress] {
  background:var(--prep-bg); border-color:var(--prep-border); color:#596e5e;
 }
-:is(.bk-book-actions,.bk-excluded-row) button.planning-icon-control.bk-prep-trigger[data-prep-progress]:hover:not(:disabled) {
+:is(.bk-book-actions,.bk-excluded-row,.bk-replacement-actions) button.planning-icon-control.bk-prep-trigger[data-prep-progress]:hover:not(:disabled) {
  background:var(--prep-border); border-color:var(--prep-border);
 }
 
@@ -1474,3 +1474,5 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 @media(max-width:580px){.bk-replacement-primary{grid-template-columns:43px minmax(0,1fr) auto;gap:7px}.bk-replacement-primary>.bk-cover{width:43px;height:61px}.bk-replacement-actions{flex-wrap:wrap;max-width:76px;justify-content:flex-end}}
 
 .bk-desk-substitution-context{display:flex;align-items:center;gap:5px;padding:5px 0;font-size:11px;color:var(--bk-muted)}.bk-desk-substitution-context>span{flex:1;min-width:0;overflow-wrap:anywhere}.bk-replacement-actions .bk-prep-control{flex:none}.bp-mini-content .bk-book-actions{flex-wrap:wrap}
+
+.bk-replacement-actions button.planning-icon-control.bk-prep-trigger{appearance:none;box-sizing:border-box;width:28px;height:28px;padding:4px;border-width:1px;border-style:solid;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;box-shadow:none}.bk-replacement-actions button.planning-icon-control.bk-prep-trigger svg{width:17px;height:17px;flex:none}
