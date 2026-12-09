@@ -20,6 +20,6 @@ export default function ResourceCover({book,mini=false,subject,shelf=false}:{boo
  const rgb=color.slice(1).match(/../g)?.map(x=>parseInt(x,16))??[126,147,126];
  const luminance=rgb.map(x=>{const v=x/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
  return <span className={"bk-cover"+(mini?" is-mini":"")+(shelf?" is-shelf":"")} aria-hidden="true">
- {src&&!failed?<img src={src} alt="" loading="lazy" decoding="async" onError={()=>setFailed(true)}/>:<span className="bk-generated-cover" style={{backgroundColor:color,color:luminance>.179?"#161a16":"#fff"}}><span className="bk-generated-frame">{!mini&&<strong>{book.title}</strong>}{shelf&&book.author&&<small>{book.author}</small>}<BookOpen size={mini?15:18} strokeWidth={1.25}/></span></span>}
+ {src&&!failed?<img src={src} alt="" loading="lazy" decoding="async" onError={()=>setFailed(true)}/>:<span className="bk-generated-cover" style={{backgroundColor:color,color:luminance>.179?"#161a16":"#fff"}}><span className="bk-generated-frame">{!mini&&<strong className={book.title.length>35?"is-long-title":undefined}>{book.title}</strong>}{shelf&&book.author&&<small>{book.author}</small>}<BookOpen size={mini?11:18} strokeWidth={1.25}/></span></span>}
  </span>;
 }
