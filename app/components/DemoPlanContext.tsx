@@ -53,7 +53,8 @@ export type CustomCourseDraft = Omit<PrivateCustomCourse,"id"|"schedules"> & {
 export type PrivateBookDefinition = {id:string;title:string;author:string|null;isbn:string|null;notes:string|null};
 export type PrivateBookUse = {id:string;courseChoiceId:string;courseId:string;topicId:string|null;resourceId:string;terms:number[];replacesResourceId:string|null};
 export type PrivatePurchaseLine = {resourceId:string;formatId:string;purpose:"school"|"library";estimate:number|null;financial:"spent"|"cart"|"remaining";term:number|null};
-export type PrivateBooksSnapshot = {resourceId:string|null;definitions:PrivateBookDefinition[];uses:PrivateBookUse[];library:string[];courseChoices:{courseId:string;courseChoiceId:string}[];purchaseLines:PrivatePurchaseLine[]};
+export type LibraryStatus = "owned"|"borrowed"|"wish";
+export type PrivateBooksSnapshot = {resourceId:string|null;definitions:PrivateBookDefinition[];uses:PrivateBookUse[];library:string[];libraryStatuses?:{resourceId:string;status:LibraryStatus}[];courseChoices:{courseId:string;courseChoiceId:string}[];purchaseLines:PrivatePurchaseLine[]};
 export type PrivateBookDraft = Omit<PrivateBookDefinition,"id">;
 export type PrivateBookCommand =
   | {action:"create_connected_book";requestId:string;definition:PrivateBookDraft;courseChoiceId:string|null;topicId:string|null;terms:number[];library:boolean}
@@ -61,6 +62,7 @@ export type PrivateBookCommand =
   | {action:"edit_book";resourceId:string;definition:PrivateBookDraft}
   | {action:"connect_book"|"disconnect_book";resourceId:string;courseChoiceId:string;topicId?:string|null;terms?:number[]}
   | {action:"library_add_book"|"library_remove_book";resourceId:string}
+  | {action:"set_library_status";resourceId:string;status:LibraryStatus}
   | {action:"substitute_book";courseChoiceId:string;topicId?:string|null;originalId:string;replacementId:string}
   | {action:"undo_book_substitution";courseChoiceId:string;topicId?:string|null;originalId:string}
   | {action:"set_book_purchase_purpose";resourceId:string;formatId:string;purpose:"school"|"library"};
@@ -142,10 +144,11 @@ function validPrivateBooks(value:unknown):value is PrivateBooksSnapshot {
     Array.isArray(v.definitions)&&v.definitions.every(d=>d&&id(d.id)&&typeof d.title==="string"&&nullableText(d.author)&&nullableText(d.isbn)&&nullableText(d.notes))&&
     Array.isArray(v.uses)&&v.uses.every(u=>u&&id(u.id)&&id(u.courseChoiceId)&&typeof u.courseId==="string"&&(u.topicId===null||id(u.topicId))&&id(u.resourceId)&&(u.replacesResourceId===null||id(u.replacesResourceId))&&Array.isArray(u.terms)&&u.terms.every(t=>[1,2,3].includes(t)))&&
     Array.isArray(v.library)&&v.library.every(id)&&
+    (v.libraryStatuses===undefined||Array.isArray(v.libraryStatuses)&&v.libraryStatuses.every(s=>s&&id(s.resourceId)&&["owned","borrowed","wish"].includes(s.status)))&&
     Array.isArray(v.courseChoices)&&v.courseChoices.every(c=>c&&typeof c.courseId==="string"&&id(c.courseChoiceId))&&
     Array.isArray(v.purchaseLines)&&v.purchaseLines.every(p=>p&&id(p.resourceId)&&id(p.formatId)&&["school","library"].includes(p.purpose)&&["spent","cart","remaining"].includes(p.financial)&&(p.estimate===null||Number.isSafeInteger(p.estimate)&&p.estimate>=0)&&(p.term===null||[1,2,3].includes(p.term)));
 }
-const privateBookActions=new Set<string>(["create_connected_book","create_book","edit_book","connect_book","disconnect_book","library_add_book","library_remove_book","substitute_book","undo_book_substitution","set_book_purchase_purpose"]);
+const privateBookActions=new Set<string>(["create_connected_book","create_book","edit_book","connect_book","disconnect_book","library_add_book","library_remove_book","set_library_status","substitute_book","undo_book_substitution","set_book_purchase_purpose"]);
 function isSnapshot(value: unknown): value is DemoPlanSnapshot {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const v = value as Partial<DemoPlanSnapshot>;
