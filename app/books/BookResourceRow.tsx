@@ -325,7 +325,8 @@ export default function BookResourceRow({
           <Info size={15} aria-hidden="true"/>
         </button>}
         {(!fullLedger||!showPreparation)&&preparationControl}
-        {editControl}{statusControl}
+        {statusControl}
+        {editControl}
         {fullLedger&&canPrepare&&(showPreparation||showCosts)&&<button type="button" className="planning-icon-control pd-row-tool bk-full-add-format" title="Add format" aria-label={"Add format for "+book.title} onClick={addPreparation}><Plus size={14} aria-hidden="true"/></button>}
       </div>}
 
