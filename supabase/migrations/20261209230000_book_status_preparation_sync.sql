@@ -75,10 +75,16 @@ begin
        and (select count(*) from public.plan_book_formats x where x.year_plan_id=v_year and x.resource_id=p_resource_id)=1
        and not exists(select 1 from public.plan_book_preparation_tasks t where t.year_plan_id=v_year and t.resource_id=p_resource_id and t.format_id=f.format_id and t.action='purchase' and t.progress in ('ordered','received','backordered'));
      if v_format is not null then
-       v_method:=case p_status when 'have' then 'have' when 'borrow' then 'borrow' else 'purchase' end;
-       v_task:=case v_method when 'have' then null when 'borrow' then 'request' else 'purchase' end;
+       -- The release preview's smart acquisition hints are not yet stored in catalog_resources.
+       -- Keep these release-specific print/save overrides aligned with book-smart-preparation.mjs.
+       v_method:=case when p_status='have' then 'have' when p_status='borrow' then 'borrow'
+         when p_resource_id in ('recaZX90J9bRIknvR','recbyQcu8CYQ478SF','rec9HMflB0EfvAPJA','recKwdPDUbF5uuOwJ','recVJmQVOA1fYbt86','rec0qYKNI6DXkMJsG','recklJ3E625hEdMpe','recyBtBWL6kS56Kj0','recVEPr0FnpBusDze','recHonPUUmiY4XWoX','rec4NBgKFSvbvQ6Fg','reczCuhchgXf2UEhq','recVZNv0SeFynKvfp','recWrXqdNGmfw5LSH','recz0tUwnuLzQIQwd','rec2uAkqcHxN2DrJo','recBxwOUejG2SFQvW','rec7JqjM91FOjaznM','recb6h0hzQI8qJzm0','rec5m12uZ8m2iPxC9','rec2j5Pf6M6HO8bJO','recB72tmRrLd89iqM','rechZXxHanjqW6dca','rec9sc0v5Jgme9BMc','recVBHkGlhz1Ar8CD','recLwUsRLZHUWFAyH','recyCN0r9PZJhHWi2','recDOMFvZmiMcopIr','rec1kRg5gNKaaCWx4','recuVOGrtRbGeTGXb','recPGaS9FvcmXpmXm','recoHdgBM4sIsv4Vu','recB0cs4ucnpjkHdZ') then 'print'
+         when p_resource_id in ('recmpOJOxKQySUFSn','rec3jEEhC5onxLKac','rec8QqULFA3oJ4kNj','recYRK2gnDRLYmjFB','recYW2odR1bwcpfNU','receYc7NvsnpspzY1','recrDjwdQKmiCTep9','reck6tcBGSx95l5xm','reclGP6zUu7FK89A3','recfRaPiaOj8vRb60') then 'save'
+         when p_resource_id in ('recU3NyN1GltNtnQa','recXcCKh36GPJN1CU','recziQr7wbmjLKj4y') then 'free'
+         else 'purchase' end;
+       v_task:=case v_method when 'have' then null when 'borrow' then 'request' else v_method end;
        delete from public.plan_book_preparation_tasks where year_plan_id=v_year and resource_id=p_resource_id and format_id=v_format;
-       update public.plan_book_formats set method=v_method,ready=false where year_plan_id=v_year and resource_id=p_resource_id and format_id=v_format;
+       update public.plan_book_formats set method=case when v_method in ('print','save') then 'undecided' else v_method end,ready=false where year_plan_id=v_year and resource_id=p_resource_id and format_id=v_format;
        if v_task is not null then
          insert into public.plan_book_preparation_tasks(year_plan_id,resource_id,format_id,action,progress) values(v_year,p_resource_id,v_format,v_task,'pending');
        end if;
