@@ -38,7 +38,7 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope}:{initialSco
 
  const plan=useDemoPlan();
  const dialog=useRef<HTMLDialogElement>(null);
- const [draft,setDraft]=useState<PrivateBookDraft>(()=>definition?{title:definition.title,author:definition.author,isbn:definition.isbn,notes:definition.notes}:{title:"",author:null,isbn:null,notes:null});
+ const [draft,setDraft]=useState<PrivateBookDraft>(()=>definition?{title:definition.title,author:definition.author,isbn:definition.isbn,notes:definition.notes,links:definition.links??[]}:{title:"",author:null,isbn:null,notes:null,links:[]});
  const [school,setSchool]=useState(initialScope==="school"),[library,setLibrary]=useState(initialScope==="library"),[destination,setDestination]=useState(""),[terms,setTerms]=useState<number[]>([]);
  const [search,setSearch]=useState("");
  const [subject,setSubject]=useState(""),[courseChoice,setCourseChoice]=useState(""),[detailsOpen,setDetailsOpen]=useState(Boolean(definition)||initialScope==="library");
@@ -78,12 +78,13 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope}:{initialSco
  const visible=options.filter(o=>[o.subject,o.parent,o.label,o.students].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
  const subjects=[...new Set(visible.map(o=>o.subject))];
  const selected=options.find(o=>o.key===destination);
- const valid=Boolean((definition?draft.title.trim():existing||createNew&&draft.title.trim()&&!duplicate)&&(definition||(school?selected:library))&&(definition||detailsOpen));
- const dirty=definition?JSON.stringify(draft)!==JSON.stringify({title:definition.title,author:definition.author,isbn:definition.isbn,notes:definition.notes}):Boolean(draft.title||draft.author||draft.isbn||draft.notes||destination||library||terms.length);
+ const linksValid=(draft.links??[]).every(l=>{try{return Boolean(l.label.trim())&&/^https?:\/\//.test(l.url.trim())&&["http:","https:"].includes(new URL(l.url.trim()).protocol);}catch{return false;}});
+ const valid=linksValid&&Boolean((definition?draft.title.trim():existing||createNew&&draft.title.trim()&&!duplicate)&&(definition||(school?selected:library))&&(definition||detailsOpen));
+ const dirty=definition?JSON.stringify(draft)!==JSON.stringify({title:definition.title,author:definition.author,isbn:definition.isbn,notes:definition.notes,links:definition.links??[]}):Boolean(draft.title||draft.author||draft.isbn||draft.notes||draft.links?.length||destination||library||terms.length);
  function dismiss(){if(connectionBusy)return;if(dirty)setDiscard(true);else onClose();}
  async function save(){
   if(!valid||connectionBusy)return;
-  const normalized={title:draft.title.trim(),author:draft.author?.trim()||null,isbn:draft.isbn?.trim()||null,notes:draft.notes?.trim()||null};
+  const normalized={title:draft.title.trim(),author:draft.author?.trim()||null,isbn:draft.isbn?.trim()||null,notes:draft.notes?.trim()||null,links:(draft.links??[]).map(l=>({label:l.label.trim(),url:l.url.trim()}))};
   if(!definition&&existing){
    onSubmit(school&&selected?{action:"connect_book",resourceId:existing.id,courseChoiceId:selected.courseChoiceId,topicId:selected.topicId,terms}:{action:"set_library_status",resourceId:existing.id,status:libraryStatus});
    return;
@@ -114,6 +115,16 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope}:{initialSco
     <label>Author<input maxLength={300} value={draft.author??""} onChange={e=>setDraft({...draft,author:e.target.value})}/></label>
     <label>ISBN (optional)<input maxLength={80} value={draft.isbn??""} onChange={e=>setDraft({...draft,isbn:e.target.value})}/></label>
     <label>Notes<textarea rows={3} maxLength={20000} value={draft.notes??""} onChange={e=>setDraft({...draft,notes:e.target.value})}/></label>
+    <details open={draft.links?.length?true:undefined}><summary>Resource links {Boolean(draft.links?.length)&&<small> · {draft.links?.length}</small>}</summary>
+      <p className="custom-course-note">Optional publisher, purchase or digital resource links.</p>
+      {(draft.links??[]).map((link,i)=><div key={i} className="custom-book-link">
+        <label>Link label<input maxLength={100} placeholder="Publisher, purchase option…" value={link.label} onChange={e=>setDraft(d=>({...d,links:(d.links??[]).map((l,j)=>j===i?{...l,label:e.target.value}:l)}))}/></label>
+        <label>Web address<input type="url" maxLength={2048} placeholder="https://" value={link.url} onChange={e=>setDraft(d=>({...d,links:(d.links??[]).map((l,j)=>j===i?{...l,url:e.target.value}:l)}))}/></label>
+        <button type="button" onClick={()=>setDraft(d=>({...d,links:(d.links??[]).filter((_,j)=>j!==i)}))}>Remove link</button>
+      </div>)}
+      <button type="button" className="custom-add-option" disabled={(draft.links?.length??0)>=10} onClick={()=>setDraft(d=>({...d,links:[...(d.links??[]),{label:"",url:""}]}))}>+ Add link</button>
+      {!linksValid&&<p className="custom-course-note" role="status">Each link needs a label and a valid http or https address.</p>}
+    </details>
 {duplicate&&<p role="alert">This book already exists: {duplicate.title}. Select the existing book instead.</p>}</>}
     {definition&&<details open={manage} onToggle={e=>setManage(e.currentTarget.open)}><summary>Course connections &amp; Family Library</summary>
       <div className="custom-book-picker">
