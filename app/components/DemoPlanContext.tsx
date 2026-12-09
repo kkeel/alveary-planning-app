@@ -7,6 +7,9 @@ import { usePlannerAuth } from "./PlannerAuthProvider";
 import { demoteIfNoAssignedTopics, isTopicAssigned } from "./topic-assignment.mjs";
 import { nextCourseIdeaAll, isUnusedSavedCourse } from "../courses/list-row-status.mjs";
 import catalog from "../courses/catalog-preview.json";
+import bookCatalog from "../books/catalog-resources-preview.json";
+import {smartPreparationDefault} from "../books/book-smart-preparation.mjs";
+import type {ResourceBook} from "../books/book-relationships.mjs";
 import { readConfirmedPlan, writeConfirmedPlan, clearConfirmedPlans, canAcceptRefresh } from "./confirmed-plan-cache.mjs";
 import { previewCustomCourse } from "./optimistic-custom-course.mjs";
 import { validCustomSnapshot, customId } from "./custom-course-snapshot.mjs";
@@ -665,7 +668,7 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
       const resources=status==="not_using"||status==="unreviewed"?previous.resources:[...previous.resources.filter(x=>x.resourceId!==resourceId),{resourceId,status}];
       const books=current.privateBooks;
       const privateBooks=status==="have"&&books?{...books,library:[...new Set([...books.library,resourceId])],libraryStatuses:[...(books.libraryStatuses??books.library.map(resourceId=>({resourceId,status:"wish" as const}))).filter(s=>s.resourceId!==resourceId),{resourceId,status:"owned" as const}]}:books;
-      return {...current,privateBooks,bookPreparation:current.bookPreparation?syncPreparationStatus(current.bookPreparation,resourceId,previous.resources.find(r=>r.resourceId===resourceId)?.status,status):current.bookPreparation,bookDecisions:{resources,contexts:[...contexts,{courseId,topicId,resourceId,decision}]}};
+      return {...current,privateBooks,bookPreparation:current.bookPreparation?syncPreparationStatus(current.bookPreparation,resourceId,previous.resources.find(r=>r.resourceId===resourceId)?.status,status,smartPreparationDefault((bookCatalog.resources.find(r=>r.id===resourceId)??{id:resourceId,links:[]}) as ResourceBook,"need").method):current.bookPreparation,bookDecisions:{resources,contexts:[...contexts,{courseId,topicId,resourceId,decision}]}};
     });
   },[mutate,snapshot.bookDecisions]);
 
