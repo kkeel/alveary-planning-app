@@ -69,6 +69,10 @@ export default function BookCourseHierarchy({
   // elsewhere must not hide a main/supporting book here. Keep linked choice
   // alternatives in the earliest category occupied by that recommendation.
   const renderResourceGroups=(books:ResourceBook[],courseId:string,topicId:string|null=null)=>{
+    // Substitutions stay nested beneath the original recommendation in the browse list.
+    // Keep a separate row only if the replacement also has its own independent recommendation.
+    const originals=new Set(books.map(b=>b.id));
+    books=books.filter(b=>b.uses.some(u=>!u.replacesResourceId||!originals.has(u.replacesResourceId)));
     const category=(book:ResourceBook)=>Math.min(...book.uses.map(use=>
       use.role==="Reference"?2:use.optional?1:0));
     const categories=new Map(books.map(book=>[book.id,category(book)]));

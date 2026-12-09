@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { BookOpen, CalendarDays, ExternalLink, Info, LockKeyhole, Plus, MoreHorizontal } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { BookOpen, CalendarDays, ExternalLink, Info, LockKeyhole, Plus, Pencil, Replace } from "lucide-react";
 import type {SharedBookConnections} from "./book-student-groups.mjs";
 import type {BookUseContext} from "./book-course-groups.mjs";
 import type { ResourceBook } from "./book-relationships.mjs";
@@ -16,6 +16,10 @@ import {useDemoPlan} from "../components/DemoPlanContext";
 import {bookDecision} from "./book-decisions.mjs";
 import {topicHasAssignedStudent} from "../components/topic-assignment.mjs";
 import ResourceCover from "./ResourceCover";
+import StudentAssignmentEditor from "../components/StudentAssignmentEditor";
+import BookSubstitutionEditor,{type SubstitutionTarget} from "./BookSubstitutionEditor";
+import catalog from "./catalog-resources-preview.json";
+import curriculum from "../courses/catalog-preview.json";
 import publishedNotes from "./public-resource-notes-preview.json";
 
 type Density = "compact" | "topics" | "detailed";
@@ -47,10 +51,18 @@ export default function BookResourceRow({
   const plan=useDemoPlan();
   const customEditor=useCustomBookEditor();
   const customDefinition=memberView&&plan.privateBooks?.definitions.some(d=>d.id===book.id)&&book.uses.some(u=>u.privateUse);
-  const editControl=customDefinition&&customEditor.available?<button type="button" className="planning-icon-control pd-row-tool" aria-label={"Edit custom book "+book.title} title="Edit custom book" onClick={()=>customEditor.open(book.id)}><MoreHorizontal size={15}/></button>:null;
+  const editControl=customDefinition&&customEditor.available?<button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" aria-label={"Edit custom book "+book.title} title="Edit custom book" onClick={()=>customEditor.open(book.id)}><Pencil size={14}/></button>:null;
   const desk=usePlanningDesk();
+  const [substitution,setSubstitution]=useState<SubstitutionTarget|null>(null);
+  const [assigning,setAssigning]=useState(false);
+  const [acquiring,setAcquiring]=useState(false);
+  const assignmentDialog=useRef<HTMLDialogElement>(null);
+  const assignmentCourse=plan.courses.find(c=>c.courseId===decisionCourseId);
+  const associatedCourse=curriculum.courses.find(c=>c.id===decisionCourseId);
+  useEffect(()=>{const el=assignmentDialog.current;if((assigning||acquiring)&&el&&!el.open)el.showModal();else if(!assigning&&!acquiring&&el?.open)el.close();},[assigning,acquiring]);
+  function addAssociatedCourse(){if(!decisionCourseId)return;plan.prepareListPlan(decisionCourseId,decisionTopicId);setAssigning(true);}
   const saved=plan.courses.find(c=>c.courseId===decisionCourseId&&c.stage==="planned");
-  const canDecide=Boolean(memberView&&plan.ready&&plan.bookDecisions&&decisionCourseId&&saved&&(!decisionTopicId||topicHasAssignedStudent(saved,decisionTopicId,plan.students)));
+  const canDecide=Boolean(memberView&&plan.ready&&plan.bookDecisions&&decisionCourseId&&saved&&(decisionTopicId?topicHasAssignedStudent(saved,decisionTopicId,plan.students):saved.studentIds.some(id=>plan.students.some(s=>s.id===id))));
   const status=canDecide&&plan.bookDecisions&&decisionCourseId?bookDecision(plan.bookDecisions,consolidatedContexts?.find(c=>c.courseId===decisionCourseId&&c.topicId===decisionTopicId)?.book??book,decisionCourseId,decisionTopicId):"unreviewed";
   const chooseBook=(courseId:string,topicId:string|null,value:import("./book-decisions.mjs").BookStatus)=>{
     plan.setBookDecision(courseId,topicId,book.id,value);
@@ -60,8 +72,9 @@ export default function BookResourceRow({
     }
   };
   const decisionContexts=consolidatedContexts?.map(c=>({key:JSON.stringify([c.courseId,c.topicId]),path:c.path,status:plan.bookDecisions?bookDecision(plan.bookDecisions,c.book,c.courseId,c.topicId):"unreviewed" as const,onChange:(value:import("./book-decisions.mjs").BookStatus)=>chooseBook(c.courseId,c.topicId,value)}));
-  const statusControl=canDecide&&decisionCourseId?<BookStatusEditor status={status} title={book.title} contexts={decisionContexts} onChange={value=>chooseBook(decisionCourseId,decisionTopicId,value)}/>:null;
-  const canPrepare=Boolean(canDecide&&plan.bookPreparation&&status!=="unreviewed"&&status!=="not_using"&&saved&&(decisionTopicId||saved.studentIds.some(id=>plan.students.some(student=>student.id===id))));
+  const libraryAvailable=Boolean(memberView&&plan.ready&&plan.privateBooks);
+  const statusControl=(canDecide&&decisionCourseId||libraryAvailable)?<BookStatusEditor status={status} title={book.title} contexts={canDecide?decisionContexts:undefined} eligible={canDecide} onSubstitute={libraryAvailable&&(!canDecide||book.uses.some(u=>!u.privateUse))?key=>{const context=decisionContexts&&key?consolidatedContexts?.find(c=>JSON.stringify([c.courseId,c.topicId])===key):undefined;setSubstitution({resourceId:book.id,courseId:canDecide?(context?.courseId??decisionCourseId):undefined,topicId:context?.topicId??decisionTopicId});}:undefined} courseLabel={curriculum.courses.find(c=>c.id===decisionTopicId)?.title??associatedCourse?.title} onAddCourse={libraryAvailable&&associatedCourse?addAssociatedCourse:undefined} onAddConnection={libraryAvailable&&customEditor.available?()=>customEditor.connect(book.id):undefined} defaultArea={planningView||desk.bookScope==="school"?"school":undefined} libraryStatus={plan.privateBooks?.libraryStatuses?.find(s=>s.resourceId===book.id)?.status} onLibraryChange={libraryAvailable?value=>{void plan.savePrivateBook({action:"set_library_status",resourceId:book.id,status:value});}:undefined} onChange={value=>{if(canDecide&&decisionCourseId)chooseBook(decisionCourseId,decisionTopicId,value);}}/>:null;
+  const canPrepare=Boolean(canDecide&&plan.bookPreparation&&status!=="unreviewed"&&status!=="not_using"&&!book.replacedBy?.length&&saved&&(decisionTopicId||saved.studentIds.some(id=>plan.students.some(student=>student.id===id))));
   const preparation=canPrepare?plan.bookPreparation?.find(r=>r.resourceId===book.id):undefined;
   const changePreparation=(command:import("./book-preparation.mjs").PreparationCommand)=>plan.setBookPreparation(book.id,command);
   const [localPreparation,setLocalPreparation]=useState(false);
@@ -81,7 +94,11 @@ export default function BookResourceRow({
   // don't repeat the generic public-link notice beneath it.
   const hasMemberAccessNote = noteExplainsMemberAccess(publicNote);
   const defaultDetails = density === "detailed";
-  const excluded=status==="not_using";
+  const replacement=memberView&&plan.privateBooks?.uses.find(u=>u.replacesResourceId===book.id&&u.courseId===decisionCourseId&&u.topicId===decisionTopicId);
+  const replacementBook=replacement&&([...catalog.resources,...(plan.privateBooks?.definitions??[])].find(b=>b.id===replacement.resourceId));
+  const [undoError,setUndoError]=useState("");
+  async function undoSubstitution(){if(!replacement)return;setUndoError("");if(!await plan.savePrivateBook({action:"undo_book_substitution",courseChoiceId:replacement.courseChoiceId,topicId:replacement.topicId,originalId:book.id}))setUndoError("Could not remove the substitution. Please try again.");}
+  const excluded=status==="not_using"&&!replacement;
   const showDetails = excluded?excludedDetails:(controlledDetails ?? opened ?? defaultDetails);
   const toggleDetails = () => excluded?setExcludedDetails(v=>!v):onToggleDetails ? onToggleDetails() : setOpened(value=>!(value??defaultDetails));
   const showSummary = showDetails;
@@ -157,7 +174,7 @@ export default function BookResourceRow({
   const hasDetailedPrimary=Boolean(publicNote||hasGuidance||hasPublicMemberNote||
     false);
 
-  if(excluded&&!showDetails)return <article className="bk-book-row bk-excluded-row"><button type="button" className="bk-book-expand" aria-expanded={false} onClick={toggleDetails}><strong>{book.title}</strong></button><button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" aria-label={"Show details for "+book.title} onClick={toggleDetails}><Info size={15}/></button>{editControl}{statusControl}</article>;
+  if(excluded&&!showDetails)return <article className="bk-book-row bk-excluded-row"><button type="button" className="bk-book-expand" aria-expanded={false} onClick={toggleDetails}><strong>{book.title}</strong></button>{editControl}<button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" aria-label={"Show details for "+book.title} onClick={toggleDetails}><Info size={15}/></button>{statusControl}</article>;
   return <article data-preparation-book={planningView?book.id:undefined} data-preparation-course={planningView?decisionCourseId:undefined} data-preparation-topic={planningView?(decisionTopicId??""):undefined} className={"bk-book-row" + (mini ? " is-mini" : "")+(ledger?" bk-ledger-row":"")+(ledgerClosed?" is-ledger-closed":"")}>
 
     <div className={"bk-book-line"+(statusControl?" has-book-actions":"")}>
@@ -203,13 +220,7 @@ export default function BookResourceRow({
             onClick={toggleDetails}>
             <Info size={15} aria-hidden="true"/>
           </button>}
-          {visibleLinks.length>0 && !fullLedger &&
-            <div className="bk-book-heading-links bk-book-links" aria-label="Resource links">
-              {visibleLinks.map((link,i)=><a key={i} href={link.url}
-                target="_blank" rel="noopener noreferrer">
-                <ExternalLink size={12} aria-hidden="true"/>{link.label}
-              </a>)}
-            </div>}
+
         </div>
         {showSummary && (mini && role || !mini && showLocation && locations.length>0) &&
           <div className="bk-book-meta">
@@ -232,17 +243,26 @@ export default function BookResourceRow({
         {!ledger&& !showSummary && <p className="bk-book-compact-scope">
           Scope: {bookTermSummary(book)}
         </p>}
+      {replacementBook&&<div className="bk-substitution-line"><span><Replace size={14}/> Substitute</span><ResourceCover book={replacementBook} mini/><strong>{replacementBook.title}</strong><button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" aria-label="Change substitute" onClick={()=>setSubstitution({resourceId:book.id,courseId:decisionCourseId,topicId:decisionTopicId})}><Pencil size={14}/></button><button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action" aria-label="Remove substitution" onClick={()=>void undoSubstitution()}>×</button>{undoError&&<small role="alert">{undoError}</small>}</div>}
+      {showDetails&&!ledger&&<p className="bk-book-scope-only bk-scope-before-links">Scope: {bookTermSummary(book)}</p>}
+      {visibleLinks.length>0 && !fullLedger &&
+            <div className="bk-book-heading-links bk-book-links" aria-label="Resource links">
+              {visibleLinks.map((link,i)=><a key={i} href={link.url}
+                target="_blank" rel="noopener noreferrer">
+                <ExternalLink size={12} aria-hidden="true"/>{link.label}
+              </a>)}
+            </div>}
       {showDetails && <div className="bk-book-description">
       {hasRationale && <div className="bk-book-rationale">
           <div className="bk-book-rationale-head">
             {book.rationale || additionalRationales.length>0
               ? <strong>{customDefinition?"Personal notes":"Why we recommend it"}</strong> : <span />}
-            <span className="bk-book-scope">Scope: {bookTermSummary(book)}</span>
+            {ledger&&<span className="bk-book-scope">Scope: {bookTermSummary(book)}</span>}
           </div>
           {book.rationale && <p>{book.rationale}</p>}
           {additionalRationales.map((text,i)=><p key={i} className="bk-book-extra-rationale">{text}</p>)}
         </div>}
-      {!hasRationale && <p className="bk-book-scope-only">Scope: {bookTermSummary(book)}</p>}
+      {!hasRationale && ledger && <p className="bk-book-scope-only">Scope: {bookTermSummary(book)}</p>}
       {(hasDetailedPrimary||sharedDetails||(!showShared&&!mini&&showLocation&&book.uses.length>0)) &&
         <div className={"bk-book-facts" + (sharedDetails?" has-shared":"") +
           (hasDetailedPrimary?" has-primary":"")}>
@@ -304,6 +324,7 @@ export default function BookResourceRow({
               </a>)}
             </div>}</div>}
       {statusControl && <div className="bk-book-actions">
+        {editControl}
         {mini && !fullLedger && <button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action bk-mini-info"
           aria-expanded={showDetails} aria-label={(showDetails?"Hide":"View")+" details for "+book.title}
           title={showDetails?"Hide details":"View details"} onClick={toggleDetails}>
@@ -311,7 +332,6 @@ export default function BookResourceRow({
         </button>}
         {(!fullLedger||!showPreparation)&&preparationControl}
         {statusControl}
-        {editControl}
         {fullLedger&&canPrepare&&(showPreparation||showCosts)&&<button type="button" className="planning-icon-control pd-row-tool bk-full-add-format" title="Add format" aria-label={"Add format for "+book.title} onClick={addPreparation}><Plus size={14} aria-hidden="true"/></button>}
       </div>}
 
@@ -321,5 +341,7 @@ export default function BookResourceRow({
             </div>}/></div>}
       {canPrepare&&ledger&&(showPreparation||showCosts)&&<div className="bk-ledger-preparation"><BookPreparationLines {...prepProps} showCosts={showCosts} showPreparation={showPreparation} hideAdd={fullLedger} formatIds={showDetails?undefined:preparationFormatIds}/></div>}
     </div>
+    {substitution&&<BookSubstitutionEditor target={substitution} onClose={()=>setSubstitution(null)}/>}
+    {(assigning||acquiring)&&<dialog ref={assignmentDialog} className="bk-course-assignment-dialog" onCancel={e=>{e.preventDefault();setAssigning(false);setAcquiring(false);}}><header><strong>{associatedCourse?.title??"Assign course"}</strong><button type="button" className="planning-icon-control" onClick={()=>{setAssigning(false);setAcquiring(false);}} aria-label="Close assignment">×</button></header>{acquiring?<div className="bk-associated-acquisition"><strong>{book.title}</strong><p>How will you get this book?</p>{canDecide&&decisionCourseId?<div>{(["need","have","borrow"] as const).map(value=><button key={value} type="button" onClick={()=>{chooseBook(decisionCourseId,decisionTopicId,value);setAcquiring(false);}}>{value==="need"?"Need":value==="have"?"Have":"Borrow"}</button>)}</div>:<p role="status">Assign at least one student to use this book in your school plan.</p>}<button type="button" onClick={()=>setAcquiring(false)}>Decide later</button></div>:assignmentCourse?<StudentAssignmentEditor course={assignmentCourse} topicId={decisionTopicId??undefined} onClose={()=>{setAssigning(false);setAcquiring(true);}} onCancel={()=>setAssigning(false)}/>:<p role="status">Preparing course…</p>}</dialog>}
   </article>;
 }
