@@ -17,10 +17,9 @@ export default function ResourceCover({book,mini=false,subject,shelf=false}:{boo
  const legacyId=(covers.legacyResourceIds as Record<string,string>)[book.id];
  const local=(covers.newCoverIds as string[]).includes(book.id);
  const src=local?"/book-covers/"+encodeURIComponent(book.id)+".webp":legacyId?covers.imageBase+encodeURIComponent(legacyId)+".webp":null;
- // A cover identifies the resource, not the row's current subject. Resolve from the same workspace connections in every view.
- const firstUse=plan.privateBooks?.uses.filter(u=>u.resourceId===book.id).slice().sort((a,b)=>a.id.localeCompare(b.id))[0];
- const primarySubject=firstUse&&(curriculum.courses.find(c=>c.id===firstUse.courseId)?.subject??plan.customCourses.find(c=>"custom:"+c.id===firstUse.courseId)?.subject);
- const tone=publishedSubjects.get(book.id)??primarySubject??subject;
+ // Private covers retain their first persisted curricular subject even after disconnecting.
+ const primarySubject=plan.privateBooks?.definitions.find(d=>d.id===book.id)?.primarySubject;
+ const tone=publishedSubjects.get(book.id)??primarySubject??(book.id.startsWith("custom-")?undefined:subject);
  const color=tone?subjectColor(tone):"#7e937e";
  const rgb=color.slice(1).match(/../g)?.map(x=>parseInt(x,16))??[126,147,126];
  const luminance=rgb.map(x=>{const v=x/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
