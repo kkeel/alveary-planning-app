@@ -56,6 +56,7 @@ export type PrivatePurchaseLine = {resourceId:string;formatId:string;purpose:"sc
 export type PrivateBooksSnapshot = {resourceId:string|null;definitions:PrivateBookDefinition[];uses:PrivateBookUse[];library:string[];courseChoices:{courseId:string;courseChoiceId:string}[];purchaseLines:PrivatePurchaseLine[]};
 export type PrivateBookDraft = Omit<PrivateBookDefinition,"id">;
 export type PrivateBookCommand =
+  | {action:"create_connected_book";requestId:string;definition:PrivateBookDraft;courseChoiceId:string|null;topicId:string|null;terms:number[];library:boolean}
   | {action:"create_book";definition:PrivateBookDraft}
   | {action:"edit_book";resourceId:string;definition:PrivateBookDraft}
   | {action:"connect_book"|"disconnect_book";resourceId:string;courseChoiceId:string;topicId?:string|null;terms?:number[]}
@@ -144,7 +145,7 @@ function validPrivateBooks(value:unknown):value is PrivateBooksSnapshot {
     Array.isArray(v.courseChoices)&&v.courseChoices.every(c=>c&&typeof c.courseId==="string"&&id(c.courseChoiceId))&&
     Array.isArray(v.purchaseLines)&&v.purchaseLines.every(p=>p&&id(p.resourceId)&&id(p.formatId)&&["school","library"].includes(p.purpose)&&["spent","cart","remaining"].includes(p.financial)&&(p.estimate===null||Number.isSafeInteger(p.estimate)&&p.estimate>=0)&&(p.term===null||[1,2,3].includes(p.term)));
 }
-const privateBookActions=new Set<string>(["create_book","edit_book","connect_book","disconnect_book","library_add_book","library_remove_book","substitute_book","undo_book_substitution","set_book_purchase_purpose"]);
+const privateBookActions=new Set<string>(["create_connected_book","create_book","edit_book","connect_book","disconnect_book","library_add_book","library_remove_book","substitute_book","undo_book_substitution","set_book_purchase_purpose"]);
 function isSnapshot(value: unknown): value is DemoPlanSnapshot {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const v = value as Partial<DemoPlanSnapshot>;
