@@ -33,3 +33,6 @@ export function preparationSummary(record:BookPreparation|undefined):ReadinessSt
 export function preparationDetails(record:BookPreparation|undefined):{state:ReadinessStatus;counts:{status:ReadinessStatus;count:number}[];colors:string[];readyCount:number;total:number};
 export function applyPreparation(records:BookPreparation[],resourceId:string,command:PreparationCommand):BookPreparation[];
 export function validPreparationSnapshot(value:unknown):value is BookPreparation[];
+
+export function syncPreparationStatus(records:BookPreparation[],resourceId:string,previous:string|undefined,status:string,defaultMethod?:"purchase"|"have"|"borrow"|"save"|"print"|"free"):BookPreparation[];
+export function acquiredBookStatus<T extends string>(record:BookPreparation|undefined,status:T):T|"have"|"borrow";
