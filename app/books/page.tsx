@@ -7,6 +7,7 @@ import { ArrowLeft, BookOpen, DollarSign, ListChecks, ChevronDown, List, Noteboo
 import courses from "../courses/catalog-preview.json";
 import resources from "./catalog-resources-preview.json";
 import { buildBookCourseGroups } from "./book-course-groups.mjs";
+import CustomBookEditor,{AddBookIcon} from "./CustomBookEditor";
 import BookPersonalFilter from "./BookPersonalFilter";
 import {effectiveBookFilters,filterPersonalBookGroups,personalFilterCount,emptyBookFilters} from "./book-personal-filters.mjs";
 import BookTermPicker from "./BookTermPicker";
@@ -42,6 +43,7 @@ function BookListContent() {
   const params = useSearchParams();
   const router = useRouter();
   const [query,setQuery] = useState("");
+  const [customBookOpen,setCustomBookOpen]=useState(false);
   const [gradesOpen,setGradesOpen] = useState(false);
   const [mobileFiltersOpen,setMobileFiltersOpen] = useState(false);
   const [detailRevision,setDetailRevision] = useState(0);
@@ -167,7 +169,9 @@ function BookListContent() {
             "Browse the books and resources used in Alveary."}</p>
         </div>
       </div>
+      {signedIn&&mode==="browse"&&signedInScope==="school"&&!requestedId&&plan.ready&&plan.privateBooks&&<button type="button" className="bk-browse-switch" onClick={()=>setCustomBookOpen(true)}><AddBookIcon/> Add Custom Book</button>}
     </header>
+    {customBookOpen&&signedIn&&plan.privateBooks&&<CustomBookEditor onClose={()=>setCustomBookOpen(false)} onSaved={()=>{setQuery("");setTerm("all");setSubject("");desk.setGrades([]);desk.setCountry("all");desk.setBookListFilters(emptyBookFilters());}}/>}
     <div className="cx-toolbar-sticky bk-list-toolbar" id="bk-page-toolbar">
       <div className="cx-toolbar" aria-label="Book List tools">
         {signedIn && <div className="cx-mode-switch" role="group" aria-label="Book views">
