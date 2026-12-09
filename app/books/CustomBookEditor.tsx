@@ -45,6 +45,7 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope}:{initialSco
  const [bookQuery,setBookQuery]=useState(""),[existingId,setExistingId]=useState(""),[createNew,setCreateNew]=useState(Boolean(definition));
  const [libraryStatus,setLibraryStatus]=useState<"owned"|"borrowed"|"wish">("wish");
  const courseEditor=useCustomCourseEditor();
+ const [newCourse,setNewCourse]=useState<{title:string;subject:string;before:string[]}|null>(null);
  const matches=[...books.resources,...(plan.privateBooks?.definitions??[])].filter(b=>bookQuery.trim().length>=2&&[b.title,b.author,b.isbn].join(" ").toLowerCase().includes(bookQuery.trim().toLowerCase())).slice(0,30);
  const existing=[...books.resources,...(plan.privateBooks?.definitions??[])].find(b=>b.id===existingId);
  const isbnKey=(v:string|null|undefined)=>(v??"").replace(/[^0-9X]/gi,"").toUpperCase();
@@ -73,6 +74,7 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope}:{initialSco
     ...assigned.map(t=>({...root,key:choice.courseChoiceId+":"+t.topicId,topicId:t.topicId,label:single?name:(catalog.get(t.topicId)?.title??"Topic"),students:studentNames(plan.students.filter(s=>topicHasAssignedStudent(c,t.topicId,[s])).map(s=>s.id))})),
   ];
  }).sort((a,b)=>a.subject.localeCompare(b.subject)||a.parent.localeCompare(b.parent));
+ useEffect(()=>{if(!newCourse)return;const matches=options.filter(o=>o.custom&&o.parent===newCourse.title&&o.subject===newCourse.subject&&!newCourse.before.includes(o.courseChoiceId));if(matches.length===1){setSubject(matches[0].subject);setCourseChoice(matches[0].courseChoiceId);setDestination(matches[0].key);setNewCourse(null);}},[newCourse,options]);
  const visible=options.filter(o=>[o.subject,o.parent,o.label,o.students].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
  const subjects=[...new Set(visible.map(o=>o.subject))];
  const selected=options.find(o=>o.key===destination);
@@ -98,7 +100,7 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope}:{initialSco
       {school&&(!detailsOpen?<><h3>Choose a course</h3><label>Subject<select value={subject} onChange={e=>{setSubject(e.target.value);setCourseChoice("");setDestination("");}}><option value="">Choose subject</option>{[...new Set(options.map(o=>o.subject))].map(s=><option key={s}>{s}</option>)}</select></label>
       {subject&&<label>Course<select value={courseChoice} onChange={e=>{const id=e.target.value;setCourseChoice(id);const rows=options.filter(o=>o.courseChoiceId===id);setDestination(rows.length===1?rows[0].key:"");}}><option value="">Choose course</option>{[...new Map(options.filter(o=>o.subject===subject).map(o=>[o.courseChoiceId,o.parent]))].map(([id,name])=><option value={id} key={id}>{name}</option>)}</select></label>}
       {courseChoice&&options.filter(o=>o.courseChoiceId===courseChoice).length>1&&<label>Topic<select value={destination} onChange={e=>setDestination(e.target.value)}><option value="">Choose topic</option>{options.filter(o=>o.courseChoiceId===courseChoice).map(o=><option key={o.key} value={o.key}>{o.label}</option>)}</select></label>}
-      {courseEditor.available&&<button type="button" className="custom-add-option" onClick={()=>courseEditor.open()}>+ Add Custom Course</button>}
+      {courseEditor.available&&<button type="button" className="custom-add-option" onClick={()=>{const before=options.map(o=>o.courseChoiceId);courseEditor.open(undefined,(title,subject)=>setNewCourse({title,subject,before}));}}>+ Add Custom Course</button>}
       {selected&&<p className="custom-course-note">{selected.students}</p>}
       <button type="button" disabled={!selected} className="custom-primary" onClick={()=>setDetailsOpen(true)}>Add Book Details</button></>:<div className="custom-course-note">{selected?.parent}{selected&&selected.label!==selected.parent?" › "+selected.label:""} <button type="button" onClick={()=>setDetailsOpen(false)}>Edit</button></div>)}
       {detailsOpen&&<><h3>Find a book</h3><label>Title, author or ISBN<input value={bookQuery} onChange={e=>{setBookQuery(e.target.value);setExistingId("");setCreateNew(false);}} placeholder="Search Alveary and your books"/></label>
