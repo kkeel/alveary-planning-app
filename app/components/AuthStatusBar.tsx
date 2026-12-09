@@ -25,11 +25,11 @@ export default function AuthStatusBar() {
                 : "Explore public lists. Sign in through the Alveary website."}
       </span>
     </div>
-    <div className="auth-bar-actions">
+    <div className={`auth-bar-actions ${authenticated ? "is-authenticated" : ""}`}>
       {authenticated ? <button type="button" onClick={() => void signOut()} disabled={busy}>
-        {busy ? "Signing out…" : "Sign out (planner only)"}
+        {busy ? "Signing out…" : "Sign out"}
       </button> : configured ? <button type="button" onClick={() => void signIn()} disabled={busy}>
-        {busy ? "Connecting…" : "Sign in with Alveary"}
+        {busy ? "Connecting…" : "Sign in"}
       </button> : <a href={ALVEARY_LOGIN_URL}>Sign in</a>}
     </div>
     {error && <p className="auth-bar-error" role="alert">{error}</p>}
