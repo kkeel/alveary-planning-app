@@ -57,7 +57,7 @@ export type LibraryStatus = "owned"|"borrowed"|"wish";
 export type PrivateBooksSnapshot = {resourceId:string|null;definitions:PrivateBookDefinition[];uses:PrivateBookUse[];library:string[];libraryStatuses?:{resourceId:string;status:LibraryStatus}[];courseChoices:{courseId:string;courseChoiceId:string}[];purchaseLines:PrivatePurchaseLine[]};
 export type PrivateBookDraft = Omit<PrivateBookDefinition,"id">;
 export type PrivateBookCommand =
-  | {action:"create_connected_book";requestId:string;definition:PrivateBookDraft;courseChoiceId:string|null;topicId:string|null;terms:number[];library:boolean}
+  | {action:"create_connected_book";requestId:string;definition:PrivateBookDraft;courseChoiceId:string|null;topicId:string|null;terms:number[];library:boolean;libraryStatus?:LibraryStatus}
   | {action:"create_book";definition:PrivateBookDraft}
   | {action:"edit_book";resourceId:string;definition:PrivateBookDraft}
   | {action:"connect_book"|"disconnect_book";resourceId:string;courseChoiceId:string;topicId?:string|null;terms?:number[]}
@@ -697,7 +697,7 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
       const uses=choice&&!books.uses.some(u=>u.resourceId===id&&u.courseChoiceId===choice.courseChoiceId&&u.topicId===command.topicId)?[...books.uses,{id:command.requestId,courseChoiceId:choice.courseChoiceId,courseId:choice.courseId,topicId:command.topicId,resourceId:id,terms:command.terms,replacesResourceId:null}]:books.uses;
       const library=command.library?[...new Set([...books.library,id])]:books.library;
       const decisions=current.bookDecisions;
-      const libraryStatuses=command.library?[...(books.libraryStatuses??books.library.map(resourceId=>({resourceId,status:"wish" as const}))).filter(s=>s.resourceId!==id),{resourceId:id,status:"wish" as const}]:books.libraryStatuses;
+      const libraryStatuses=command.library?[...(books.libraryStatuses??books.library.map(resourceId=>({resourceId,status:"wish" as const}))).filter(s=>s.resourceId!==id),{resourceId:id,status:command.libraryStatus??"wish"}]:books.libraryStatuses;
       return {...current,privateBooks:{...books,definitions,uses,library,libraryStatuses},bookDecisions:choice&&decisions&&!decisions.resources.some(r=>r.resourceId===id)?{...decisions,resources:[...decisions.resources,{resourceId:id,status:"use"}]}:decisions};
     };
     return (await mutate(action,fields,optimistic,true))===true;
