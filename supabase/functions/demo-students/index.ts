@@ -87,7 +87,7 @@ async function trustedMemberIdentity(
   if (oidc.length === 1) {
     const subject = oidc[0].identity_data?.sub;
     const match = typeof subject === "string"
-      ? new RegExp("^([0-9a-f]{24})-" + appId + "$").exec(subject)
+      ? new RegExp("^([0-9a-f]{24}|mem_[A-Za-z0-9]{25})-" + appId + "$").exec(subject)
       : null;
     return match ? { memberId: match[1], handoff: false } : null;
   }
