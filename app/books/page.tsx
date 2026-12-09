@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, BookOpen, DollarSign, ListChecks, ChevronDown, List, NotebookPen, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, ArrowRight, LibraryBig, BookOpen, DollarSign, ListChecks, ChevronDown, List, NotebookPen, Search, SlidersHorizontal } from "lucide-react";
 import courses from "../courses/catalog-preview.json";
 import resources from "./catalog-resources-preview.json";
 import { buildBookCourseGroups } from "./book-course-groups.mjs";
@@ -159,12 +159,21 @@ function BookListContent() {
   return <div className={"bk-page"+(mode==="plan"?" is-book-planning":"")}>
     <header className="cx-heading bk-list-heading">
       <div className="bk-list-heading-top">
-        <div>
-          <h1>{signedIn && mode==="plan" ? "Planning Desk" :
-            requestedId ? "Course Books" :
-            signedIn ? signedInScope==="school" ? "My Books" : "Book List" :
-            "Explore Books"}</h1>
+        <div className="bk-heading-content">
+          <div className="bk-heading-title-row">
+            <h1>{signedIn && mode==="plan" ? "Planning Desk" :
+              requestedId ? "Course Books" :
+              signedIn ? signedInScope==="school" ? "My Books" : "Full Book List" :
+              "Explore Books"}</h1>
+            {signedIn && mode==="browse" && !requestedId && <button type="button" className="bk-scope-destination"
+              onClick={signedInScope==="school"?browseBookList:returnToMyBooks}>
+              {signedInScope==="school"?<LibraryBig size={16} aria-hidden="true"/>:<BookOpen size={16} aria-hidden="true"/>}
+              {signedInScope==="school" ? "View Full Book List" : "Return to My Books"}
+              <ArrowRight size={15} aria-hidden="true"/>
+            </button>}
+          </div>
           <p className="cx-lead">{mode==="plan" ? "Organize your school books and budget in one place." :
+            signedIn && !requestedId ? signedInScope==="school" ? "Books for the courses in your school plan." : "Explore all the books and resources used in Alveary." :
             signedIn ? "Explore and prepare the books for your school year." :
             "Browse the books and resources used in Alveary."}</p>
         </div>
@@ -183,11 +192,7 @@ function BookListContent() {
         {mode==="browse" && <>
           <div className="bk-detail-scope-controls">
             <DetailViewSwitch label="Book List" value={density} onChange={changeDensity} resourceMode/>
-            {signedIn && !requestedId && <button type="button" className="bk-browse-switch"
-              onClick={signedInScope==="school"?browseBookList:returnToMyBooks}>
-              {signedInScope==="school" ? "Browse Book List" : "Return to My Books"}
-            </button>}
-            
+
           </div>
           <button type="button" className="cx-mobile-filter-toggle"
             aria-controls="bk-toolbar-filter-tools" aria-expanded={mobileFiltersOpen}
@@ -281,7 +286,7 @@ function BookListContent() {
           <div className="bk-empty-actions">
           {personalEnabled&&(term!=="all"||personalFilterCount(personalFilters)>0)&&<button className="bk-empty-primary" type="button" onClick={()=>{desk.setBookListFilters(emptyBookFilters());setTerm("all");}}>Clear personal filters</button>}
           {signedInScope==="school"&&!requestedId && <button type="button"
-            onClick={browseBookList}>Browse Book List</button>}
+            onClick={browseBookList}>View Full Book List</button>}
           {requestedId && <button type="button" onClick={()=>router.push("/books")}>
             Clear course focus</button>}
           </div>
