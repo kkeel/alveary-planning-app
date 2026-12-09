@@ -39,10 +39,11 @@ const navigation: NavItem[] = [
 // The Companion is the dedicated shortcut above ordinary page navigation.
 const companionItem: NavItem = { href: "/companion", label: "Planning Companion", icon: "planning" };
 
-const memberOnlyPaths = new Set(["/companion", "/students", "/scheduling", "/lesson-plans", "/exams", "/year-at-a-glance"]);
+const memberOnlyPaths = new Set(["/companion", "/library", "/students", "/scheduling", "/lesson-plans", "/exams", "/year-at-a-glance"]);
 
 const planningItems: NavItem[] = [
   { href: "/year-at-a-glance", label: "Year at a glance", icon: "year-at-a-glance" },
+  { href: "/library", label: "My Library", icon: "library" },
 ];
 
 // The development return link targets the provided Webflow testing dashboard.
@@ -177,7 +178,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
           {navigation.filter(item => signedIn || !memberOnlyPaths.has(item.href)).map(renderItem)}
           {signedIn && <>
             <div className="side-divider" />
-            <p className="side-group-heading">Your planning workspace</p>
+            <p className="side-group-heading">Other Tools</p>
             {planningItems.map(renderItem)}
           </>}
         </nav>

@@ -10,7 +10,7 @@ type Schedule=CustomCourseDraft["schedules"][number];
 const blankSchedule=():Schedule=>({weekly:null,minutes:null,weeklyPlus:false,minutesPlus:false,period:null,teacher:null,gradeBand:null,note:null});
 const blank=():CustomCourseDraft=>({title:"",subject:"",grades:[],description:null,tips:null,schedules:[]});
 type Recovery={draft:CustomCourseDraft;courseId?:string;students:string[];planned:boolean};
-type EditorAccess={available:boolean;open:(courseId?:string)=>void};
+type EditorAccess={available:boolean;open:(courseId?:string,onCreated?:(title:string,subject:string)=>void)=>void};
 const EditorContext=createContext<EditorAccess>({available:false,open:()=>{}});
 export function useCustomCourseEditor(){return useContext(EditorContext);}
 export function AddCustomCourseButton({className="planning-icon-control"}:{className?:string}){
@@ -25,6 +25,7 @@ export function CustomCourseEditorProvider({children}:{children:ReactNode}){
   const [recovery,setRecovery]=useState<Recovery|null>(null);
   const [restored,setRestored]=useState<Recovery|null>(null);
   const submitting=useRef(false);
+  const createdCallback=useRef<((title:string,subject:string)=>void)|undefined>(undefined);
   const [submittingUI,setSubmittingUI]=useState(false);
   const active=useRef(true);
   useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
@@ -37,13 +38,14 @@ export function CustomCourseEditorProvider({children}:{children:ReactNode}){
     if(!active.current)return;
     submitting.current=false;setSubmittingUI(false);
     if(!ok)setRecovery(item);
+    else if(!item.courseId&&item.planned){createdCallback.current?.(item.draft.title,item.draft.subject);createdCallback.current=undefined;}
   }
   const definition=target && target!=="new"?demo.customCourses.find(c=>"custom:"+c.id===target):undefined;
-  return <EditorContext.Provider value={{available:available&&!submittingUI&&!recovery&&!demo.pendingCustomCourseIds.length,open:id=>{if(available&&!submitting.current&&!recovery&&!demo.pendingCustomCourseIds.length){setRestored(null);setTarget(id??"new");}}}}>
+  return <EditorContext.Provider value={{available:available&&!submittingUI&&!recovery&&!demo.pendingCustomCourseIds.length,open:(id,onCreated)=>{if(available&&!submitting.current&&!recovery&&!demo.pendingCustomCourseIds.length){createdCallback.current=onCreated;setRestored(null);setTarget(id??"new");}}}}>
     {children}
     {available&&recovery&&<div className="custom-save-recovery" role="alert"><strong>Custom course save not confirmed</strong><p>Your draft is still here. Check your plan for the course before submitting again, to avoid duplicates.</p><div><button type="button" onClick={()=>setRecovery(null)}>Discard draft</button><button type="button" disabled={submittingUI||demo.pendingCustomCourseIds.length>0} onClick={()=>{setRestored(recovery);setTarget(recovery.courseId??"new");setRecovery(null);}}>Review course</button></div></div>}
     {available&&target&&(target==="new"||definition||restored)&&<CustomCourseEditor key={target} definition={definition} restored={restored}
-      onClose={()=>{setTarget(null);setRestored(null);}} onSubmit={submit}/> }
+      onClose={()=>{createdCallback.current=undefined;setTarget(null);setRestored(null);}} onSubmit={submit}/> }
   </EditorContext.Provider>;
 }
 function CustomCourseEditor({definition,restored,onClose,onSubmit}:{definition?:PrivateCustomCourse;restored:Recovery|null;onClose:()=>void;onSubmit:(item:Recovery)=>void}){

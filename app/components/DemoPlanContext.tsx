@@ -50,17 +50,19 @@ export type PrivateCustomCourse = {
 export type CustomCourseDraft = Omit<PrivateCustomCourse,"id"|"schedules"> & {
   schedules: (Omit<PrivateCustomCourse["schedules"][number],"id"> & {id?:string})[];
 };
-export type PrivateBookDefinition = {id:string;title:string;author:string|null;isbn:string|null;notes:string|null};
+export type PrivateBookDefinition = {id:string;title:string;author:string|null;isbn:string|null;notes:string|null;links?:{label:string;url:string}[]};
 export type PrivateBookUse = {id:string;courseChoiceId:string;courseId:string;topicId:string|null;resourceId:string;terms:number[];replacesResourceId:string|null};
 export type PrivatePurchaseLine = {resourceId:string;formatId:string;purpose:"school"|"library";estimate:number|null;financial:"spent"|"cart"|"remaining";term:number|null};
-export type PrivateBooksSnapshot = {resourceId:string|null;definitions:PrivateBookDefinition[];uses:PrivateBookUse[];library:string[];courseChoices:{courseId:string;courseChoiceId:string}[];purchaseLines:PrivatePurchaseLine[]};
+export type LibraryStatus = "owned"|"borrowed"|"wish";
+export type PrivateBooksSnapshot = {resourceId:string|null;definitions:PrivateBookDefinition[];uses:PrivateBookUse[];library:string[];libraryStatuses?:{resourceId:string;status:LibraryStatus}[];courseChoices:{courseId:string;courseChoiceId:string}[];purchaseLines:PrivatePurchaseLine[]};
 export type PrivateBookDraft = Omit<PrivateBookDefinition,"id">;
 export type PrivateBookCommand =
-  | {action:"create_connected_book";requestId:string;definition:PrivateBookDraft;courseChoiceId:string|null;topicId:string|null;terms:number[];library:boolean}
+  | {action:"create_connected_book";requestId:string;definition:PrivateBookDraft;courseChoiceId:string|null;topicId:string|null;terms:number[];library:boolean;libraryStatus?:LibraryStatus}
   | {action:"create_book";definition:PrivateBookDraft}
   | {action:"edit_book";resourceId:string;definition:PrivateBookDraft}
   | {action:"connect_book"|"disconnect_book";resourceId:string;courseChoiceId:string;topicId?:string|null;terms?:number[]}
   | {action:"library_add_book"|"library_remove_book";resourceId:string}
+  | {action:"set_library_status";resourceId:string;status:LibraryStatus}
   | {action:"substitute_book";courseChoiceId:string;topicId?:string|null;originalId:string;replacementId:string}
   | {action:"undo_book_substitution";courseChoiceId:string;topicId?:string|null;originalId:string}
   | {action:"set_book_purchase_purpose";resourceId:string;formatId:string;purpose:"school"|"library"};
@@ -139,13 +141,14 @@ function validPrivateBooks(value:unknown):value is PrivateBooksSnapshot {
   const id=(x:unknown)=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,80}$/.test(x);
   const nullableText=(x:unknown)=>x===null||typeof x==="string";
   return (v.resourceId===null||id(v.resourceId))&&
-    Array.isArray(v.definitions)&&v.definitions.every(d=>d&&id(d.id)&&typeof d.title==="string"&&nullableText(d.author)&&nullableText(d.isbn)&&nullableText(d.notes))&&
+    Array.isArray(v.definitions)&&v.definitions.every(d=>d&&id(d.id)&&typeof d.title==="string"&&nullableText(d.author)&&nullableText(d.isbn)&&nullableText(d.notes)&&(d.links===undefined||Array.isArray(d.links)&&d.links.every(l=>l&&typeof l.label==="string"&&typeof l.url==="string"&&/^https?:\/\//.test(l.url))))&&
     Array.isArray(v.uses)&&v.uses.every(u=>u&&id(u.id)&&id(u.courseChoiceId)&&typeof u.courseId==="string"&&(u.topicId===null||id(u.topicId))&&id(u.resourceId)&&(u.replacesResourceId===null||id(u.replacesResourceId))&&Array.isArray(u.terms)&&u.terms.every(t=>[1,2,3].includes(t)))&&
     Array.isArray(v.library)&&v.library.every(id)&&
+    (v.libraryStatuses===undefined||Array.isArray(v.libraryStatuses)&&v.libraryStatuses.every(s=>s&&id(s.resourceId)&&["owned","borrowed","wish"].includes(s.status)))&&
     Array.isArray(v.courseChoices)&&v.courseChoices.every(c=>c&&typeof c.courseId==="string"&&id(c.courseChoiceId))&&
     Array.isArray(v.purchaseLines)&&v.purchaseLines.every(p=>p&&id(p.resourceId)&&id(p.formatId)&&["school","library"].includes(p.purpose)&&["spent","cart","remaining"].includes(p.financial)&&(p.estimate===null||Number.isSafeInteger(p.estimate)&&p.estimate>=0)&&(p.term===null||[1,2,3].includes(p.term)));
 }
-const privateBookActions=new Set<string>(["create_connected_book","create_book","edit_book","connect_book","disconnect_book","library_add_book","library_remove_book","substitute_book","undo_book_substitution","set_book_purchase_purpose"]);
+const privateBookActions=new Set<string>(["create_connected_book","create_book","edit_book","connect_book","disconnect_book","library_add_book","library_remove_book","set_library_status","substitute_book","undo_book_substitution","set_book_purchase_purpose"]);
 function isSnapshot(value: unknown): value is DemoPlanSnapshot {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const v = value as Partial<DemoPlanSnapshot>;
@@ -659,7 +662,9 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
       const contexts=previous.contexts.filter(x=>!(x.courseId===courseId&&x.topicId===topicId&&x.resourceId===resourceId));
       const decision=status==="not_using"||status==="unreviewed"?status:"include";
       const resources=status==="not_using"||status==="unreviewed"?previous.resources:[...previous.resources.filter(x=>x.resourceId!==resourceId),{resourceId,status}];
-      return {...current,bookDecisions:{resources,contexts:[...contexts,{courseId,topicId,resourceId,decision}]}};
+      const books=current.privateBooks;
+      const privateBooks=status==="have"&&books?{...books,library:[...new Set([...books.library,resourceId])],libraryStatuses:[...(books.libraryStatuses??books.library.map(resourceId=>({resourceId,status:"wish" as const}))).filter(s=>s.resourceId!==resourceId),{resourceId,status:"owned" as const}]}:books;
+      return {...current,privateBooks,bookDecisions:{resources,contexts:[...contexts,{courseId,topicId,resourceId,decision}]}};
     });
   },[mutate,snapshot.bookDecisions]);
 
@@ -669,6 +674,22 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
     const optimistic=(current:DemoPlanSnapshot):DemoPlanSnapshot=>{
       const books=current.privateBooks;if(!books)return current;
       if(command.action==="edit_book")return {...current,privateBooks:{...books,definitions:books.definitions.map(d=>d.id===command.resourceId?{...d,...command.definition}:d)}};
+      if(command.action==="set_library_status"||command.action==="library_add_book"||command.action==="library_remove_book"){
+        const id=command.resourceId;
+        const prior=books.libraryStatuses??books.library.map(resourceId=>({resourceId,status:"wish" as const}));
+        const status=command.action==="set_library_status"?command.status:prior.find(s=>s.resourceId===id)?.status??"wish";
+        const remove=command.action==="library_remove_book";
+        return {...current,privateBooks:{...books,library:remove?books.library.filter(x=>x!==id):[...new Set([...books.library,id])],libraryStatuses:remove?prior.filter(s=>s.resourceId!==id):[...prior.filter(s=>s.resourceId!==id),{resourceId:id,status}]}};
+      }
+      if(command.action==="connect_book"||command.action==="disconnect_book"){
+        const choice=books.courseChoices.find(c=>c.courseChoiceId===command.courseChoiceId);
+        if(!choice)return current;
+        const matches=(u:PrivateBookUse)=>u.resourceId===command.resourceId&&u.courseChoiceId===choice.courseChoiceId&&u.topicId===(command.topicId??null)&&!u.replacesResourceId;
+        const existing=books.uses.find(matches);
+        const uses=command.action==="disconnect_book"?books.uses.filter(u=>!matches(u)):existing?books.uses.map(u=>matches(u)?{...u,terms:command.terms??[]}:u):[...books.uses,{id:crypto.randomUUID(),resourceId:command.resourceId,courseChoiceId:choice.courseChoiceId,courseId:choice.courseId,topicId:command.topicId??null,terms:command.terms??[],replacesResourceId:null}];
+        const decisions=current.bookDecisions;
+        return {...current,privateBooks:{...books,uses},bookDecisions:command.action==="connect_book"&&decisions&&!decisions.resources.some(r=>r.resourceId===command.resourceId)?{...decisions,resources:[...decisions.resources,{resourceId:command.resourceId,status:"use"}]}:decisions};
+      }
       if(command.action!=="create_connected_book")return current;
       const id="custom-"+command.requestId;
       const choice=books.courseChoices.find(c=>c.courseChoiceId===command.courseChoiceId);
@@ -676,14 +697,25 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
       const uses=choice&&!books.uses.some(u=>u.resourceId===id&&u.courseChoiceId===choice.courseChoiceId&&u.topicId===command.topicId)?[...books.uses,{id:command.requestId,courseChoiceId:choice.courseChoiceId,courseId:choice.courseId,topicId:command.topicId,resourceId:id,terms:command.terms,replacesResourceId:null}]:books.uses;
       const library=command.library?[...new Set([...books.library,id])]:books.library;
       const decisions=current.bookDecisions;
-      return {...current,privateBooks:{...books,definitions,uses,library},bookDecisions:choice&&decisions&&!decisions.resources.some(r=>r.resourceId===id)?{...decisions,resources:[...decisions.resources,{resourceId:id,status:"use"}]}:decisions};
+      const libraryStatuses=command.library?[...(books.libraryStatuses??books.library.map(resourceId=>({resourceId,status:"wish" as const}))).filter(s=>s.resourceId!==id),{resourceId:id,status:command.libraryStatus??"wish"}]:books.libraryStatuses;
+      return {...current,privateBooks:{...books,definitions,uses,library,libraryStatuses},bookDecisions:choice&&decisions&&!decisions.resources.some(r=>r.resourceId===id)?{...decisions,resources:[...decisions.resources,{resourceId:id,status:"use"}]}:decisions};
     };
     return (await mutate(action,fields,optimistic,true))===true;
   },[mutate,snapshot.privateBooks]);
 
   const setBookPreparation=useCallback((resourceId:string,command:PreparationCommand)=>{
     if(!snapshot.bookPreparation)return;
-    void mutate("set_book_preparation",{resourceId,preparation:command},current=>current.bookPreparation?{...current,bookPreparation:applyPreparation(current.bookPreparation,resourceId,command)}:current);
+    void mutate("set_book_preparation",{resourceId,preparation:command},current=>{
+      if(!current.bookPreparation)return current;
+      const books=current.privateBooks;
+      let privateBooks=books;
+      if(books&&command.action==="set_task"&&command.progress==="received"&&(command.task==="purchase"||command.task==="request")){
+        const prior=books.libraryStatuses??books.library.map(resourceId=>({resourceId,status:"wish" as const}));
+        const status:LibraryStatus=command.task==="purchase"||prior.some(s=>s.resourceId===resourceId&&s.status==="owned")?"owned":"borrowed";
+        privateBooks={...books,library:[...new Set([...books.library,resourceId])],libraryStatuses:[...prior.filter(s=>s.resourceId!==resourceId),{resourceId,status}]};
+      }
+      return {...current,privateBooks,bookPreparation:applyPreparation(current.bookPreparation,resourceId,command)};
+    });
   },[mutate,snapshot.bookPreparation]);
 
   const saveGroup = useCallback((name: string, studentIds: string[], groupId?: string) =>
