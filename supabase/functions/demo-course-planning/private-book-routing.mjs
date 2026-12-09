@@ -1,7 +1,7 @@
 // Routing only; invoked after verified entitlement and canonical workspace resolution.
 export function privateBookRoute(p){
  if(!p||typeof p!=="object"||Array.isArray(p))return null;
- const commands=["create_connected_book","create_book","edit_book","connect_book","disconnect_book","library_add_book","library_remove_book","substitute_book","undo_book_substitution","set_book_purchase_purpose"];
+ const commands=["create_connected_book","create_book","edit_book","connect_book","disconnect_book","library_add_book","library_remove_book","set_library_status","substitute_book","undo_book_substitution","set_book_purchase_purpose"];
  if(!commands.includes(p.action))return null;
  const invalid=()=>({error:"invalid_private_book_request"});
  const id=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,80}$/.test(x);
@@ -20,6 +20,10 @@ export function privateBookRoute(p){
  if(p.action==="set_book_purchase_purpose"){
   if(!id(p.resourceId)||!uuid(p.formatId)||!["school","library"].includes(p.purpose))return invalid();
   return {rpc:"demo_set_book_purchase_purpose",args:{p_resource_id:p.resourceId,p_format_id:p.formatId,p_purpose:p.purpose}};
+ }
+ if(p.action==="set_library_status"){
+  if(!id(p.resourceId)||!["owned","borrowed","wish"].includes(p.status))return invalid();
+  return {rpc:"demo_plan_private_books",args:{p_action:"library_status",p_resource_id:p.resourceId,p_title:p.status}};
  }
  if(p.action==="library_add_book"||p.action==="library_remove_book"){
   if(!id(p.resourceId))return invalid();
