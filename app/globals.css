@@ -256,9 +256,9 @@ p { line-height: 1.65; }
 .auth-bar-actions { display: flex; align-items: center; gap: 8px; }
 .auth-bar-actions a, .auth-bar-actions button {
   appearance: none;
-  background: transparent;
-  color: var(--sage);
-  border: 1px solid #9aaa99;
+  background: var(--sage);
+  color: var(--white);
+  border: 1px solid var(--sage);
   border-radius: 5px;
   padding: 7px 13px;
   font-weight: 600;
@@ -267,10 +267,22 @@ p { line-height: 1.65; }
   text-decoration: none;
   white-space: nowrap;
 }
-.auth-bar-actions a:hover, .auth-bar-actions button:hover:not(:disabled),
+.auth-bar-actions.is-authenticated button {
+  background: var(--sage-light);
+  color: var(--sage);
+  border-color: var(--olive);
+}
+.auth-bar-actions a:hover, .auth-bar-actions button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sage) 85%, black);
+  color: var(--white);
+}
+.auth-bar-actions.is-authenticated button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sage-light) 75%, var(--olive));
+  color: var(--sage);
+}
 .auth-bar-actions a:focus-visible, .auth-bar-actions button:focus-visible {
-  background: var(--sage);
-  color: #fff;
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
 }
 .auth-bar-actions button:disabled { opacity: .6; cursor: wait; }
 .auth-bar-error { flex-basis: 100%; margin: 0; font-size: 12px; color: #a33831; }
