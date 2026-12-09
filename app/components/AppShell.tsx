@@ -31,7 +31,6 @@ const navigation: NavItem[] = [
   { href: "/courses", label: "Courses", icon: "courses" },
   { href: "/scheduling", label: "Schedule", icon: "schedule" },
   { href: "/books", label: "Books", icon: "books" },
-  { href: "/library", label: "My Library", icon: "library" },
   { href: "/lesson-plans", label: "Lesson plans", icon: "lesson-plans" },
   { href: "/supplies", label: "Supplies", icon: "supplies" },
   { href: "/exams", label: "Exams", icon: "exams" },
@@ -44,6 +43,7 @@ const memberOnlyPaths = new Set(["/library", "/companion", "/students", "/schedu
 
 const planningItems: NavItem[] = [
   { href: "/year-at-a-glance", label: "Year at a glance", icon: "year-at-a-glance" },
+  { href: "/library", label: "My Library", icon: "library" },
 ];
 
 // The development return link targets the provided Webflow testing dashboard.
