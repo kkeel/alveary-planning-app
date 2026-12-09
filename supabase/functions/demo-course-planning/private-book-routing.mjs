@@ -10,7 +10,8 @@ export function privateBookRoute(p){
  if(p.action==="create_connected_book"){
   const d=p.definition,terms=p.terms??[];
   if(!d||typeof d.title!=="string"||!d.title.trim()||d.title.length>300||!optional(d.author,300)||!optional(d.isbn,80)||!optional(d.notes,20000)||!uuid(p.requestId)||typeof p.library!=="boolean"||(p.courseChoiceId!=null&&!uuid(p.courseChoiceId))||(!p.courseChoiceId&&!p.library)||(p.topicId!=null&&(!p.courseChoiceId||!id(p.topicId)))||!Array.isArray(terms)||terms.length>3||!terms.every(t=>[1,2,3].includes(t)))return invalid();
-  return {rpc:"demo_create_connected_book",args:{p_request_id:p.requestId,p_title:d.title,p_author:d.author??null,p_isbn:d.isbn??null,p_notes:d.notes??null,p_course_choice_id:p.courseChoiceId??null,p_topic_id:p.topicId??null,p_terms:[...new Set(terms)].sort(),p_library:p.library}};
+  if(p.libraryStatus!=null&&!["owned","borrowed","wish"].includes(p.libraryStatus))return invalid();
+  return {rpc:p.libraryStatus!=null?"demo_create_library_book":"demo_create_connected_book",args:{p_request_id:p.requestId,p_title:d.title,p_author:d.author??null,p_isbn:d.isbn??null,p_notes:d.notes??null,p_course_choice_id:p.courseChoiceId??null,p_topic_id:p.topicId??null,p_terms:[...new Set(terms)].sort(),p_library:p.library,...(p.libraryStatus!=null?{p_collection_status:p.libraryStatus}:{})}};
  }
  if(p.action==="create_book"||p.action==="edit_book"){
   const d=p.definition;
