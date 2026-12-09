@@ -1399,7 +1399,10 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 /* The full desk is a sheet at every width; the portable desk is unchanged.
    One scrollport contains the header and all groups, so the tracks move together. */
 .bp-full-ledger { container-type:normal; min-width:0; }
-.bp-full-ledger .bp-sheet-scroll { overflow:auto; max-height: min(72svh, 900px); min-width:0; scrollbar-gutter:stable; }
+.bp-full-ledger .bp-sheet-scroll { overflow:visible; max-height:none; min-width:0; scrollbar-gutter:auto; }
+/* On narrow sheets keep both axes in one bounded region so the horizontal bar remains reachable. At its edges, vertical scrolling hands back to the page. */
+.bp-full-ledger .bp-sheet-scroll[data-narrow="true"] { overflow:auto; max-height:min(72svh,900px); overscroll-behavior-y:auto; overscroll-behavior-x:contain; }
+.bp-full-ledger .bp-sheet-scroll[data-narrow="false"] .bp-sheet-grid .bp-ledger-column-head { top:var(--bp-column-sticky-top,160px); }
 .bp-full-ledger .bp-sheet-scroll:focus-visible { outline:2px solid var(--bk-sage); outline-offset:-2px; }
 .bp-full-ledger .bp-sheet-grid { container-type:inline-size; min-width:var(--bp-sheet-min); width:100%; }
 .bp-full-ledger .bp-sheet-grid .bp-ledger-column-head { top:0; z-index:8; }
@@ -1451,7 +1454,7 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 .bk-replacement-main>.bk-book-scope-only{margin:0}
 .bk-replacement-main>.bk-book-links{margin:2px 0;justify-content:flex-start}
 .bk-replacement-actions{display:flex;align-items:center;gap:4px}
-.bk-original-reference{border-top:1px solid var(--bk-line);padding-top:7px;margin-top:6px;min-width:0}
+.bk-original-reference{border-top:1px solid var(--bk-line);padding:9px 0 12px;margin-top:8px;min-width:0}
 .bk-original-reference>summary{display:grid;grid-template-columns:minmax(0,1fr) 12px;gap:2px 8px;align-items:center;cursor:pointer;list-style:none;color:var(--bk-muted);font-size:11px;line-height:1.45}
 .bk-original-reference>summary::-webkit-details-marker{display:none}
 .bk-original-reference>summary>span{grid-column:1;font-size:10px;color:var(--bk-sage)}
