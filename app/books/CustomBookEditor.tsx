@@ -1,6 +1,7 @@
 "use client";
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from "react";
-import {X} from "lucide-react";
+import {X,Check} from "lucide-react";
+import ResourceCover from "./ResourceCover";
 import {useDemoPlan,type PrivateBookDraft,type PrivateBookCommand,type PrivateBookDefinition} from "../components/DemoPlanContext";
 import {topicHasAssignedStudent} from "../components/topic-assignment.mjs";
 import courses from "../courses/catalog-preview.json";
@@ -9,6 +10,7 @@ import {useCustomCourseEditor} from "../components/CustomCourseEditor";
 import "../components/custom-course-editor.css";
 
 export function AddBookIcon(){return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 6v15"/><polygon points="9 3 2 3 2 18 9 18 12 21 15 18 22 18 22 3 15 3 12 6 9 3"/><path d="M5 10h5M7.5 7.5v5"/></svg>;}
+export function BookDestinationIcon({area}:{area:"school"|"library"}){return <span aria-hidden="true" className="book-destination-icon" style={{maskImage:`url(/brand/navigation/${area==="school"?"courses":"library"}.svg)`,WebkitMaskImage:`url(/brand/navigation/${area==="school"?"courses":"library"}.svg)`}}/>;}
 const catalog=new Map(courses.courses.map(c=>[c.id,c]));
 type BookEditorAccess={available:boolean;open:(id?:string,scope?:"school"|"library")=>void};
 const BookEditorContext=createContext<BookEditorAccess>({available:false,open:()=>{}});
@@ -92,21 +94,24 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope}:{initialSco
   if(definition)onSubmit({action:"edit_book",resourceId:definition.id,definition:normalized});
   else onSubmit({action:"create_connected_book",requestId:crypto.randomUUID(),definition:normalized,courseChoiceId:school?selected!.courseChoiceId:null,topicId:school?selected!.topicId:null,terms:school?terms:[],library,...(library?{libraryStatus}:{})});
  }
- return <dialog ref={dialog} className="custom-course-editor" aria-labelledby="custom-book-heading" onCancel={e=>{e.preventDefault();dismiss();}}>
+ return <dialog ref={dialog} className="custom-course-editor custom-book-editor" aria-labelledby="custom-book-heading" onCancel={e=>{e.preventDefault();dismiss();}}>
   <header><h2 id="custom-book-heading">{definition?"Edit Custom Book":"Add Book"}</h2><button type="button" aria-label="Close" onClick={dismiss}><X size={17}/></button></header>
   <div className="custom-course-body">
    <fieldset style={{border:0,padding:0,margin:0,display:"grid",gap:12,minWidth:0}}>
     {!definition&&<>
-      <div className="custom-student-selection"><label><input type="radio" name="destination" checked={school} onChange={()=>{setSchool(true);setLibrary(false);setDetailsOpen(false);}}/> School plan</label><label><input type="radio" name="destination" checked={library} onChange={()=>{setSchool(false);setLibrary(true);setDetailsOpen(true);}}/> My Library</label></div>
+      <div className="custom-book-destinations" role="group" aria-label="Book destination">
+       <button type="button" aria-pressed={school} onClick={()=>{setSchool(true);setLibrary(false);setDetailsOpen(Boolean(destination));}}><span><BookDestinationIcon area="school"/>{school&&<Check size={16}/>}</span><strong>School Plan</strong><small>Connect to a course</small></button>
+       <button type="button" aria-pressed={library} onClick={()=>{setSchool(false);setLibrary(true);setDetailsOpen(true);}}><span><BookDestinationIcon area="library"/>{library&&<Check size={16}/>}</span><strong>My Library</strong><small>Save to your collection</small></button>
+      </div>
       {school&&(!detailsOpen?<><h3>Choose a course</h3><label>Subject<select value={subject} onChange={e=>{setSubject(e.target.value);setCourseChoice("");setDestination("");}}><option value="">Choose subject</option>{[...new Set(options.map(o=>o.subject))].map(s=><option key={s}>{s}</option>)}</select></label>
       {subject&&<label>Course<select value={courseChoice} onChange={e=>{const id=e.target.value;setCourseChoice(id);const rows=options.filter(o=>o.courseChoiceId===id);setDestination(rows.length===1?rows[0].key:"");}}><option value="">Choose course</option>{[...new Map(options.filter(o=>o.subject===subject).map(o=>[o.courseChoiceId,o.parent]))].map(([id,name])=><option value={id} key={id}>{name}</option>)}</select></label>}
       {courseChoice&&options.filter(o=>o.courseChoiceId===courseChoice).length>1&&<label>Topic<select value={destination} onChange={e=>setDestination(e.target.value)}><option value="">Choose topic</option>{options.filter(o=>o.courseChoiceId===courseChoice).map(o=><option key={o.key} value={o.key}>{o.label}</option>)}</select></label>}
-      {courseEditor.available&&<button type="button" className="custom-add-option" onClick={()=>{const before=options.map(o=>o.courseChoiceId);courseEditor.open(undefined,(title,subject)=>setNewCourse({title,subject,before}));}}>+ Add Custom Course</button>}
+      {courseEditor.available&&<button type="button" className="custom-add-option" onClick={()=>{const before=options.map(o=>o.courseChoiceId);courseEditor.open(undefined,(title,subject)=>setNewCourse({title,subject,before}));}}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polygon points="5.5 20 18 20 19.5 18.5 19.5 3.5 18 2 5.5 2 5.5 20"/><path d="M9 20v2.5M15 2v18M10.25 8.5v5M7.75 11h5"/></svg> Add Custom Course</button>}
       {selected&&<p className="custom-course-note">{selected.students}</p>}
       <button type="button" disabled={!selected} className="custom-primary" onClick={()=>setDetailsOpen(true)}>Add Book Details</button></>:<div className="custom-course-note">{selected?.parent}{selected&&selected.label!==selected.parent?" › "+selected.label:""} <button type="button" onClick={()=>setDetailsOpen(false)}>Edit</button></div>)}
-      {detailsOpen&&<><h3>Find a book</h3><label>Title, author or ISBN<input value={bookQuery} onChange={e=>{setBookQuery(e.target.value);setExistingId("");setCreateNew(false);}} placeholder="Search Alveary and your books"/></label>
-      {matches.length>0&&<div className="custom-book-picker-list">{matches.map(b=><button type="button" key={b.id} aria-pressed={existingId===b.id} onClick={()=>{setExistingId(b.id);setCreateNew(false);}}><span>{b.title}</span><small>{b.author} · {b.id.startsWith("custom-")?"Your book":"Alveary"}</small></button>)}</div>}
-      {bookQuery.trim().length>=2&&<button type="button" className="custom-add-option" onClick={()=>{setCreateNew(true);setExistingId("");setDraft(d=>({...d,title:d.title||bookQuery}));}}>+ Create a custom book</button>}
+      {detailsOpen&&<>{!existing&&!createNew?<><h3>Find a book</h3><label>Title, author or ISBN<input value={bookQuery} onChange={e=>{setBookQuery(e.target.value);setExistingId("");setCreateNew(false);}} placeholder="Search Alveary and your books"/></label>
+      {matches.length>0&&<div className="custom-book-picker-list custom-book-search-results">{matches.map(b=><button type="button" key={b.id} aria-pressed={existingId===b.id} onClick={()=>{setExistingId(b.id);setCreateNew(false);}}><ResourceCover book={b} mini/><span><strong>{b.title}</strong><small>{b.author} · {b.id.startsWith("custom-")?"Your book":"Alveary"}</small></span></button>)}</div>}
+      {bookQuery.trim().length>=2&&<button type="button" className="custom-add-option" onClick={()=>{setCreateNew(true);setExistingId("");setDraft(d=>({...d,title:d.title||bookQuery}));}}>+ Create a custom book</button>}</>:<div className="custom-book-summary"><span><strong>{existing?.title??"New custom book"}</strong>{existing?.author&&<small>{existing.author}</small>}</span><button type="button" onClick={()=>{setExistingId("");setCreateNew(false);}}>Edit selection</button></div>}
       {library&&(existing||createNew)&&<label>Collection status<select value={libraryStatus} onChange={e=>setLibraryStatus(e.target.value as typeof libraryStatus)}><option value="owned">Owned</option><option value="borrowed">Borrowed</option><option value="wish">Wish List</option></select></label>}
       {school&&<><label>Terms (optional)</label><div className="custom-grade-options">{[1,2,3].map(t=><button type="button" key={t} aria-pressed={terms.includes(t)} onClick={()=>setTerms(v=>v.includes(t)?v.filter(x=>x!==t):[...v,t])}>Term {t}</button>)}</div></>}
       </>}
@@ -114,7 +119,7 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope}:{initialSco
     {(definition||detailsOpen&&createNew)&&<>    <label>Book title *<input autoFocus maxLength={300} value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})}/></label>
     <label>Author<input maxLength={300} value={draft.author??""} onChange={e=>setDraft({...draft,author:e.target.value})}/></label>
     <label>ISBN (optional)<input maxLength={80} value={draft.isbn??""} onChange={e=>setDraft({...draft,isbn:e.target.value})}/></label>
-    <label>Notes<textarea rows={3} maxLength={20000} value={draft.notes??""} onChange={e=>setDraft({...draft,notes:e.target.value})}/></label>
+    <details><summary>Notes</summary><label><span className="sr-only">Notes</span><textarea rows={3} maxLength={20000} value={draft.notes??""} onChange={e=>setDraft({...draft,notes:e.target.value})}/></label></details>
     <details open={draft.links?.length?true:undefined}><summary>Resource links {Boolean(draft.links?.length)&&<small> · {draft.links?.length}</small>}</summary>
       <p className="custom-course-note">Optional publisher, purchase or digital resource links.</p>
       {(draft.links??[]).map((link,i)=><div key={i} className="custom-book-link">
