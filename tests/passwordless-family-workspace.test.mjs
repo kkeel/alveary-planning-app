@@ -21,7 +21,19 @@ for (const [label, source] of [["plan access", plan], ["students", students], ["
   assert.ok(source.includes("admin.auth.getUser(jwt)"), label + ": verify JWT against Supabase Auth");
   assert.ok(source.includes("admin.auth.admin.getUserById(authUserId)"), label + ": obtain trusted identity");
   assert.ok(source.includes('identity.provider === "custom:memberstack"'), label + ": retain original OIDC");
-  assert.ok(source.includes('new RegExp("^([0-9a-f]{24})-" + '), label + ": bind OIDC subject to exact app");
+  const app = "app_clbb9rspy00160ujl6tsxbsrj";
+  const appVariable = label === "plan access" ? "memberstackAppId" : "appId";
+  const pattern = "^([0-9a-f]{24}|mem_[A-Za-z0-9]{25})-";
+  assert.ok(source.includes('new RegExp("' + pattern + '" + ' + appVariable + ' + "$")'), label + ": bind both OIDC subject formats to exact app");
+  assert.ok(source.includes('const ' + appVariable + ' = "' + app + '"'));
+  const subject = new RegExp(pattern + app + "$");
+  for (const id of ["a".repeat(24), "mem_" + "A1".repeat(12) + "z"]) {
+    assert.equal(subject.exec(id + "-" + app)?.[1], id);
+    assert.equal(subject.test(id + "-wrong-app"), false);
+    assert.equal(subject.test(id + "-" + app + "-extra"), false);
+  }
+  assert.equal(subject.test("mem_short-" + app), false);
+  assert.equal(subject.test("mem_" + "a".repeat(26) + "-" + app), false);
   assert.ok(source.includes('account.user.app_metadata?.memberstack_app_id !=='), label + ": require server-only app marker");
   assert.ok(source.includes('account.user.app_metadata?.provider !== "email"'), label + ": require synthetic email provider");
   assert.ok(source.includes('.from("memberstack_handoff_test_accounts")'), label + ": service-only member binding");
