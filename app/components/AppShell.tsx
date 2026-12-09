@@ -178,7 +178,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
           {navigation.filter(item => signedIn || !memberOnlyPaths.has(item.href)).map(renderItem)}
           {signedIn && <>
             <div className="side-divider" />
-            <p className="side-group-heading">Your planning workspace</p>
+            <p className="side-group-heading">Planning tools</p>
             {planningItems.map(renderItem)}
           </>}
         </nav>
