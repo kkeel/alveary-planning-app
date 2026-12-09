@@ -59,7 +59,7 @@ async function trustedMemberIdentity(
   if (oidc.length === 1) {
     const subject = oidc[0].identity_data?.sub;
     const match = typeof subject === "string"
-      ? new RegExp("^([0-9a-f]{24})-" + memberstackAppId + "$").exec(subject)
+      ? new RegExp("^([0-9a-f]{24}|mem_[A-Za-z0-9]{25})-" + memberstackAppId + "$").exec(subject)
       : null;
     return match ? { memberId: match[1], handoff: false } : null;
   }
@@ -107,7 +107,7 @@ Deno.serve(async (req: Request) => {
     const verified = await trustedMemberIdentity(admin, auth.user.id);
     if (!verified) return reply(req, 403, "none");
     const internalId = verified.memberId;
-    const expectedMemberId = "mem_" + internalId;
+    const expectedMemberId = internalId.startsWith("mem_") ? internalId : "mem_" + internalId;
 
     // Cache entries are created only by this server after a successful,
     // verified Memberstack lookup. The database function checks BOTH a live
@@ -182,7 +182,7 @@ Deno.serve(async (req: Request) => {
       return { id: member.id, planConnections: member.planConnections };
     }
     let member = await verifiedLookup(internalId);
-    if (member === "missing") member = await verifiedLookup(expectedMemberId);
+    if (member === "missing" && expectedMemberId !== internalId) member = await verifiedLookup(expectedMemberId);
     if (member === "missing") return reply(req, 503, "unavailable", "member_profile_missing");
     const planIds = new Set(rules.map(rule => rule.memberstack_plan_id));
     const activePlan = member.planConnections.find((connection: unknown) => {
