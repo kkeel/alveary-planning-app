@@ -13,7 +13,7 @@ import "../books/book-planning.css";
 import "./library.css";
 
 type GroupMode="all"|"subject"|"student";
-type LibraryBook={id:string;title:string;author:string|null;isbn:string|null;notes:string|null;subjects:string[];students:string[];custom:boolean;status:LibraryStatus};
+type LibraryBook={id:string;title:string;author:string|null;isbn:string|null;notes:string|null;links:{label:string;url:string}[];subjects:string[];students:string[];custom:boolean;status:LibraryStatus};
 const statusLabels:Record<LibraryStatus,string>={owned:"Owned",borrowed:"Borrowed",wish:"Wish List"};
 const published=new Map(catalog.resources.map(r=>[r.id,r]));
 const byCourse=new Map(curriculum.courses.map(c=>[c.id,c]));
@@ -31,7 +31,7 @@ export default function LibraryPage(){
    const custom=definitions.get(id),resource=custom??published.get(id);
    if(!resource)continue;
    const subjects=[...new Set((contexts.get(id)??[]).map(c=>byCourse.get(c.courseId)?.subject??plan.customCourses.find(d=>"custom:"+d.id===c.courseId)?.subject).filter((s):s is string=>Boolean(s)))].sort();
-   result.push({id,title:resource.title,author:resource.author??null,isbn:resource.isbn??null,notes:custom?.notes??null,subjects,students:sharing.get(id)?.students.map(s=>s.id)??[],custom:Boolean(custom),status:plan.privateBooks.libraryStatuses?.find(s=>s.resourceId===id)?.status??"wish"});
+   result.push({id,title:resource.title,author:resource.author??null,isbn:resource.isbn??null,notes:custom?.notes??null,links:custom?.links??(published.get(id)?.memberOnly?[]:published.get(id)?.links??[]),subjects,students:sharing.get(id)?.students.map(s=>s.id)??[],custom:Boolean(custom),status:plan.privateBooks.libraryStatuses?.find(s=>s.resourceId===id)?.status??"wish"});
   }
   return result.sort((a,b)=>a.title.localeCompare(b.title));
  },[plan.privateBooks,plan.courses,plan.students,plan.customCourses,plan.bookDecisions]);
@@ -57,6 +57,6 @@ export default function LibraryPage(){
  {[...groups.entries()].sort(([a],[b])=>a==="General"?1:b==="General"?-1:a.localeCompare(b)).map(([key,rows])=><section className="library-group" key={key}><header>{group==="subject"&&key!=="General"&&<span className="library-dot" style={{backgroundColor:subjectColor(key)}}/>}<h2>{group==="student"?(plan.students.find(s=>s.id===key)?.displayName??key):key}</h2><small>{rows.length} {rows.length===1?"book":"books"}</small></header>
  <div className="library-books">{rows.map(b=><button type="button" className="library-book" key={b.id} onClick={()=>setSelected(b.id)} aria-label={"View "+b.title}><ResourceCover book={b} subject={b.subjects[0]} shelf={view==="shelf"}/><span className="library-book-label"><strong>{b.title}</strong>{b.author&&<small>{b.author}</small>}<small>{statusLabels[b.status]}</small></span></button>)}</div></section>)}
  </div>}
- {active&&<section className="library-detail" aria-label="Selected library book"><button type="button" onClick={()=>setSelected(null)}>Close</button><h2>{active.title}</h2><p>{active.author}</p><label>Collection status <select disabled={saving||!plan.privateBooks.libraryStatuses} value={active.status} onChange={e=>void changeStatus(active.id,e.target.value as LibraryStatus)}>{Object.entries(statusLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>{error&&<p role="alert">{error}</p>}{active.isbn&&<p>ISBN: {active.isbn}</p>}{active.notes&&<p>{active.notes}</p>}{active.custom&&editor.available&&<button type="button" onClick={()=>editor.open(active.id)}>Edit book &amp; connections</button>}</section>}
+ {active&&<section className="library-detail" aria-label="Selected library book"><button type="button" onClick={()=>setSelected(null)}>Close</button><h2>{active.title}</h2><p>{active.author}</p><label>Collection status <select disabled={saving||!plan.privateBooks.libraryStatuses} value={active.status} onChange={e=>void changeStatus(active.id,e.target.value as LibraryStatus)}>{Object.entries(statusLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>{error&&<p role="alert">{error}</p>}{active.isbn&&<p>ISBN: {active.isbn}</p>}{active.notes&&<p>{active.notes}</p>}{active.links.length>0&&<div className="bk-book-links">{active.links.map((l,i)=><a key={i} href={l.url} target="_blank" rel="noopener noreferrer">{l.label}</a>)}</div>}{active.custom&&editor.available&&<button type="button" onClick={()=>editor.open(active.id)}>Edit book &amp; connections</button>}</section>}
  </section>;
 }
