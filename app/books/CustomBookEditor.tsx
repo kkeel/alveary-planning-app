@@ -12,11 +12,12 @@ import "../components/custom-course-editor.css";
 export function AddBookIcon(){return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 6v15"/><polygon points="9 3 2 3 2 18 9 18 12 21 15 18 22 18 22 3 15 3 12 6 9 3"/><path d="M5 10h5M7.5 7.5v5"/></svg>;}
 export function BookDestinationIcon({area}:{area:"school"|"library"}){return <span aria-hidden="true" className="book-destination-icon" style={{maskImage:`url(/brand/navigation/${area==="school"?"courses":"library"}.svg)`,WebkitMaskImage:`url(/brand/navigation/${area==="school"?"courses":"library"}.svg)`}}/>;}
 const catalog=new Map(courses.courses.map(c=>[c.id,c]));
-type BookEditorAccess={available:boolean;open:(id?:string,scope?:"school"|"library")=>void};
-const BookEditorContext=createContext<BookEditorAccess>({available:false,open:()=>{}});
+type BookEditorAccess={available:boolean;open:(id?:string,scope?:"school"|"library")=>void;connect:(resourceId:string)=>void};
+const BookEditorContext=createContext<BookEditorAccess>({available:false,open:()=>{},connect:()=>{}});
 export function useCustomBookEditor(){return useContext(BookEditorContext);}
 export function CustomBookEditorProvider({children}:{children:ReactNode}){
  const plan=useDemoPlan();
+ const [preselected,setPreselected]=useState<string|null>(null);
  const [scope,setScope]=useState<"school"|"library">("school");
  const [target,setTarget]=useState<string|null>(null),[recovery,setRecovery]=useState<PrivateBookCommand|null>(null),[pending,setPending]=useState(false);
  const busy=useRef(false),active=useRef(true);
@@ -30,13 +31,13 @@ export function CustomBookEditorProvider({children}:{children:ReactNode}){
   busy.current=false;setPending(false);if(!ok)setRecovery(command);
  }
  const definition=target&&target!=="new"?plan.privateBooks?.definitions.find(d=>d.id===target):undefined;
- return <BookEditorContext.Provider value={{available:available&&!pending&&!recovery,open:(id,scope="school")=>{if(available&&!busy.current&&!recovery){setScope(scope);setTarget(id??"new");}}}}>
+ return <BookEditorContext.Provider value={{available:available&&!pending&&!recovery,open:(id,scope="school")=>{if(available&&!busy.current&&!recovery){setPreselected(null);setScope(scope);setTarget(id??"new");}},connect:resourceId=>{if(available&&!busy.current&&!recovery){setPreselected(resourceId);setScope("school");setTarget("new");}}}}>
   {children}
   {available&&recovery&&<div className="custom-save-recovery" role="alert"><strong>Book save not confirmed</strong><p>Your changes were kept for retry. Retrying uses the same request.</p><div><button type="button" onClick={()=>setRecovery(null)}>Dismiss</button><button type="button" onClick={()=>void submit(recovery)}>Retry save</button></div></div>}
-  {available&&target&&(target==="new"||definition)&&<CustomBookEditor key={target} definition={definition} initialScope={scope} onClose={()=>setTarget(null)} onSubmit={submit}/>}
+  {available&&target&&(target==="new"||definition)&&<CustomBookEditor key={target} definition={definition} initialScope={scope} preselected={preselected} onClose={()=>setTarget(null)} onSubmit={submit}/>}
  </BookEditorContext.Provider>;
 }
-function CustomBookEditor({onClose,onSubmit,definition,initialScope}:{initialScope:"school"|"library";onClose:()=>void;onSubmit:(command:PrivateBookCommand)=>void;definition?:PrivateBookDefinition}){
+function CustomBookEditor({onClose,onSubmit,definition,initialScope,preselected}:{preselected?:string|null;initialScope:"school"|"library";onClose:()=>void;onSubmit:(command:PrivateBookCommand)=>void;definition?:PrivateBookDefinition}){
 
  const plan=useDemoPlan();
  const dialog=useRef<HTMLDialogElement>(null);
@@ -44,7 +45,7 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope}:{initialSco
  const [school,setSchool]=useState(initialScope==="school"),[library,setLibrary]=useState(initialScope==="library"),[destination,setDestination]=useState(""),[terms,setTerms]=useState<number[]>([]);
  const [search,setSearch]=useState("");
  const [subject,setSubject]=useState(""),[courseChoice,setCourseChoice]=useState(""),[detailsOpen,setDetailsOpen]=useState(Boolean(definition)||initialScope==="library");
- const [bookQuery,setBookQuery]=useState(""),[existingId,setExistingId]=useState(""),[createNew,setCreateNew]=useState(Boolean(definition));
+ const [bookQuery,setBookQuery]=useState(""),[existingId,setExistingId]=useState(preselected??""),[createNew,setCreateNew]=useState(Boolean(definition));
  const [libraryStatus,setLibraryStatus]=useState<"owned"|"borrowed"|"wish">("wish");
  const courseEditor=useCustomCourseEditor();
  const [newCourse,setNewCourse]=useState<{title:string;subject:string;before:string[]}|null>(null);
