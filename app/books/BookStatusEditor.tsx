@@ -21,7 +21,7 @@ export default function BookStatusEditor({status,onChange,title,contexts,eligibl
  const displayStatus=status==="use"?"unreviewed":status;
  const Symbol=resourceDecisionIcons[displayStatus];
  const label=status==="use"?"Acquisition not decided":resourceDecisionOptions.find(x=>x.value===status)?.label??"Unreviewed";
- function choose(value:BookStatus){if(!eligible||needsContext&&!selected)return;dismiss();(selected?.onChange??onChange)(value);triggerRef.current?.focus();}
+ function choose(value:BookStatus){if(needsContext&&!selected)return;if(!eligible)return;dismiss();(selected?.onChange??onChange)(value);triggerRef.current?.focus();}
  return <div className="priority-control bk-status-control" onClick={event=>event.stopPropagation()}>
   <button type="button" ref={triggerRef} className={"planning-icon-control priority-control-trigger bk-status-trigger"+(displayStatus==="unreviewed"?"":" has-decision")}
    data-book-status={displayStatus} aria-expanded={open} aria-controls={id} aria-label={title+": "+label+". Change book status"} title={label}
