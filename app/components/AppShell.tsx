@@ -31,6 +31,7 @@ const navigation: NavItem[] = [
   { href: "/courses", label: "Courses", icon: "courses" },
   { href: "/scheduling", label: "Schedule", icon: "schedule" },
   { href: "/books", label: "Books", icon: "books" },
+  { href: "/library", label: "My Library", icon: "library" },
   { href: "/lesson-plans", label: "Lesson plans", icon: "lesson-plans" },
   { href: "/supplies", label: "Supplies", icon: "supplies" },
   { href: "/exams", label: "Exams", icon: "exams" },
@@ -39,7 +40,7 @@ const navigation: NavItem[] = [
 // The Companion is the dedicated shortcut above ordinary page navigation.
 const companionItem: NavItem = { href: "/companion", label: "Planning Companion", icon: "planning" };
 
-const memberOnlyPaths = new Set(["/companion", "/students", "/scheduling", "/lesson-plans", "/exams", "/year-at-a-glance"]);
+const memberOnlyPaths = new Set(["/library", "/companion", "/students", "/scheduling", "/lesson-plans", "/exams", "/year-at-a-glance"]);
 
 const planningItems: NavItem[] = [
   { href: "/year-at-a-glance", label: "Year at a glance", icon: "year-at-a-glance" },
