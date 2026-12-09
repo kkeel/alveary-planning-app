@@ -50,7 +50,7 @@ export type PrivateCustomCourse = {
 export type CustomCourseDraft = Omit<PrivateCustomCourse,"id"|"schedules"> & {
   schedules: (Omit<PrivateCustomCourse["schedules"][number],"id"> & {id?:string})[];
 };
-export type PrivateBookDefinition = {id:string;title:string;author:string|null;isbn:string|null;notes:string|null};
+export type PrivateBookDefinition = {id:string;title:string;author:string|null;isbn:string|null;notes:string|null;links?:{label:string;url:string}[]};
 export type PrivateBookUse = {id:string;courseChoiceId:string;courseId:string;topicId:string|null;resourceId:string;terms:number[];replacesResourceId:string|null};
 export type PrivatePurchaseLine = {resourceId:string;formatId:string;purpose:"school"|"library";estimate:number|null;financial:"spent"|"cart"|"remaining";term:number|null};
 export type LibraryStatus = "owned"|"borrowed"|"wish";
@@ -141,7 +141,7 @@ function validPrivateBooks(value:unknown):value is PrivateBooksSnapshot {
   const id=(x:unknown)=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,80}$/.test(x);
   const nullableText=(x:unknown)=>x===null||typeof x==="string";
   return (v.resourceId===null||id(v.resourceId))&&
-    Array.isArray(v.definitions)&&v.definitions.every(d=>d&&id(d.id)&&typeof d.title==="string"&&nullableText(d.author)&&nullableText(d.isbn)&&nullableText(d.notes))&&
+    Array.isArray(v.definitions)&&v.definitions.every(d=>d&&id(d.id)&&typeof d.title==="string"&&nullableText(d.author)&&nullableText(d.isbn)&&nullableText(d.notes)&&(d.links===undefined||Array.isArray(d.links)&&d.links.every(l=>l&&typeof l.label==="string"&&typeof l.url==="string"&&/^https?:\/\//.test(l.url))))&&
     Array.isArray(v.uses)&&v.uses.every(u=>u&&id(u.id)&&id(u.courseChoiceId)&&typeof u.courseId==="string"&&(u.topicId===null||id(u.topicId))&&id(u.resourceId)&&(u.replacesResourceId===null||id(u.replacesResourceId))&&Array.isArray(u.terms)&&u.terms.every(t=>[1,2,3].includes(t)))&&
     Array.isArray(v.library)&&v.library.every(id)&&
     (v.libraryStatuses===undefined||Array.isArray(v.libraryStatuses)&&v.libraryStatuses.every(s=>s&&id(s.resourceId)&&["owned","borrowed","wish"].includes(s.status)))&&
