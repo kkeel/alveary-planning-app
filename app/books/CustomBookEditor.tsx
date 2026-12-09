@@ -61,7 +61,7 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope,preselected}
  const [connectionError,setConnectionError]=useState("");
  async function changeConnection(command:PrivateBookCommand){if(connectionBusy)return false;setConnectionBusy(true);setConnectionError("");let ok=false;try{ok=await plan.savePrivateBook(command);}catch{}setConnectionBusy(false);if(!ok)setConnectionError("Connection change was not confirmed. Please try again.");return ok;}
  useEffect(()=>{const el=dialog.current;el?.showModal();return()=>el?.close();},[]);
- const options=plan.courses.filter(c=>c.stage==="planned").flatMap(c=>{
+ const options=plan.courses.filter(c=>c.stage==="planned"&&c.courseId.startsWith("custom:")).flatMap(c=>{
   const choice=plan.privateBooks?.courseChoices.find(x=>x.courseId===c.courseId);
   const published=catalog.get(c.courseId),custom=plan.customCourses.find(d=>"custom:"+d.id===c.courseId);
   if(!choice||(!published&&!custom))return [];
