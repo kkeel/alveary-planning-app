@@ -3,6 +3,7 @@ import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 
 import {X,Check} from "lucide-react";
 import {smartPreparationDefault} from "./book-smart-preparation.mjs";
 import type {ResourceBook} from "./book-relationships.mjs";
+import BookAcquisitionChoices from "./BookAcquisitionChoices";
 import ResourceCover from "./ResourceCover";
 import {useDemoPlan,type PrivateBookDraft,type PrivateBookCommand,type PrivateBookDefinition} from "../components/DemoPlanContext";
 import {topicHasAssignedStudent} from "../components/topic-assignment.mjs";
@@ -93,7 +94,7 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope,preselected}
     ...assigned.map(t=>({...root,key:choice.courseChoiceId+":"+t.topicId,topicId:t.topicId,label:single?name:(catalog.get(t.topicId)?.title??"Topic"),students:studentNames(plan.students.filter(s=>topicHasAssignedStudent(c,t.topicId,[s])).map(s=>s.id))})),
   ];
  }).sort((a,b)=>a.subject.localeCompare(b.subject)||a.parent.localeCompare(b.parent));
- useEffect(()=>{if(!newCourse)return;const matches=options.filter(o=>o.custom&&o.parent===newCourse.title&&o.subject===newCourse.subject&&!newCourse.before.includes(o.courseChoiceId));if(matches.length===1){setSubject(matches[0].subject);setCourseChoice(matches[0].courseChoiceId);setDestination(matches[0].key);setNewCourse(null);}},[newCourse,options]);
+ useEffect(()=>{if(!newCourse)return;const matches=options.filter(o=>o.custom&&o.parent===newCourse.title&&o.subject===newCourse.subject&&!newCourse.before.includes(o.courseChoiceId));if(matches.length===1){setSubject(matches[0].subject);setCourseChoice(matches[0].courseChoiceId);setDestination(matches[0].key);setDetailsOpen(true);setNewCourse(null);}},[newCourse,options]);
  const visible=options.filter(o=>[o.subject,o.parent,o.label,o.students].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
  const subjects=[...new Set(visible.map(o=>o.subject))];
  const selected=options.find(o=>o.key===destination);
@@ -130,7 +131,7 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope,preselected}
       {matches.length>0&&<div className="custom-book-picker-list custom-book-search-results">{matches.map(b=><button type="button" key={b.id} aria-pressed={existingId===b.id} onClick={()=>{setExistingId(b.id);setLibraryStatus(plan.privateBooks?.libraryStatuses?.find(s=>s.resourceId===b.id)?.status??"wish");setCreateNew(false);}}><ResourceCover book={b} mini/><span><strong>{b.title}</strong><small>{b.author} · {b.id.startsWith("custom-")?"Your book":"Alveary"}</small></span></button>)}</div>}
       {bookQuery.trim().length>=2&&<button type="button" className="custom-add-option" onClick={()=>{setCreateNew(true);setExistingId("");setDraft(d=>({...d,title:d.title||bookQuery}));}}>+ Create a custom book</button>}</>:<div className="custom-book-summary"><span><strong>{existing?.title??"New custom book"}</strong>{existing?.author&&<small>{existing.author}</small>}</span><button type="button" onClick={()=>{setExistingId("");setCreateNew(false);}}>Edit selection</button></div>}
       {library&&(existing||createNew)&&<label>Collection status<select value={libraryStatus} onChange={e=>setLibraryStatus(e.target.value as typeof libraryStatus)}><option value="owned">Owned</option><option value="borrowed">Borrowed</option><option value="wish">Wish List</option></select></label>}
-      {school&&<><label>Book status<select value={acquisition} onChange={e=>setAcquisition(e.target.value as Acquisition)}><option value="use">Decide later</option><option value="need">Need</option><option value="have">Have</option><option value="borrow">Borrow</option></select></label><label>Terms (optional)</label><div className="custom-grade-options">{[1,2,3].map(t=><button type="button" key={t} aria-pressed={terms.includes(t)} onClick={()=>setTerms(v=>v.includes(t)?v.filter(x=>x!==t):[...v,t])}>Term {t}</button>)}</div></>}
+      {school&&<><div className="bk-acquisition-field"><span>Book status</span><BookAcquisitionChoices value={acquisition} onChange={setAcquisition}/></div><label>Terms (optional)</label><div className="custom-grade-options">{[1,2,3].map(t=><button type="button" key={t} aria-pressed={terms.includes(t)} onClick={()=>setTerms(v=>v.includes(t)?v.filter(x=>x!==t):[...v,t])}>Term {t}</button>)}</div></>}
       </>}
     </>}
     {(definition||detailsOpen&&createNew)&&<>    <label>Book title *<input autoFocus maxLength={300} value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})}/></label>

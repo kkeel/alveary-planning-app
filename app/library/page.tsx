@@ -1,6 +1,6 @@
 "use client";
 import {Fragment,useMemo,useState} from "react";
-import {BookOpen,Library,List,Search,X,Pencil,ExternalLink} from "lucide-react";
+import {BookOpen,Library,List,Search,X,Pencil,ExternalLink,Heart} from "lucide-react";
 import {useDemoPlan,type LibraryStatus} from "../components/DemoPlanContext";
 import {useCustomBookEditor,AddBookIcon} from "../books/CustomBookEditor";
 import BookStatusEditor from "../books/BookStatusEditor";
@@ -61,7 +61,7 @@ export default function LibraryPage(){
  <div className={"library-content"+(active&&view==="shelf"?" has-detail":"")}>
  {!filtered.length?<div className="library-empty"><BookOpen size={30} strokeWidth={1.2}/><h2>{query||filter!=="all"?"No matching books":"Your library awaits"}</h2><p>{query||filter!=="all"?"Try a different search or collection filter.":"Books saved to your family library will appear here."}</p></div>:<div className={"library-groups "+(view==="shelf"?"is-shelf":"is-list")}>
  {[...groups.entries()].sort(([a],[b])=>a==="General"?1:b==="General"?-1:a.localeCompare(b)).map(([key,rows])=><section className="library-group" key={key}><header>{group==="subject"&&key!=="General"&&<span className="library-dot" style={{backgroundColor:subjectColor(key)}}/>}<h2>{group==="student"?(plan.students.find(s=>s.id===key)?.displayName??key):key}</h2><small>{rows.length} {rows.length===1?"book":"books"}</small></header>
- <div className="library-books">{rows.map(b=><Fragment key={b.id}><button type="button" className="library-book" aria-expanded={selected===b.id} onClick={()=>setSelected(selected===b.id?null:b.id)} aria-label={"View "+b.title}><ResourceCover book={b} subject={b.subjects[0]} shelf={view==="shelf"}/><span className="library-book-label"><strong>{b.title}</strong>{b.author&&<small>{b.author}</small>}<small>{statusLabels[b.status]}</small></span></button>{view==="list"&&selected===b.id&&renderDetail(b)}</Fragment>)}</div></section>)}
+ <div className="library-books">{rows.map(b=><Fragment key={b.id}><button type="button" className="library-book" aria-expanded={selected===b.id} onClick={()=>setSelected(selected===b.id?null:b.id)} aria-label={"View "+b.title+", "+statusLabels[b.status]}><span className="library-cover-status-wrap"><ResourceCover book={b} subject={b.subjects[0]} shelf={view==="shelf"}/>{b.status!=="owned"&&<span className="library-cover-status" data-book-status={b.status==="wish"?"need":"borrow"} title={statusLabels[b.status]}>{b.status==="wish"?<Heart size={13} aria-hidden="true"/>:<Library size={13} aria-hidden="true"/>}<span className="sr-only">{statusLabels[b.status]}</span></span>}</span><span className="library-book-label"><strong>{b.title}</strong>{b.author&&<small>{b.author}</small>}<small>{statusLabels[b.status]}</small></span></button>{view==="list"&&selected===b.id&&renderDetail(b)}</Fragment>)}</div></section>)}
  </div>}
  {active&&view==="shelf"&&<aside className="library-side-detail">{renderDetail(active)}</aside>}
  </div>

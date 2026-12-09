@@ -15,6 +15,7 @@ import {usePlanningDesk} from "../components/PlanningDeskContext";
 import {useDemoPlan} from "../components/DemoPlanContext";
 import {bookDecision} from "./book-decisions.mjs";
 import {topicHasAssignedStudent} from "../components/topic-assignment.mjs";
+import BookAcquisitionChoices from "./BookAcquisitionChoices";
 import ResourceCover from "./ResourceCover";
 import StudentAssignmentEditor from "../components/StudentAssignmentEditor";
 import BookSubstitutionEditor,{type SubstitutionTarget} from "./BookSubstitutionEditor";
@@ -208,6 +209,7 @@ export default function BookResourceRow({
               </span>}</>}
             </span>
           </button>
+          {!ledger&&visibleLinks.length>0&&<div className="bk-links-wide bk-book-heading-links bk-book-links" aria-label="Resource links">{visibleLinks.map((link,i)=><a key={i} href={link.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={12} aria-hidden="true"/>{link.label}</a>)}</div>}
           {fullLedger&&<div className="bk-full-byline"><span className="bk-book-byline">{book.author?"by "+book.author:""}{showDetails&&book.isbn?(book.author?" · ":"")+"ISBN/ASIN: "+book.isbn:""}</span><button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action bk-mini-info" aria-expanded={showDetails} aria-label={(showDetails?"Hide":"View")+" details for "+book.title} title={showDetails?"Hide details":"View details"} onClick={toggleDetails}><Info size={13} aria-hidden="true"/></button></div>}
           {book.memberOnly && !memberView && <span className="bk-book-member-icon"
             title="Alveary member resource — links are not public">
@@ -246,21 +248,21 @@ export default function BookResourceRow({
           Scope: {bookTermSummary(book)}
         </p>}
       {showDetails&&!ledger&&<p className="bk-book-scope-only bk-scope-before-links">Scope: {bookTermSummary(book)}</p>}
-      {visibleLinks.length>0 && !fullLedger &&
+
+        <div className="bk-links-narrow">{visibleLinks.length>0 && !fullLedger &&
             <div className="bk-book-heading-links bk-book-links" aria-label="Resource links">
               {visibleLinks.map((link,i)=><a key={i} href={link.url}
                 target="_blank" rel="noopener noreferrer">
                 <ExternalLink size={12} aria-hidden="true"/>{link.label}
               </a>)}
-            </div>}
-      </div>:<>      {visibleLinks.length>0 && !fullLedger &&
+            </div>}</div>
+      </div>:<>{visibleLinks.length>0 && !fullLedger &&
             <div className="bk-book-heading-links bk-book-links" aria-label="Resource links">
               {visibleLinks.map((link,i)=><a key={i} href={link.url}
                 target="_blank" rel="noopener noreferrer">
                 <ExternalLink size={12} aria-hidden="true"/>{link.label}
               </a>)}
-            </div>}
-</>}
+            </div>}</>}
       {showDetails && <div className="bk-book-description">
       {hasRationale && <div className="bk-book-rationale">
           <div className="bk-book-rationale-head">
@@ -351,6 +353,6 @@ export default function BookResourceRow({
       {canPrepare&&ledger&&(showPreparation||showCosts)&&<div className="bk-ledger-preparation"><BookPreparationLines {...prepProps} showCosts={showCosts} showPreparation={showPreparation} hideAdd={fullLedger} formatIds={showDetails?undefined:preparationFormatIds}/></div>}
     </div>
     {substitution&&<BookSubstitutionEditor target={substitution} onClose={()=>setSubstitution(null)}/>}
-    {(assigning||acquiring)&&<dialog ref={assignmentDialog} className="bk-course-assignment-dialog" onCancel={e=>{e.preventDefault();setAssigning(false);setAcquiring(false);}}><header><strong>{associatedCourse?.title??"Assign course"}</strong><button type="button" className="planning-icon-control" onClick={()=>{setAssigning(false);setAcquiring(false);}} aria-label="Close assignment">×</button></header>{acquiring?<div className="bk-associated-acquisition"><strong>{book.title}</strong><p>How will you get this book?</p>{canDecide&&decisionCourseId?<div>{(["need","have","borrow"] as const).map(value=><button key={value} type="button" onClick={()=>{chooseBook(decisionCourseId,decisionTopicId,value);setAcquiring(false);}}>{value==="need"?"Need":value==="have"?"Have":"Borrow"}</button>)}</div>:<p role="status">Assign at least one student to use this book in your school plan.</p>}<button type="button" onClick={()=>setAcquiring(false)}>Decide later</button></div>:assignmentCourse?<StudentAssignmentEditor course={assignmentCourse} topicId={decisionTopicId??undefined} onClose={()=>{setAssigning(false);setAcquiring(true);}} onCancel={()=>setAssigning(false)}/>:<p role="status">Preparing course…</p>}</dialog>}
+    {(assigning||acquiring)&&<dialog ref={assignmentDialog} className={"bk-course-assignment-dialog"+(acquiring?" is-acquiring":"")} onCancel={e=>{e.preventDefault();setAssigning(false);setAcquiring(false);}}><header><strong>{associatedCourse?.title??"Assign course"}</strong><button type="button" className="planning-icon-control" onClick={()=>{setAssigning(false);setAcquiring(false);}} aria-label="Close assignment">×</button></header>{acquiring?<div className="bk-associated-acquisition"><strong>{book.title}</strong><p>What is the status of this book?</p>{canDecide&&decisionCourseId?<BookAcquisitionChoices value="use" onChange={value=>{if(value!=="use")chooseBook(decisionCourseId,decisionTopicId,value);setAcquiring(false);}}/>:<><p role="status">Assign at least one student to use this book in your school plan.</p><button type="button" className="bk-acquisition-later" onClick={()=>setAcquiring(false)}>Decide later</button></>}</div>:assignmentCourse?<StudentAssignmentEditor course={assignmentCourse} topicId={decisionTopicId??undefined} onClose={()=>{setAssigning(false);setAcquiring(true);}} onCancel={()=>setAssigning(false)}/>:<p role="status">Preparing course…</p>}</dialog>}
   </article>;
 }
