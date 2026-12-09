@@ -2,7 +2,7 @@
 import {useMemo,useState} from "react";
 import {BookOpen,Library,List,Search} from "lucide-react";
 import {useDemoPlan,type LibraryStatus} from "../components/DemoPlanContext";
-import {useCustomBookEditor} from "../books/CustomBookEditor";
+import {useCustomBookEditor,AddBookIcon} from "../books/CustomBookEditor";
 import ResourceCover from "../books/ResourceCover";
 import catalog from "../books/catalog-resources-preview.json";
 import curriculum from "../courses/catalog-preview.json";
@@ -47,6 +47,7 @@ export default function LibraryPage(){
  return <section className="library-page">
  <header className="bk-heading"><h1>My Library</h1><p>Books for your family, your school and future years.</p></header>
  <div className="library-toolbar">
+ {editor.available&&<button type="button" className="cx-print" title="Add Book" aria-label="Add Book" onClick={()=>editor.open(undefined,"library")}><AddBookIcon/></button>}
  <div className="library-switch" aria-label="Library display"><button type="button" aria-pressed={view==="shelf"} onClick={()=>setView("shelf")}><Library size={16}/>Shelf</button><button type="button" aria-pressed={view==="list"} onClick={()=>setView("list")}><List size={16}/>List</button></div>
  <label className="library-search"><Search size={16}/><input type="search" placeholder="Find a book" aria-label="Find a library book" value={query} onChange={e=>setQuery(e.target.value)}/></label>
  <label><span className="sr-only">Organize books</span><select value={group} onChange={e=>setGroup(e.target.value as GroupMode)}><option value="subject">By subject</option><option value="student">By student</option><option value="all">All books</option></select></label>
