@@ -6,7 +6,9 @@ const css=readFileSync(new URL("../app/books/book-planning.css",import.meta.url)
 assert.ok(row.indexOf('className="bk-book-actions"')>row.indexOf('className="bk-book-description"'));
 assert.match(row,/has-book-actions/);
 assert.match(editor,/const displayStatus=status==="use"\?"unreviewed":status;/);
-assert.match(editor,/data-book-status=\{displayStatus\}/);
+assert.match(editor,/const triggerStatus=libraryOnly\?\(libraryStatus==="owned"\?"have":libraryStatus==="borrowed"\?"borrow":"need"\):displayStatus;/);
+assert.match(editor,/data-book-status=\{triggerStatus\}/);
+assert.match(editor,/libraryOnly\?\(libraryStatus==="owned"\?House:libraryStatus==="borrowed"\?Library:Heart\):resourceDecisionIcons\[displayStatus\]/);
 assert.match(editor,/resourceDecisionIcons\[displayStatus\]/);
 assert.match(editor,/Acquisition not decided/);
 assert.match(editor,/filter\(option=>option.value!=="use"\)/);
