@@ -7,15 +7,18 @@ export function privateBookRoute(p){
  const id=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,80}$/.test(x);
  const uuid=x=>typeof x==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x);
  const optional=(x,n)=>x==null||(typeof x==="string"&&x.length<=n);
+ const validLinks=links=>links===undefined||(Array.isArray(links)&&links.length<=10&&links.every(l=>{if(!l||typeof l.label!=="string"||!l.label.trim()||l.label.length>100||typeof l.url!=="string"||l.url.length>2048||!/^https?:\/\//.test(l.url))return false;try{return ["http:","https:"].includes(new URL(l.url).protocol);}catch{return false;}}));
  if(p.action==="create_connected_book"){
   const d=p.definition,terms=p.terms??[];
   if(!d||typeof d.title!=="string"||!d.title.trim()||d.title.length>300||!optional(d.author,300)||!optional(d.isbn,80)||!optional(d.notes,20000)||!uuid(p.requestId)||typeof p.library!=="boolean"||(p.courseChoiceId!=null&&!uuid(p.courseChoiceId))||(!p.courseChoiceId&&!p.library)||(p.topicId!=null&&(!p.courseChoiceId||!id(p.topicId)))||!Array.isArray(terms)||terms.length>3||!terms.every(t=>[1,2,3].includes(t)))return invalid();
-  if(p.libraryStatus!=null&&!["owned","borrowed","wish"].includes(p.libraryStatus))return invalid();
-  return {rpc:p.libraryStatus!=null?"demo_create_library_book":"demo_create_connected_book",args:{p_request_id:p.requestId,p_title:d.title,p_author:d.author??null,p_isbn:d.isbn??null,p_notes:d.notes??null,p_course_choice_id:p.courseChoiceId??null,p_topic_id:p.topicId??null,p_terms:[...new Set(terms)].sort(),p_library:p.library,...(p.libraryStatus!=null?{p_collection_status:p.libraryStatus}:{})}};
+  if(!validLinks(d.links)||p.libraryStatus!=null&&!["owned","borrowed","wish"].includes(p.libraryStatus))return invalid();
+  return {rpc:d.links!==undefined?"demo_create_book_with_links":p.libraryStatus!=null?"demo_create_library_book":"demo_create_connected_book",args:{p_request_id:p.requestId,p_title:d.title,p_author:d.author??null,p_isbn:d.isbn??null,p_notes:d.notes??null,p_course_choice_id:p.courseChoiceId??null,p_topic_id:p.topicId??null,p_terms:[...new Set(terms)].sort(),p_library:p.library,...(d.links!==undefined?{p_collection_status:p.libraryStatus??"wish",p_links:d.links}:p.libraryStatus!=null?{p_collection_status:p.libraryStatus}:{})}};
  }
  if(p.action==="create_book"||p.action==="edit_book"){
   const d=p.definition;
   if(!d||typeof d!=="object"||Array.isArray(d)||typeof d.title!=="string"||!d.title.trim()||d.title.length>300||!optional(d.author,300)||!optional(d.isbn,80)||!optional(d.notes,20000)||(p.action==="edit_book"&&!id(p.resourceId)))return invalid();
+  if(!validLinks(d.links))return invalid();
+  if(p.action==="edit_book"&&d.links!==undefined)return {rpc:"demo_edit_private_book_details",args:{p_resource_id:p.resourceId,p_title:d.title,p_author:d.author??null,p_isbn:d.isbn??null,p_notes:d.notes??null,p_links:d.links}};
   return {rpc:"demo_plan_private_books",args:{p_action:p.action==="create_book"?"create":"edit",p_resource_id:p.action==="edit_book"?p.resourceId:null,p_title:d.title,p_author:d.author??null,p_isbn:d.isbn??null,p_notes:d.notes??null}};
  }
  if(p.action==="set_book_purchase_purpose"){
