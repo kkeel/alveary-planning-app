@@ -57,6 +57,7 @@ export type LibraryStatus = "owned"|"borrowed"|"wish";
 export type PrivateBooksSnapshot = {resourceId:string|null;definitions:PrivateBookDefinition[];uses:PrivateBookUse[];library:string[];libraryStatuses?:{resourceId:string;status:LibraryStatus}[];courseChoices:{courseId:string;courseChoiceId:string}[];purchaseLines:PrivatePurchaseLine[]};
 export type PrivateBookDraft = Omit<PrivateBookDefinition,"id">;
 export type PrivateBookCommand =
+  | {action:"create_custom_substitution";requestId:string;definition:PrivateBookDraft;courseChoiceId:string;topicId?:string|null;originalId:string}
   | {action:"create_connected_book";requestId:string;definition:PrivateBookDraft;courseChoiceId:string|null;topicId:string|null;terms:number[];library:boolean;libraryStatus?:LibraryStatus}
   | {action:"create_book";definition:PrivateBookDraft}
   | {action:"edit_book";resourceId:string;definition:PrivateBookDraft}
