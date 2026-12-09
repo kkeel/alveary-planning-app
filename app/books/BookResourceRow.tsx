@@ -55,13 +55,14 @@ export default function BookResourceRow({
   const desk=usePlanningDesk();
   const [substitution,setSubstitution]=useState<SubstitutionTarget|null>(null);
   const [assigning,setAssigning]=useState(false);
+  const [acquiring,setAcquiring]=useState(false);
   const assignmentDialog=useRef<HTMLDialogElement>(null);
   const assignmentCourse=plan.courses.find(c=>c.courseId===decisionCourseId);
   const associatedCourse=curriculum.courses.find(c=>c.id===decisionCourseId);
-  useEffect(()=>{const el=assignmentDialog.current;if(assigning&&el&&!el.open)el.showModal();else if(!assigning&&el?.open)el.close();},[assigning]);
+  useEffect(()=>{const el=assignmentDialog.current;if((assigning||acquiring)&&el&&!el.open)el.showModal();else if(!assigning&&!acquiring&&el?.open)el.close();},[assigning,acquiring]);
   function addAssociatedCourse(){if(!decisionCourseId)return;plan.prepareListPlan(decisionCourseId,decisionTopicId);setAssigning(true);}
   const saved=plan.courses.find(c=>c.courseId===decisionCourseId&&c.stage==="planned");
-  const canDecide=Boolean(memberView&&plan.ready&&plan.bookDecisions&&decisionCourseId&&saved&&(!decisionTopicId||topicHasAssignedStudent(saved,decisionTopicId,plan.students)));
+  const canDecide=Boolean(memberView&&plan.ready&&plan.bookDecisions&&decisionCourseId&&saved&&(decisionTopicId?topicHasAssignedStudent(saved,decisionTopicId,plan.students):saved.studentIds.some(id=>plan.students.some(s=>s.id===id))));
   const status=canDecide&&plan.bookDecisions&&decisionCourseId?bookDecision(plan.bookDecisions,consolidatedContexts?.find(c=>c.courseId===decisionCourseId&&c.topicId===decisionTopicId)?.book??book,decisionCourseId,decisionTopicId):"unreviewed";
   const chooseBook=(courseId:string,topicId:string|null,value:import("./book-decisions.mjs").BookStatus)=>{
     plan.setBookDecision(courseId,topicId,book.id,value);
@@ -341,6 +342,6 @@ export default function BookResourceRow({
       {canPrepare&&ledger&&(showPreparation||showCosts)&&<div className="bk-ledger-preparation"><BookPreparationLines {...prepProps} showCosts={showCosts} showPreparation={showPreparation} hideAdd={fullLedger} formatIds={showDetails?undefined:preparationFormatIds}/></div>}
     </div>
     {substitution&&<BookSubstitutionEditor target={substitution} onClose={()=>setSubstitution(null)}/>}
-    {assigning&&<dialog ref={assignmentDialog} className="bk-course-assignment-dialog" onCancel={e=>{e.preventDefault();setAssigning(false);}}><header><strong>{associatedCourse?.title??"Assign course"}</strong><button type="button" className="planning-icon-control" onClick={()=>setAssigning(false)} aria-label="Close assignment">×</button></header>{assignmentCourse?<StudentAssignmentEditor course={assignmentCourse} topicId={decisionTopicId??undefined} onClose={()=>setAssigning(false)} onCancel={()=>setAssigning(false)}/>:<p role="status">Preparing course…</p>}</dialog>}
+    {(assigning||acquiring)&&<dialog ref={assignmentDialog} className="bk-course-assignment-dialog" onCancel={e=>{e.preventDefault();setAssigning(false);setAcquiring(false);}}><header><strong>{associatedCourse?.title??"Assign course"}</strong><button type="button" className="planning-icon-control" onClick={()=>{setAssigning(false);setAcquiring(false);}} aria-label="Close assignment">×</button></header>{acquiring?<div className="bk-associated-acquisition"><strong>{book.title}</strong><p>How will you get this book?</p>{canDecide&&decisionCourseId?<div>{(["need","have","borrow"] as const).map(value=><button key={value} type="button" onClick={()=>{chooseBook(decisionCourseId,decisionTopicId,value);setAcquiring(false);}}>{value==="need"?"Need":value==="have"?"Have":"Borrow"}</button>)}</div>:<p role="status">Assign at least one student to use this book in your school plan.</p>}<button type="button" onClick={()=>setAcquiring(false)}>Decide later</button></div>:assignmentCourse?<StudentAssignmentEditor course={assignmentCourse} topicId={decisionTopicId??undefined} onClose={()=>{setAssigning(false);setAcquiring(true);}} onCancel={()=>setAssigning(false)}/>:<p role="status">Preparing course…</p>}</dialog>}
   </article>;
 }
