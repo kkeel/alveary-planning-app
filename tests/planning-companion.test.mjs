@@ -306,3 +306,14 @@ test("Portable planning help and full overview reuse checklist activities and cl
   assert.match(home,/po-side-column/);
   assert.doesNotMatch(home,/Prefer to plan on paper/);
 });
+
+
+test("Optional area progress shares saved checklist state and remembers detail visibility",()=>{
+  const hook=read("app/components/useOverviewChecklist.ts");
+  assert.match(home,/checklist\.view\.tracking&&<AreaProgress area=\{a\}/);
+  assert.match(home,/checklist\.view\.tracking&&<AreaProgress area=\{area\}/);
+  assert.match(home,/checklist\.save\("set_progress_details",!checklist\.view\.progressDetails\)/);
+  assert.match(home,/hidden=\{!checklist\.view\.progressDetails\}/);
+  assert.match(hook,/progressDetails:edit\.value/);
+  assert.doesNotMatch(home,/planning \{accomplished\.length/);
+});
