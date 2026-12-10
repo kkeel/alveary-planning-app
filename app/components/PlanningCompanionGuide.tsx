@@ -18,7 +18,7 @@ export function CourseListIcon({ size = 19 }: { size?: number }) {
 
 type Priority = "Core" | "High Interest" | "Additional";
 type PriorityGuide = {
-  id: Exclude<CompanionSection, "welcome" | "plan/year">;
+  id: Extract<CompanionSection, `priorities/${string}`>;
   label: Priority;
   title: string;
   paragraphs: string[];
@@ -33,8 +33,8 @@ const priorities: PriorityGuide[] = [
   {
     id: "priorities/core", label: "Core", title: "Start with what matters most",
     paragraphs: [
-      "Begin with subjects required by your state and those your family considers essential, such as Bible, History, Geography, English/Reading, Literature, Science, and Math.",
-      "You can modify a subject to fit your family. For example, grades 4 and up might study only one History stream (World, Ancient, or U.S./Canadian). You might combine students for a subject, such as 2nd and 3rd graders sharing 3rd-grade Science. In My Plan, include the course or topics that fit, and assign students together where it makes sense.",
+      "Begin with subjects required by your state and those you consider essential, such as Bible, History, Geography, English/Reading, Literature, Science, and Math.",
+      "You can modify a subject to fit your needs. For example, grades 4 and up might study only one History stream (World, Ancient, or U.S./Canadian). You might combine students for a subject, such as 2nd and 3rd graders sharing 3rd-grade Science. In My Plan, include the course or topics that fit, and assign students together where it makes sense.",
     ],
     question: "What learning do you most want to protect in your week?",
     suggestion: "Begin with what you already know you want to teach. You can refine the rest as your plan takes shape.",
@@ -43,10 +43,10 @@ const priorities: PriorityGuide[] = [
     id: "priorities/interest", label: "High Interest",
     title: "Make room for delight",
     paragraphs: [
-      "Choose a few subjects that spark interest for each child or that your whole family would enjoy together.",
+      "Choose a few subjects that spark interest for each child or that your students would enjoy together.",
       "You can enjoy a subject all year or rotate topics by term. For example, Shakespeare, Plutarch, and Composer Study could each have a term rather than filling a whole year. Or spread a term of lessons across two terms for a slower pace. Art Instruction and Singing can work especially well that way.",
     ],
-    question: "What would your children particularly love to explore?",
+    question: "What would your students particularly love to explore?",
     suggestion: "You can enjoy a rich feast without serving every subject each week.",
   },
   {
@@ -57,7 +57,7 @@ const priorities: PriorityGuide[] = [
     ],
     considerations: [
       "Fulfill high school credit requirements.",
-      "Reflect your family's priorities or interests.",
+      "Reflect your priorities or interests.",
       "Align with a child's passions or future goals.",
     ],
     question: "Is there anything else you'd particularly like to make room for?",
@@ -93,7 +93,7 @@ export function CompanionPriorities({
     <p className="pc-feast-intro">
       Alveary offers a feast of learning, and the Course List is your menu.
       You don't need everything on your plate to create a rich, well-balanced education.
-      Choose what fits your family this year, and leave room for more later.
+      Choose what works for your needs this year, and leave room for more later.
       A Charlotte Mason education should fit the child, not force the child to fit the curriculum.
       These priorities are optional. None of these labels is required to begin.
     </p>
@@ -146,7 +146,7 @@ export function CompanionPlanYear({
     <div className="pc-plan-year-intro">
       <h3>From choices to a workable rhythm</h3>
       <p>After choosing your subjects, use your Alveary planning tools to shape a year
-        that fits your family. You can begin simply and adjust as you go.</p>
+        that works for your needs. You can begin simply and adjust as you go.</p>
     </div>
     <div className="pc-plan-year-steps">
       <section>
@@ -189,7 +189,7 @@ export function CompanionWelcome({
   onHelp, onContinue, onPlanYear, compact = false,
 }: { onHelp: () => void; onContinue: () => void; onPlanYear: () => void; compact?: boolean }) {
   return <div className={"pc-welcome" + (compact ? " is-compact" : "")}>
-    <h3>A school year that fits your family.</h3>
+    <h3>A school year that works for your needs.</h3>
     <p>You don't have to plan everything at once. Start with what you know, explore what matters most, and build from there.</p>
     <div className="pc-welcome-choices">
       <button type="button" onClick={onHelp}>

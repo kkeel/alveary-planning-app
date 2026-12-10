@@ -15,6 +15,7 @@ import { useDemoPlan } from "./DemoPlanContext";
 import "./planning-overview.css";
 import { tutorialByTask, planningTutorials } from "./planning-tutorials";
 import { requestOverview } from "./overview-preferences-client";
+import type { TopicId } from "./companion-content";
 import { useOverviewChecklist } from "./useOverviewChecklist";
 
 const resources = {
@@ -90,14 +91,17 @@ function areaProgress(area:Area,done:string[]){
   const checked=area.tasks.filter(([id])=>done.includes(area.id+":"+id)).length;
   return {checked,total:area.tasks.length};
 }
-function PlanningReminder({text}:{text:string}){
-  return <aside className="po-reminder"><HeartHandshake size={17} aria-hidden="true"/><span>{text}</span></aside>;
+const companionTopicByArea:Record<string,TopicId>={"getting-started":"people",courses:"courses",schedule:"schedule",books:"books",lessons:"lessons",supplies:"supplies",space:"space","student-resources":"supplies"};
+function PlanningReminder({text,area,onExplore}:{text:string;area:string;onExplore?:(id:TopicId)=>void}){
+  const companion=usePlanningCompanion();
+  const id=companionTopicByArea[area];
+  return <aside className="po-reminder"><HeartHandshake size={17} aria-hidden="true"/><span>{text}{id&&(onExplore?<button type="button" className="po-reminder-link" onClick={()=>onExplore(id)}>Explore with your Companion <ArrowRight size={13}/></button>:<Link className="po-reminder-link" href="/companion" onClick={()=>companion.chooseSection(`topic/${id}`)}>Explore with your Companion <ArrowRight size={13}/></Link>)}</span></aside>;
 }
 function AreaProgress({area,done}:{area:Area;done:string[]}){
   const p=areaProgress(area,done);
   return <div className="po-area-progress"><span className="po-progress-line"><span>{p.checked} of {p.total} steps checked off</span>{p.checked===p.total&&<Check size={15} aria-label="All steps checked off"/>}</span><progress className="po-progress-bar" value={p.checked} max={p.total} aria-label={area.title+" checklist progress"}/></div>;
 }
-export function PortableOverview({path}:{path:string}){
+export function PortableOverview({path,onExplore}:{path:string;onExplore?:(id:TopicId)=>void}){
   const {getAccessToken,userId}=usePlannerAuth();
   const cloud=useDemoPlan();
   const checklist=useOverviewChecklist(getAccessToken,cloud.confirmedSinceLoad,userId);
@@ -107,7 +111,7 @@ export function PortableOverview({path}:{path:string}){
   return <div className="po-portable">
     <div className="po-portable-controls"><label className="po-portable-select">Planning area<span className="po-select-wrap"><select value={area.id} onChange={e=>setSelected(e.target.value)}>{areas.map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select><ChevronDown size={15} aria-hidden="true"/></span></label><button type="button" className="po-checklist-action" disabled={!checklist.ready} onClick={()=>checklist.save("set_tracking",!checklist.view.tracking)}>{checklist.view.tracking?"Hide checklist":"Show checklist"}</button></div>
     <p>{area.description}</p>
-    {area.tip&&<PlanningReminder text={area.tip}/>}
+    {area.tip&&<PlanningReminder text={area.tip} area={area.id} onExplore={onExplore}/>}
     {checklist.error&&<p role="status">A checklist change could not be saved. <button type="button" onClick={checklist.reload}>Refresh saved checklist</button></p>}
     {checklist.view.tracking&&<AreaProgress area={area} done={checklist.view.done}/>}
     <OverviewTasks area={area} tracking={checklist.view.tracking} done={checklist.view.done} disabled={!checklist.ready} onTask={(task,value)=>checklist.save("set_task",value,task)}/>
@@ -190,7 +194,7 @@ function MemberOverview({userId}:{userId:string}) {
     <section className="pc-overview-intro" aria-label="Planning Companion starting point">
       <div className="pc-overview-heading"><Compass size={25} aria-hidden="true"/><div><h2>Where would you like to begin?</h2><p>You don't have to plan everything at once.</p></div></div>
       <div className="pc-overview-actions">
-        <Link href="/companion" onClick={() => companion.chooseSection("priorities/core")}><Compass size={17} aria-hidden="true"/><span>Help me think it through<small className="po-return-label">Planning Companion</small></span><ArrowRight size={15} aria-hidden="true"/></Link>
+        <Link href="/companion" onClick={() => companion.chooseSection("welcome")}><Compass size={17} aria-hidden="true"/><span>Help me think it through<small className="po-return-label">Planning Companion</small></span><ArrowRight size={15} aria-hidden="true"/></Link>
         <Link href={last} onClick={()=>companion.close()}>{last==="/courses"?<CourseListIcon size={17}/>:<PlanningIcon name={destinations[last].icon}/>}<span>{hasLast?"Continue my planning":"Start planning"}<small className="po-return-label">{hasLast?"Return to ":"Open "}{destinations[last].label}</small></span><ArrowRight size={15} aria-hidden="true"/></Link>
       </div>
     </section>
@@ -204,7 +208,7 @@ function MemberOverview({userId}:{userId:string}) {
           <button type="button" className="po-disclosure po-section-trigger" aria-expanded={expanded} aria-controls={"po-"+a.id} onClick={()=>selectSection(expanded?null:a.id)}>
             <PlanningIcon name={a.icon}/><span className="po-section-copy"><span className="po-section-title">{a.title}</span><span className="po-section-description">{a.description}</span></span><ChevronDown className={expanded?"is-open":""} size={17} aria-hidden="true"/>
           </button>
-          {a.tip&&<PlanningReminder text={a.tip}/>}
+          {a.tip&&<PlanningReminder text={a.tip} area={a.id}/>}
           {checklist.view.tracking&&<AreaProgress area={a} done={checklist.view.done}/>}
           <div className="po-tools">{a.tools.map(route=><Link key={route} href={route}>{toolActions[route]??destinations[route].label}<ArrowRight size={14} aria-hidden="true"/></Link>)}<button type="button" className="po-consider" aria-expanded={expanded} aria-controls={"po-"+a.id} onClick={()=>selectSection(expanded?null:a.id)}>Things to consider <ChevronDown size={14} className={expanded?"is-open":""} aria-hidden="true"/></button></div>
           <div id={"po-"+a.id} hidden={!expanded} className="po-detail">
