@@ -12,7 +12,6 @@ import { tutorialByTask, planningTutorials } from "./planning-tutorials";
 import { requestOverview } from "./overview-preferences-client";
 
 const resources = {
-  guide: ["Alveary Planning Guide", "https://drive.google.com/file/d/1ibHBfGBiqvQ12GJnCqqYlfsNX5QXhU7l/view"],
   parents: ["Reflective Practice Plan Book — Parents", "https://drive.google.com/file/d/1ulHw3Dbg6dazkA4Rx8ShnyNAjrF6m31H/view"],
   teachers: ["Reflective Practice Plan Book — Teachers", "https://drive.google.com/file/d/1SmJDPm_xAWDId03ok1p5YIfPr4omBXkQ/view"],
   students: ["Students as Persons — Editable", "https://docs.google.com/document/d/1OJ7c6_BoeseIXKB-iHYB_Pf4S2BAWCYBSX1dVImxOV8/template/preview"],
@@ -189,7 +188,7 @@ function MemberOverview({userId}:{userId:string}) {
     <section className="pc-overview-intro" aria-label="Planning Companion starting point">
       <div className="pc-overview-heading"><Compass size={25} aria-hidden="true"/><div><h2>Where would you like to begin?</h2><p>You don't have to plan everything at once.</p></div></div>
       <div className="pc-overview-actions">
-        <Link href="/companion" onClick={() => companion.chooseSection("priorities/core")}><HeartHandshake size={17} aria-hidden="true"/> Help me think it through <ArrowRight size={15} aria-hidden="true"/></Link>
+        <Link href="/companion" onClick={() => companion.chooseSection("priorities/core")}><HeartHandshake size={17} aria-hidden="true"/><span>Help me think it through<small className="po-return-label">Planning Companion</small></span><ArrowRight size={15} aria-hidden="true"/></Link>
         <Link href={last} onClick={()=>companion.close()}>{last==="/courses"?<CourseListIcon size={17}/>:<PlanningIcon name={destinations[last].icon}/>}<span>{hasLast?"Continue my planning":"Start planning"}<small className="po-return-label">{hasLast?"Return to ":"Open "}{destinations[last].label}</small></span><ArrowRight size={15} aria-hidden="true"/></Link>
       </div>
     </section>
@@ -204,7 +203,7 @@ function MemberOverview({userId}:{userId:string}) {
           <button type="button" className="po-disclosure po-section-trigger" aria-expanded={expanded} aria-controls={"po-"+a.id} onClick={()=>selectSection(expanded?null:a.id)}>
             <PlanningIcon name={a.icon}/><span className="po-section-copy"><span className="po-section-title">{a.title}</span><span className="po-section-description">{a.description}</span></span><ChevronDown className={expanded?"is-open":""} size={17} aria-hidden="true"/>
           </button>
-          {a.tools.length>0 && <div className="po-tools">{a.tools.map(route=><Link key={route} href={route}>{toolActions[route]??destinations[route].label}<ArrowRight size={14} aria-hidden="true"/></Link>)}<button type="button" className="po-consider" aria-expanded={expanded} aria-controls={"po-"+a.id} onClick={()=>selectSection(expanded?null:a.id)}>Things to consider <ChevronDown size={14} className={expanded?"is-open":""} aria-hidden="true"/></button></div>}
+          <div className="po-tools">{a.tools.map(route=><Link key={route} href={route}>{toolActions[route]??destinations[route].label}<ArrowRight size={14} aria-hidden="true"/></Link>)}<button type="button" className="po-consider" aria-expanded={expanded} aria-controls={"po-"+a.id} onClick={()=>selectSection(expanded?null:a.id)}>Things to consider <ChevronDown size={14} className={expanded?"is-open":""} aria-hidden="true"/></button></div>
           <div id={"po-"+a.id} hidden={!expanded} className="po-detail">
             <h4>Things you may find helpful</h4>
             <OverviewTasks area={a} tracking={prefs.tracking} done={prefs.done} disabled={!checklistReady||checklistBusy} onTask={(task,value)=>void saveChecklist("set_task",value,task)}/>
