@@ -7,7 +7,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, BookOpen, ChevronRight, Compass, Minimize2, Sparkles, X } from "lucide-react";
 import { usePlanningCompanion } from "./PlanningCompanionContext";
 import { usePlanningDesk } from "./PlanningDeskContext";
-import { CompanionPlanYear, CompanionPriorities, CompanionWelcome } from "./PlanningCompanionGuide";
+import { CompanionPlanYear, CompanionPriorities } from "./PlanningCompanionGuide";
+import { CompanionLibrary, CompanionTopic } from "./CompanionLibrary";
+import { topicByPath, type TopicId } from "./companion-content";
 import "./planning-companion.css";
 
 /** Sits above the portable Planning Desk, never over course rows. */
@@ -71,25 +73,18 @@ export default function PlanningCompanionPanel() {
     <div className="pc-help-modes" role="group" aria-label="Planning help view"><button type="button" aria-pressed={mode==="overview"} onClick={()=>setMode("overview")}>Your Planning Path</button><button type="button" aria-pressed={mode==="companion"} onClick={()=>setMode("companion")}>Companion</button></div>
     <div className="pc-panel-body">
       {mode==="overview"?<PortableOverview path={path}/>:<>
-      {!onBooks && !companion.tipOpen && companion.section !== "welcome" && <button type="button"
+      {!companion.tipOpen && companion.section !== "welcome" && <button type="button"
         className="pc-back pc-panel-back" onClick={() => companion.chooseSection("welcome")}>
         <ArrowLeft size={13} aria-hidden="true"/> Companion home
       </button>}
-      {onBooks ? <div className="pc-current-tip">
-        <h3>Preparing your books</h3>
-        <p>My School Books follows the courses and topics in My Plan. Review recommendations, alternatives and books you already have before deciding what to obtain.</p>
-        <p>Use the term filter to focus on the resources you need first.</p>
-      </div> : companion.tipOpen ? <div className="pc-current-tip">
+      {companion.tipOpen && !onBooks ? <div className="pc-current-tip">
         <span className="pc-eyebrow"><Sparkles size={14} aria-hidden="true"/> A gentle planning tip</span>
         <h3>Start with what you know</h3>
         <p>You can choose a course or topic now and decide whether it's Core, High Interest, or Additional later. Your plan can grow a little at a time.</p>
         <button type="button" onClick={companion.dismissTip}>Back to my guidance</button>
       </div> : companion.section === "welcome"
-        ? <CompanionWelcome compact
-            onHelp={() => companion.openGuide("priorities/core")}
-            onContinue={goToMyPlan}
-            onPlanYear={() => companion.openGuide("plan/year")}/>
-        : companion.section === "plan/year"
+        ? <CompanionLibrary suggested={topicByPath[path]}/>
+        : companion.section.startsWith("topic/") ? <CompanionTopic id={companion.section.slice(6) as TopicId}/> : companion.section === "plan/year"
           ? <CompanionPlanYear compact onOpenPlan={goToMyPlan} onOpenSchedule={goToScheduling}/>
           : <CompanionPriorities compact/>}</>}
     </div>
