@@ -75,7 +75,8 @@ export function CompanionTopic({id,compact=false,onPlanningPath}:{id:TopicId;com
  const toolAction=topic.action.href!=="/"&&!topic.action.href.includes("#");
  const alreadyThere=pathname===topic.action.href||pathname===topic.action.href+"/";
  const action=<div className="pc-topic-actions">{toolAction&&!alreadyThere&&<Link className="pc-primary-action" href={topic.action.href} onClick={()=>{if(id==="courses"){desk.setCourseMode("browse");desk.setQuiet(false);}if(id==="books"){desk.setBookMode("browse");desk.setQuiet(false);}companion.openGuide(`topic/${id}`);}}><TopicIcon id={id}/>{topic.action.label}{!compact&& (id==="courses"||id==="books")?" with this guidance":""}<ArrowRight size={15} aria-hidden="true"/></Link>}{area&&(onPlanningPath?<button type="button" className="pc-secondary-action" onClick={()=>onPlanningPath(area)}><Compass size={18} aria-hidden="true"/> View Your Planning Path <ArrowRight size={15} aria-hidden="true"/></button>:<Link className="pc-secondary-action" href={"/#po-area-"+area}><Compass size={18} aria-hidden="true"/> View Your Planning Path <ArrowRight size={15} aria-hidden="true"/></Link>)}{!toolAction&&!area&&<Link className="pc-primary-action" href={topic.action.href}><Compass size={18} aria-hidden="true"/>{topic.action.label}<ArrowRight size={15} aria-hidden="true"/></Link>}</div>;
- return <article className="pc-library-topic">
+ return <article className={"pc-library-topic pc-topic-layout"+(compact?" is-compact":" is-full")}>
+ <div className="pc-topic-reading">
  <h3>{topic.title}</h3>{id!=="courses"&&<p>{topic.intro}</p>}
  {id==="courses"?<><p>Begin with what you already know you want to teach. Add those courses or topics to <strong>My Plan</strong> and assign the students who will study them. If you are still considering something, save it in <strong>Think Tank</strong>. You can move it into My Plan whenever you are ready.</p>{action}<h4 className="pc-course-priority-title">Choosing your priorities</h4><CompanionPriorities compact={compact} integrated/><p>As you review My Plan, consider learning that is already happening through outside activities, such as music lessons or team sports. You can adjust your choices as you discover what fits.</p><p>When your choices begin to take shape, consider how they might fit into a flexible schedule.</p></>:<ul>{topic.points.map(p=><li key={p}>{p}</li>)}</ul>}
  <div className="pc-reflection"><HeartHandshake size={18} aria-hidden="true"/><div><strong>Something to consider</strong><span>{topic.reflection}</span></div></div>
@@ -83,8 +84,13 @@ export function CompanionTopic({id,compact=false,onPlanningPath}:{id:TopicId;com
 
  {id!=="courses"&&action}
  {id==="courses"&&<button type="button" className="pc-secondary-action pc-related-guidance" onClick={()=>companion.chooseSection("topic/schedule")}><TopicIcon id="schedule" size={18}/> Finding your rhythm <ArrowRight size={15} aria-hidden="true"/></button>}
- <details className="pc-resources" open><summary>Explore further <ChevronDown size={14}/></summary><ul>{topic.resources.map(r=><li key={r.href}><a href={r.href} target="_blank" rel="noopener noreferrer">{r.title}</a><span>{r.description}</span></li>)}</ul></details>
+ </div>
+ <aside className="pc-topic-resource-rail" aria-label="Helpful resources">
+ <h3>Explore further</h3>
+ <p className="pc-resource-intro">Explore these resources whenever you would like to dig a little deeper.</p>
+ <div className="pc-topic-resource-links">{topic.resources.map(r=><a key={r.href} href={r.href} target="_blank" rel="noopener noreferrer"><span><strong>{r.title}</strong><small>{r.description}</small></span><ArrowUpRight size={17} aria-hidden="true"/></a>)}</div>
  <small className="pc-source-note">Adapted from {topic.sources.join("; ")}.</small>
- {id!=="support"&&<button type="button" className="pc-back" onClick={()=>companion.chooseSection("topic/support")}>Need more support? <ArrowRight size={14}/></button>}
+ {id!=="support"&&<div className="pc-topic-support"><HeartHandshake size={19} aria-hidden="true"/><div><strong>Here when you need it.</strong><p>Sometimes a conversation is just what we need.</p><button type="button" className="pc-back" onClick={()=>companion.chooseSection("topic/support")}>Find support <ArrowRight size={14} aria-hidden="true"/></button></div></div>}
+ </aside>
  </article>;
 }
