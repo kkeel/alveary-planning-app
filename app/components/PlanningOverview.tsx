@@ -102,12 +102,12 @@ function AreaProgress({area,done}:{area:Area;done:string[]}){
   return <div className="po-area-progress"><span className="po-progress-line"><span>{p.checked} of {p.total} steps checked off</span>{p.checked===p.total&&<Check size={15} aria-label="All steps checked off"/>}</span><progress className="po-progress-bar" value={p.checked} max={p.total} aria-label={area.title+" checklist progress"}/></div>;
 }
 export function PortableOverview({path,onExplore}:{path:string;onExplore?:(id:TopicId)=>void}){
-  const {getAccessToken,userId}=usePlannerAuth();
-  const cloud=useDemoPlan();
-  const checklist=useOverviewChecklist(getAccessToken,cloud.confirmedSinceLoad,userId);
+  const checklist=useOverviewChecklist();
   const [selected,setSelected]=useState(overviewAreaByPath[path]??"getting-started");
   useEffect(()=>setSelected(overviewAreaByPath[path]??"getting-started"),[path]);
   const area=areas.find(a=>a.id===selected)??areas[0];
+  // Do not briefly present unchecked activities while the initial state is unknown.
+  if(!checklist.base&&!checklist.error)return <div className="po-portable" aria-busy="true"><p>Loading your planning path…</p></div>;
   return <div className="po-portable">
     <div className="po-portable-controls"><label className="po-portable-select">Planning area<span className="po-select-wrap"><select value={area.id} onChange={e=>setSelected(e.target.value)}>{areas.map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select><ChevronDown size={15} aria-hidden="true"/></span></label><button type="button" className="po-checklist-action" disabled={!checklist.ready} onClick={()=>checklist.save("set_tracking",!checklist.view.tracking)}>{checklist.view.tracking?"Hide checklist":"Show checklist"}</button></div>
     <p>{area.description}</p>
@@ -125,7 +125,7 @@ function MemberOverview({userId}:{userId:string}) {
   const companion=usePlanningCompanion();
   const cloud=useDemoPlan();
   const {getAccessToken}=usePlannerAuth();
-  const checklist=useOverviewChecklist(getAccessToken,cloud.ready&&cloud.confirmedSinceLoad,userId);
+  const checklist=useOverviewChecklist();
   const [checklistError,setChecklistError]=useState(false);
   const [prefs,setPrefs]=useState<Preferences>(initial);
   const [loaded,setLoaded]=useState(false);
