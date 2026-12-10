@@ -218,7 +218,7 @@ test("Only the chosen priority and its action appear on priority pages", () => {
   assert.match(guide,/className="pc-tip-library"/);
   assert.match(guide,/onPlanYear:\s*\(\) => void/);
   assert.match(read("app/components/CompanionLibrary.tsx"),/companion\.chooseSection\("plan\/year"\)/);
-  assert.match(panel,/<CompanionTopic id=/);
+  assert.match(panel,/<CompanionTopic compact id=/);
 });
 
 test("Plan Your Year integrates My Plan, Think Tank and Scheduling with saved navigation", () => {
@@ -330,7 +330,7 @@ test("Planning Path naming and visible encouragement are consistent",()=>{
 });
 
 
-test("Both Companion surfaces use curated topics",()=>{const content=read("app/components/companion-content.ts");const library=read("app/components/CompanionLibrary.tsx");assert.match(page,/<CompanionTopic id=/);assert.match(panel,/<CompanionTopic id=/);assert.match(provider,/\.\.\.topicSections/);assert.match(library,/Search Companion guidance/);assert.match(home,/Explore with your Companion/);for(const id of ["people","courses","schedule","books","lessons","supplies","space","reflect","support"])assert.ok(content.includes('id:"'+id+'"'));});
+test("Both Companion surfaces use curated topics",()=>{const content=read("app/components/companion-content.ts");const library=read("app/components/CompanionLibrary.tsx");assert.match(page,/<CompanionTopic id=/);assert.match(panel,/<CompanionTopic compact id=/);assert.match(provider,/\.\.\.topicSections/);assert.match(library,/Search Companion guidance/);assert.match(home,/Explore with your Companion/);for(const id of ["people","courses","schedule","books","lessons","supplies","space","reflect","support"])assert.ok(content.includes('id:"'+id+'"'));});
 
 
 test("Checklist state is owned by member shell rather than portable panel mounts",()=>{
@@ -341,4 +341,15 @@ test("Checklist state is owned by member shell rather than portable panel mounts
   assert.match(hook,/cloud\.confirmedSinceLoad/);
   assert.match(hook,/loaded\.current&&!isOverview/);
   assert.match(hook,/base!==null/);
+});
+
+
+test("Companion home uses question-led cards and a responsive resource column",()=>{
+ const library=read("app/components/CompanionLibrary.tsx");
+ assert.match(library,/<strong>\{t.question\}<\/strong>/);
+ assert.match(library,/Growing in understanding/);
+ assert.match(library,/Make room for reflection/);
+ assert.match(library,/topic\/support/);
+ assert.match(css,/@container companion-home \(min-width:920px\)/);
+ assert.match(panel,/<CompanionLibrary compact suggested=/);
 });
