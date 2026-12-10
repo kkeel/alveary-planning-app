@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { createContext, createElement, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { usePlannerAuth } from "./PlannerAuthProvider";
+import { useDemoPlan } from "./DemoPlanContext";
 import { requestOverview, acknowledgeOverviewSaveError, type OverviewSnapshot } from "./overview-preferences-client";
 
 type TokenGetter=()=>Promise<string|null>;
@@ -13,10 +16,9 @@ function project(base:Pick<OverviewSnapshot,"tracking"|"done"|"progressDetails">
     : {...state,done:edit.value?[...new Set([...state.done,edit.task!])]:state.done.filter(t=>t!==edit.task)},base);
 }
 
-// The two views share the same API queue; loading on mount observes writes
-// queued by the previous view. Local optimistic edits are replayed over each
-// confirmed response so an earlier save cannot undo a later click.
-export function useOverviewChecklist(getToken:TokenGetter,enabled:boolean,userId:string|null){
+// One member-scoped provider owns the checklist for the whole planning shell.
+// Optimistic edits survive tab switches and internal navigation.
+function useChecklistState(getToken:TokenGetter,enabled:boolean,userId:string|null,isOverview:boolean){
   const [base,setBase]=useState<OverviewSnapshot|null>(null);
   const [edits,setEdits]=useState<Edit[]>([]);
   const [error,setError]=useState(false);
@@ -25,16 +27,19 @@ export function useOverviewChecklist(getToken:TokenGetter,enabled:boolean,userId
   const seq=useRef(0);
   const mounted=useRef(false);
   const pending=useRef<Edit[]>([]);
+  const loaded=useRef(false);
+  const lastRetry=useRef(-1);
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
   useEffect(()=>{
     if(!enabled||!userId)return;
+    if(loaded.current&&!isOverview&&lastRetry.current===retry)return;
     let active=true;
     setError(false);
     void requestOverview(getToken,"load").then(data=>{
-      if(active){setBase(data);setLoadedRevision(n=>n+1);if(retry>0)acknowledgeOverviewSaveError();}
+      if(active){loaded.current=true;lastRetry.current=retry;setBase(data);setLoadedRevision(n=>n+1);if(retry>0)acknowledgeOverviewSaveError();}
     }).catch(()=>{if(active)setError(true);});
     return()=>{active=false;};
-  },[enabled,userId,retry,getToken]);
+  },[enabled,userId,retry,getToken,isOverview]);
   function save(action:Edit["action"],value:boolean,task?:string){
     if(!enabled||!userId)return;
     const edit={id:++seq.current,action,value,task};
@@ -50,5 +55,19 @@ export function useOverviewChecklist(getToken:TokenGetter,enabled:boolean,userId
     });
   }
   const view=project(base??empty,edits);
-  return {view,base,loadedRevision,ready:enabled&&!!userId,saving:edits.length>0,error,reload:()=>setRetry(n=>n+1),save};
+  return {view,base,loadedRevision,ready:enabled&&!!userId&&base!==null,saving:edits.length>0,error,reload:()=>setRetry(n=>n+1),save};
+}
+
+const OverviewChecklistContext=createContext<ReturnType<typeof useChecklistState>|null>(null);
+export function OverviewChecklistProvider({children}:{children:ReactNode}){
+  const {status,userId,getAccessToken}=usePlannerAuth();
+  const cloud=useDemoPlan();
+  const isOverview=usePathname().replace(/\\/$/,"")==="";
+  const checklist=useChecklistState(getAccessToken,status==="signed-in"&&cloud.ready&&cloud.confirmedSinceLoad,userId,isOverview);
+  return createElement(OverviewChecklistContext.Provider,{value:checklist},children);
+}
+export function useOverviewChecklist(){
+  const value=useContext(OverviewChecklistContext);
+  if(!value)throw new Error("OverviewChecklistProvider is missing");
+  return value;
 }
