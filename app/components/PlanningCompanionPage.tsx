@@ -4,7 +4,9 @@ import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { usePlanningCompanion } from "./PlanningCompanionContext";
 import { usePlanningDesk } from "./PlanningDeskContext";
-import { CompanionPlanYear, CompanionPriorities, CompanionWelcome } from "./PlanningCompanionGuide";
+import { CompanionPlanYear, CompanionPriorities } from "./PlanningCompanionGuide";
+import { CompanionLibrary, CompanionTopic } from "./CompanionLibrary";
+import type { TopicId } from "./companion-content";
 import "./planning-companion.css";
 
 export default function PlanningCompanionPage() {
@@ -37,18 +39,15 @@ export default function PlanningCompanionPage() {
       <p className="lead">A little guidance whenever you want it. Explore ideas here, or head straight into your planning tools.</p>
     </div>
     <div className="pc-workspace-card">
-      {companion.section === "welcome" ? <CompanionWelcome
-        onHelp={() => companion.chooseSection("priorities/core")}
-        onContinue={continueMyPlan}
-        onPlanYear={() => companion.chooseSection("plan/year")}/>
+      {companion.section === "welcome" ? <CompanionLibrary/>
         : <>
           <button type="button" className="pc-back" onClick={() => companion.chooseSection("welcome")}>
             <ArrowLeft size={14} aria-hidden="true"/> Companion home
           </button>
           <div className="pc-workspace-guide-heading">
-            <h2>{companion.section === "plan/year" ? "Plan your year" : "Choosing your priorities"}</h2>
+            {!companion.section.startsWith("topic/")&&<h2>{companion.section === "plan/year" ? "Plan your year" : "Choosing your priorities"}</h2>}
           </div>
-          {companion.section === "plan/year"
+          {companion.section.startsWith("topic/") ? <CompanionTopic id={companion.section.slice(6) as TopicId}/> : companion.section === "plan/year"
             ? <CompanionPlanYear onOpenPlan={continueMyPlan} onOpenSchedule={openScheduling}/>
             : <CompanionPriorities onBrowse={browseWithGuidance}/>}
         </>}
