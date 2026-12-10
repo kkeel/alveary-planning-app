@@ -73,17 +73,26 @@ assert.ok(!publisher.includes('AIRTABLE_PAT || "'),
   "Never ship fallback Airtable API credentials");
 console.log("Book List visual foundation, GitHub covers, mini margins and protected links verified.");
 
-// Scope navigation belongs to the heading, not the sticky filter toolbar.
+// Primary scope navigation belongs to the heading; a quiet sticky action remains available while scrolling.
 const heading=page.slice(page.indexOf('<header className="cx-heading bk-list-heading">'),page.indexOf('<div className="cx-toolbar-sticky bk-list-toolbar"'));
 assert.doesNotMatch(heading,/bk-browse-switch|href="\/courses"/);
 assert.match(heading,/signedIn && mode==="browse" && !requestedId && <button[^>]+className="bk-scope-destination"/);
 assert.match(heading,/View Full Book List/);
 assert.match(heading,/signedInScope==="school" \? "My Books" : "Book List"/);
-assert.ok(heading.indexOf('className="bk-heading-subtitle-row"') < heading.indexOf('className="bk-scope-destination"'));
+assert.ok(heading.indexOf('className="bk-heading-copy"') < heading.indexOf('className="bk-scope-destination"'));
 assert.ok(heading.indexOf('</p>') < heading.indexOf('className="bk-scope-destination"'));
-assert.match(css,/\.bk-heading-subtitle-row\s*\{[^}]*flex-wrap:wrap/);
+assert.match(css,/\.bk-heading-title-row\s*\{[^}]*flex-wrap:wrap/);
 assert.match(heading,/Return to My Books/);
-assert.doesNotMatch(page.slice(page.indexOf('<div className="cx-toolbar-sticky bk-list-toolbar"')),/className="bk-scope-destination"/);
+const toolbar=page.slice(page.indexOf('<div className="cx-toolbar-sticky bk-list-toolbar"'));
+assert.doesNotMatch(toolbar,/className="bk-scope-destination"/);
+assert.match(toolbar,/className="bk-browse-switch"[^>]+onClick=\{signedInScope==="school"\?browseBookList:returnToMyBooks\}/);
+assert.doesNotMatch(toolbar,/className="cx-search"/);
+assert.match(toolbar,/className="cx-narrow-search"/);
+assert.match(page,/const query=desk.bookSearch/);
+const shell=read("app/components/AppShell.tsx");
+assert.match(shell,/contextualBookSearch.*activePath === "\/books"/);
+assert.match(shell,/contextualBookSearch \? bookSearch : search/);
+assert.match(shell,/Clear book search/);
 assert.match(css,/\.bk-heading-title-row\s*\{[^}]*align-items:center/);
 assert.match(css,/@container \(max-width:460px\)/);
 
