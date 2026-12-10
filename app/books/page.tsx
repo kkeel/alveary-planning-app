@@ -77,6 +77,35 @@ function BookListContent() {
   const requestedId = params.get("course");
   const requestedTopicId = params.get("topic");
   const lastFocus=useRef<string|null>(null);
+  const scopeDestinationRef=useRef<HTMLButtonElement>(null);
+  const [showStickyScope,setShowStickyScope]=useState(false);
+  useEffect(()=>{
+    const button=scopeDestinationRef.current;
+    setShowStickyScope(false);
+    if(!button||!signedIn||mode!=="browse"||requestedId)return;
+    // The fixed breadcrumb bar can cover the heading before it leaves the viewport.
+    // Compare its actual lower edge instead of a hard-coded scroll offset.
+    const topbar=document.querySelector<HTMLElement>(".shell-topbar");
+    let frame=0;
+    const measure=()=>{
+      frame=0;
+      const top=Math.max(0,topbar?.getBoundingClientRect().bottom??0);
+      setShowStickyScope(button.getBoundingClientRect().bottom<=top);
+    };
+    const schedule=()=>{if(!frame)frame=requestAnimationFrame(measure);};
+    measure();
+    window.addEventListener("scroll",schedule,true);
+    window.addEventListener("resize",schedule);
+    const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(schedule):null;
+    observer?.observe(button);
+    if(topbar)observer?.observe(topbar);
+    return()=>{
+      window.removeEventListener("scroll",schedule,true);
+      window.removeEventListener("resize",schedule);
+      observer?.disconnect();
+      if(frame)cancelAnimationFrame(frame);
+    };
+  },[signedIn,mode,requestedId,desk.bookScope]);
 
   useEffect(() => {
     const key=requestedId ? requestedId+":"+(requestedTopicId??"") : null;
@@ -175,7 +204,7 @@ function BookListContent() {
             "Browse the books and resources used in Alveary."}</p>
 
           </div>
-            {signedIn && mode==="browse" && !requestedId && <button type="button" className="bk-scope-destination"
+            {signedIn && mode==="browse" && !requestedId && <button type="button" className="bk-scope-destination" ref={scopeDestinationRef}
               onClick={signedInScope==="school"?browseBookList:returnToMyBooks}>
               {signedInScope==="school"?<LibraryBig size={16} aria-hidden="true"/>:<BookOpen size={16} aria-hidden="true"/>}
               {signedInScope==="school" ? "View Full Book List" : "Return to My Books"}
@@ -198,7 +227,7 @@ function BookListContent() {
         {mode==="browse" && <>
           <div className="bk-detail-scope-controls">
             <DetailViewSwitch label="Book List" value={density} onChange={changeDensity} resourceMode/>
-            {signedIn && !requestedId && <button type="button" className="bk-browse-switch" onClick={signedInScope==="school"?browseBookList:returnToMyBooks}>{signedInScope==="school"?"View Full Book List":"Return to My Books"}</button>}
+            {signedIn && !requestedId && showStickyScope && <button type="button" className="bk-browse-switch" onClick={signedInScope==="school"?browseBookList:returnToMyBooks}>{signedInScope==="school"?"View Full Book List":"Return to My Books"}</button>}
 
           </div>
           <button type="button" className="cx-mobile-filter-toggle"
