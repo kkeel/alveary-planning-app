@@ -9,6 +9,7 @@ import { usePlannerAuth } from "./PlannerAuthProvider";
 import { useDemoPlan } from "./DemoPlanContext";
 import "./planning-overview.css";
 import { tutorialByTask, planningTutorials } from "./planning-tutorials";
+import { requestOverview } from "./overview-preferences-client";
 
 const resources = {
   guide: ["Alveary Planning Guide", "https://drive.google.com/file/d/1ibHBfGBiqvQ12GJnCqqYlfsNX5QXhU7l/view"],
@@ -93,31 +94,33 @@ function MemberOverview({userId}:{userId:string}) {
     setLoaded(true);
   },[key,userId]);
   useEffect(()=>{if(loaded)try{localStorage.setItem(key,JSON.stringify({open:prefs.open}));}catch{/* optional browser storage */}},[loaded,key,prefs.open]);
-  async function requestChecklist(action:"load"|"set_tracking"|"set_task",value?:boolean,taskKey?:string) {
-    const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const apiKey=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-    const token=await getAccessToken();
-    if(!url||!apiKey||!token) throw new Error("not_connected");
-    const response=await fetch(url+"/functions/v1/demo-plan-overview",{method:"POST",cache:"no-store",credentials:"omit",headers:{"Authorization":"Bearer "+token,"apikey":apiKey,"Content-Type":"application/json"},body:JSON.stringify({action,value,taskKey})});
-    if(!response.ok) throw new Error("overview_unavailable");
-    const data:unknown=await response.json();
-    if(!data||typeof data!=="object"||!("tracking" in data)||typeof data.tracking!=="boolean"||!("done" in data)||!Array.isArray(data.done)||!data.done.every(v=>typeof v==="string")) throw new Error("invalid_overview");
-    return {tracking:data.tracking,done:data.done as string[]};
-  }
   useEffect(()=>{
     if(!cloud.ready||!cloud.confirmedSinceLoad) return;
     let active=true;
     setChecklistReady(false);setChecklistError(false);
-    void requestChecklist("load").then(data=>{if(active){setPrefs(p=>({...p,...data}));setChecklistReady(true);}}).catch(()=>{if(active)setChecklistError(true);});
+    void requestOverview(getAccessToken,"load").then(async data=>{
+      if(!active)return;
+      const returnArea=areas.find(a=>"po-area-"+a.id===window.location.hash.slice(1));
+      if(returnArea && data.open!==returnArea.id) data=await requestOverview(getAccessToken,"set_section",undefined,returnArea.id);
+      if(!active)return;
+      setPrefs(p=>({...p,tracking:data.tracking,done:data.done,open:areas.some(a=>a.id===data.open)?data.open:null}));
+      const page=data.lastPage && Object.hasOwn(destinations,data.lastPage)?data.lastPage:null;
+      setLast(page??"/courses");setHasLast(!!page);
+      setChecklistReady(true);
+    }).catch(()=>{if(active)setChecklistError(true);});
     return ()=>{active=false;};
   // Load once after the authenticated year plan has been confirmed, or on explicit retry.
   },[cloud.ready,cloud.confirmedSinceLoad,userId,retry]);
   async function saveChecklist(action:"set_tracking"|"set_task",value:boolean,taskKey?:string){
     if(!checklistReady||checklistBusy) return;
     setChecklistBusy(true);setChecklistError(false);
-    try {const data=await requestChecklist(action,value,taskKey);setPrefs(p=>({...p,...data}));}
+    try {const data=await requestOverview(getAccessToken,action,value,taskKey);setPrefs(p=>({...p,tracking:data.tracking,done:data.done}));}
     catch {setChecklistError(true);setChecklistReady(false);}
     finally {setChecklistBusy(false);}
+  }
+  function selectSection(section:string|null){
+    setPrefs(p=>({...p,open:section}));
+    void requestOverview(getAccessToken,"set_section",undefined,section).catch(()=>setChecklistError(true));
   }
   const countLabel=(count:number,singular:string,plural:string)=>count>0?count+" "+(count===1?singular:plural):"";
   const summaries:Record<string,string> = cloud.ready ? {
@@ -137,7 +140,7 @@ function MemberOverview({userId}:{userId:string}) {
       </div>
     </section>
     <div className="po-heading"><h2>Planning your year</h2><button type="button" className="po-switch" role="switch" aria-checked={prefs.tracking} disabled={!checklistReady||checklistBusy} onClick={()=>void saveChecklist("set_tracking",!prefs.tracking)}>Show checklist<span aria-hidden="true"/></button></div>
-    {checklistError && <p className="po-description" role="status">Your saved checklist could not be loaded or updated. <button type="button" onClick={()=>setRetry(n=>n+1)}>Try again</button></p>}
+    {checklistError && <p className="po-description" role="status">Your saved planning preferences could not be loaded or updated. <button type="button" onClick={()=>setRetry(n=>n+1)}>Try again</button></p>}
     <p className="po-description">These areas work together. Begin wherever it is helpful and return to them as your plans develop.</p>
     {prefs.tracking && accomplished.length>0 && <details className="po-accomplished"><summary>{accomplished.length} planning {accomplished.length===1?"activity":"activities"} accomplished <ChevronDown size={15} aria-hidden="true"/></summary><ul>{accomplished.map((label,i)=><li key={i}>{label}</li>)}</ul></details>}
     <div className="po-areas">
@@ -145,7 +148,7 @@ function MemberOverview({userId}:{userId:string}) {
         const expanded=prefs.open===a.id;
         const summary=summaries[a.id] || "";
         return <section className="po-area" key={a.id} id={"po-area-"+a.id}>
-          <h3><button type="button" className="po-disclosure" aria-expanded={expanded} aria-controls={"po-"+a.id} onClick={()=>setPrefs(p=>({...p,open:expanded?null:a.id}))}><PlanningIcon name={a.icon}/><span>{a.title}</span><ChevronDown className={expanded?"is-open":""} size={17} aria-hidden="true"/></button></h3>
+          <h3><button type="button" className="po-disclosure" aria-expanded={expanded} aria-controls={"po-"+a.id} onClick={()=>selectSection(expanded?null:a.id)}><PlanningIcon name={a.icon}/><span>{a.title}</span><ChevronDown className={expanded?"is-open":""} size={17} aria-hidden="true"/></button></h3>
           <p>{a.description}</p>
           {summary && <p className="po-summary">{summary}</p>}
           {a.tools.length>0 && <div className="po-tools">{a.tools.map(route=><Link key={route} href={route}>{destinations[route].label}<ArrowRight size={14} aria-hidden="true"/></Link>)}</div>}
