@@ -174,7 +174,17 @@
 .po-progress-area-link:hover { background:var(--sage-light); }
 @media(max-width:600px) { .po-area-progress { margin-left:12px; margin-right:12px; } }
 
+/* Respond to the snapshot's available content width, not the viewport:
+   the navigation rail and dashboard columns can change independently. */
+.po-snapshot { container-type:inline-size; }
 .po-accomplishment-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 14px; color:var(--sage); }
+.po-accomplishment { min-width:0; overflow-wrap:break-word; }
+@container (min-width: 360px) {
+  .po-accomplishment-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@container (max-width: 219px) {
+  .po-accomplishment-grid { grid-template-columns:minmax(0,1fr); }
+}
 .po-accomplishment { display:grid; gap:4px; align-content:start; font-size:13px; line-height:1.4; }
 .po-accomplishment-number { display:flex; align-items:center; gap:8px; font-size:26px; font-weight:400; font-variant-numeric:tabular-nums; line-height:1.15; }
 .po-progress-segments { gap:4px; background:none; height:8px; }
