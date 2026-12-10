@@ -73,7 +73,8 @@ function AppShellInner({ children }: { children: ReactNode }) {
   // The old /planning URL is a compatibility alias for the new home page.
   const activePath = currentPath === "/planning" ? "/" : currentPath;
   const current = [...navigation, ...planningItems, companionItem].find((item) => item.href === activePath);
-  const currentName = current?.label ?? "Planning";
+  const isTutorial = activePath.startsWith("/tutorials/");
+  const currentName = isTutorial ? "Tutorial" : current?.label ?? "Planning";
   const [collapsed, setCollapsed] = useState(true); // Start with the slim icon rail; members can expand it any time.
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -281,7 +282,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
         <div className={"shell-page-layout" + (showDesk ? " has-planning-desk" : "") +
           (showCompanionRail ? " has-companion-rail" : "")}>
           <main className="shell-main" id="main-content">
-            {signedIn && !cloud.ready && cloud.error ? <div className="notice" role="alert"><p>{cloud.error}</p><button type="button" onClick={()=>void cloud.refresh()}>Try again</button></div> : memberOnlyPaths.has(activePath) && !signedIn ? <div className="notice" role="status">
+            {signedIn && !cloud.ready && cloud.error ? <div className="notice" role="alert"><p>{cloud.error}</p><button type="button" onClick={()=>void cloud.refresh()}>Try again</button></div> : (memberOnlyPaths.has(activePath) || isTutorial) && !signedIn ? <div className="notice" role="status">
               {checking ? "Checking your Alveary sign-in…" :
                 "This planning page is for signed-in Alveary members. Sign in to see the development preview. Public Courses, Books and Supplies remain available."}
             </div> : children}
