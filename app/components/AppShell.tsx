@@ -75,6 +75,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const activePath = currentPath === "/planning" ? "/" : currentPath;
   const current = [...navigation, ...planningItems, companionItem].find((item) => item.href === activePath);
   const isTutorial = activePath.startsWith("/tutorials/");
+  const overviewSection: Record<string,string> = {"/students":"getting-started","/courses":"courses","/books":"books","/library":"books","/scheduling":"schedule","/year-at-a-glance":"schedule","/lesson-plans":"lessons","/supplies":"supplies"};
   const currentName = isTutorial ? "Tutorial" : current?.label ?? "Planning";
   const [collapsed, setCollapsed] = useState(true); // Start with the slim icon rail; members can expand it any time.
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -224,6 +225,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
           </div>
 
           <div className="shell-top-actions">
+            {signedIn && overviewSection[activePath] && <Link className="topbar-return" href={"/#po-area-"+overviewSection[activePath]} title="Return to this planning area"><ArrowLeft size={15} aria-hidden="true"/> Planning Overview</Link>}
             <AppSaveStatus />
             <form
               className="page-search"

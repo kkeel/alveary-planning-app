@@ -240,6 +240,7 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
       if(!canAcceptRefresh(started,revision.current,pending.current,current()))return;
       confirm(data);
       setSnapshot(data);
+      setConfirmedSinceLoad(true);
       setReady(true);
       setError(null);
     } catch (e) {

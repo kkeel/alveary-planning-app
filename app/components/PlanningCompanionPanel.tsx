@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { PortableOverview } from "./PlanningOverview";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, BookOpen, ChevronRight, Compass, Minimize2, Sparkles, X } from "lucide-react";
 import { usePlanningCompanion } from "./PlanningCompanionContext";
@@ -13,7 +15,9 @@ export default function PlanningCompanionPanel() {
   const companion = usePlanningCompanion();
   const desk = usePlanningDesk();
   const router = useRouter();
-  const onBooks = usePathname().replace(/\/$/, "") === "/books";
+  const path = usePathname().replace(/\/$/, "");
+  const onBooks = path === "/books";
+  const [mode,setMode]=useState<"overview"|"companion">("companion");
   if (!companion.ready) return null;
 
   if (companion.visibility === "closed") {
@@ -54,9 +58,9 @@ export default function PlanningCompanionPanel() {
     if (onBooks) router.push("/courses");
   }
 
-  return <aside className="pc-panel is-open" aria-label="Planning Companion guidance">
+  return <aside className="pc-panel is-open" aria-label="Planning help">
     <header className="pc-panel-header">
-      <span><Compass size={17} aria-hidden="true"/> Planning Companion</span>
+      <span><Compass size={17} aria-hidden="true"/> Planning help</span>
       <div className="pc-panel-actions">
         <button type="button" title="Minimize the Companion" aria-label="Minimize Planning Companion"
           onClick={companion.minimize}><Minimize2 size={15} aria-hidden="true"/></button>
@@ -64,7 +68,9 @@ export default function PlanningCompanionPanel() {
           onClick={companion.close}><X size={16} aria-hidden="true"/></button>
       </div>
     </header>
+    <div className="pc-help-modes" role="group" aria-label="Planning help view"><button type="button" aria-pressed={mode==="overview"} onClick={()=>setMode("overview")}>Overview</button><button type="button" aria-pressed={mode==="companion"} onClick={()=>setMode("companion")}>Companion</button></div>
     <div className="pc-panel-body">
+      {mode==="overview"?<PortableOverview path={path}/>:<>
       {!onBooks && !companion.tipOpen && companion.section !== "welcome" && <button type="button"
         className="pc-back pc-panel-back" onClick={() => companion.chooseSection("welcome")}>
         <ArrowLeft size={13} aria-hidden="true"/> Companion home
@@ -85,11 +91,11 @@ export default function PlanningCompanionPanel() {
             onPlanYear={() => companion.openGuide("plan/year")}/>
         : companion.section === "plan/year"
           ? <CompanionPlanYear compact onOpenPlan={goToMyPlan} onOpenSchedule={goToScheduling}/>
-          : <CompanionPriorities compact/>}
+          : <CompanionPriorities compact/>}</>}
     </div>
     <footer className="pc-panel-footer">
-      <Link href="/companion"><BookOpen size={14} aria-hidden="true"/>
-        Open full guidance</Link>
+      {mode==="companion"?<Link href="/companion"><BookOpen size={14} aria-hidden="true"/>
+        Open full guidance</Link>:<Link href="/"><BookOpen size={14} aria-hidden="true"/> Open Overview</Link>}
       <span>Here when you need it.</span>
     </footer>
   </aside>;

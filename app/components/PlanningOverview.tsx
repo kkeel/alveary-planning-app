@@ -12,7 +12,6 @@ import { tutorialByTask, planningTutorials } from "./planning-tutorials";
 import { requestOverview } from "./overview-preferences-client";
 
 const resources = {
-  guide: ["Alveary Planning Guide", "https://drive.google.com/file/d/1ibHBfGBiqvQ12GJnCqqYlfsNX5QXhU7l/view"],
   parents: ["Reflective Practice Plan Book — Parents", "https://drive.google.com/file/d/1ulHw3Dbg6dazkA4Rx8ShnyNAjrF6m31H/view"],
   teachers: ["Reflective Practice Plan Book — Teachers", "https://drive.google.com/file/d/1SmJDPm_xAWDId03ok1p5YIfPr4omBXkQ/view"],
   students: ["Students as Persons — Editable", "https://docs.google.com/document/d/1OJ7c6_BoeseIXKB-iHYB_Pf4S2BAWCYBSX1dVImxOV8/template/preview"],
@@ -32,28 +31,36 @@ const destinations: Record<string,{label:string;icon:string}> = {
   "/year-at-a-glance":{label:"Year at a glance",icon:"year-at-a-glance"},
 };
 const areas: Area[] = [
-  {id:"getting-started",title:"Getting Started",icon:"students",description:"Begin with the people you teach and the principles that guide your year.",tools:["/students"],
+  {id:"getting-started",title:"Getting Started",icon:"students",description:"Begin with the people you teach. Take a little time to consider your students, your own growth as an educator, and the principles that will guide your year. These resources are here to encourage you as you get acquainted with Alveary.",tools:["/students"],
     tasks:[["welcome","Watch the Welcome Video and explore the Alveary dashboard."],["tutorial","Explore the planning tools tutorial."],["foundations","Dip into Alveary Foundations tutorials."],["reflective","Read the Reflective Practice Plan Book up to Term 1."],["students","Consider the Students as Persons exercises."],["teachers","Take time for Teachers as Persons reflections."],["groups","Organize your students and groups."],["links","Keep links to your reflective planning documents for easy reference."]],
     resources:["foundations","parents","teachers","students","educator"],tip:"Give yourself the same grace to grow that you offer your students."},
-  {id:"courses",title:"Choose Your Courses",icon:"courses",description:"Explore the feast of learning and consider what matters most for your students this year.",tools:["/courses"],
+  {id:"courses",title:"Choose Your Courses",icon:"courses",description:"Explore the feast of learning and consider which courses will be most meaningful for your students this year. Use the Course List to become familiar with the descriptions and recommendations, and the Planning Desk to gather possibilities, consider priorities, and shape a joyful, sustainable plan.",tools:["/courses"],
     tasks:[["video","Watch the Choose Your Courses video."],["tutorial","Explore course planning tutorials, if helpful."],["guide","Explore the Course Planning guidance."],["notes","Make notes and consider your priorities as you explore courses."],["assign","Assign courses to students and groups."],["custom","Consider custom courses or other learning opportunities, if helpful."],["review","Review your course choices and scheduling information."],["times","Adjust course times if helpful."]],
     resources:["relational","feast","combining"],companion:"priorities/core",tip:"A Charlotte Mason education should fit the child, not force the child to fit the curriculum."},
-  {id:"schedule",title:"Draft Your Schedule",icon:"schedule",description:"Find a sustainable rhythm that works for your needs this year.",tools:["/scheduling","/year-at-a-glance"],
+  {id:"schedule",title:"Draft Your Schedule",icon:"schedule",description:"As your course choices take shape, consider a rhythm that works for your needs this year. Explore sample schedules for inspiration, combine students where helpful, and leave room for adjustments as you discover what works.",tools:["/scheduling","/year-at-a-glance"],
     tasks:[["video","Watch the Draft Your Schedule video."],["calendar","Make a school year calendar."],["overwhelm","Explore guidance on using Alveary as a tool and avoiding overwhelm."],["samples","Explore sample schedules."],["draft","Draft a schedule using your chosen courses."],["combine","Combine students where helpful and adjust your schedule as needed."],["tutorial","Explore scheduling tutorials, if helpful."]],
     companion:"plan/year",tip:"Focus on the allotted time rather than completing every lesson. Your schedule can grow and change."},
-  {id:"books",title:"Gather Your Books",icon:"books",description:"Consider the books that will enrich your year, what you already have and what you'll need.",tools:["/books","/library"],
+  {id:"books",title:"Gather Your Books",icon:"books",description:"Explore the books connected to your chosen courses. The Book List includes rationales, alternate formats and scope information to help you make thoughtful choices. Consider what you already have, what you can borrow, and what fits your budget.",tools:["/books","/library"],
     tasks:[["video","Watch the Order Your Books video."],["review","Review books for the courses you plan to teach."],["owned","Consider books you already own, free resources and library options."],["scope","Review scope and alternate formats."],["budget","Make budgeting, purchasing and borrowing decisions."],["tutorial","Explore book planning tutorials, if helpful."]],
     tip:"Consider gathering books a term at a time if that works better for your needs."},
-  {id:"lessons",title:"Organize Your Lesson Plans",icon:"lesson-plans",description:"Become familiar with the lessons and choose how you would like to access them.",tools:["/lesson-plans"],
+  {id:"lessons",title:"Organize Your Lesson Plans",icon:"lesson-plans",description:"Take time to become familiar with the introductory pages of your lesson plans and their Quicklinks. Whether you prefer printed plans or a digital tool, consider how you would like to access your lessons throughout the year.",tools:["/lesson-plans"],
     tasks:[["format","Print your lesson plans or set them up in Alveary+ (Syllabird) or another digital tool."],["intro","Read the first 2–3 introductory pages for each course you will use."],["quicklinks","Check the Quicklinks for subject-specific resources."]]},
-  {id:"supplies",title:"Prepare Your Supplies",icon:"supplies",description:"Gather the materials that will help bring your lessons to life.",tools:["/supplies"],
+  {id:"supplies",title:"Prepare Your Supplies",icon:"supplies",description:"As you look through the supplies for your chosen courses, consider what you already have and what you might need to gather. Make substitutions where helpful, choosing the best quality that fits your budget.",tools:["/supplies"],
     tasks:[["gather","Gather or order supplies for your chosen courses."],["substitute","Make substitutions as needed, using the best quality that fits your budget."]]},
-  {id:"space",title:"Prepare Your Learning Space",icon:"planning",description:"Create an environment that supports peaceful transitions and meaningful learning.",tools:[],
+  {id:"space",title:"Prepare Your Learning Space",icon:"planning",description:"Consider how your books and supplies can be organized so they are easy to find. Grouping materials around the transitions in your day can help create a more peaceful rhythm for you and your students.",tools:[],
     tasks:[["organize","Organize books and supplies so they can be easily found."],["group","Consider grouping supplies used during the same part of your day."],["plans","Organize printed lesson plans in a way that works for you."]]},
-  {id:"student-resources",title:"Prepare Student Resources",icon:"students",description:"Gather the additional resources your students will use throughout the year.",tools:["/books","/supplies","/lesson-plans"],
+  {id:"student-resources",title:"Prepare Student Resources",icon:"students",description:"Alongside books and supplies, consider the student notebooks, art prints and other resources that will support your chosen lessons. Gather what is useful for your students and the courses you are planning.",tools:["/books","/supplies","/lesson-plans"],
     tasks:[["our-work","Our Work books (grades 1–8)"],["art","Art Prints"],["music","Hymns & Folk Songs"],["language","Modern Language Student Notebooks"],["science","Science Lab Books"],["copywork","Copywork & Dictation Books"],["kits","Science Lab Kits"]],
     tip:"Look for these resources in the Book List, Supply List and Quicklinks in your lesson plans."},
 ];
+const toolActions: Record<string,string> = {"/students":"Open Students","/courses":"Explore the Course List","/books":"Explore the Book List","/library":"Open My Library","/scheduling":"Open Scheduling","/year-at-a-glance":"View Year at a Glance","/lesson-plans":"Open Lesson Plans","/supplies":"Explore the Supply List"};
+const taskLinks: Record<string,{href:string;label:string}> = {
+  "getting-started:groups":{href:"/students",label:"Students"}, "getting-started:foundations":{href:resources.foundations[1],label:"Foundations"}, "getting-started:students":{href:resources.students[1],label:"Open template"}, "getting-started:teachers":{href:resources.educator[1],label:"Open template"},
+  "courses:guide":{href:"/companion",label:"Course guidance"}, "courses:assign":{href:"/courses",label:"Course List"}, "courses:custom":{href:"/courses",label:"Course List"}, "courses:review":{href:"/courses",label:"Course List"},
+  "schedule:draft":{href:"/scheduling",label:"Scheduling"}, "schedule:combine":{href:"/scheduling",label:"Scheduling"},
+  "books:review":{href:"/books",label:"Book List"}, "books:owned":{href:"/library",label:"My Library"}, "books:scope":{href:"/books",label:"Book List"}, "books:budget":{href:"/books",label:"Book List"},
+  "lessons:format":{href:"/lesson-plans",label:"Lesson Plans"}, "lessons:intro":{href:"/lesson-plans",label:"Lesson Plans"}, "lessons:quicklinks":{href:"/lesson-plans",label:"Lesson Plans"}, "supplies:gather":{href:"/supplies",label:"Supply List"}, "supplies:substitute":{href:"/supplies",label:"Supply List"},
+};
 const assetsBase = process.env.NEXT_PUBLIC_BASE_PATH || "";
 function PlanningIcon({name}:{name:string}) {
   // Existing navigation SVGs use light artwork; the approved sage surface preserves contrast.
@@ -62,6 +69,51 @@ function PlanningIcon({name}:{name:string}) {
 function ResourceLink({id}:{id:Resource}) {
   const [label,url] = resources[id];
   return <a className="po-resource" href={url} target="_blank" rel="noopener noreferrer">{label}<ArrowUpRight size={14} aria-hidden="true"/></a>;
+}
+export const overviewAreaByPath: Record<string,string> = {"/students":"getting-started","/courses":"courses","/books":"books","/library":"books","/scheduling":"schedule","/year-at-a-glance":"schedule","/lesson-plans":"lessons","/supplies":"supplies"};
+function OverviewTasks({area:a,tracking,done,disabled,onTask}:{area:Area;tracking:boolean;done:string[];disabled:boolean;onTask:(task:string,value:boolean)=>void}){
+  const companion=usePlanningCompanion();
+  return <ul className="po-tasks">{a.tasks.map(([id,label])=>{
+              const task=a.id+":"+id;
+              const tutorial=tutorialByTask[task];
+              const actionLink=taskLinks[task];
+              return <li key={id} className={tutorial?"po-tutorial-task":undefined}><div className="po-task-content">{tracking?<label><input type="checkbox" checked={done.includes(task)} disabled={disabled} onChange={e=>onTask(task,e.target.checked)}/>{label}</label>:<span>{label}</span>}{tutorial && <Link className="po-tutorial-link" href={"/tutorials/"+tutorial} aria-label={"Open tutorial: "+planningTutorials[tutorial].title}><CirclePlay size={17} aria-hidden="true"/><span>Coming soon</span></Link>}{actionLink && (actionLink.href.startsWith("https://")?<a className="po-tutorial-link" href={actionLink.href} target="_blank" rel="noopener noreferrer">{actionLink.label}<ArrowUpRight size={14} aria-hidden="true"/></a>:<Link className="po-tutorial-link" href={actionLink.href} onClick={()=>{if(actionLink.href==="/companion")companion.chooseSection("priorities/core");}}>{actionLink.label}<ArrowRight size={14} aria-hidden="true"/></Link>)}</div></li>;
+            })}</ul>;
+}
+export function PortableOverview({path}:{path:string}){
+  const {getAccessToken,userId}=usePlannerAuth();
+  const cloud=useDemoPlan();
+  const [snapshot,setSnapshot]=useState<{tracking:boolean;done:string[]}|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState(false);
+  const [retry,setRetry]=useState(0);
+  const [selected,setSelected]=useState(overviewAreaByPath[path]??"getting-started");
+  useEffect(()=>setSelected(overviewAreaByPath[path]??"getting-started"),[path]);
+  useEffect(()=>{
+    if(!cloud.confirmedSinceLoad||!userId)return;
+    let active=true;
+    setError(false);
+    void requestOverview(getAccessToken,"load").then(data=>{if(active)setSnapshot(data);}).catch(()=>{if(active)setError(true);});
+    return ()=>{active=false;};
+  },[cloud.confirmedSinceLoad,userId,retry,path,getAccessToken]);
+  async function save(action:"set_tracking"|"set_task",value:boolean,task?:string){
+    if(!snapshot||busy)return;
+    setBusy(true);setError(false);
+    try{setSnapshot(await requestOverview(getAccessToken,action,value,task));}
+    catch{setError(true);}
+    finally{setBusy(false);}
+  }
+  const area=areas.find(a=>a.id===selected)??areas[0];
+  return <div className="po-portable">
+    <label className="po-portable-select">Planning area<select value={area.id} onChange={e=>setSelected(e.target.value)}>{areas.map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select></label>
+    <p>{area.description}</p>
+    <button type="button" className="po-switch" role="switch" aria-checked={snapshot?.tracking??false} disabled={!snapshot||busy} onClick={()=>void save("set_tracking",!snapshot?.tracking)}>Show checklist<span aria-hidden="true"/></button>
+    {error&&<p role="status">Your saved checklist could not be updated. <button type="button" onClick={()=>setRetry(n=>n+1)}>Try again</button></p>}
+    <OverviewTasks area={area} tracking={snapshot?.tracking??false} done={snapshot?.done??[]} disabled={!snapshot||busy} onTask={(task,value)=>void save("set_task",value,task)}/>
+    {area.resources&&<div className="po-resources">{area.resources.map(id=><ResourceLink key={id} id={id}/>)}</div>}
+    {area.tip&&<p className="po-tip">{area.tip}</p>}
+    <Link className="po-resource" href={"/#po-area-"+area.id}>Open full Planning Overview <ArrowRight size={14} aria-hidden="true"/></Link>
+  </div>;
 }
 type Preferences = { open:string|null; tracking:boolean; done:string[] };
 const initial:Preferences = {open:null,tracking:false,done:[]};
@@ -105,7 +157,8 @@ function MemberOverview({userId}:{userId:string}) {
       if(!active)return;
       setPrefs(p=>({...p,tracking:data.tracking,done:data.done,open:areas.some(a=>a.id===data.open)?data.open:null}));
       const page=data.lastPage && Object.hasOwn(destinations,data.lastPage)?data.lastPage:null;
-      setLast(page??"/courses");setHasLast(!!page);
+      if(page){setLast(page);setHasLast(true);}
+      else {try{const local=localStorage.getItem("alveary:overview:last:2027-28:"+userId);if(local&&Object.hasOwn(destinations,local)){setLast(local);setHasLast(true);}else{setLast("/courses");setHasLast(false);}}catch{setLast("/courses");setHasLast(false);}}
       setChecklistReady(true);
     }).catch(()=>{if(active)setChecklistError(true);});
     return ()=>{active=false;};
@@ -135,30 +188,25 @@ function MemberOverview({userId}:{userId:string}) {
     <section className="pc-overview-intro" aria-label="Planning Companion starting point">
       <div className="pc-overview-heading"><Compass size={25} aria-hidden="true"/><div><h2>Where would you like to begin?</h2><p>You don't have to plan everything at once.</p></div></div>
       <div className="pc-overview-actions">
-        <Link href="/companion" onClick={() => companion.chooseSection("priorities/core")}><HeartHandshake size={17} aria-hidden="true"/> Help me think it through <ArrowRight size={15} aria-hidden="true"/></Link>
+        <Link href="/companion" onClick={() => companion.chooseSection("priorities/core")}><HeartHandshake size={17} aria-hidden="true"/><span>Help me think it through<small className="po-return-label">Planning Companion</small></span><ArrowRight size={15} aria-hidden="true"/></Link>
         <Link href={last} onClick={()=>companion.close()}>{last==="/courses"?<CourseListIcon size={17}/>:<PlanningIcon name={destinations[last].icon}/>}<span>{hasLast?"Continue my planning":"Start planning"}<small className="po-return-label">{hasLast?"Return to ":"Open "}{destinations[last].label}</small></span><ArrowRight size={15} aria-hidden="true"/></Link>
       </div>
     </section>
-    <div className="po-heading"><h2>Planning your year</h2><button type="button" className="po-switch" role="switch" aria-checked={prefs.tracking} disabled={!checklistReady||checklistBusy} onClick={()=>void saveChecklist("set_tracking",!prefs.tracking)}>Show checklist<span aria-hidden="true"/></button></div>
+    <div className="po-dashboard-grid"><div className="po-main-column"><div className="po-heading"><h2>Planning your year</h2><button type="button" className="po-switch" role="switch" aria-checked={prefs.tracking} disabled={!checklistReady||checklistBusy} onClick={()=>void saveChecklist("set_tracking",!prefs.tracking)}>Show checklist<span aria-hidden="true"/></button></div>
     {checklistError && <p className="po-description" role="status">Your saved planning preferences could not be loaded or updated. <button type="button" onClick={()=>setRetry(n=>n+1)}>Try again</button></p>}
     <p className="po-description">These areas work together. Begin wherever it is helpful and return to them as your plans develop.</p>
     {prefs.tracking && accomplished.length>0 && <details className="po-accomplished"><summary>{accomplished.length} planning {accomplished.length===1?"activity":"activities"} accomplished <ChevronDown size={15} aria-hidden="true"/></summary><ul>{accomplished.map((label,i)=><li key={i}>{label}</li>)}</ul></details>}
     <div className="po-areas">
       {areas.map(a=>{
         const expanded=prefs.open===a.id;
-        const summary=summaries[a.id] || "";
         return <section className="po-area" key={a.id} id={"po-area-"+a.id}>
-          <h3><button type="button" className="po-disclosure" aria-expanded={expanded} aria-controls={"po-"+a.id} onClick={()=>selectSection(expanded?null:a.id)}><PlanningIcon name={a.icon}/><span>{a.title}</span><ChevronDown className={expanded?"is-open":""} size={17} aria-hidden="true"/></button></h3>
-          <p>{a.description}</p>
-          {summary && <p className="po-summary">{summary}</p>}
-          {a.tools.length>0 && <div className="po-tools">{a.tools.map(route=><Link key={route} href={route}>{destinations[route].label}<ArrowRight size={14} aria-hidden="true"/></Link>)}</div>}
+          <button type="button" className="po-disclosure po-section-trigger" aria-expanded={expanded} aria-controls={"po-"+a.id} onClick={()=>selectSection(expanded?null:a.id)}>
+            <PlanningIcon name={a.icon}/><span className="po-section-copy"><span className="po-section-title">{a.title}</span><span className="po-section-description">{a.description}</span></span><ChevronDown className={expanded?"is-open":""} size={17} aria-hidden="true"/>
+          </button>
+          <div className="po-tools">{a.tools.map(route=><Link key={route} href={route}>{toolActions[route]??destinations[route].label}<ArrowRight size={14} aria-hidden="true"/></Link>)}<button type="button" className="po-consider" aria-expanded={expanded} aria-controls={"po-"+a.id} onClick={()=>selectSection(expanded?null:a.id)}>Things to consider <ChevronDown size={14} className={expanded?"is-open":""} aria-hidden="true"/></button></div>
           <div id={"po-"+a.id} hidden={!expanded} className="po-detail">
             <h4>Things you may find helpful</h4>
-            <ul className="po-tasks">{a.tasks.map(([id,label])=>{
-              const task=a.id+":"+id;
-              const tutorial=tutorialByTask[task];
-              return <li key={id} className={tutorial?"po-tutorial-task":undefined}><div className="po-task-content">{prefs.tracking?<label><input type="checkbox" checked={prefs.done.includes(task)} disabled={!checklistReady||checklistBusy} onChange={e=>void saveChecklist("set_task",e.target.checked,task)}/>{label}</label>:<span>{label}</span>}{tutorial && <Link className="po-tutorial-link" href={"/tutorials/"+tutorial} aria-label={"Open tutorial: "+planningTutorials[tutorial].title}><CirclePlay size={17} aria-hidden="true"/><span>Coming soon</span></Link>}</div></li>;
-            })}</ul>
+            <OverviewTasks area={a} tracking={prefs.tracking} done={prefs.done} disabled={!checklistReady||checklistBusy} onTask={(task,value)=>void saveChecklist("set_task",value,task)}/>
             {a.resources && <div className="po-resources"><h4>Helpful resources</h4>{a.resources.map(id=><ResourceLink key={id} id={id}/>)}</div>}
             {a.tip && <p className="po-tip">{a.tip}</p>}
             {a.companion && <Link className="po-resource" href="/companion" onClick={()=>companion.chooseSection(a.companion!)}><HeartHandshake size={17} aria-hidden="true"/> Explore further with the Planning Companion <ArrowRight size={14} aria-hidden="true"/></Link>}
@@ -166,8 +214,14 @@ function MemberOverview({userId}:{userId:string}) {
         </section>;
       })}
     </div>
-    <section className="po-growing"><h2>Growing throughout the year</h2><p>Your own education continues alongside that of your students. Return to these resources for encouragement and reflection throughout the year.</p><div className="po-resources"><ResourceLink id="parents"/><ResourceLink id="teachers"/><ResourceLink id="foundations"/></div></section>
-    <section className="po-growing"><h2>Prefer to plan on paper?</h2><p>Explore or print the complete Planning Guide.</p><ResourceLink id="guide"/></section>
+    </div>
+    <aside className="po-side-column">
+      <section className="po-snapshot"><h2>Your year is taking shape</h2>
+        {Object.values(summaries).some(Boolean)?<ul>{Object.values(summaries).filter(Boolean).flatMap(s=>s.split(" · ")).map(s=><li key={s}>{s}</li>)}</ul>:<p>Begin wherever it is helpful. Your planning choices will appear here as your year takes shape.</p>}
+        {prefs.tracking&&accomplished.length>0&&<p>{accomplished.length} planning {accomplished.length===1?"activity":"activities"} accomplished</p>}
+      </section>
+      <section className="po-growing"><h2>Growing throughout the year</h2><p>Your own education continues alongside that of your students. Return to these resources for encouragement and reflection.</p><div className="po-resources"><ResourceLink id="parents"/><ResourceLink id="teachers"/><ResourceLink id="foundations"/><Link className="po-resource" href="/companion" onClick={()=>companion.chooseSection("welcome")}><Compass size={16} aria-hidden="true"/> Planning Companion <ArrowRight size={14} aria-hidden="true"/></Link></div></section>
+    </aside></div>
   </div>;
 }
 /** Prospective members can explore the curriculum without mounting any member planning state. */
