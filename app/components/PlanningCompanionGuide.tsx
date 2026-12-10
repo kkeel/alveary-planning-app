@@ -84,8 +84,8 @@ const planningResources = [
 ];
 
 export function CompanionPriorities({
-  compact = false, onBrowse,
-}: { compact?: boolean; onBrowse?: () => void }) {
+  compact = false, onBrowse, integrated = false,
+}: { compact?: boolean; onBrowse?: () => void; integrated?: boolean }) {
   const companion = usePlanningCompanion();
   const selected = priorities.find(item => item.id === companion.section) ?? priorities[0];
 
@@ -97,6 +97,7 @@ export function CompanionPriorities({
       A Charlotte Mason education should fit the child, not force the child to fit the curriculum.
       These priorities are optional. None of these labels is required to begin.
     </p>
+    {compact&&!integrated ? <>
     <div className="pc-priority-tabs" role="group" aria-label="Planning priorities">
       {priorities.map(item => <button type="button" key={item.id}
         aria-pressed={companion.section === item.id}
@@ -131,8 +132,31 @@ export function CompanionPriorities({
         <div><strong>{selected.question}</strong><span>{selected.suggestion}</span></div>
       </div>
     </div>
+    </> : <div className="pc-priority-stack">{priorities.map(item=><section key={item.id} id={item.id.replace("/","-")} className={"pc-priority-guidance pc-priority-"+item.id.split("/")[1]}>
+      <div className="pc-priority-heading">
+        <PrioritySymbol priority={item.label} size={compact ? 43 : 100}/>
+        <div>
+          <p className="pc-eyebrow">{item.label} Subjects</p>
+          <h3>{item.title}</h3>
+        </div>
+      </div>
+      {item.paragraphs.map((paragraph, index) =>
+        <p key={index}>{paragraph}</p>)}
+      {item.considerations && <ul className="pc-considerations">
+        {item.considerations.map(item => <li key={item}>{item}</li>)}
+      </ul>}
+      {item.id === "priorities/additional" && <p>
+        Some possibilities use Alveary resources without daily lesson plans
+        (such as cooking or car maintenance), or resources outside Alveary
+        (such as co-op classes or ACT preparation).
+      </p>}
+      <div className="pc-reflection">
+        <MessageCircleQuestion size={18} aria-hidden="true"/>
+        <div><strong>{item.question}</strong><span>{item.suggestion}</span></div>
+      </div>
+    </section>)}</div>}
     {onBrowse && <button type="button" className="pc-primary-action" onClick={onBrowse}>
-      Browse courses with this guidance <ArrowRight size={15} aria-hidden="true"/>
+      <CourseListIcon size={19}/> Browse courses with this guidance <ArrowRight size={15} aria-hidden="true"/>
     </button>}
   </div>;
 }
