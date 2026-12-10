@@ -68,7 +68,7 @@ export default function PlanningCompanionPanel() {
           onClick={companion.close}><X size={16} aria-hidden="true"/></button>
       </div>
     </header>
-    <div className="pc-help-modes" role="group" aria-label="Planning help view"><button type="button" aria-pressed={mode==="overview"} onClick={()=>setMode("overview")}>Overview</button><button type="button" aria-pressed={mode==="companion"} onClick={()=>setMode("companion")}>Companion</button></div>
+    <div className="pc-help-modes" role="group" aria-label="Planning help view"><button type="button" aria-pressed={mode==="overview"} onClick={()=>setMode("overview")}>Your Planning Path</button><button type="button" aria-pressed={mode==="companion"} onClick={()=>setMode("companion")}>Companion</button></div>
     <div className="pc-panel-body">
       {mode==="overview"?<PortableOverview path={path}/>:<>
       {!onBooks && !companion.tipOpen && companion.section !== "welcome" && <button type="button"
@@ -95,7 +95,7 @@ export default function PlanningCompanionPanel() {
     </div>
     <footer className="pc-panel-footer">
       {mode==="companion"?<Link href="/companion"><BookOpen size={14} aria-hidden="true"/>
-        Open full guidance</Link>:<Link href="/"><BookOpen size={14} aria-hidden="true"/> Open Overview</Link>}
+        Open full guidance</Link>:<Link href="/"><BookOpen size={14} aria-hidden="true"/> Open Plan Your Year</Link>}
       <span>Here when you need it.</span>
     </footer>
   </aside>;
