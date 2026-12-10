@@ -261,3 +261,21 @@ test("Course and Book List share the same authenticated portable rail", () => {
   assert.match(listPreferences, /tab: "plan", tabExplicit: false/);
   assert.match(panel, /onBooks \? <div className="pc-current-tip">/);
 });
+
+
+test("Tutorial placeholders preserve planning context and static export", () => {
+  const tutorials=read("app/components/planning-tutorials.ts");
+  const tutorialPage=read("app/tutorials/[topic]/page.tsx");
+  assert.match(home,/tutorialByTask\[task\]/);
+  assert.match(home,/href=\{"\/tutorials\/"\+tutorial\}/);
+  assert.match(home,/window\.location\.hash/);
+  assert.match(tutorialPage,/generateStaticParams/);
+  assert.match(tutorialPage,/Coming soon/);
+  assert.match(tutorialPage,/href=\{"\/#po-area-"\+tutorial\.area\}/);
+  assert.match(tutorials,/"courses:video": "courses"/);
+  assert.match(tutorials,/"books:tutorial": "book-tools"/);
+  assert.match(shell,/activePath\.startsWith\("\/tutorials\/"\)/);
+  assert.match(shell,/\(memberOnlyPaths\.has\(activePath\) \|\| isTutorial\) && !signedIn/);
+  const remember=shell.slice(shell.indexOf("useEffect(() => {"),shell.indexOf("}, [status, userId, activePath]);"));
+  assert.doesNotMatch(remember,/\/tutorials/);
+});
