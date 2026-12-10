@@ -1,0 +1,61 @@
+/* Local to the overview: approved Alveary palette, existing Plantin / DM Sans.
+   No shell, subject status, or shared icon-control overrides. */
+.po-member { max-width: 1000px; color:#262b26; }
+.po-member .po-lead { max-width:760px; margin:0 0 22px; color:#505650; }
+.po-member .pc-overview-intro { background:#fbfbf9; border-color:#ced3bc; }
+.po-member .pc-overview-heading h2 { color:#262b26; font-weight:200; }
+.po-member .pc-overview-actions a { min-height:42px; }
+.po-member .pc-overview-actions a:first-child { color:#fbfbf9; }
+.po-member .pc-overview-actions a:first-child:hover { background:color-mix(in srgb,#596e5e 85%,#262b26); }
+.po-member .pc-overview-actions a:not(:first-child) { background:#fbfbf9;color:#596e5e; }
+.po-member .pc-overview-actions a:not(:first-child):hover { background:#dee1d2; }
+.po-return-label { display:block; font-size:11px; font-weight:400; }
+.po-heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; }
+.po-heading h2 { margin:0; }
+.po-description { color:#505650; font-size:14px; margin:8px 0 18px; }
+.po-switch { display:inline-flex; align-items:center; gap:8px; color:#505650; padding:5px 0; border:0; background:transparent; font-size:13px; }
+.po-switch span { width:34px; height:20px; border-radius:12px; background:#666d66; display:inline-flex; align-items:center; padding:3px; }
+.po-switch span::before { content:""; width:14px; height:14px; border-radius:50%; background:#fbfbf9; }
+.po-switch[aria-checked=true] span { background:#596e5e; justify-content:flex-end; }
+.po-areas { border:1px solid #e0e1d2; border-radius:4px; background:#fbfbf9; }
+.po-area { padding:18px 22px; }
+.po-area + .po-area { border-top:1px solid #e0e1d2; }
+.po-area h3 { margin:0; }
+.po-disclosure { width:100%; display:flex; align-items:center; text-align:left; gap:10px; background:transparent; border:0; color:#262b26; padding:0; font:inherit; }
+.po-disclosure span:nth-child(2) { flex:1; }
+.po-disclosure:hover { color:#596e5e; }
+.po-disclosure > svg { flex-shrink:0; color:#596e5e; }
+.po-disclosure > svg.is-open { transform:rotate(180deg); }
+.po-icon { display:inline-flex; flex:0 0 27px; width:27px; height:27px; align-items:center; justify-content:center; background:#596e5e; border-radius:4px; }
+.po-icon img { display:block; object-fit:contain; }
+.po-area > p { font-size:14px; color:#505650; margin:7px 0 0 37px; }
+.po-area > .po-summary { font-size:12px; color:#596e5e; }
+.po-tools { display:flex; flex-wrap:wrap; gap:8px 16px; margin:8px 0 0 37px; }
+.po-tools a,.po-resource { display:inline-flex; align-items:center; gap:6px; color:#596e5e; text-decoration:underline; text-underline-offset:3px; font-size:13px; }
+.po-tools a:hover,.po-resource:hover { color:#262b26; }
+.po-tools svg,.po-resource svg { flex-shrink:0; }
+.po-detail { margin:14px 0 0 37px; padding-top:15px; border-top:1px solid #e5e8e5; }
+.po-detail[hidden] { display:none; }
+.po-detail h4 { font-size:13px; font-weight:600; margin:0 0 9px; }
+.po-tasks { margin:0; padding:0; list-style:none; display:grid; gap:5px; font-size:14px; }
+.po-tasks li > label,.po-tasks li > span { display:flex; align-items:flex-start; gap:9px; padding:8px 10px; border:1px solid #e5e8e5; border-radius:3px; background:color-mix(in srgb,#e5e8e5 35%,#fbfbf9); line-height:1.5; }
+.po-tasks li > label { cursor:pointer; }
+.po-tasks input { accent-color:#596e5e; margin:3px 0 0; flex-shrink:0; width:17px; height:17px; }
+.po-tasks li > label:hover { background:#e8e9e2; }
+.po-resources { display:grid; justify-items:start; gap:9px; margin:16px 0; }
+.po-resources h4 { margin:0; }
+.po-tip { color:#505650; font-size:13px; font-style:italic; margin:16px 0; }
+.po-growing { margin-top:27px; padding-top:20px; border-top:1px solid #e0e1d2; }
+.po-growing h2 { font-size:23px; margin-bottom:6px; }
+.po-growing p { margin:0 0 10px; color:#505650; font-size:14px; }
+.po-accomplished { margin:0 0 16px; color:#596e5e; font-size:13px; }
+.po-accomplished summary { cursor:pointer; display:flex; align-items:center; gap:8px; list-style:none; }
+.po-accomplished summary::-webkit-details-marker { display:none; }
+.po-accomplished[open] summary svg { transform:rotate(180deg); }
+.po-accomplished li { margin:5px 0; }
+.po-member :is(a,button,input,summary):focus-visible { outline:2px solid #596e5e; outline-offset:3px; }
+@media(max-width:600px) {
+  .po-area { padding:15px 12px; }
+  .po-area > p,.po-tools,.po-detail { margin-left:0; }
+  .po-member .pc-overview-actions a { white-space:normal; }
+}
