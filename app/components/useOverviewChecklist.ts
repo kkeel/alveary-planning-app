@@ -20,6 +20,7 @@ export function useOverviewChecklist(getToken:TokenGetter,enabled:boolean,userId
   const [edits,setEdits]=useState<Edit[]>([]);
   const [error,setError]=useState(false);
   const [retry,setRetry]=useState(0);
+  const [loadedRevision,setLoadedRevision]=useState(0);
   const seq=useRef(0);
   const mounted=useRef(false);
   const pending=useRef<Edit[]>([]);
@@ -29,7 +30,7 @@ export function useOverviewChecklist(getToken:TokenGetter,enabled:boolean,userId
     let active=true;
     setError(false);
     void requestOverview(getToken,"load").then(data=>{
-      if(active){setBase(data);}
+      if(active){setBase(data);setLoadedRevision(n=>n+1);}
     }).catch(()=>{if(active)setError(true);});
     return()=>{active=false;};
   },[enabled,userId,retry,getToken]);
@@ -48,5 +49,5 @@ export function useOverviewChecklist(getToken:TokenGetter,enabled:boolean,userId
     });
   }
   const view=project(base??empty,edits);
-  return {view,base,ready:enabled&&!!userId,saving:edits.length>0,error,reload:()=>setRetry(n=>n+1),save};
+  return {view,base,loadedRevision,ready:enabled&&!!userId,saving:edits.length>0,error,reload:()=>setRetry(n=>n+1),save};
 }
