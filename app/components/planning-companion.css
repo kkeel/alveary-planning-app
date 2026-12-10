@@ -388,3 +388,5 @@
 .pc-course-reading .pc-priority-stack .pc-priority-heading > div { max-width:680px; }
 .pc-course-reading .pc-priority-stack .pc-priority-guidance > p { max-width:95ch; }
 .pc-panel .pc-priority-stack .pc-priority-heading > div { padding-bottom:7px; border-bottom-width:3px; }
+
+.pc-navigation-icon { display:inline-block; flex:none; background:currentColor; mask-size:contain; mask-repeat:no-repeat; mask-position:center; -webkit-mask-size:contain; -webkit-mask-repeat:no-repeat; -webkit-mask-position:center; }
