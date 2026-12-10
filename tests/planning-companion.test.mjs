@@ -276,6 +276,18 @@ test("Tutorial placeholders preserve planning context and static export", () => 
   assert.match(tutorials,/"books:tutorial": "book-tools"/);
   assert.match(shell,/activePath\.startsWith\("\/tutorials\/"\)/);
   assert.match(shell,/\(memberOnlyPaths\.has\(activePath\) \|\| isTutorial\) && !signedIn/);
-  const remember=shell.slice(shell.indexOf("useEffect(() => {"),shell.indexOf("}, [status, userId, activePath]);"));
+  const remember=shell.slice(shell.indexOf("useEffect(() => {"),shell.indexOf("}, [status, userId, activePath, cloud.confirmedSinceLoad, getAccessToken]);"));
   assert.doesNotMatch(remember,/\/tutorials/);
+});
+
+
+test("Initial successful cloud plan load enables overview preference requests", () => {
+  const cloud=read("app/components/DemoPlanContext.tsx");
+  const start=cloud.indexOf("const refresh = useCallback");
+  const end=cloud.indexOf("useEffect(",start);
+  assert.match(cloud.slice(start,end),/confirm\(data\);\s*setSnapshot\(data\);\s*setConfirmedSinceLoad\(true\);/);
+  assert.match(home,/onClick=\{\(\)=>selectSection\(expanded\?null:a.id\)\}/);
+  assert.match(home,/po-section-trigger/);
+  assert.match(home,/taskLinks\[task\]/);
+  assert.match(shell,/href=\{"\/#po-area-"\+overviewSection\[activePath\]\}/);
 });
