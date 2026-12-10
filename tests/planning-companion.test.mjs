@@ -298,7 +298,7 @@ test("Portable planning help and full overview reuse checklist activities and cl
   assert.match(panel,/aria-pressed=\{mode==="companion"\}/);
   assert.equal((home.match(/<OverviewTasks area=/g)||[]).length,2);
   const checklist=read("app/components/useOverviewChecklist.ts");
-  assert.equal((home.match(/useOverviewChecklist\(getAccessToken,/g)||[]).length,2);
+  assert.equal((home.match(/useOverviewChecklist\(\)/g)||[]).length,2);
   assert.match(checklist,/requestOverview\(getToken,"load"\)/);
   assert.match(checklist,/requestOverview\(getToken,action,value,task\)/);
   assert.match(checklist,/const view=project\(base\?\?empty,edits\)/);
@@ -331,3 +331,14 @@ test("Planning Path naming and visible encouragement are consistent",()=>{
 
 
 test("Both Companion surfaces use curated topics",()=>{const content=read("app/components/companion-content.ts");const library=read("app/components/CompanionLibrary.tsx");assert.match(page,/<CompanionTopic id=/);assert.match(panel,/<CompanionTopic id=/);assert.match(provider,/\.\.\.topicSections/);assert.match(library,/Search Companion guidance/);assert.match(home,/Explore with your Companion/);for(const id of ["people","courses","schedule","books","lessons","supplies","space","reflect","support"])assert.ok(content.includes('id:"'+id+'"'));});
+
+
+test("Checklist state is owned by member shell rather than portable panel mounts",()=>{
+  const hook=read("app/components/useOverviewChecklist.ts");
+  assert.match(shell,/<OverviewChecklistProvider>/);
+  assert.match(hook,/function OverviewChecklistProvider/);
+  assert.match(hook,/useContext\(OverviewChecklistContext\)/);
+  assert.match(hook,/cloud\.confirmedSinceLoad/);
+  assert.match(hook,/loaded\.current&&!isOverview/);
+  assert.match(hook,/base!==null/);
+});
