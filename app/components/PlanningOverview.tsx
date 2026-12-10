@@ -92,6 +92,7 @@ export function PortableOverview({path}:{path:string}){
     <label className="po-portable-select">Planning area<select value={area.id} onChange={e=>setSelected(e.target.value)}>{areas.map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select></label>
     <p>{area.description}</p>
     <button type="button" className="po-switch" role="switch" aria-checked={checklist.view.tracking} disabled={!checklist.ready} onClick={()=>checklist.save("set_tracking",!checklist.view.tracking)}>Show checklist<span aria-hidden="true"/></button>
+    {checklist.saving&&<small role="status" className="po-save-note">Saving checklist…</small>}
     {checklist.error&&<p role="status">A checklist change could not be saved. <button type="button" onClick={checklist.reload}>Refresh saved checklist</button></p>}
     <OverviewTasks area={area} tracking={checklist.view.tracking} done={checklist.view.done} disabled={!checklist.ready} onTask={(task,value)=>checklist.save("set_task",value,task)}/>
     {area.resources&&<div className="po-resources">{area.resources.map(id=><ResourceLink key={id} id={id}/>)}</div>}
@@ -107,7 +108,6 @@ function MemberOverview({userId}:{userId:string}) {
   const {getAccessToken}=usePlannerAuth();
   const checklist=useOverviewChecklist(getAccessToken,cloud.ready&&cloud.confirmedSinceLoad,userId);
   const [checklistError,setChecklistError]=useState(false);
-  const [retry,setRetry]=useState(0);
   const [prefs,setPrefs]=useState<Preferences>(initial);
   const [loaded,setLoaded]=useState(false);
   const [last,setLast]=useState("/courses");
@@ -130,22 +130,24 @@ function MemberOverview({userId}:{userId:string}) {
   },[key,userId]);
   useEffect(()=>{if(loaded)try{localStorage.setItem(key,JSON.stringify({open:prefs.open}));}catch{/* optional browser storage */}},[loaded,key,prefs.open]);
   useEffect(()=>{
-    if(!cloud.ready||!cloud.confirmedSinceLoad) return;
+    const data=checklist.base;
+    if(!data)return;
     let active=true;
     setChecklistError(false);
-    void requestOverview(getAccessToken,"load").then(async data=>{
+    const restore=async()=>{
       if(!active)return;
       const returnArea=areas.find(a=>"po-area-"+a.id===window.location.hash.slice(1));
-      if(returnArea && data.open!==returnArea.id) data=await requestOverview(getAccessToken,"set_section",undefined,returnArea.id);
+      if(returnArea && data.open!==returnArea.id) await requestOverview(getAccessToken,"set_section",undefined,returnArea.id);
       if(!active)return;
-      setPrefs(p=>({...p,tracking:data.tracking,done:data.done,open:areas.some(a=>a.id===data.open)?data.open:null}));
+      setPrefs(p=>({...p,tracking:data.tracking,done:data.done,open:returnArea?.id??(areas.some(a=>a.id===data.open)?data.open:null)}));
       const page=data.lastPage && Object.hasOwn(destinations,data.lastPage)?data.lastPage:null;
       if(page){setLast(page);setHasLast(true);}
       else {try{const local=localStorage.getItem("alveary:overview:last:2027-28:"+userId);if(local&&Object.hasOwn(destinations,local)){setLast(local);setHasLast(true);}else{setLast("/courses");setHasLast(false);}}catch{setLast("/courses");setHasLast(false);}}
-    }).catch(()=>{if(active)setChecklistError(true);});
+    };
+    void restore().catch(()=>{if(active)setChecklistError(true);});
     return ()=>{active=false;};
-  // Load once after the authenticated year plan has been confirmed, or on explicit retry.
-  },[cloud.ready,cloud.confirmedSinceLoad,userId,retry]);
+  // Only restore navigation on the initial load or an explicit reload, not every checklist write.
+  },[checklist.loadedRevision,userId]);
   function selectSection(section:string|null){
     setPrefs(p=>({...p,open:section}));
     void requestOverview(getAccessToken,"set_section",undefined,section).catch(()=>setChecklistError(true));
@@ -168,7 +170,8 @@ function MemberOverview({userId}:{userId:string}) {
       </div>
     </section>
     <div className="po-dashboard-grid"><div className="po-main-column"><div className="po-heading"><h2>Planning your year</h2><button type="button" className="po-switch" role="switch" aria-checked={checklist.view.tracking} disabled={!checklist.ready} onClick={()=>checklist.save("set_tracking",!checklist.view.tracking)}>Show checklist<span aria-hidden="true"/></button></div>
-    {(checklistError||checklist.error) && <p className="po-description" role="status">Your saved planning preferences could not be loaded or updated. <button type="button" onClick={()=>{setRetry(n=>n+1);checklist.reload();}}>Try again</button></p>}
+    {checklist.saving&&<small role="status" className="po-save-note">Saving checklist…</small>}
+    {(checklistError||checklist.error) && <p className="po-description" role="status">Your saved planning preferences could not be loaded or updated. <button type="button" onClick={checklist.reload}>Try again</button></p>}
     <p className="po-description">These areas work together. Begin wherever it is helpful and return to them as your plans develop.</p>
     {checklist.view.tracking && accomplished.length>0 && <details className="po-accomplished"><summary>{accomplished.length} planning {accomplished.length===1?"activity":"activities"} accomplished <ChevronDown size={15} aria-hidden="true"/></summary><ul>{accomplished.map((label,i)=><li key={i}>{label}</li>)}</ul></details>}
     <div className="po-areas">
