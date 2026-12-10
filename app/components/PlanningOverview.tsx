@@ -67,6 +67,11 @@ const initial:Preferences = {open:null,tracking:false,done:[]};
 function MemberOverview({userId}:{userId:string}) {
   const companion=usePlanningCompanion();
   const cloud=useDemoPlan();
+  const {getAccessToken}=usePlannerAuth();
+  const [checklistReady,setChecklistReady]=useState(false);
+  const [checklistBusy,setChecklistBusy]=useState(false);
+  const [checklistError,setChecklistError]=useState(false);
+  const [retry,setRetry]=useState(0);
   const [prefs,setPrefs]=useState<Preferences>(initial);
   const [loaded,setLoaded]=useState(false);
   const [last,setLast]=useState("/courses");
@@ -77,7 +82,7 @@ function MemberOverview({userId}:{userId:string}) {
       const raw=localStorage.getItem(key);
       if(raw){
         const value=JSON.parse(raw);
-        setPrefs({open:areas.some(a=>a.id===value.open)?value.open:null,tracking:value.tracking===true,done:Array.isArray(value.done)?value.done.filter((v:unknown)=>typeof v==="string"):[]});
+        setPrefs(p=>({...p,open:areas.some(a=>a.id===value.open)?value.open:null}));
       }
       const previous=localStorage.getItem("alveary:overview:last:2027-28:"+userId);
       if(previous && Object.hasOwn(destinations,previous)){setLast(previous);setHasLast(true);}
@@ -87,7 +92,33 @@ function MemberOverview({userId}:{userId:string}) {
     if(returnArea) setPrefs(p=>({...p,open:returnArea.id}));
     setLoaded(true);
   },[key,userId]);
-  useEffect(()=>{if(loaded)try{localStorage.setItem(key,JSON.stringify(prefs));}catch{/* optional browser storage */}},[loaded,key,prefs]);
+  useEffect(()=>{if(loaded)try{localStorage.setItem(key,JSON.stringify({open:prefs.open}));}catch{/* optional browser storage */}},[loaded,key,prefs.open]);
+  async function requestChecklist(action:"load"|"set_tracking"|"set_task",value?:boolean,taskKey?:string) {
+    const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const apiKey=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    const token=await getAccessToken();
+    if(!url||!apiKey||!token) throw new Error("not_connected");
+    const response=await fetch(url+"/functions/v1/demo-plan-overview",{method:"POST",cache:"no-store",credentials:"omit",headers:{"Authorization":"Bearer "+token,"apikey":apiKey,"Content-Type":"application/json"},body:JSON.stringify({action,value,taskKey})});
+    if(!response.ok) throw new Error("overview_unavailable");
+    const data:unknown=await response.json();
+    if(!data||typeof data!=="object"||!("tracking" in data)||typeof data.tracking!=="boolean"||!("done" in data)||!Array.isArray(data.done)||!data.done.every(v=>typeof v==="string")) throw new Error("invalid_overview");
+    return {tracking:data.tracking,done:data.done as string[]};
+  }
+  useEffect(()=>{
+    if(!cloud.ready||!cloud.confirmedSinceLoad) return;
+    let active=true;
+    setChecklistReady(false);setChecklistError(false);
+    void requestChecklist("load").then(data=>{if(active){setPrefs(p=>({...p,...data}));setChecklistReady(true);}}).catch(()=>{if(active)setChecklistError(true);});
+    return ()=>{active=false;};
+  // Load once after the authenticated year plan has been confirmed, or on explicit retry.
+  },[cloud.ready,cloud.confirmedSinceLoad,userId,retry]);
+  async function saveChecklist(action:"set_tracking"|"set_task",value:boolean,taskKey?:string){
+    if(!checklistReady||checklistBusy) return;
+    setChecklistBusy(true);setChecklistError(false);
+    try {const data=await requestChecklist(action,value,taskKey);setPrefs(p=>({...p,...data}));}
+    catch {setChecklistError(true);setChecklistReady(false);}
+    finally {setChecklistBusy(false);}
+  }
   const countLabel=(count:number,singular:string,plural:string)=>count>0?count+" "+(count===1?singular:plural):"";
   const summaries:Record<string,string> = cloud.ready ? {
     "getting-started":[countLabel(cloud.students.length,"student","students"),countLabel(cloud.studentGroups.length,"learning group","learning groups")].filter(Boolean).join(" · "),
@@ -105,7 +136,8 @@ function MemberOverview({userId}:{userId:string}) {
         <Link href={last} onClick={()=>companion.close()}>{last==="/courses"?<CourseListIcon size={17}/>:<PlanningIcon name={destinations[last].icon}/>}<span>{hasLast?"Continue my planning":"Start planning"}<small className="po-return-label">{hasLast?"Return to ":"Open "}{destinations[last].label}</small></span><ArrowRight size={15} aria-hidden="true"/></Link>
       </div>
     </section>
-    <div className="po-heading"><h2>Planning your year</h2><button type="button" className="po-switch" role="switch" aria-checked={prefs.tracking} onClick={()=>setPrefs(p=>({...p,tracking:!p.tracking}))}>Show checklist<span aria-hidden="true"/></button></div>
+    <div className="po-heading"><h2>Planning your year</h2><button type="button" className="po-switch" role="switch" aria-checked={prefs.tracking} disabled={!checklistReady||checklistBusy} onClick={()=>void saveChecklist("set_tracking",!prefs.tracking)}>Show checklist<span aria-hidden="true"/></button></div>
+    {checklistError && <p className="po-description" role="status">Your saved checklist could not be loaded or updated. <button type="button" onClick={()=>setRetry(n=>n+1)}>Try again</button></p>}
     <p className="po-description">These areas work together. Begin wherever it is helpful and return to them as your plans develop.</p>
     {prefs.tracking && accomplished.length>0 && <details className="po-accomplished"><summary>{accomplished.length} planning {accomplished.length===1?"activity":"activities"} accomplished <ChevronDown size={15} aria-hidden="true"/></summary><ul>{accomplished.map((label,i)=><li key={i}>{label}</li>)}</ul></details>}
     <div className="po-areas">
@@ -122,7 +154,7 @@ function MemberOverview({userId}:{userId:string}) {
             <ul className="po-tasks">{a.tasks.map(([id,label])=>{
               const task=a.id+":"+id;
               const tutorial=tutorialByTask[task];
-              return <li key={id} className={tutorial?"po-tutorial-task":undefined}><div className="po-task-content">{prefs.tracking?<label><input type="checkbox" checked={prefs.done.includes(task)} onChange={e=>setPrefs(p=>({...p,done:e.target.checked?[...p.done,task]:p.done.filter(v=>v!==task)}))}/>{label}</label>:<span>{label}</span>}{tutorial && <Link className="po-tutorial-link" href={"/tutorials/"+tutorial} aria-label={"Open tutorial: "+planningTutorials[tutorial].title}><CirclePlay size={17} aria-hidden="true"/><span>Coming soon</span></Link>}</div></li>;
+              return <li key={id} className={tutorial?"po-tutorial-task":undefined}><div className="po-task-content">{prefs.tracking?<label><input type="checkbox" checked={prefs.done.includes(task)} disabled={!checklistReady||checklistBusy} onChange={e=>void saveChecklist("set_task",e.target.checked,task)}/>{label}</label>:<span>{label}</span>}{tutorial && <Link className="po-tutorial-link" href={"/tutorials/"+tutorial} aria-label={"Open tutorial: "+planningTutorials[tutorial].title}><CirclePlay size={17} aria-hidden="true"/><span>Coming soon</span></Link>}</div></li>;
             })}</ul>
             {a.resources && <div className="po-resources"><h4>Helpful resources</h4>{a.resources.map(id=><ResourceLink key={id} id={id}/>)}</div>}
             {a.tip && <p className="po-tip">{a.tip}</p>}
