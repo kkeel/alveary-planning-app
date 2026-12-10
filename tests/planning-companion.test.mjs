@@ -388,3 +388,14 @@ test("Topic resources share one responsive reading layout across full and portab
  assert.match(css,/\.pc-topic-layout\.is-full \{ grid-template-columns:minmax\(0,2\.1fr\)/);
  assert.match(css,/\.pc-topic-layout\.is-compact/);
 });
+
+
+test("Member support links are shared and available from relevant planning surfaces",()=>{
+ const content=read("app/components/companion-content.ts");
+ const library=read("app/components/CompanionLibrary.tsx");
+ for(const title of ["Email us","Thriving Community","Office Hours","Alveary Weekly","FAQ"]) assert.ok(content.includes('resource("'+title+'"'));
+ assert.match(library,/supportLinks\.slice\(0,2\)/);
+ assert.match(library,/id==="support"&&<MemberSupportLinks\/>/);
+ assert.match(home,/supportLinks\.slice\(0,2\)/);
+ assert.match(home,/companion\.chooseSection\("topic\/support"\)/);
+});
