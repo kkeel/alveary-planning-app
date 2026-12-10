@@ -62,7 +62,8 @@ const OverviewChecklistContext=createContext<ReturnType<typeof useChecklistState
 export function OverviewChecklistProvider({children}:{children:ReactNode}){
   const {status,userId,getAccessToken}=usePlannerAuth();
   const cloud=useDemoPlan();
-  const isOverview=usePathname().replace(/\\/$/,"")==="";
+  const pathname=usePathname();
+  const isOverview=pathname==="/"||pathname==="/planning"||pathname==="/planning/";
   const checklist=useChecklistState(getAccessToken,status==="signed-in"&&cloud.ready&&cloud.confirmedSinceLoad,userId,isOverview);
   return createElement(OverviewChecklistContext.Provider,{value:checklist},children);
 }
