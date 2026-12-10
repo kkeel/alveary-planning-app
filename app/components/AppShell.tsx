@@ -10,6 +10,7 @@ import AppSaveStatus from "./AppSaveStatus";
 import { PlannerAuthProvider, usePlannerAuth } from "./PlannerAuthProvider";
 import PlanningDesk from "./PlanningDesk";
 import PlanningCompanionPanel from "./PlanningCompanionPanel";
+import { OverviewChecklistProvider } from "./useOverviewChecklist";
 import { PlanningCompanionProvider, usePlanningCompanion } from "./PlanningCompanionContext";
 import { CustomBookEditorProvider } from "../books/CustomBookEditor";
 import { CustomCourseEditorProvider } from "./CustomCourseEditor";
@@ -315,7 +316,7 @@ function SessionPlanningShell({ children }: { children: ReactNode }) {
   return <DemoPlanProvider key={userId ?? "public"}>
     <PlanningDeskProvider key={userId ?? "public"} storageScope={userId ?? "public"}>
       <PlanningCompanionProvider key={userId ?? "public"} storageScope={userId ?? "public"}>
-        <CustomCourseEditorProvider><CustomBookEditorProvider><AppShellInner>{children}</AppShellInner></CustomBookEditorProvider></CustomCourseEditorProvider>
+        <OverviewChecklistProvider><CustomCourseEditorProvider><CustomBookEditorProvider><AppShellInner>{children}</AppShellInner></CustomBookEditorProvider></CustomCourseEditorProvider></OverviewChecklistProvider>
       </PlanningCompanionProvider>
     </PlanningDeskProvider>
   </DemoPlanProvider>;
