@@ -3,7 +3,9 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useDemoPlan } from "./DemoPlanContext";
 
-export type CompanionSection = "welcome" | "priorities/core" | "priorities/interest" | "priorities/additional" | "plan/year";
+import { topicSections, type TopicSection } from "./companion-content";
+
+export type CompanionSection = TopicSection | "welcome" | "priorities/core" | "priorities/interest" | "priorities/additional" | "plan/year";
 export type CompanionVisibility = "open" | "minimized" | "closed";
 
 type CompanionState = {
@@ -28,7 +30,7 @@ const defaults: CompanionState = {
   tipPending: false, tipOpen: false, firstChoiceTipSeen: false,
 };
 const sections: CompanionSection[] = [
-  "welcome", "priorities/core", "priorities/interest", "priorities/additional", "plan/year",
+  "welcome", "priorities/core", "priorities/interest", "priorities/additional", "plan/year", ...topicSections,
 ];
 function isSection(value: unknown): value is CompanionSection {
   return typeof value === "string" && sections.includes(value as CompanionSection);
