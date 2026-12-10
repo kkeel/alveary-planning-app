@@ -212,3 +212,5 @@
 .po-reminder > svg { flex-shrink:0; margin-top:2px; }
 .po-portable .po-reminder { margin:0; font-size:12px; padding:8px 10px; }
 @media(max-width:600px) { .po-reminder { margin-left:12px; margin-right:12px; } }
+
+.po-reminder-link { display:flex; align-items:center; gap:5px; padding:0; margin-top:5px; background:none; border:0; color:inherit; font:inherit; font-size:12px; text-decoration:underline; cursor:pointer; }
