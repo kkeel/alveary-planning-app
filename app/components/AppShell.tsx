@@ -27,7 +27,7 @@ type NavItem = {
 };
 
 const navigation: NavItem[] = [
-  { href: "/", label: "Planning overview", icon: "planning" },
+  { href: "/", label: "Plan Your Year", icon: "planning" },
   { href: "/students", label: "Students", icon: "students" },
   { href: "/courses", label: "Courses", icon: "courses" },
   { href: "/scheduling", label: "Schedule", icon: "schedule" },
@@ -225,7 +225,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
           </div>
 
           <div className="shell-top-actions">
-            {signedIn && overviewSection[activePath] && <Link className="topbar-return" href={"/#po-area-"+overviewSection[activePath]} title="Return to this planning area"><ArrowLeft size={15} aria-hidden="true"/> Planning Overview</Link>}
+            {signedIn && overviewSection[activePath] && <Link className="topbar-return" href={"/#po-area-"+overviewSection[activePath]} title="Return to this planning area"><ArrowLeft size={15} aria-hidden="true"/> Plan Your Year</Link>}
             <AppSaveStatus />
             <form
               className="page-search"
