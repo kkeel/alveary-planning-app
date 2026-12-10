@@ -173,3 +173,14 @@
 .po-progress-area-link { display:grid; gap:5px; padding:7px 4px; background:transparent; border:0; border-radius:3px; text-align:left; color:inherit; font-size:12px; }
 .po-progress-area-link:hover { background:var(--sage-light); }
 @media(max-width:600px) { .po-area-progress { margin-left:12px; margin-right:12px; } }
+
+.po-accomplishment-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 14px; color:var(--sage); }
+.po-accomplishment { display:grid; gap:4px; align-content:start; font-size:13px; line-height:1.4; }
+.po-accomplishment-number { display:flex; align-items:center; gap:8px; font-size:26px; font-weight:400; font-variant-numeric:tabular-nums; line-height:1.15; }
+.po-progress-segments { gap:4px; background:none; height:8px; }
+.po-progress-segments > span { flex:1; min-width:0; border-radius:5px; background:#ced3bc; }
+.po-progress-segments > span:first-child,.po-progress-segments > span:last-child { background:#ced3bc; }
+.po-progress-segments > span.is-complete { background:var(--sage); }
+.po-progress-segments > span.is-underway { background:#9da89f; }
+.po-progress-area-link { grid-template-columns:minmax(0,1.2fr) minmax(35px,1fr) 14px; align-items:center; gap:8px; }
+.po-progress-check { display:flex; align-items:center; justify-content:center; }
