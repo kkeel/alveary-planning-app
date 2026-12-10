@@ -4,11 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { requestOverview, type OverviewSnapshot } from "./overview-preferences-client";
 
 type TokenGetter=()=>Promise<string|null>;
-type Edit={id:number;action:"set_tracking"|"set_task";value:boolean;task?:string};
-const empty={tracking:false,done:[] as string[]};
-function project(base:Pick<OverviewSnapshot,"tracking"|"done">,edits:Edit[]){
+type Edit={id:number;action:"set_tracking"|"set_task"|"set_progress_details";value:boolean;task?:string};
+const empty={tracking:false,done:[] as string[],progressDetails:false};
+function project(base:Pick<OverviewSnapshot,"tracking"|"done"|"progressDetails">,edits:Edit[]){
   return edits.reduce((state,edit)=>edit.action==="set_tracking"
     ? {...state,tracking:edit.value}
+    : edit.action==="set_progress_details" ? {...state,progressDetails:edit.value}
     : {...state,done:edit.value?[...new Set([...state.done,edit.task!])]:state.done.filter(t=>t!==edit.task)},base);
 }
 
