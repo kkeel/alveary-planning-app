@@ -225,7 +225,6 @@ function MemberOverview({userId}:{userId:string}) {
             <span className="po-progress-line"><strong>Planning progress</strong><ChevronDown size={16} className={checklist.view.progressDetails?"is-open":""} aria-hidden="true"/></span>
             <span>{complete+underway===0?"Your planning progress will appear as you check off steps.":complete+underway===areas.length?"You've made progress in all "+areas.length+" planning areas.":"You've made progress in "+(complete+underway)+" of "+areas.length+" planning areas."}</span>
             <span className="po-progress-segments" aria-hidden="true">{progress.map(p=><span key={p.area.id} className={p.checked===p.total?"is-complete":p.checked>0?"is-underway":""}/>)}</span>
-            <span>{complete} {complete===1?"area":"areas"} checked off · {underway} underway</span>
             <span className="po-progress-more">{checklist.view.progressDetails?"Show less":"View planning area progress"}</span>
           </button>
           <div id="po-progress-details" hidden={!checklist.view.progressDetails} className="po-progress-details">
