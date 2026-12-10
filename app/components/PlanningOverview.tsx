@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, ArrowUpRight, ChevronDown, Compass, HeartHandshake } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown, CirclePlay, Compass, HeartHandshake } from "lucide-react";
 import { CourseListIcon } from "./PlanningCompanionGuide";
 import { usePlanningCompanion } from "./PlanningCompanionContext";
 import { usePlannerAuth } from "./PlannerAuthProvider";
 import { useDemoPlan } from "./DemoPlanContext";
 import "./planning-overview.css";
+import { tutorialByTask, planningTutorials } from "./planning-tutorials";
 
 const resources = {
   guide: ["Alveary Planning Guide", "https://drive.google.com/file/d/1ibHBfGBiqvQ12GJnCqqYlfsNX5QXhU7l/view"],
@@ -34,7 +35,7 @@ const areas: Area[] = [
     tasks:[["welcome","Watch the Welcome Video and explore the Alveary dashboard."],["tutorial","Explore the planning tools tutorial."],["foundations","Dip into Alveary Foundations tutorials."],["reflective","Read the Reflective Practice Plan Book up to Term 1."],["students","Consider the Students as Persons exercises."],["teachers","Take time for Teachers as Persons reflections."],["groups","Organize your students and groups."],["links","Keep links to your reflective planning documents for easy reference."]],
     resources:["foundations","parents","teachers","students","educator"],tip:"Give yourself the same grace to grow that you offer your students."},
   {id:"courses",title:"Choose Your Courses",icon:"courses",description:"Explore the feast of learning and consider what matters most for your students this year.",tools:["/courses"],
-    tasks:[["video","Watch the Choose Your Courses video."],["guide","Explore the Course Planning guidance."],["notes","Make notes and consider your priorities as you explore courses."],["assign","Assign courses to students and groups."],["custom","Consider custom courses or other learning opportunities, if helpful."],["review","Review your course choices and scheduling information."],["times","Adjust course times if helpful."]],
+    tasks:[["video","Watch the Choose Your Courses video."],["tutorial","Explore course planning tutorials, if helpful."],["guide","Explore the Course Planning guidance."],["notes","Make notes and consider your priorities as you explore courses."],["assign","Assign courses to students and groups."],["custom","Consider custom courses or other learning opportunities, if helpful."],["review","Review your course choices and scheduling information."],["times","Adjust course times if helpful."]],
     resources:["relational","feast","combining"],companion:"priorities/core",tip:"A Charlotte Mason education should fit the child, not force the child to fit the curriculum."},
   {id:"schedule",title:"Draft Your Schedule",icon:"schedule",description:"Find a sustainable rhythm that works for your needs this year.",tools:["/scheduling","/year-at-a-glance"],
     tasks:[["video","Watch the Draft Your Schedule video."],["calendar","Make a school year calendar."],["overwhelm","Explore guidance on using Alveary as a tool and avoiding overwhelm."],["samples","Explore sample schedules."],["draft","Draft a schedule using your chosen courses."],["combine","Combine students where helpful and adjust your schedule as needed."],["tutorial","Explore scheduling tutorials, if helpful."]],
@@ -81,6 +82,9 @@ function MemberOverview({userId}:{userId:string}) {
       const previous=localStorage.getItem("alveary:overview:last:2027-28:"+userId);
       if(previous && Object.hasOwn(destinations,previous)){setLast(previous);setHasLast(true);}
     } catch { /* optional browser storage */ }
+    const anchor=window.location.hash.slice(1);
+    const returnArea=areas.find(a=>"po-area-"+a.id===anchor);
+    if(returnArea) setPrefs(p=>({...p,open:returnArea.id}));
     setLoaded(true);
   },[key,userId]);
   useEffect(()=>{if(loaded)try{localStorage.setItem(key,JSON.stringify(prefs));}catch{/* optional browser storage */}},[loaded,key,prefs]);
@@ -108,7 +112,7 @@ function MemberOverview({userId}:{userId:string}) {
       {areas.map(a=>{
         const expanded=prefs.open===a.id;
         const summary=summaries[a.id] || "";
-        return <section className="po-area" key={a.id}>
+        return <section className="po-area" key={a.id} id={"po-area-"+a.id}>
           <h3><button type="button" className="po-disclosure" aria-expanded={expanded} aria-controls={"po-"+a.id} onClick={()=>setPrefs(p=>({...p,open:expanded?null:a.id}))}><PlanningIcon name={a.icon}/><span>{a.title}</span><ChevronDown className={expanded?"is-open":""} size={17} aria-hidden="true"/></button></h3>
           <p>{a.description}</p>
           {summary && <p className="po-summary">{summary}</p>}
@@ -117,7 +121,8 @@ function MemberOverview({userId}:{userId:string}) {
             <h4>Things you may find helpful</h4>
             <ul className="po-tasks">{a.tasks.map(([id,label])=>{
               const task=a.id+":"+id;
-              return <li key={id}>{prefs.tracking?<label><input type="checkbox" checked={prefs.done.includes(task)} onChange={e=>setPrefs(p=>({...p,done:e.target.checked?[...p.done,task]:p.done.filter(v=>v!==task)}))}/>{label}</label>:<span>{label}</span>}</li>;
+              const tutorial=tutorialByTask[task];
+              return <li key={id} className={tutorial?"po-tutorial-task":undefined}><div className="po-task-content">{prefs.tracking?<label><input type="checkbox" checked={prefs.done.includes(task)} onChange={e=>setPrefs(p=>({...p,done:e.target.checked?[...p.done,task]:p.done.filter(v=>v!==task)}))}/>{label}</label>:<span>{label}</span>}{tutorial && <Link className="po-tutorial-link" href={"/tutorials/"+tutorial} aria-label={"Open tutorial: "+planningTutorials[tutorial].title}><CirclePlay size={17} aria-hidden="true"/><span>Coming soon</span></Link>}</div></li>;
             })}</ul>
             {a.resources && <div className="po-resources"><h4>Helpful resources</h4>{a.resources.map(id=><ResourceLink key={id} id={id}/>)}</div>}
             {a.tip && <p className="po-tip">{a.tip}</p>}
