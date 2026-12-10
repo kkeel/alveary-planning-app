@@ -101,10 +101,10 @@ function AreaProgress({area,done}:{area:Area;done:string[]}){
   const p=areaProgress(area,done);
   return <div className="po-area-progress"><span className="po-progress-line"><span>{p.checked} of {p.total} steps checked off</span>{p.checked===p.total&&<Check size={15} aria-label="All steps checked off"/>}</span><progress className="po-progress-bar" value={p.checked} max={p.total} aria-label={area.title+" checklist progress"}/></div>;
 }
-export function PortableOverview({path,onExplore}:{path:string;onExplore?:(id:TopicId)=>void}){
+export function PortableOverview({path,onExplore,initialArea}:{path:string;onExplore?:(id:TopicId)=>void;initialArea?:string}){
   const checklist=useOverviewChecklist();
-  const [selected,setSelected]=useState(overviewAreaByPath[path]??"getting-started");
-  useEffect(()=>setSelected(overviewAreaByPath[path]??"getting-started"),[path]);
+  const [selected,setSelected]=useState(initialArea??overviewAreaByPath[path]??"getting-started");
+  useEffect(()=>setSelected(initialArea??overviewAreaByPath[path]??"getting-started"),[path,initialArea]);
   const area=areas.find(a=>a.id===selected)??areas[0];
   // Do not briefly present unchecked activities while the initial state is unknown.
   if(!checklist.base&&!checklist.error)return <div className="po-portable" aria-busy="true"><p>Loading your planning path…</p></div>;

@@ -1,6 +1,9 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { usePlanningDesk } from "./PlanningDeskContext";
+import { usePathname } from "next/navigation";
+import { CompanionPriorities, CourseListIcon } from "./PlanningCompanionGuide";
 import { ArrowRight, ArrowUpRight, ChevronDown, Compass, HeartHandshake, Search, BookOpen, Users, CalendarDays, LibraryBig, NotebookText, Paintbrush, House, Sprout } from "lucide-react";
 import { topics, foundationLinks, type TopicId } from "./companion-content";
 import { usePlanningCompanion } from "./PlanningCompanionContext";
@@ -52,17 +55,26 @@ export function CompanionLibrary({suggested,compact=false}:{suggested?:TopicId;c
  </div>
  </div>;
 }
-export function CompanionTopic({id,compact=false}:{id:TopicId;compact?:boolean}){
+export function CompanionTopic({id,compact=false,onPlanningPath}:{id:TopicId;compact?:boolean;onPlanningPath?:(area:string)=>void}){
  const companion=usePlanningCompanion();
+ const desk=usePlanningDesk();
+ const pathname=usePathname();
  const topic=topics.find(t=>t.id===id);
  if(!topic)return <CompanionLibrary compact={compact}/>;
+ const Icon=icons[id];
+ const areaByTopic:Partial<Record<TopicId,string>>={people:"getting-started",courses:"courses",schedule:"schedule",books:"books",lessons:"lessons",supplies:"supplies",space:"space"};
+ const area=areaByTopic[id];
+ const toolAction=topic.action.href!=="/"&&!topic.action.href.includes("#");
+ const alreadyThere=pathname===topic.action.href||pathname===topic.action.href+"/";
+ const action=<div className="pc-topic-actions">{toolAction&&!alreadyThere&&<Link className="pc-primary-action" href={topic.action.href} onClick={()=>{if(id==="courses"){desk.setCourseMode("browse");desk.setQuiet(false);}if(id==="books"){desk.setBookMode("browse");desk.setQuiet(false);}companion.openGuide(`topic/${id}`);}}>{id==="courses"?<CourseListIcon size={19}/>:<Icon size={19} aria-hidden="true"/>}{topic.action.label}{!compact&& (id==="courses"||id==="books")?" with this guidance":""}<ArrowRight size={15} aria-hidden="true"/></Link>}{area&&(onPlanningPath?<button type="button" className="pc-secondary-action" onClick={()=>onPlanningPath(area)}><Compass size={18} aria-hidden="true"/> View Your Planning Path <ArrowRight size={15} aria-hidden="true"/></button>:<Link className="pc-secondary-action" href={"/#po-area-"+area}><Compass size={18} aria-hidden="true"/> View Your Planning Path <ArrowRight size={15} aria-hidden="true"/></Link>)}{!toolAction&&!area&&<Link className="pc-primary-action" href={topic.action.href}><Compass size={18} aria-hidden="true"/>{topic.action.label}<ArrowRight size={15} aria-hidden="true"/></Link>}</div>;
  return <article className="pc-library-topic">
  <h3>{topic.title}</h3><p>{topic.intro}</p>
- <ul>{topic.points.map(p=><li key={p}>{p}</li>)}</ul>
+ {id==="courses"?<>{action}<h4 className="pc-course-priority-title">Choosing your priorities</h4><CompanionPriorities compact={compact} integrated/><h4 className="pc-course-priority-title">Making the feast fit your needs</h4><ul>{topic.points.slice(1).map(p=><li key={p}>{p}</li>)}</ul></>:<ul>{topic.points.map(p=><li key={p}>{p}</li>)}</ul>}
  <div className="pc-reflection"><HeartHandshake size={18} aria-hidden="true"/><div><strong>Something to consider</strong><span>{topic.reflection}</span></div></div>
- {id==="courses"&&<button type="button" className="pc-primary-action" onClick={()=>companion.chooseSection("priorities/core")}>Explore course priorities <ArrowRight size={15}/></button>}
+
  {id==="schedule"&&<button type="button" className="pc-secondary-action" onClick={()=>companion.chooseSection("plan/year")}>From choices to a workable rhythm <ArrowRight size={15}/></button>}
- <Link className="pc-secondary-action" href={topic.action.href}>{topic.action.label}<ArrowRight size={15}/></Link>
+ {id!=="courses"&&action}
+ {id==="courses"&&<button type="button" className="pc-secondary-action pc-related-guidance" onClick={()=>companion.chooseSection("topic/schedule")}><CalendarDays size={18} aria-hidden="true"/> Finding your rhythm <ArrowRight size={15} aria-hidden="true"/></button>}
  <details className="pc-resources" open><summary>Explore further <ChevronDown size={14}/></summary><ul>{topic.resources.map(r=><li key={r.href}><a href={r.href} target="_blank" rel="noopener noreferrer">{r.title}</a><span>{r.description}</span></li>)}</ul></details>
  <small className="pc-source-note">Adapted from {topic.sources.join("; ")}.</small>
  {id!=="support"&&<button type="button" className="pc-back" onClick={()=>companion.chooseSection("topic/support")}>Need more support? <ArrowRight size={14}/></button>}

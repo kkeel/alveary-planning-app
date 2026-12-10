@@ -20,6 +20,7 @@ export default function PlanningCompanionPanel() {
   const path = usePathname().replace(/\/$/, "");
   const onBooks = path === "/books";
   const [mode,setMode]=useState<"overview"|"companion">("companion");
+  const [pathArea,setPathArea]=useState<string|undefined>(undefined);
   if (!companion.ready) return null;
 
   if (companion.visibility === "closed") {
@@ -70,9 +71,9 @@ export default function PlanningCompanionPanel() {
           onClick={companion.close}><X size={16} aria-hidden="true"/></button>
       </div>
     </header>
-    <div className="pc-help-modes" role="group" aria-label="Planning help view"><button type="button" aria-pressed={mode==="overview"} onClick={()=>setMode("overview")}>Your Planning Path</button><button type="button" aria-pressed={mode==="companion"} onClick={()=>setMode("companion")}>Companion</button></div>
+    <div className="pc-help-modes" role="group" aria-label="Planning help view"><button type="button" aria-pressed={mode==="overview"} onClick={()=>{setPathArea(undefined);setMode("overview");}}>Your Planning Path</button><button type="button" aria-pressed={mode==="companion"} onClick={()=>setMode("companion")}>Companion</button></div>
     <div className="pc-panel-body">
-      {mode==="overview"?<PortableOverview path={path} onExplore={id=>{companion.chooseSection(`topic/${id}`);setMode("companion");}}/>:<>
+      {mode==="overview"?<PortableOverview path={path} initialArea={pathArea} onExplore={id=>{companion.chooseSection(`topic/${id}`);setMode("companion");}}/>:<>
       {!companion.tipOpen && companion.section !== "welcome" && <button type="button"
         className="pc-back pc-panel-back" onClick={() => companion.chooseSection("welcome")}>
         <ArrowLeft size={13} aria-hidden="true"/> Companion home
@@ -84,7 +85,7 @@ export default function PlanningCompanionPanel() {
         <button type="button" onClick={companion.dismissTip}>Back to my guidance</button>
       </div> : companion.section === "welcome"
         ? <CompanionLibrary compact suggested={topicByPath[path]}/>
-        : companion.section.startsWith("topic/") ? <CompanionTopic compact id={companion.section.slice(6) as TopicId}/> : companion.section === "plan/year"
+        : companion.section.startsWith("topic/") ? <CompanionTopic compact id={companion.section.slice(6) as TopicId} onPlanningPath={area=>{setPathArea(area);setMode("overview");}}/> : companion.section === "plan/year"
           ? <CompanionPlanYear compact onOpenPlan={goToMyPlan} onOpenSchedule={goToScheduling}/>
           : <CompanionPriorities compact/>}</>}
     </div>
