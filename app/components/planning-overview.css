@@ -129,3 +129,23 @@
 .po-member .pc-overview-actions a > span { min-width:0; }
 .po-member .pc-overview-actions a > svg:last-child { margin-left:4px; }
 @media(max-width:600px){ .po-member .pc-overview-actions { margin-left:0; } .po-member .pc-overview-actions a { width:100%; } }
+
+/* Website-inspired resource blocks; full surfaces are links, with independent
+   parent/teacher choices. All colors come from approved Alveary tokens. */
+.po-growth-actions { display:grid; gap:10px; margin-top:16px; }
+.po-growth-block { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; padding:13px 14px; border:1px solid transparent; border-radius:4px; text-decoration:none; }
+.po-growth-copy { display:grid; gap:4px; min-width:0; }
+.po-growth-title { font-family:var(--font-plantin),Georgia,serif; font-weight:200; font-size:18px; line-height:1.3; }
+.po-growth-subtitle { font-size:12px; line-height:1.5; }
+.po-growth-arrow { display:inline-flex; align-items:center; justify-content:center; flex:0 0 30px; width:30px; height:30px; border:1px solid currentColor; border-radius:50%; }
+.po-growth-sage { background:var(--sage); color:#fbfbf9; border-color:var(--sage); }
+.po-growth-sage:hover { background:color-mix(in srgb,var(--sage) 86%,var(--ink)); color:#fbfbf9; }
+.po-growth-olive { background:var(--olive); color:#262b26; border-color:var(--olive); }
+.po-growth-olive:hover { background:color-mix(in srgb,var(--olive) 84%,#262b26); color:#262b26; }
+.po-growth-reflective { background:#e8e9e2; border:1px solid #e0e1d2; border-radius:4px; padding:13px 14px; display:grid; gap:8px; }
+.po-growth-reflective h3 { font-size:18px; margin:0; }
+.po-growth-reflective p { font-size:12px; margin:0 0 2px; }
+.po-growth-neutral { background:#fbfbf9; border-color:#d2d6d2; color:var(--sage); padding:8px 10px; }
+.po-growth-neutral:hover { background:var(--sage-light); color:var(--sage); }
+.po-growth-neutral .po-growth-title { font-family:inherit; font-size:13px; font-weight:500; }
+.po-growth-neutral .po-growth-arrow { width:25px; height:25px; flex-basis:25px; }
