@@ -36,11 +36,10 @@ export default function PlanningCompanionPage() {
   return <div className="pc-workspace">
     <div className="pc-workspace-heading">
       <h1>Your Planning Companion</h1>
-      <p className="lead">A little guidance whenever you want it. Explore ideas here, or head straight into your planning tools.</p>
+      {companion.section !== "welcome"&&<p className="lead">A little guidance whenever you need it.</p>}
     </div>
-    <div className="pc-workspace-card">
-      {companion.section === "welcome" ? <CompanionLibrary/>
-        : <>
+    {companion.section === "welcome" ? <CompanionLibrary/>
+        : <div className="pc-workspace-card pc-reading-card">
           <button type="button" className="pc-back" onClick={() => companion.chooseSection("welcome")}>
             <ArrowLeft size={14} aria-hidden="true"/> Companion home
           </button>
@@ -50,7 +49,6 @@ export default function PlanningCompanionPage() {
           {companion.section.startsWith("topic/") ? <CompanionTopic id={companion.section.slice(6) as TopicId}/> : companion.section === "plan/year"
             ? <CompanionPlanYear onOpenPlan={continueMyPlan} onOpenSchedule={openScheduling}/>
             : <CompanionPriorities onBrowse={browseWithGuidance}/>}
-        </>}
-    </div>
+        </div>}
   </div>;
 }
