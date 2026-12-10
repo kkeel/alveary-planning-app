@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
+import { requestOverview } from "./overview-preferences-client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import AuthStatusBar from "./AuthStatusBar";
@@ -80,18 +81,19 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const [search, setSearch] = useState("");
   const [searchActive, setSearchActive] = useState(false);
   const { courseMode, bookMode, courseSearch, setCourseSearch, bookSearch, setBookSearch, ready: deskReady } = usePlanningDesk();
-  const { status, authenticated, userId } = usePlannerAuth();
+  const { status, authenticated, userId, getAccessToken } = usePlannerAuth();
+  const cloud = useDemoPlan();
   useEffect(() => {
-    if (status !== "signed-in" || !userId || !["/students","/courses","/books","/library","/scheduling","/lesson-plans","/supplies","/exams","/year-at-a-glance"].includes(activePath)) return;
+    if (status !== "signed-in" || !userId || !cloud.confirmedSinceLoad || !["/students","/courses","/books","/library","/scheduling","/lesson-plans","/supplies","/exams","/year-at-a-glance"].includes(activePath)) return;
     try { localStorage.setItem("alveary:overview:last:2027-28:" + userId, activePath); } catch { /* browser storage unavailable */ }
-  }, [status, userId, activePath]);
+    void requestOverview(getAccessToken,"set_page",undefined,activePath).catch(()=>{ /* local resume remains available if cloud is temporarily unavailable */ });
+  }, [status, userId, activePath, cloud.confirmedSinceLoad, getAccessToken]);
   const contextualCourseSearch = activePath === "/courses" && (courseMode !== "plan" || status !== "signed-in");
   const contextualBookSearch = activePath === "/books" && (bookMode !== "plan" || status !== "signed-in");
   const contextualSearch = contextualCourseSearch || contextualBookSearch;
   const searchLabel = contextualCourseSearch ? "Search Course List" : contextualBookSearch ? "Search Book List" : "Find a planning page";
   const { ready: companionReady, chooseSection } = usePlanningCompanion();
   
-  const cloud = useDemoPlan();
   const signedIn = status === "signed-in";
   // Catalog pages must be viewable immediately without asking visitors to
   // establish membership. Existing member sessions still verify in the
