@@ -38,10 +38,11 @@
 .po-detail[hidden] { display:none; }
 .po-detail h4 { font-size:13px; font-weight:600; margin:0 0 9px; }
 .po-tasks { margin:0; padding:0; list-style:none; display:grid; gap:5px; font-size:14px; }
-.po-tasks li > label,.po-tasks li > span { display:flex; align-items:flex-start; gap:9px; padding:8px 10px; border:1px solid #e5e8e5; border-radius:3px; background:color-mix(in srgb,#e5e8e5 35%,#fbfbf9); line-height:1.5; }
-.po-tasks li > label { cursor:pointer; }
+.po-task-content { display:flex; align-items:flex-start; gap:9px; padding:8px 10px; border:1px solid #e5e8e5; border-radius:3px; background:color-mix(in srgb,#e5e8e5 35%,#fbfbf9); line-height:1.5; }
+.po-task-content > label { display:flex; align-items:flex-start; gap:9px; cursor:pointer; flex:1; }
+.po-task-content > span { flex:1; }
 .po-tasks input { accent-color:#596e5e; margin:3px 0 0; flex-shrink:0; width:17px; height:17px; }
-.po-tasks li > label:hover { background:#e8e9e2; }
+.po-task-content:has(> label:hover) { background:#e8e9e2; }
 .po-resources { display:grid; justify-items:start; gap:9px; margin:16px 0; }
 .po-resources h4 { margin:0; }
 .po-tip { color:#505650; font-size:13px; font-style:italic; margin:16px 0; }
@@ -59,3 +60,17 @@
   .po-area > p,.po-tools,.po-detail { margin-left:0; }
   .po-member .pc-overview-actions a { white-space:normal; }
 }
+
+/* Tutorial links remain independent of checklist selection. */
+.po-task-content { align-items:center; flex-wrap:wrap; }
+.po-tutorial-link { display:inline-flex; align-items:center; gap:5px; color:#596e5e; text-decoration:underline; text-underline-offset:3px; font-size:12px; margin-left:auto; }
+.po-tutorial-link:hover { color:#262b26; }
+.po-tutorial-link svg { flex-shrink:0; }
+.po-area { scroll-margin-top:100px; }
+.po-tutorial-preview { max-width:680px; padding:28px; border:1px solid #ced3bc; border-radius:4px; background:#fbfbf9; }
+.po-tutorial-preview > svg { color:#596e5e; margin-bottom:12px; }
+.po-tutorial-preview h2 { margin:0 0 10px; }
+.po-tutorial-preview p { color:#505650; margin:0 0 20px; }
+.po-tutorial-return { display:inline-flex; align-items:center; gap:8px; background:#596e5e; color:#fbfbf9; border:1px solid #596e5e; border-radius:4px; padding:10px 14px; text-decoration:none; font-size:14px; }
+.po-tutorial-return:hover { background:color-mix(in srgb,#596e5e 85%,#262b26); }
+@media(max-width:600px) { .po-tutorial-preview { padding:18px; } .po-tutorial-task .po-task-content > :first-child { min-width:100%; } }
