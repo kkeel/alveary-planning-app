@@ -22,7 +22,6 @@ export function useOverviewChecklist(getToken:TokenGetter,enabled:boolean,userId
   const [retry,setRetry]=useState(0);
   const seq=useRef(0);
   const mounted=useRef(false);
-  const current=useRef<OverviewSnapshot|null>(null);
   const pending=useRef<Edit[]>([]);
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
   useEffect(()=>{
@@ -30,7 +29,7 @@ export function useOverviewChecklist(getToken:TokenGetter,enabled:boolean,userId
     let active=true;
     setError(false);
     void requestOverview(getToken,"load").then(data=>{
-      if(active){current.current=data;setBase(data);}
+      if(active){setBase(data);}
     }).catch(()=>{if(active)setError(true);});
     return()=>{active=false;};
   },[enabled,userId,retry,getToken]);
@@ -39,9 +38,7 @@ export function useOverviewChecklist(getToken:TokenGetter,enabled:boolean,userId
     const edit={id:++seq.current,action,value,task};
     pending.current=[...pending.current,edit];
     setEdits(pending.current);
-    setError(false);
     void requestOverview(getToken,action,value,task).then(data=>{
-      current.current=data;
       if(mounted.current)setBase(data);
     }).catch(()=>{
       if(mounted.current)setError(true);
