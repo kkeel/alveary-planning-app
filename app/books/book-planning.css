@@ -1479,14 +1479,16 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 
 /* A destination, not another toolbar filter. Keep the button beside the
    title, away from the companion; wrap beneath the subtitle on narrow panes. */
-.bk-heading-content { min-width:0; width:100%; container-type:inline-size; }
+.bk-list-heading { container-type:inline-size; }
+.bk-heading-content { min-width:0; width:100%; }
 .bk-heading-title-row { display:flex; align-items:center; flex-wrap:wrap; gap:10px 24px; margin-bottom:13px; }
 .bk-list-heading .bk-heading-title-row h1 { margin:0; }
-.bk-scope-destination { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:8px 13px; border:1px solid #9aab9a; border-radius:5px; background:#e8ede2; color:#42594b; font:500 14px/1.35 "DM Sans",sans-serif; cursor:pointer; white-space:nowrap; }
+.bk-scope-destination { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:8px 13px; border:1px solid #9da89f; border-radius:5px; background:#e8e9e2; color:var(--bk-sage); font:500 14px/1.35 "DM Sans",sans-serif; cursor:pointer; white-space:nowrap; }
 .bk-scope-destination svg { flex:none; }
 .bk-scope-destination:hover { background:#dee1d2; color:#262b26; border-color:#7b8b7f; }
 .bk-scope-destination:focus-visible { outline:2px solid var(--bk-sage); outline-offset:3px; }
 @container (max-width:460px) {
+  .bk-list-heading-top { display:block; }
  .bk-heading-content { display:flex; flex-direction:column; align-items:flex-start; }
  .bk-heading-title-row { display:contents; }
  .bk-list-heading .bk-heading-title-row h1 { order:0; margin-bottom:13px; }
