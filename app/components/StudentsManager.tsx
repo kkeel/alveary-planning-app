@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import Link from "next/link";
 import { usePlannerAuth } from "./PlannerAuthProvider";
 import { useDemoPlan } from "./DemoPlanContext";
 import catalog from "../courses/catalog-preview.json";
@@ -272,10 +271,5 @@ export default function StudentsManager() {
       </section>
     </div>
 
-    <div className="notice demo-students-next">
-      Your students are saved privately in Supabase. Your course ideas are still saved in
-      this browser; linking those choices to students and making them persistent across
-      devices is the next step. <Link href="/courses">Return to your course Think Tank</Link>.
-    </div>
   </section>;
 }
