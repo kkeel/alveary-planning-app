@@ -266,3 +266,8 @@
   .pc-overview-actions { margin-left:0; }
   .pc-overview-actions a { width:100%; justify-content:center; }
 }
+
+.pc-help-modes { display:flex; flex:0 0 auto; gap:4px; padding:6px 12px; border-bottom:1px solid var(--line); }
+.pc-help-modes button { flex:1; border:1px solid transparent; background:transparent; border-radius:4px; color:var(--sage); padding:6px 8px; font-size:12px; cursor:pointer; }
+.pc-help-modes button[aria-pressed=true] { background:var(--sage-light); border-color:var(--olive); font-weight:600; }
+.pc-help-modes button:hover { background:var(--sage-light); }
