@@ -103,11 +103,11 @@ test("Companion is the singular Compass shortcut, not a duplicate navigation ite
     "Companion remains discoverable in search and breadcrumbs");
 });
 
-test("Overview Help me think it through opens priorities immediately, while guidance can return to Companion home", () => {
+test("Overview Help me think it through opens the guidance library, while guidance can return to Companion home", () => {
   const page = read("app/components/PlanningCompanionPage.tsx");
-  assert.match(home, /href="\/companion" onClick=\{\(\) => companion\.chooseSection\("priorities\/core"\)\}/);
+  assert.match(home, /href="\/companion" onClick=\{\(\) => companion\.chooseSection\("welcome"\)\}/);
   assert.match(home,/po-side-column[\s\S]*?companion\.chooseSection\("welcome"\)/);
-  assert.match(page, /companion\.section === "welcome" \? <CompanionWelcome/);
+  assert.match(page, /companion\.section === "welcome" \? <CompanionLibrary/);
   assert.match(page, /companion\.chooseSection\("welcome"\)/);
   assert.doesNotMatch(page, /pc-overview-back|ALVEARY PLANNING/,
     "Page navigation and breadcrumbs already provide the way back");
@@ -217,8 +217,8 @@ test("Only the chosen priority and its action appear on priority pages", () => {
   assert.match(panel,/companion\.section === "plan\/year"/);
   assert.match(guide,/className="pc-tip-library"/);
   assert.match(guide,/onPlanYear:\s*\(\) => void/);
-  assert.match(page,/onPlanYear=\{\(\) => companion\.chooseSection\("plan\/year"\)\}/);
-  assert.match(panel,/onPlanYear=\{\(\) => companion\.openGuide\("plan\/year"\)\}/);
+  assert.match(read("app/components/CompanionLibrary.tsx"),/companion\.chooseSection\("plan\/year"\)/);
+  assert.match(panel,/<CompanionTopic id=/);
 });
 
 test("Plan Your Year integrates My Plan, Think Tank and Scheduling with saved navigation", () => {
@@ -259,7 +259,7 @@ test("Course and Book List share the same authenticated portable rail", () => {
   const tabs = desk.slice(tabStart);
   assert.ok(tabs.indexOf('aria-selected={desk.tab === "plan"}') < tabs.indexOf('aria-selected={desk.tab === "think"}'));
   assert.match(listPreferences, /tab: "plan", tabExplicit: false/);
-  assert.match(panel, /onBooks \? <div className="pc-current-tip">/);
+  assert.match(panel,/onBooks \? \(\) => companion\.openGuide\("topic\/books"\)/);
 });
 
 
@@ -294,7 +294,7 @@ test("Initial successful cloud plan load enables overview preference requests", 
 
 
 test("Portable planning help and full overview reuse checklist activities and cloud persistence",()=>{
-  assert.match(panel,/mode==="overview"\?<PortableOverview path=\{path\}\/>/);
+  assert.match(panel,/mode==="overview"\?<PortableOverview path=\{path\} onExplore=/);
   assert.match(panel,/aria-pressed=\{mode==="companion"\}/);
   assert.equal((home.match(/<OverviewTasks area=/g)||[]).length,2);
   const checklist=read("app/components/useOverviewChecklist.ts");
@@ -324,7 +324,10 @@ test("Planning Path naming and visible encouragement are consistent",()=>{
   assert.match(home,/<h2>Your Planning Path<\/h2>/);
   assert.match(panel,/>Your Planning Path<\/button>/);
   assert.match(shell,/label: "Plan Your Year"/);
-  assert.match(home,/a\.tip&&<PlanningReminder text=\{a\.tip\}\/>/);
-  assert.match(home,/area\.tip&&<PlanningReminder text=\{area\.tip\}\/>/);
+  assert.match(home,/a\.tip&&<PlanningReminder text=\{a\.tip\}[^>]*\/>/);
+  assert.match(home,/area\.tip&&<PlanningReminder text=\{area\.tip\}[^>]*\/>/);
   assert.doesNotMatch(home,/Saving checklist…/);
 });
+
+
+test("Both Companion surfaces use curated topics",()=>{const content=read("app/components/companion-content.ts");const library=read("app/components/CompanionLibrary.tsx");assert.match(page,/<CompanionTopic id=/);assert.match(panel,/<CompanionTopic id=/);assert.match(provider,/\.\.\.topicSections/);assert.match(library,/Search Companion guidance/);assert.match(home,/Explore with your Companion/);for(const id of ["people","courses","schedule","books","lessons","supplies","space","reflect","support"])assert.ok(content.includes('id:"'+id+'"'));});
