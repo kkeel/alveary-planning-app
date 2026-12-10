@@ -102,9 +102,8 @@ export function PortableOverview({path}:{path:string}){
   useEffect(()=>setSelected(overviewAreaByPath[path]??"getting-started"),[path]);
   const area=areas.find(a=>a.id===selected)??areas[0];
   return <div className="po-portable">
-    <label className="po-portable-select">Planning area<select value={area.id} onChange={e=>setSelected(e.target.value)}>{areas.map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select></label>
+    <div className="po-portable-controls"><label className="po-portable-select">Planning area<span className="po-select-wrap"><select value={area.id} onChange={e=>setSelected(e.target.value)}>{areas.map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select><ChevronDown size={15} aria-hidden="true"/></span></label><button type="button" className="po-checklist-action" disabled={!checklist.ready} onClick={()=>checklist.save("set_tracking",!checklist.view.tracking)}>{checklist.view.tracking?"Hide checklist":"Show checklist"}</button></div>
     <p>{area.description}</p>
-    <button type="button" className="po-switch" role="switch" aria-checked={checklist.view.tracking} disabled={!checklist.ready} onClick={()=>checklist.save("set_tracking",!checklist.view.tracking)}>Show checklist<span aria-hidden="true"/></button>
     {checklist.saving&&<small role="status" className="po-save-note">Saving checklist…</small>}
     {checklist.error&&<p role="status">A checklist change could not be saved. <button type="button" onClick={checklist.reload}>Refresh saved checklist</button></p>}
     {checklist.view.tracking&&<AreaProgress area={area} done={checklist.view.done}/>}
@@ -193,7 +192,7 @@ function MemberOverview({userId}:{userId:string}) {
         <Link href={last} onClick={()=>companion.close()}>{last==="/courses"?<CourseListIcon size={17}/>:<PlanningIcon name={destinations[last].icon}/>}<span>{hasLast?"Continue my planning":"Start planning"}<small className="po-return-label">{hasLast?"Return to ":"Open "}{destinations[last].label}</small></span><ArrowRight size={15} aria-hidden="true"/></Link>
       </div>
     </section>
-    <div className="po-dashboard-grid"><div className="po-main-column"><div className="po-heading"><h2>Planning your year</h2><button type="button" className="po-switch" role="switch" aria-checked={checklist.view.tracking} disabled={!checklist.ready} onClick={()=>checklist.save("set_tracking",!checklist.view.tracking)}>Show checklist<span aria-hidden="true"/></button></div>
+    <div className="po-dashboard-grid"><div className="po-main-column"><div className="po-heading"><h2>Planning your year</h2><button type="button" className="po-checklist-action" disabled={!checklist.ready} onClick={()=>checklist.save("set_tracking",!checklist.view.tracking)}>{checklist.view.tracking?"Hide checklist":"Show checklist"}</button></div>
     {checklist.saving&&<small role="status" className="po-save-note">Saving checklist…</small>}
     {(checklistError||checklist.error) && <p className="po-description" role="status">Your saved planning preferences could not be loaded or updated. <button type="button" onClick={checklist.reload}>Try again</button></p>}
     <p className="po-description">These areas work together. Begin wherever it is helpful and return to them as your plans develop.</p>
