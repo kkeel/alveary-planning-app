@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, ArrowUpRight, ChevronDown, CirclePlay, Compass, HeartHandshake } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown, CheckCircle, CircleDot, CirclePlay, Compass, HeartHandshake } from "lucide-react";
 import { CourseListIcon } from "./PlanningCompanionGuide";
 import { usePlanningCompanion } from "./PlanningCompanionContext";
 import { usePlannerAuth } from "./PlannerAuthProvider";
@@ -81,6 +81,14 @@ function OverviewTasks({area:a,tracking,done,disabled,onTask}:{area:Area;trackin
               return <li key={id} className={tutorial?"po-tutorial-task":undefined}><div className="po-task-content">{tracking?<label><input type="checkbox" checked={done.includes(task)} disabled={disabled} onChange={e=>onTask(task,e.target.checked)}/>{label}</label>:<span>{label}</span>}{tutorial && <Link className="po-tutorial-link" href={"/tutorials/"+tutorial} aria-label={"Open tutorial: "+planningTutorials[tutorial].title}><CirclePlay size={17} aria-hidden="true"/><span>Coming soon</span></Link>}{actionLink && (actionLink.href.startsWith("https://")?<a className="po-tutorial-link" href={actionLink.href} target="_blank" rel="noopener noreferrer">{actionLink.label}<ArrowUpRight size={14} aria-hidden="true"/></a>:<Link className="po-tutorial-link" href={actionLink.href} onClick={()=>{if(actionLink.href==="/companion")companion.chooseSection("priorities/core");}}>{actionLink.label}<ArrowRight size={14} aria-hidden="true"/></Link>)}</div></li>;
             })}</ul>;
 }
+function areaProgress(area:Area,done:string[]){
+  const checked=area.tasks.filter(([id])=>done.includes(area.id+":"+id)).length;
+  return {checked,total:area.tasks.length,percent:Math.round(checked/area.tasks.length*100)};
+}
+function AreaProgress({area,done}:{area:Area;done:string[]}){
+  const p=areaProgress(area,done);
+  return <div className="po-area-progress"><span className="po-progress-line"><span>{p.checked} of {p.total} steps checked off</span><span>{p.percent}%</span></span><progress className="po-progress-bar" value={p.checked} max={p.total} aria-label={area.title+" checklist progress"}/></div>;
+}
 export function PortableOverview({path}:{path:string}){
   const {getAccessToken,userId}=usePlannerAuth();
   const cloud=useDemoPlan();
@@ -94,6 +102,7 @@ export function PortableOverview({path}:{path:string}){
     <button type="button" className="po-switch" role="switch" aria-checked={checklist.view.tracking} disabled={!checklist.ready} onClick={()=>checklist.save("set_tracking",!checklist.view.tracking)}>Show checklist<span aria-hidden="true"/></button>
     {checklist.saving&&<small role="status" className="po-save-note">Saving checklist…</small>}
     {checklist.error&&<p role="status">A checklist change could not be saved. <button type="button" onClick={checklist.reload}>Refresh saved checklist</button></p>}
+    {checklist.view.tracking&&<AreaProgress area={area} done={checklist.view.done}/>}
     <OverviewTasks area={area} tracking={checklist.view.tracking} done={checklist.view.done} disabled={!checklist.ready} onTask={(task,value)=>checklist.save("set_task",value,task)}/>
     {area.resources&&<div className="po-resources">{area.resources.map(id=><ResourceLink key={id} id={id}/>)}</div>}
     {area.tip&&<p className="po-tip">{area.tip}</p>}
@@ -158,7 +167,9 @@ function MemberOverview({userId}:{userId:string}) {
     courses:[countLabel(cloud.courses.filter(c=>c.stage==="planned").length,"course in My Plan","courses in My Plan"),countLabel(cloud.courses.filter(c=>c.stage==="idea").length,"possibility in Think Tank","possibilities in Think Tank")].filter(Boolean).join(" · "),
     books:countLabel(new Set(cloud.privateBooks?.library ?? []).size,"book saved in My Library","books saved in My Library"),
   } : {};
-  const accomplished=areas.flatMap(a=>a.tasks.filter(([id])=>checklist.view.done.includes(a.id+":"+id)).map(([,label])=>label));
+  const progress=areas.map(area=>({area,...areaProgress(area,checklist.view.done)}));
+  const complete=progress.filter(p=>p.checked===p.total).length;
+  const underway=progress.filter(p=>p.checked>0&&p.checked<p.total).length;
   return <div className="po-member">
     <h1>Planning Overview</h1>
     <p className="po-lead">Plan your year with intention and grace. Consider the students before you, the possibilities for learning together, and what works for your needs this year. Begin with what you know and allow your plan to take shape as you go.</p>
@@ -173,7 +184,6 @@ function MemberOverview({userId}:{userId:string}) {
     {checklist.saving&&<small role="status" className="po-save-note">Saving checklist…</small>}
     {(checklistError||checklist.error) && <p className="po-description" role="status">Your saved planning preferences could not be loaded or updated. <button type="button" onClick={checklist.reload}>Try again</button></p>}
     <p className="po-description">These areas work together. Begin wherever it is helpful and return to them as your plans develop.</p>
-    {checklist.view.tracking && accomplished.length>0 && <details className="po-accomplished"><summary>{accomplished.length} planning {accomplished.length===1?"activity":"activities"} accomplished <ChevronDown size={15} aria-hidden="true"/></summary><ul>{accomplished.map((label,i)=><li key={i}>{label}</li>)}</ul></details>}
     <div className="po-areas">
       {areas.map(a=>{
         const expanded=prefs.open===a.id;
@@ -181,6 +191,7 @@ function MemberOverview({userId}:{userId:string}) {
           <button type="button" className="po-disclosure po-section-trigger" aria-expanded={expanded} aria-controls={"po-"+a.id} onClick={()=>selectSection(expanded?null:a.id)}>
             <PlanningIcon name={a.icon}/><span className="po-section-copy"><span className="po-section-title">{a.title}</span><span className="po-section-description">{a.description}</span></span><ChevronDown className={expanded?"is-open":""} size={17} aria-hidden="true"/>
           </button>
+          {checklist.view.tracking&&<AreaProgress area={a} done={checklist.view.done}/>}
           <div className="po-tools">{a.tools.map(route=><Link key={route} href={route}>{toolActions[route]??destinations[route].label}<ArrowRight size={14} aria-hidden="true"/></Link>)}<button type="button" className="po-consider" aria-expanded={expanded} aria-controls={"po-"+a.id} onClick={()=>selectSection(expanded?null:a.id)}>Things to consider <ChevronDown size={14} className={expanded?"is-open":""} aria-hidden="true"/></button></div>
           <div id={"po-"+a.id} hidden={!expanded} className="po-detail">
             <h4>Things you may find helpful</h4>
@@ -196,7 +207,20 @@ function MemberOverview({userId}:{userId:string}) {
     <aside className="po-side-column">
       <section className="po-snapshot"><h2>Your year is taking shape</h2>
         {Object.values(summaries).some(Boolean)?<ul>{Object.values(summaries).filter(Boolean).flatMap(s=>s.split(" · ")).map(s=><li key={s}>{s}</li>)}</ul>:<p>Begin wherever it is helpful. Your planning choices will appear here as your year takes shape.</p>}
-        {checklist.view.tracking&&accomplished.length>0&&<p>{accomplished.length} planning {accomplished.length===1?"activity":"activities"} accomplished</p>}
+        {checklist.view.tracking&&<div className="po-progress-summary">
+          <button className="po-progress-disclosure" type="button" aria-expanded={checklist.view.progressDetails} aria-controls="po-progress-details" onClick={()=>checklist.save("set_progress_details",!checklist.view.progressDetails)}>
+            <span className="po-progress-line"><strong>Planning progress</strong><ChevronDown size={16} className={checklist.view.progressDetails?"is-open":""} aria-hidden="true"/></span>
+            <span className="po-progress-status"><CheckCircle size={15} aria-hidden="true"/>{complete} {complete===1?"area":"areas"} checked off</span>
+            <span className="po-progress-status"><CircleDot size={15} aria-hidden="true"/>{underway} {underway===1?"area":"areas"} underway</span>
+            <span className="po-progress-segments" aria-hidden="true"><span style={{width:complete/areas.length*100+"%"}}/><span style={{width:underway/areas.length*100+"%"}}/></span>
+            <span className="po-progress-more">{checklist.view.progressDetails?"Show less":"View planning area progress"}</span>
+          </button>
+          <div id="po-progress-details" hidden={!checklist.view.progressDetails} className="po-progress-details">
+            {progress.map(p=><button type="button" key={p.area.id} className="po-progress-area-link" onClick={()=>{selectSection(p.area.id);document.getElementById("po-area-"+p.area.id)?.scrollIntoView({block:"start",behavior:"smooth"});}}>
+              <span className="po-progress-line"><span>{p.area.title}</span><span>{p.percent}%</span></span><progress className="po-progress-bar" value={p.checked} max={p.total} aria-label={p.area.title+" checklist progress"}/>
+            </button>)}
+          </div>
+        </div>}
       </section>
       <section className="po-growing"><h2>Growing throughout the year</h2><p>Your own education continues alongside that of your students. Return to these resources for encouragement and reflection.</p><div className="po-growth-actions">
         <Link className="po-growth-block po-growth-sage" href="/companion" onClick={()=>companion.chooseSection("welcome")}>
