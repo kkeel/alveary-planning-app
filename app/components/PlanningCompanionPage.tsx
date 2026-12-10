@@ -39,7 +39,7 @@ export default function PlanningCompanionPage() {
       {companion.section !== "welcome"&&<p className="lead">A little guidance whenever you need it.</p>}
     </div>
     {companion.section === "welcome" ? <CompanionLibrary/>
-        : <div className="pc-workspace-card pc-reading-card">
+        : <div className={"pc-workspace-card pc-reading-card"+(companion.section==="topic/courses"||companion.section.startsWith("priorities/")?" pc-course-reading":"")}>
           <button type="button" className="pc-back" onClick={() => companion.chooseSection("welcome")}>
             <ArrowLeft size={14} aria-hidden="true"/> Companion home
           </button>
