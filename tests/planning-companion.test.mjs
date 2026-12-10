@@ -378,3 +378,13 @@ test("Companion reuses navigation icons and keeps scheduling guidance in one lay
  assert.match(page,/<CompanionTopic id="schedule"\/>/);
  assert.match(panel,/<CompanionTopic compact id="schedule"/);
 });
+
+
+test("Topic resources share one responsive reading layout across full and portable Companion",()=>{
+ const library=read("app/components/CompanionLibrary.tsx");
+ assert.match(library,/pc-topic-resource-rail/);
+ assert.match(library,/pc-topic-reading/);
+ assert.match(library,/pc-topic-layout/);
+ assert.match(css,/\.pc-topic-layout\.is-full \{ grid-template-columns:minmax\(0,2\.1fr\)/);
+ assert.match(css,/\.pc-topic-layout\.is-compact/);
+});
