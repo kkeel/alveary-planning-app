@@ -78,6 +78,10 @@ const heading=page.slice(page.indexOf('<header className="cx-heading bk-list-hea
 assert.doesNotMatch(heading,/bk-browse-switch|href="\/courses"/);
 assert.match(heading,/signedIn && mode==="browse" && !requestedId && <button[^>]+className="bk-scope-destination"/);
 assert.match(heading,/View Full Book List/);
+assert.match(heading,/signedInScope==="school" \? "My Books" : "Book List"/);
+assert.ok(heading.indexOf('className="bk-heading-subtitle-row"') < heading.indexOf('className="bk-scope-destination"'));
+assert.ok(heading.indexOf('</p>') < heading.indexOf('className="bk-scope-destination"'));
+assert.match(css,/\.bk-heading-subtitle-row\s*\{[^}]*flex-wrap:wrap/);
 assert.match(heading,/Return to My Books/);
 assert.doesNotMatch(page.slice(page.indexOf('<div className="cx-toolbar-sticky bk-list-toolbar"')),/className="bk-scope-destination"/);
 assert.match(css,/\.bk-heading-title-row\s*\{[^}]*align-items:center/);
