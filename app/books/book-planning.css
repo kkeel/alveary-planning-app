@@ -1477,19 +1477,19 @@ button.planning-icon-control.bk-prep-trigger:hover:not(:disabled),.pd-desk butto
 
 .bk-replacement-actions button.planning-icon-control.bk-prep-trigger{appearance:none;box-sizing:border-box;width:28px;height:28px;padding:4px;border-width:1px;border-style:solid;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;box-shadow:none}.bk-replacement-actions button.planning-icon-control.bk-prep-trigger svg{width:17px;height:17px;flex:none}
 
-/* Center the destination against the complete heading copy, without
-   pushing it toward the planning rail. */
+/* Right-align within the Book List heading only; the planning rail is independent. */
 .bk-list-heading { container-type:inline-size; }
 .bk-heading-content { min-width:0; width:100%; }
-.bk-heading-title-row { display:flex; align-items:center; flex-wrap:wrap; gap:12px 32px; }
-.bk-heading-copy { min-width:0; }
+.bk-heading-title-row { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:12px 24px; }
+.bk-heading-copy { min-width:0; flex:1 1 300px; }
 .bk-heading-copy .cx-lead { margin-bottom:0; }
-.bk-scope-destination { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:8px 17px; border:1px solid #9da89f; border-radius:5px; background:#e8e9e2; color:var(--bk-sage); font:500 14px/1.35 "DM Sans",sans-serif; cursor:pointer; white-space:nowrap; }
+.bk-scope-destination { margin-left:auto; appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:8px 17px; border:1px solid #9da89f; border-radius:5px; background:#e8e9e2; color:var(--bk-sage); font:500 14px/1.35 "DM Sans",sans-serif; cursor:pointer; white-space:nowrap; }
 .bk-scope-destination svg { flex:none; }
 .bk-scope-destination:hover { background:#dee1d2; color:#262b26; border-color:#7b8b7f; }
 .bk-scope-destination:focus-visible { outline:2px solid var(--bk-sage); outline-offset:3px; }
 @container (max-width:460px) {
  .bk-heading-title-row { flex-direction:column; align-items:flex-start; }
- .bk-scope-destination { max-width:100%; white-space:normal; }
+ .bk-heading-copy { flex:auto; }
+ .bk-scope-destination { margin-left:0; max-width:100%; white-space:normal; }
 }
 @media print { .bk-scope-destination { display:none!important; } }

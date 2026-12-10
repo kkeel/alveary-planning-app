@@ -93,7 +93,13 @@ const shell=read("app/components/AppShell.tsx");
 assert.match(shell,/contextualBookSearch.*activePath === "\/books"/);
 assert.match(shell,/contextualBookSearch \? bookSearch : search/);
 assert.match(shell,/Clear book search/);
-assert.match(css,/\.bk-heading-title-row\s*\{[^}]*align-items:center/);
+assert.match(css,/\.bk-heading-title-row\s*\{[^}]*align-items:flex-start[^}]*justify-content:space-between/);
+assert.match(css,/\.bk-scope-destination\s*\{[^}]*margin-left:auto/);
+assert.match(heading,/ref=\{scopeDestinationRef\}/);
+assert.match(toolbar,/signedIn && !requestedId && showStickyScope && <button/);
+assert.match(page,/setShowStickyScope\(button\.getBoundingClientRect\(\)\.bottom<=top\)/);
+assert.match(page,/window\.addEventListener\("scroll",schedule,true\)/);
+assert.match(page,/window\.removeEventListener\("scroll",schedule,true\)/);
 assert.match(css,/@container \(max-width:460px\)/);
 
 // Both entry points into the catalog intentionally reset all list filters.
