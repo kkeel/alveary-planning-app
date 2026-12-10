@@ -83,8 +83,8 @@ export default function PlanningCompanionPanel() {
         <p>You can choose a course or topic now and decide whether it's Core, High Interest, or Additional later. Your plan can grow a little at a time.</p>
         <button type="button" onClick={companion.dismissTip}>Back to my guidance</button>
       </div> : companion.section === "welcome"
-        ? <CompanionLibrary suggested={topicByPath[path]}/>
-        : companion.section.startsWith("topic/") ? <CompanionTopic id={companion.section.slice(6) as TopicId}/> : companion.section === "plan/year"
+        ? <CompanionLibrary compact suggested={topicByPath[path]}/>
+        : companion.section.startsWith("topic/") ? <CompanionTopic compact id={companion.section.slice(6) as TopicId}/> : companion.section === "plan/year"
           ? <CompanionPlanYear compact onOpenPlan={goToMyPlan} onOpenSchedule={goToScheduling}/>
           : <CompanionPriorities compact/>}</>}
     </div>
