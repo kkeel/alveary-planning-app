@@ -362,9 +362,9 @@
 /* Full course guidance: the three illustrated priorities read as one feast. */
 .pc-priority-stack { display:grid; gap:16px; }
 .pc-priority-stack .pc-priority-guidance { display:flow-root; border-radius:6px; }
-.pc-priority-stack .pc-priority-heading { display:block; }
-.pc-priority-stack .pc-priority-heading > img { float:right; margin:0 0 12px 22px; }
-.pc-priority-stack .pc-priority-heading > div { padding-bottom:12px; border-bottom:5px solid var(--sage); border-radius:2px; }
+.pc-priority-stack .pc-priority-heading { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:18px; }
+.pc-priority-stack .pc-priority-heading > img { grid-column:2; grid-row:1; margin:0; }
+.pc-priority-stack .pc-priority-heading > div { grid-column:1; grid-row:1; min-width:0; padding-bottom:12px; border-bottom:5px solid var(--sage); border-radius:2px; }
 .pc-priority-stack .pc-priority-interest .pc-priority-heading > div { border-color:var(--olive); }
 .pc-priority-stack .pc-priority-additional .pc-priority-heading > div { border-color:color-mix(in srgb,var(--olive) 45%,var(--line)); }
 .pc-priority-stack .pc-reflection { clear:both; }
@@ -377,8 +377,14 @@
 .pc-topic-actions svg { flex-shrink:0; }
 .pc-related-guidance { justify-self:start; }
 .pc-panel .pc-priority-stack { gap:9px; }
-.pc-panel .pc-priority-stack .pc-priority-heading > img { margin:0 0 7px 9px; }
+.pc-panel .pc-priority-stack .pc-priority-heading { gap:9px; }
 .pc-panel .pc-course-priority-title { font-size:18px; }
 .pc-panel .pc-topic-actions { gap:6px; }
 .pc-panel .pc-topic-actions a,.pc-panel .pc-topic-actions button { padding:8px 9px; font-size:11px; }
-@media(max-width:600px) { .pc-priority-stack .pc-priority-heading > img { width:65px; height:65px; margin-left:12px; } }
+@media(max-width:600px) { .pc-workspace .pc-priority-stack .pc-priority-heading > img { width:65px; height:65px; } }
+
+/* Give the artwork its own column; rules never run underneath it. */
+.pc-reading-card.pc-course-reading { max-width:1200px; }
+.pc-course-reading .pc-priority-stack .pc-priority-heading > div { max-width:680px; }
+.pc-course-reading .pc-priority-stack .pc-priority-guidance > p { max-width:95ch; }
+.pc-panel .pc-priority-stack .pc-priority-heading > div { padding-bottom:7px; border-bottom-width:3px; }
