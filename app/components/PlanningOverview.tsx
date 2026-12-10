@@ -15,7 +15,7 @@ import { useDemoPlan } from "./DemoPlanContext";
 import "./planning-overview.css";
 import { tutorialByTask, planningTutorials } from "./planning-tutorials";
 import { requestOverview } from "./overview-preferences-client";
-import type { TopicId } from "./companion-content";
+import { supportLinks, type TopicId } from "./companion-content";
 import { useOverviewChecklist } from "./useOverviewChecklist";
 
 const resources = {
@@ -84,7 +84,7 @@ function OverviewTasks({area:a,tracking,done,disabled,onTask}:{area:Area;trackin
               const task=a.id+":"+id;
               const tutorial=tutorialByTask[task];
               const actionLink=taskLinks[task];
-              return <li key={id} className={tutorial?"po-tutorial-task":undefined}><div className="po-task-content">{tracking?<label><input type="checkbox" checked={done.includes(task)} disabled={disabled} onChange={e=>onTask(task,e.target.checked)}/>{label}</label>:<span>{label}</span>}{tutorial && <Link className="po-tutorial-link" href={"/tutorials/"+tutorial} aria-label={"Open tutorial: "+planningTutorials[tutorial].title}><CirclePlay size={17} aria-hidden="true"/><span>Coming soon</span></Link>}{actionLink && (actionLink.href.startsWith("https://")?<a className="po-tutorial-link" href={actionLink.href} target="_blank" rel="noopener noreferrer">{actionLink.label}<ArrowUpRight size={14} aria-hidden="true"/></a>:<Link className="po-tutorial-link" href={actionLink.href} onClick={()=>{if(actionLink.href==="/companion")companion.chooseSection("priorities/core");}}>{actionLink.label}<ArrowRight size={14} aria-hidden="true"/></Link>)}</div></li>;
+              return <li key={id} className={tutorial?"po-tutorial-task":undefined}><div className="po-task-content">{tracking?<label><input type="checkbox" checked={done.includes(task)} disabled={disabled} onChange={e=>onTask(task,e.target.checked)}/>{label}</label>:<span>{label}</span>}{tutorial && <Link className="po-tutorial-link" href={"/tutorials/"+tutorial} aria-label={"Open tutorial: "+planningTutorials[tutorial].title}><CirclePlay size={17} aria-hidden="true"/><span>Coming soon</span></Link>}{actionLink && (actionLink.href.startsWith("https://")?<a className="po-tutorial-link" href={actionLink.href} target="_blank" rel="noopener noreferrer">{actionLink.label}<ArrowUpRight size={14} aria-hidden="true"/></a>:<Link className="po-tutorial-link" href={actionLink.href} onClick={()=>{if(actionLink.href==="/companion")companion.chooseSection("topic/courses");}}>{actionLink.label}<ArrowRight size={14} aria-hidden="true"/></Link>)}</div></li>;
             })}</ul>;
 }
 function areaProgress(area:Area,done:string[]){
@@ -252,6 +252,7 @@ function MemberOverview({userId}:{userId:string}) {
           <a className="po-growth-block po-growth-neutral" href={resources.teachers[1]} target="_blank" rel="noopener noreferrer"><span className="po-growth-title">For teachers</span><span className="po-growth-arrow"><ArrowUpRight size={16} aria-hidden="true"/></span></a>
         </div>
       </div></section>
+      <section className="po-growing po-support"><h2>Here when you need it</h2><p>Reach out to fellow educators or the Alveary team for support along the way.</p><div className="po-support-links">{supportLinks.slice(0,2).map(r=><a key={r.href} href={r.href} target="_blank" rel="noopener noreferrer">{r.title}<ArrowUpRight size={15} aria-hidden="true"/></a>)}</div><Link className="po-support-more" href="/companion" onClick={()=>companion.chooseSection("topic/support")}>More ways to find support <ArrowRight size={14} aria-hidden="true"/></Link></section>
     </aside></div>
   </div>;
 }

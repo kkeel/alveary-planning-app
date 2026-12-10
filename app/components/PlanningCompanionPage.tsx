@@ -39,15 +39,15 @@ export default function PlanningCompanionPage() {
       {companion.section !== "welcome"&&<p className="lead">A little guidance whenever you need it.</p>}
     </div>
     {companion.section === "welcome" ? <CompanionLibrary/>
-        : <div className="pc-workspace-card pc-reading-card">
+        : <div className={(companion.section.startsWith("topic/")||companion.section==="plan/year")?"pc-topic-shell"+(companion.section==="topic/courses"?" pc-course-reading":""):"pc-workspace-card pc-reading-card pc-course-reading"}>
           <button type="button" className="pc-back" onClick={() => companion.chooseSection("welcome")}>
             <ArrowLeft size={14} aria-hidden="true"/> Companion home
           </button>
           <div className="pc-workspace-guide-heading">
-            {!companion.section.startsWith("topic/")&&<h2>{companion.section === "plan/year" ? "Plan your year" : "Choosing your priorities"}</h2>}
+            {!companion.section.startsWith("topic/")&&<h2>{companion.section === "plan/year" ? "" : "Choosing your priorities"}</h2>}
           </div>
           {companion.section.startsWith("topic/") ? <CompanionTopic id={companion.section.slice(6) as TopicId}/> : companion.section === "plan/year"
-            ? <CompanionPlanYear onOpenPlan={continueMyPlan} onOpenSchedule={openScheduling}/>
+            ? <CompanionTopic id="schedule"/>
             : <CompanionPriorities onBrowse={browseWithGuidance}/>}
         </div>}
   </div>;

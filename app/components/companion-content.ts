@@ -29,3 +29,12 @@ export type TopicId=typeof topics[number]["id"];
 export type TopicSection=`topic/${TopicId}`;
 export const topicSections=topics.map(t=>("topic/"+t.id) as TopicSection);
 export const topicByPath:Record<string,TopicId>={"/students":"people","/courses":"courses","/books":"books","/library":"books","/scheduling":"schedule","/year-at-a-glance":"schedule","/lesson-plans":"lessons","/supplies":"supplies","/exams":"reflect"};
+
+// Member support destinations supplied by the Alveary team.
+export const supportLinks=[
+ resource("Email us","https://docs.google.com/forms/d/e/1FAIpQLSfhaAB0eQWkpMxNYW9t4PWrPIvS3fblKfTw9Ee1jvexzDvUpg/viewform","We'll reply within 1–2 business days."),
+ resource("Thriving Community","https://www.alveary.org/our-community","Support from like-minded educators."),
+ resource("Office Hours","https://the-hive-charlotte-mason-s-alveary.mn.co/spaces/6848573/events","Plan for upcoming office hours or explore past office hour recordings."),
+ resource("Alveary Weekly","https://www.alveary.org/whats-new","Search past issues of our member newsletter for encouragement, tips, and news."),
+ resource("FAQ","https://www.alveary.org/faq-members","Common questions about Alveary.")
+];

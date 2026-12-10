@@ -86,7 +86,7 @@ export default function PlanningCompanionPanel() {
       </div> : companion.section === "welcome"
         ? <CompanionLibrary compact suggested={topicByPath[path]}/>
         : companion.section.startsWith("topic/") ? <CompanionTopic compact id={companion.section.slice(6) as TopicId} onPlanningPath={area=>{setPathArea(area);setMode("overview");}}/> : companion.section === "plan/year"
-          ? <CompanionPlanYear compact onOpenPlan={goToMyPlan} onOpenSchedule={goToScheduling}/>
+          ? <CompanionTopic compact id="schedule" onPlanningPath={area=>{setPathArea(area);setMode("overview");}}/>
           : <CompanionPriorities compact/>}</>}
     </div>
     <footer className="pc-panel-footer">
