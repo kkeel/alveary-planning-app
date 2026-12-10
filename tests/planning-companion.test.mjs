@@ -297,7 +297,11 @@ test("Portable planning help and full overview reuse checklist activities and cl
   assert.match(panel,/mode==="overview"\?<PortableOverview path=\{path\}\/>/);
   assert.match(panel,/aria-pressed=\{mode==="companion"\}/);
   assert.equal((home.match(/<OverviewTasks area=/g)||[]).length,2);
-  assert.match(home,/requestOverview\(getAccessToken,"load"\)/);
+  const checklist=read("app/components/useOverviewChecklist.ts");
+  assert.equal((home.match(/useOverviewChecklist\(getAccessToken,/g)||[]).length,2);
+  assert.match(checklist,/requestOverview\(getToken,"load"\)/);
+  assert.match(checklist,/requestOverview\(getToken,action,value,task\)/);
+  assert.match(checklist,/const view=project\(base\?\?empty,edits\)/);
   assert.match(home,/po-dashboard-grid/);
   assert.match(home,/po-side-column/);
   assert.doesNotMatch(home,/Prefer to plan on paper/);
