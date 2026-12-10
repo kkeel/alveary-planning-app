@@ -206,14 +206,14 @@ Deno.serve(async (req: Request) => {
     }
     const p = input as Record<string, unknown>;
     const action = p.action;
-    if (action !== "load" && action !== "set_tracking" && action !== "set_task" && action !== "set_page" && action !== "set_section") return response(req,400,{error:"invalid_action"});
-    if ((action === "set_tracking" || action === "set_task") && typeof p.value !== "boolean") return response(req,400,{error:"invalid_value"});
+    if (action !== "load" && action !== "set_tracking" && action !== "set_task" && action !== "set_page" && action !== "set_section" && action !== "set_progress_details") return response(req,400,{error:"invalid_action"});
+    if ((action === "set_tracking" || action === "set_task" || action === "set_progress_details") && typeof p.value !== "boolean") return response(req,400,{error:"invalid_value"});
     if (action === "set_task" && (typeof p.taskKey !== "string" || !/^[a-z][a-z0-9-]{0,39}:[a-z][a-z0-9-]{0,39}$/.test(p.taskKey))) return response(req,400,{error:"invalid_task"});
     if (action === "set_page" && !["/students","/courses","/books","/library","/scheduling","/lesson-plans","/supplies","/exams","/year-at-a-glance"].includes(p.taskKey as string)) return response(req,400,{error:"invalid_page"});
     if (action === "set_section" && p.taskKey !== null && !["getting-started","courses","schedule","books","lessons","supplies","space","student-resources"].includes(p.taskKey as string)) return response(req,400,{error:"invalid_section"});
     const {data,error}=await admin.rpc("demo_plan_overview",{
       p_auth_user_id:caller.user.id,p_member_id:memberId,p_workspace_id:workspaceId,p_school_year:year,
-      p_action:action,p_task_key:action==="set_task"||action==="set_page"||action==="set_section"?p.taskKey:null,p_value:action==="set_task"||action==="set_tracking"?p.value:null,
+      p_action:action,p_task_key:action==="set_task"||action==="set_page"||action==="set_section"?p.taskKey:null,p_value:action==="set_task"||action==="set_tracking"||action==="set_progress_details"?p.value:null,
     });
     assertDatabase(error,"overview_request_failed");
     return response(req,200,data);
