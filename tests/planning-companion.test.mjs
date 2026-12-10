@@ -217,7 +217,7 @@ test("Full priority guidance presents all categories while compact legacy tips r
   assert.match(panel,/companion\.section === "plan\/year"/);
   assert.match(guide,/className="pc-tip-library"/);
   assert.match(guide,/onPlanYear:\s*\(\) => void/);
-  assert.match(read("app/components/CompanionLibrary.tsx"),/companion\.chooseSection\("plan\/year"\)/);
+  assert.doesNotMatch(read("app/components/CompanionLibrary.tsx"),/companion\.chooseSection\("plan\/year"\)/);
   assert.match(panel,/<CompanionTopic compact id=/);
 });
 
@@ -364,4 +364,17 @@ test("Course topic integrates priorities and takes guidance into the planning to
  assert.match(library,/View Your Planning Path/);
  assert.match(panel,/setPathArea\(area\);setMode\("overview"\)/);
  assert.match(home,/initialArea\?\?overviewAreaByPath/);
+});
+
+
+test("Companion reuses navigation icons and keeps scheduling guidance in one layer",()=>{
+ const library=read("app/components/CompanionLibrary.tsx");
+ assert.match(library,/courses:"courses",schedule:"schedule",books:"books"/);
+ assert.match(library,/supplies:"supplies"/);
+ assert.match(library,/brand\/navigation\//);
+ assert.match(library,/<strong>My Plan<\/strong>/);
+ assert.match(library,/<strong>Think Tank<\/strong>/);
+ assert.doesNotMatch(library,/From choices to a workable rhythm/);
+ assert.match(page,/<CompanionTopic id="schedule"\/>/);
+ assert.match(panel,/<CompanionTopic compact id="schedule"/);
 });
