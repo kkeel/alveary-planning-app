@@ -163,8 +163,15 @@ function BookListContent() {
           <div className="bk-heading-title-row">
             <h1>{signedIn && mode==="plan" ? "Planning Desk" :
               requestedId ? "Course Books" :
-              signedIn ? signedInScope==="school" ? "My Books" : "Full Book List" :
+              signedIn ? signedInScope==="school" ? "My Books" : "Book List" :
               "Explore Books"}</h1>
+
+          </div>
+          <div className="bk-heading-subtitle-row">
+          <p className="cx-lead">{mode==="plan" ? "Organize your school books and budget in one place." :
+            signedIn && !requestedId ? signedInScope==="school" ? "Books for the courses in your school plan." : "Explore all the books and resources used in Alveary." :
+            signedIn ? "Explore and prepare the books for your school year." :
+            "Browse the books and resources used in Alveary."}</p>
             {signedIn && mode==="browse" && !requestedId && <button type="button" className="bk-scope-destination"
               onClick={signedInScope==="school"?browseBookList:returnToMyBooks}>
               {signedInScope==="school"?<LibraryBig size={16} aria-hidden="true"/>:<BookOpen size={16} aria-hidden="true"/>}
@@ -172,10 +179,6 @@ function BookListContent() {
               <ArrowRight size={15} aria-hidden="true"/>
             </button>}
           </div>
-          <p className="cx-lead">{mode==="plan" ? "Organize your school books and budget in one place." :
-            signedIn && !requestedId ? signedInScope==="school" ? "Books for the courses in your school plan." : "Explore all the books and resources used in Alveary." :
-            signedIn ? "Explore and prepare the books for your school year." :
-            "Browse the books and resources used in Alveary."}</p>
         </div>
       </div>
     </header>
