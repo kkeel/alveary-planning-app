@@ -84,6 +84,12 @@ function MemberOverview({userId}:{userId:string}) {
     setLoaded(true);
   },[key,userId]);
   useEffect(()=>{if(loaded)try{localStorage.setItem(key,JSON.stringify(prefs));}catch{/* optional browser storage */}},[loaded,key,prefs]);
+  const countLabel=(count:number,singular:string,plural:string)=>count>0?count+" "+(count===1?singular:plural):"";
+  const summaries:Record<string,string> = cloud.ready ? {
+    "getting-started":[countLabel(cloud.students.length,"student","students"),countLabel(cloud.studentGroups.length,"learning group","learning groups")].filter(Boolean).join(" · "),
+    courses:[countLabel(cloud.courses.filter(c=>c.stage==="planned").length,"course in My Plan","courses in My Plan"),countLabel(cloud.courses.filter(c=>c.stage==="idea").length,"possibility in Think Tank","possibilities in Think Tank")].filter(Boolean).join(" · "),
+    books:countLabel(new Set(cloud.privateBooks?.library ?? []).size,"book saved in My Library","books saved in My Library"),
+  } : {};
   const accomplished=areas.flatMap(a=>a.tasks.filter(([id])=>prefs.done.includes(a.id+":"+id)).map(([,label])=>label));
   return <div className="po-member">
     <h1>Planning Overview</h1>
@@ -101,7 +107,7 @@ function MemberOverview({userId}:{userId:string}) {
     <div className="po-areas">
       {areas.map(a=>{
         const expanded=prefs.open===a.id;
-        const summary=a.id==="getting-started" && cloud.ready && cloud.students.length ? cloud.students.length+" "+(cloud.students.length===1?"student":"students")+" in your plan" : "";
+        const summary=summaries[a.id] || "";
         return <section className="po-area" key={a.id}>
           <h3><button type="button" className="po-disclosure" aria-expanded={expanded} aria-controls={"po-"+a.id} onClick={()=>setPrefs(p=>({...p,open:expanded?null:a.id}))}><PlanningIcon name={a.icon}/><span>{a.title}</span><ChevronDown className={expanded?"is-open":""} size={17} aria-hidden="true"/></button></h3>
           <p>{a.description}</p>
