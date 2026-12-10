@@ -271,3 +271,25 @@
 .pc-help-modes button { flex:1; border:1px solid transparent; background:transparent; border-radius:4px; color:var(--sage); padding:6px 8px; font-size:12px; cursor:pointer; }
 .pc-help-modes button[aria-pressed=true] { background:var(--sage-light); border-color:var(--olive); font-weight:600; }
 .pc-help-modes button:hover { background:var(--sage-light); }
+
+/* Shared library, using the established Companion palette and typography. */
+.pc-library,.pc-library-topic { display:grid; gap:12px; }
+.pc-library p,.pc-library-topic p { margin:0; line-height:1.65; }
+.pc-library-search { display:flex; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--olive); border-radius:4px; color:var(--sage); }
+.pc-library-search input { width:100%; min-width:0; border:0; background:transparent; color:var(--ink); font:inherit; }
+.pc-library-search:focus-within { outline:2px solid var(--sage); outline-offset:2px; }
+.pc-library-items,.pc-library-foundations { display:grid; gap:7px; }
+.pc-library-items button,.pc-library-suggested,.pc-library-foundations a { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:4px; background:var(--surface); color:var(--sage); text-align:left; text-decoration:none; cursor:pointer; font:inherit; }
+.pc-library-items button:hover,.pc-library-suggested:hover { background:var(--sage-light); }
+.pc-library-items button span,.pc-library-foundations a span { flex:1; min-width:0; display:grid; gap:3px; }
+.pc-library-items small,.pc-library-foundations small { font-size:.9em; font-weight:400; }
+.pc-library-items svg,.pc-library-foundations svg { flex-shrink:0; }
+.pc-library-suggested { justify-content:space-between; background:var(--sage-light); }
+.pc-library-foundations a:first-child { background:var(--sage); color:#fbfbf9; }
+.pc-library-foundations a:nth-child(2) { background:var(--olive); color:var(--ink); }
+.pc-library-foundations a:last-child { background:#e8e9e2; }
+.pc-library-foundations a:hover { filter:brightness(.96); }
+.pc-library-topic > ul { margin:0; padding-left:20px; display:grid; gap:8px; line-height:1.6; }
+.pc-library-topic h3,.pc-library h3 { margin:0; }
+.pc-source-note { color:var(--sage); line-height:1.5; }
+.pc-library-topic .pc-secondary-action { justify-self:start; text-decoration:none; }
