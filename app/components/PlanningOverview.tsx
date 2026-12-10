@@ -188,7 +188,7 @@ function MemberOverview({userId}:{userId:string}) {
     <section className="pc-overview-intro" aria-label="Planning Companion starting point">
       <div className="pc-overview-heading"><Compass size={25} aria-hidden="true"/><div><h2>Where would you like to begin?</h2><p>You don't have to plan everything at once.</p></div></div>
       <div className="pc-overview-actions">
-        <Link href="/companion" onClick={() => companion.chooseSection("priorities/core")}><HeartHandshake size={17} aria-hidden="true"/><span>Help me think it through<small className="po-return-label">Planning Companion</small></span><ArrowRight size={15} aria-hidden="true"/></Link>
+        <Link href="/companion" onClick={() => companion.chooseSection("priorities/core")}><Compass size={17} aria-hidden="true"/><span>Help me think it through<small className="po-return-label">Planning Companion</small></span><ArrowRight size={15} aria-hidden="true"/></Link>
         <Link href={last} onClick={()=>companion.close()}>{last==="/courses"?<CourseListIcon size={17}/>:<PlanningIcon name={destinations[last].icon}/>}<span>{hasLast?"Continue my planning":"Start planning"}<small className="po-return-label">{hasLast?"Return to ":"Open "}{destinations[last].label}</small></span><ArrowRight size={15} aria-hidden="true"/></Link>
       </div>
     </section>
