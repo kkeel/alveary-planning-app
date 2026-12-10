@@ -74,3 +74,22 @@
 .po-tutorial-return { display:inline-flex; align-items:center; gap:8px; background:#596e5e; color:#fbfbf9; border:1px solid #596e5e; border-radius:4px; padding:10px 14px; text-decoration:none; font-size:14px; }
 .po-tutorial-return:hover { background:color-mix(in srgb,#596e5e 85%,#262b26); }
 @media(max-width:600px) { .po-tutorial-preview { padding:18px; } .po-tutorial-task .po-task-content > :first-child { min-width:100%; } }
+
+/* Member overview: actionable sections, full descriptive disclosure target. */
+.po-member { max-width:1200px; }
+.po-member .po-lead { max-width:900px; }
+.po-area { padding:0 0 17px; }
+.po-section-trigger { align-items:flex-start; padding:18px 22px 12px; cursor:pointer; }
+.po-section-trigger:hover { background:color-mix(in srgb,#dee1d2 38%,#fbfbf9); }
+.po-section-trigger .po-section-copy { display:grid; gap:7px; min-width:0; flex:1; }
+.po-section-title { font-family:var(--font-plantin),serif; font-size:22px; font-weight:200; line-height:1.2; }
+.po-section-description { font-family:inherit; font-size:14px; line-height:1.65; color:#505650; max-width:900px; }
+.po-section-copy .po-summary { font-size:12px; color:#596e5e; }
+.po-section-trigger > svg { margin-top:5px; }
+.po-tools { margin:2px 22px 0 59px; gap:8px; }
+.po-tools a { border:1px solid #596e5e; border-radius:4px; padding:7px 12px; text-decoration:none; min-height:34px; }
+.po-tools a:first-child { background:#596e5e; color:#fbfbf9; }
+.po-tools a:first-child:hover { background:color-mix(in srgb,#596e5e 85%,#262b26); color:#fbfbf9; }
+.po-tools a:not(:first-child):hover { background:#dee1d2; }
+.po-detail { margin:16px 22px 0 59px; }
+@media(max-width:600px) { .po-section-trigger { padding:14px 12px 10px; } .po-tools,.po-detail { margin-left:12px; margin-right:12px; } }
