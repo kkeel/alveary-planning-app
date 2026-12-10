@@ -198,7 +198,20 @@ function MemberOverview({userId}:{userId:string}) {
         {Object.values(summaries).some(Boolean)?<ul>{Object.values(summaries).filter(Boolean).flatMap(s=>s.split(" · ")).map(s=><li key={s}>{s}</li>)}</ul>:<p>Begin wherever it is helpful. Your planning choices will appear here as your year takes shape.</p>}
         {checklist.view.tracking&&accomplished.length>0&&<p>{accomplished.length} planning {accomplished.length===1?"activity":"activities"} accomplished</p>}
       </section>
-      <section className="po-growing"><h2>Growing throughout the year</h2><p>Your own education continues alongside that of your students. Return to these resources for encouragement and reflection.</p><div className="po-resources"><ResourceLink id="parents"/><ResourceLink id="teachers"/><ResourceLink id="foundations"/><Link className="po-resource" href="/companion" onClick={()=>companion.chooseSection("welcome")}><Compass size={16} aria-hidden="true"/> Planning Companion <ArrowRight size={14} aria-hidden="true"/></Link></div></section>
+      <section className="po-growing"><h2>Growing throughout the year</h2><p>Your own education continues alongside that of your students. Return to these resources for encouragement and reflection.</p><div className="po-growth-actions">
+        <Link className="po-growth-block po-growth-sage" href="/companion" onClick={()=>companion.chooseSection("welcome")}>
+          <span className="po-growth-copy"><span className="po-growth-title">Planning Companion</span><span className="po-growth-subtitle">Guidance and encouragement as your plans take shape.</span></span><span className="po-growth-arrow"><ArrowRight size={17} aria-hidden="true"/></span>
+        </Link>
+        <a className="po-growth-block po-growth-olive" href={resources.foundations[1]} target="_blank" rel="noopener noreferrer">
+          <span className="po-growth-copy"><span className="po-growth-title">Alveary Foundations</span><span className="po-growth-subtitle">Explore the principles that guide your work.</span></span><span className="po-growth-arrow"><ArrowUpRight size={17} aria-hidden="true"/></span>
+        </a>
+        <div className="po-growth-reflective">
+          <h3>Reflective Practice Plan Books</h3>
+          <p>Make room for reflection and growth throughout the year.</p>
+          <a className="po-growth-block po-growth-neutral" href={resources.parents[1]} target="_blank" rel="noopener noreferrer"><span className="po-growth-title">For parents</span><span className="po-growth-arrow"><ArrowUpRight size={16} aria-hidden="true"/></span></a>
+          <a className="po-growth-block po-growth-neutral" href={resources.teachers[1]} target="_blank" rel="noopener noreferrer"><span className="po-growth-title">For teachers</span><span className="po-growth-arrow"><ArrowUpRight size={16} aria-hidden="true"/></span></a>
+        </div>
+      </div></section>
     </aside></div>
   </div>;
 }
