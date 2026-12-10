@@ -194,3 +194,15 @@
 .po-progress-segments > span.is-underway { background:#9da89f; }
 .po-progress-area-link { grid-template-columns:minmax(0,1.2fr) minmax(35px,1fr) 14px; align-items:center; gap:8px; }
 .po-progress-check { display:flex; align-items:center; justify-content:center; }
+
+/* Compact planning controls: text actions and a comfortably inset disclosure icon. */
+.po-checklist-action { color:var(--sage); background:transparent; border:0; padding:6px 0; font-size:13px; font-weight:500; text-decoration:underline; text-underline-offset:3px; cursor:pointer; white-space:nowrap; }
+.po-checklist-action:hover { color:var(--ink); }
+.po-checklist-action:disabled { opacity:.55; cursor:default; }
+.po-checklist-action:focus-visible,.po-select-wrap select:focus-visible { outline:2px solid var(--sage); outline-offset:3px; }
+.po-portable-controls { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:6px 14px; }
+.po-portable-controls .po-portable-select { flex:1 1 140px; max-width:245px; min-width:0; }
+.po-portable-controls .po-checklist-action { font-size:12px; min-height:32px; }
+.po-select-wrap { position:relative; display:block; min-width:0; }
+.po-select-wrap select { appearance:none; -webkit-appearance:none; padding:7px 32px 7px 10px; text-overflow:ellipsis; }
+.po-select-wrap > svg { position:absolute; right:10px; top:50%; transform:translateY(-50%); pointer-events:none; color:var(--sage); }
