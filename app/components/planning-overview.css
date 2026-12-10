@@ -4,11 +4,6 @@
 .po-member .po-lead { max-width:760px; margin:0 0 22px; color:#505650; }
 .po-member .pc-overview-intro { background:#fbfbf9; border-color:#ced3bc; }
 .po-member .pc-overview-heading h2 { color:#262b26; font-weight:200; }
-.po-member .pc-overview-actions a { min-height:42px; }
-.po-member .pc-overview-actions a:first-child { color:#fbfbf9; }
-.po-member .pc-overview-actions a:first-child:hover { background:color-mix(in srgb,#596e5e 85%,#262b26); }
-.po-member .pc-overview-actions a:not(:first-child) { background:#fbfbf9;color:#596e5e; }
-.po-member .pc-overview-actions a:not(:first-child):hover { background:#dee1d2; }
 .po-return-label { display:block; font-size:11px; font-weight:400; }
 .po-heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; }
 .po-heading h2 { margin:0; }
@@ -111,11 +106,6 @@
 .po-consider:hover { background:#dee1d2; }
 .po-consider .is-open { transform:rotate(180deg); }
 .po-member .pc-overview-intro { background:transparent; border:0; padding:0; }
-.po-member .pc-overview-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
-.po-member .pc-overview-actions a { padding:18px; min-height:76px; justify-content:flex-start; background:#dee1d2; color:#262b26; border-color:#ced3bc; }
-.po-member .pc-overview-actions a:not(:first-child) { background:#e8e9e2; color:#262b26; }
-.po-member .pc-overview-actions a:hover { background:#ced3bc; color:#262b26; }
-.po-member .pc-overview-actions a > svg:last-child { margin-left:auto; }
 .po-portable { display:grid; gap:10px; font-size:12px; }
 .po-portable p { margin:0; line-height:1.6; }
 .po-portable-select { display:grid; gap:5px; color:#596e5e; font-size:11px; }
@@ -125,8 +115,17 @@
 .po-portable .po-resources { margin:3px 0; }
 .po-portable .po-resource { font-size:11px; }
 @media(max-width:1050px){ .po-dashboard-grid { grid-template-columns:1fr; } .po-side-column { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media(max-width:600px){ .po-side-column,.po-member .pc-overview-actions { grid-template-columns:1fr; } }
+@media(max-width:600px){ .po-side-column { grid-template-columns:1fr; } }
 
-.po-member .pc-overview-actions { margin-left:0; }
-.po-member .pc-overview-actions a > svg:first-child { flex-shrink:0; color:var(--sage); }
+
+/* Compact entry actions: explicit member-only variants avoid inherited Companion hover colors. */
+.po-member .pc-overview-actions { display:flex; flex-wrap:wrap; align-items:stretch; gap:10px; margin:16px 0 0 37px; }
+.po-member .pc-overview-actions a { display:inline-flex; width:auto; max-width:100%; box-sizing:border-box; gap:9px; padding:10px 14px; min-height:52px; justify-content:flex-start; white-space:normal; }
+.po-member .pc-overview-actions a:first-child { background:var(--sage); border-color:var(--sage); color:var(--surface); }
+.po-member .pc-overview-actions a:first-child:hover { background:color-mix(in srgb,var(--sage) 86%,var(--ink)); border-color:var(--sage); color:var(--surface); }
+.po-member .pc-overview-actions a:not(:first-child) { background:var(--surface); border-color:var(--olive); color:var(--sage); }
+.po-member .pc-overview-actions a:not(:first-child):hover { background:var(--sage-light); color:var(--sage); }
+.po-member .pc-overview-actions a > svg { flex-shrink:0; color:currentColor; }
 .po-member .pc-overview-actions a > span { min-width:0; }
+.po-member .pc-overview-actions a > svg:last-child { margin-left:4px; }
+@media(max-width:600px){ .po-member .pc-overview-actions { margin-left:0; } .po-member .pc-overview-actions a { width:100%; } }
