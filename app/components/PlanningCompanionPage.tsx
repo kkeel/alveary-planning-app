@@ -44,10 +44,10 @@ export default function PlanningCompanionPage() {
             <ArrowLeft size={14} aria-hidden="true"/> Companion home
           </button>
           <div className="pc-workspace-guide-heading">
-            {!companion.section.startsWith("topic/")&&<h2>{companion.section === "plan/year" ? "Plan your year" : "Choosing your priorities"}</h2>}
+            {!companion.section.startsWith("topic/")&&<h2>{companion.section === "plan/year" ? "" : "Choosing your priorities"}</h2>}
           </div>
           {companion.section.startsWith("topic/") ? <CompanionTopic id={companion.section.slice(6) as TopicId}/> : companion.section === "plan/year"
-            ? <CompanionPlanYear onOpenPlan={continueMyPlan} onOpenSchedule={openScheduling}/>
+            ? <CompanionTopic id="schedule"/>
             : <CompanionPriorities onBrowse={browseWithGuidance}/>}
         </div>}
   </div>;
