@@ -71,6 +71,51 @@ function ResourceLink({id}:{id:Resource}) {
   const [label,url] = resources[id];
   return <a className="po-resource" href={url} target="_blank" rel="noopener noreferrer">{label}<ArrowUpRight size={14} aria-hidden="true"/></a>;
 }
+export const overviewAreaByPath: Record<string,string> = {"/students":"getting-started","/courses":"courses","/books":"books","/library":"books","/scheduling":"schedule","/year-at-a-glance":"schedule","/lesson-plans":"lessons","/supplies":"supplies"};
+function OverviewTasks({area:a,tracking,done,disabled,onTask}:{area:Area;tracking:boolean;done:string[];disabled:boolean;onTask:(task:string,value:boolean)=>void}){
+  const companion=usePlanningCompanion();
+  return <ul className="po-tasks">{a.tasks.map(([id,label])=>{
+              const task=a.id+":"+id;
+              const tutorial=tutorialByTask[task];
+              const actionLink=taskLinks[task];
+              return <li key={id} className={tutorial?"po-tutorial-task":undefined}><div className="po-task-content">{tracking?<label><input type="checkbox" checked={done.includes(task)} disabled={disabled} onChange={e=>onTask(task,e.target.checked)}/>{label}</label>:<span>{label}</span>}{tutorial && <Link className="po-tutorial-link" href={"/tutorials/"+tutorial} aria-label={"Open tutorial: "+planningTutorials[tutorial].title}><CirclePlay size={17} aria-hidden="true"/><span>Coming soon</span></Link>}{actionLink && (actionLink.href.startsWith("https://")?<a className="po-tutorial-link" href={actionLink.href} target="_blank" rel="noopener noreferrer">{actionLink.label}<ArrowUpRight size={14} aria-hidden="true"/></a>:<Link className="po-tutorial-link" href={actionLink.href} onClick={()=>{if(actionLink.href==="/companion")companion.chooseSection("priorities/core");}}>{actionLink.label}<ArrowRight size={14} aria-hidden="true"/></Link>)}</div></li>;
+            })}</ul>;
+}
+export function PortableOverview({path}:{path:string}){
+  const {getAccessToken,userId}=usePlannerAuth();
+  const cloud=useDemoPlan();
+  const [snapshot,setSnapshot]=useState<{tracking:boolean;done:string[]}|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState(false);
+  const [retry,setRetry]=useState(0);
+  const [selected,setSelected]=useState(overviewAreaByPath[path]??"getting-started");
+  useEffect(()=>setSelected(overviewAreaByPath[path]??"getting-started"),[path]);
+  useEffect(()=>{
+    if(!cloud.confirmedSinceLoad||!userId)return;
+    let active=true;
+    setError(false);
+    void requestOverview(getAccessToken,"load").then(data=>{if(active)setSnapshot(data);}).catch(()=>{if(active)setError(true);});
+    return ()=>{active=false;};
+  },[cloud.confirmedSinceLoad,userId,retry,path,getAccessToken]);
+  async function save(action:"set_tracking"|"set_task",value:boolean,task?:string){
+    if(!snapshot||busy)return;
+    setBusy(true);setError(false);
+    try{setSnapshot(await requestOverview(getAccessToken,action,value,task));}
+    catch{setError(true);}
+    finally{setBusy(false);}
+  }
+  const area=areas.find(a=>a.id===selected)??areas[0];
+  return <div className="po-portable">
+    <label className="po-portable-select">Planning area<select value={area.id} onChange={e=>setSelected(e.target.value)}>{areas.map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select></label>
+    <p>{area.description}</p>
+    <button type="button" className="po-switch" role="switch" aria-checked={snapshot?.tracking??false} disabled={!snapshot||busy} onClick={()=>void save("set_tracking",!snapshot?.tracking)}>Show checklist<span aria-hidden="true"/></button>
+    {error&&<p role="status">Your saved checklist could not be updated. <button type="button" onClick={()=>setRetry(n=>n+1)}>Try again</button></p>}
+    <OverviewTasks area={area} tracking={snapshot?.tracking??false} done={snapshot?.done??[]} disabled={!snapshot||busy} onTask={(task,value)=>void save("set_task",value,task)}/>
+    {area.resources&&<div className="po-resources">{area.resources.map(id=><ResourceLink key={id} id={id}/>)}</div>}
+    {area.tip&&<p className="po-tip">{area.tip}</p>}
+    <Link className="po-resource" href={"/#po-area-"+area.id}>Open full Planning Overview <ArrowRight size={14} aria-hidden="true"/></Link>
+  </div>;
+}
 type Preferences = { open:string|null; tracking:boolean; done:string[] };
 const initial:Preferences = {open:null,tracking:false,done:[]};
 function MemberOverview({userId}:{userId:string}) {
@@ -148,27 +193,21 @@ function MemberOverview({userId}:{userId:string}) {
         <Link href={last} onClick={()=>companion.close()}>{last==="/courses"?<CourseListIcon size={17}/>:<PlanningIcon name={destinations[last].icon}/>}<span>{hasLast?"Continue my planning":"Start planning"}<small className="po-return-label">{hasLast?"Return to ":"Open "}{destinations[last].label}</small></span><ArrowRight size={15} aria-hidden="true"/></Link>
       </div>
     </section>
-    <div className="po-heading"><h2>Planning your year</h2><button type="button" className="po-switch" role="switch" aria-checked={prefs.tracking} disabled={!checklistReady||checklistBusy} onClick={()=>void saveChecklist("set_tracking",!prefs.tracking)}>Show checklist<span aria-hidden="true"/></button></div>
+    <div className="po-dashboard-grid"><div className="po-main-column"><div className="po-heading"><h2>Planning your year</h2><button type="button" className="po-switch" role="switch" aria-checked={prefs.tracking} disabled={!checklistReady||checklistBusy} onClick={()=>void saveChecklist("set_tracking",!prefs.tracking)}>Show checklist<span aria-hidden="true"/></button></div>
     {checklistError && <p className="po-description" role="status">Your saved planning preferences could not be loaded or updated. <button type="button" onClick={()=>setRetry(n=>n+1)}>Try again</button></p>}
     <p className="po-description">These areas work together. Begin wherever it is helpful and return to them as your plans develop.</p>
     {prefs.tracking && accomplished.length>0 && <details className="po-accomplished"><summary>{accomplished.length} planning {accomplished.length===1?"activity":"activities"} accomplished <ChevronDown size={15} aria-hidden="true"/></summary><ul>{accomplished.map((label,i)=><li key={i}>{label}</li>)}</ul></details>}
     <div className="po-areas">
       {areas.map(a=>{
         const expanded=prefs.open===a.id;
-        const summary=summaries[a.id] || "";
         return <section className="po-area" key={a.id} id={"po-area-"+a.id}>
           <button type="button" className="po-disclosure po-section-trigger" aria-expanded={expanded} aria-controls={"po-"+a.id} onClick={()=>selectSection(expanded?null:a.id)}>
-            <PlanningIcon name={a.icon}/><span className="po-section-copy"><span className="po-section-title">{a.title}</span><span className="po-section-description">{a.description}</span>{summary && <span className="po-summary">{summary}</span>}</span><ChevronDown className={expanded?"is-open":""} size={17} aria-hidden="true"/>
+            <PlanningIcon name={a.icon}/><span className="po-section-copy"><span className="po-section-title">{a.title}</span><span className="po-section-description">{a.description}</span></span><ChevronDown className={expanded?"is-open":""} size={17} aria-hidden="true"/>
           </button>
-          {a.tools.length>0 && <div className="po-tools">{a.tools.map(route=><Link key={route} href={route}>{toolActions[route]??destinations[route].label}<ArrowRight size={14} aria-hidden="true"/></Link>)}</div>}
+          {a.tools.length>0 && <div className="po-tools">{a.tools.map(route=><Link key={route} href={route}>{toolActions[route]??destinations[route].label}<ArrowRight size={14} aria-hidden="true"/></Link>)}<button type="button" className="po-consider" aria-expanded={expanded} aria-controls={"po-"+a.id} onClick={()=>selectSection(expanded?null:a.id)}>Things to consider <ChevronDown size={14} className={expanded?"is-open":""} aria-hidden="true"/></button></div>}
           <div id={"po-"+a.id} hidden={!expanded} className="po-detail">
             <h4>Things you may find helpful</h4>
-            <ul className="po-tasks">{a.tasks.map(([id,label])=>{
-              const task=a.id+":"+id;
-              const tutorial=tutorialByTask[task];
-              const actionLink=taskLinks[task];
-              return <li key={id} className={tutorial?"po-tutorial-task":undefined}><div className="po-task-content">{prefs.tracking?<label><input type="checkbox" checked={prefs.done.includes(task)} disabled={!checklistReady||checklistBusy} onChange={e=>void saveChecklist("set_task",e.target.checked,task)}/>{label}</label>:<span>{label}</span>}{tutorial && <Link className="po-tutorial-link" href={"/tutorials/"+tutorial} aria-label={"Open tutorial: "+planningTutorials[tutorial].title}><CirclePlay size={17} aria-hidden="true"/><span>Coming soon</span></Link>}{actionLink && (actionLink.href.startsWith("https://")?<a className="po-tutorial-link" href={actionLink.href} target="_blank" rel="noopener noreferrer">{actionLink.label}<ArrowUpRight size={14} aria-hidden="true"/></a>:<Link className="po-tutorial-link" href={actionLink.href} onClick={()=>{if(actionLink.href==="/companion")companion.chooseSection("priorities/core");}}>{actionLink.label}<ArrowRight size={14} aria-hidden="true"/></Link>)}</div></li>;
-            })}</ul>
+            <OverviewTasks area={a} tracking={prefs.tracking} done={prefs.done} disabled={!checklistReady||checklistBusy} onTask={(task,value)=>void saveChecklist("set_task",value,task)}/>
             {a.resources && <div className="po-resources"><h4>Helpful resources</h4>{a.resources.map(id=><ResourceLink key={id} id={id}/>)}</div>}
             {a.tip && <p className="po-tip">{a.tip}</p>}
             {a.companion && <Link className="po-resource" href="/companion" onClick={()=>companion.chooseSection(a.companion!)}><HeartHandshake size={17} aria-hidden="true"/> Explore further with the Planning Companion <ArrowRight size={14} aria-hidden="true"/></Link>}
@@ -176,8 +215,14 @@ function MemberOverview({userId}:{userId:string}) {
         </section>;
       })}
     </div>
-    <section className="po-growing"><h2>Growing throughout the year</h2><p>Your own education continues alongside that of your students. Return to these resources for encouragement and reflection throughout the year.</p><div className="po-resources"><ResourceLink id="parents"/><ResourceLink id="teachers"/><ResourceLink id="foundations"/></div></section>
-    <section className="po-growing"><h2>Prefer to plan on paper?</h2><p>Explore or print the complete Planning Guide.</p><ResourceLink id="guide"/></section>
+    </div>
+    <aside className="po-side-column">
+      <section className="po-snapshot"><h2>Your year is taking shape</h2>
+        {Object.values(summaries).some(Boolean)?<ul>{Object.values(summaries).filter(Boolean).flatMap(s=>s.split(" · ")).map(s=><li key={s}>{s}</li>)}</ul>:<p>Begin wherever it is helpful. Your planning choices will appear here as your year takes shape.</p>}
+        {prefs.tracking&&accomplished.length>0&&<p>{accomplished.length} planning {accomplished.length===1?"activity":"activities"} accomplished</p>}
+      </section>
+      <section className="po-growing"><h2>Growing throughout the year</h2><p>Your own education continues alongside that of your students. Return to these resources for encouragement and reflection.</p><div className="po-resources"><ResourceLink id="parents"/><ResourceLink id="teachers"/><ResourceLink id="foundations"/><Link className="po-resource" href="/companion" onClick={()=>companion.chooseSection("welcome")}><Compass size={16} aria-hidden="true"/> Planning Companion <ArrowRight size={14} aria-hidden="true"/></Link></div></section>
+    </aside></div>
   </div>;
 }
 /** Prospective members can explore the curriculum without mounting any member planning state. */
