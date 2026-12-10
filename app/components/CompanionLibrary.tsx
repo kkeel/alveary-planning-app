@@ -5,7 +5,7 @@ import { usePlanningDesk } from "./PlanningDeskContext";
 import { usePathname } from "next/navigation";
 import { CompanionPriorities } from "./PlanningCompanionGuide";
 import { ArrowRight, ArrowUpRight, ChevronDown, Compass, HeartHandshake, Search, BookOpen, Users, CalendarDays, LibraryBig, NotebookText, Paintbrush, House, Sprout } from "lucide-react";
-import { topics, foundationLinks, type TopicId } from "./companion-content";
+import { topics, foundationLinks, supportLinks, type TopicId } from "./companion-content";
 import { usePlanningCompanion } from "./PlanningCompanionContext";
 
 const assetsBase=process.env.NEXT_PUBLIC_BASE_PATH||"";
@@ -29,6 +29,13 @@ const summaries:Record<TopicId,string>={
  reflect:"Notice growth, reflect on your experiences and make adjustments.",
  support:"Connect with the Alveary team and fellow educators."
 };
+export function MemberSupportLinks({brief=false}:{brief?:boolean}){
+ const links=brief?supportLinks.slice(0,2):supportLinks;
+ return <div className={"pc-member-support"+(brief?" is-brief":"")}>
+ {!brief&&<h4>Contact us directly</h4>}
+ {links.map((r,i)=><div key={r.href} className="pc-member-support-item">{!brief&&i===2&&<h4>Other resources</h4>}<a className={i<2?"is-direct":""} href={r.href} target="_blank" rel="noopener noreferrer"><span><strong>{r.title}</strong>{!brief&&<small>{r.description}</small>}</span><ArrowUpRight size={15} aria-hidden="true"/></a></div>)}
+ </div>;
+}
 function ResourceConnections({compact=false}:{compact?:boolean}){
  return <aside className="pc-library-connections" aria-label="Continuing education resources">
  <h3>{compact?"Continue exploring":"Growing in understanding"}</h3>
@@ -58,7 +65,7 @@ export function CompanionLibrary({suggested,compact=false}:{suggested?:TopicId;c
  <label className="pc-library-search"><Search size={16} aria-hidden="true"/><input aria-label="Search Companion guidance" placeholder="Explore ideas and find guidance..." value={query} onChange={e=>setQuery(e.target.value)}/></label>
  <div className="pc-library-items">{shown.filter(t=>t.id!=="support").map(t=>{return <button type="button" className="pc-topic-card" key={t.id} onClick={()=>companion.chooseSection(`topic/${t.id}`)}><span className="pc-topic-card-top"><span className="pc-topic-icon"><TopicIcon id={t.id}/></span><ArrowRight size={16} aria-hidden="true"/></span><span className="pc-topic-card-copy"><strong>{t.question}</strong><small>{t.title}</small>{!compact&&<span className="pc-topic-description">{summaries[t.id]}</span>}</span></button>})}</div>
  {shown.length===0&&<p role="status">No matching topics. Try another search or explore the resources below.</p>}
- {support&&<button type="button" className="pc-library-support" onClick={()=>companion.chooseSection("topic/support")}><HeartHandshake size={23} aria-hidden="true"/><span><strong>You don't have to do this alone.</strong><small>Sometimes a conversation with another educator is just what we need. Connect with the Alveary team and our member community.</small><span className="pc-support-link">Find support <ArrowRight size={14} aria-hidden="true"/></span></span></button>}
+ {support&&<button type="button" className="pc-library-support" onClick={()=>companion.chooseSection("topic/support")}><HeartHandshake size={23} aria-hidden="true"/><span><strong>You don't have to do this alone.</strong><small>Sometimes a conversation with another educator is just what we need. Connect with the Alveary team and our member community.</small><span className="pc-support-link">Find support <ArrowRight size={14} aria-hidden="true"/></span></span></button>}{support&&<MemberSupportLinks brief/>}
  </section>
  <ResourceConnections compact={compact}/>
  </div>
@@ -77,7 +84,7 @@ export function CompanionTopic({id,compact=false,onPlanningPath}:{id:TopicId;com
  const action=<div className="pc-topic-actions">{toolAction&&!alreadyThere&&<Link className="pc-primary-action" href={topic.action.href} onClick={()=>{if(id==="courses"){desk.setCourseMode("browse");desk.setQuiet(false);}if(id==="books"){desk.setBookMode("browse");desk.setQuiet(false);}companion.openGuide(`topic/${id}`);}}><TopicIcon id={id}/>{topic.action.label}{!compact&& (id==="courses"||id==="books")?" with this guidance":""}<ArrowRight size={15} aria-hidden="true"/></Link>}{area&&(onPlanningPath?<button type="button" className="pc-secondary-action" onClick={()=>onPlanningPath(area)}><Compass size={18} aria-hidden="true"/> View Your Planning Path <ArrowRight size={15} aria-hidden="true"/></button>:<Link className="pc-secondary-action" href={"/#po-area-"+area}><Compass size={18} aria-hidden="true"/> View Your Planning Path <ArrowRight size={15} aria-hidden="true"/></Link>)}{!toolAction&&!area&&<Link className="pc-primary-action" href={topic.action.href}><Compass size={18} aria-hidden="true"/>{topic.action.label}<ArrowRight size={15} aria-hidden="true"/></Link>}</div>;
  return <article className={"pc-library-topic pc-topic-layout"+(compact?" is-compact":" is-full")}>
  <div className="pc-topic-reading">
- <h3>{topic.title}</h3>{id!=="courses"&&<p>{topic.intro}</p>}
+ <h3>{topic.title}</h3>{id!=="courses"&&<p>{topic.intro}</p>}{id==="support"&&<MemberSupportLinks/>}
  {id==="courses"?<><p>Begin with what you already know you want to teach. Add those courses or topics to <strong>My Plan</strong> and assign the students who will study them. If you are still considering something, save it in <strong>Think Tank</strong>. You can move it into My Plan whenever you are ready.</p>{action}<h4 className="pc-course-priority-title">Choosing your priorities</h4><CompanionPriorities compact={compact} integrated/><p>As you review My Plan, consider learning that is already happening through outside activities, such as music lessons or team sports. You can adjust your choices as you discover what fits.</p><p>When your choices begin to take shape, consider how they might fit into a flexible schedule.</p></>:<ul>{topic.points.map(p=><li key={p}>{p}</li>)}</ul>}
  <div className="pc-reflection"><HeartHandshake size={18} aria-hidden="true"/><div><strong>Something to consider</strong><span>{topic.reflection}</span></div></div>
 
@@ -90,7 +97,7 @@ export function CompanionTopic({id,compact=false,onPlanningPath}:{id:TopicId;com
  <p className="pc-resource-intro">Explore these resources whenever you would like to dig a little deeper.</p>
  <div className="pc-topic-resource-links">{topic.resources.map(r=><a key={r.href} href={r.href} target="_blank" rel="noopener noreferrer"><span><strong>{r.title}</strong><small>{r.description}</small></span><ArrowUpRight size={17} aria-hidden="true"/></a>)}</div>
  <small className="pc-source-note">Adapted from {topic.sources.join("; ")}.</small>
- {id!=="support"&&<div className="pc-topic-support"><HeartHandshake size={19} aria-hidden="true"/><div><strong>Here when you need it.</strong><p>Sometimes a conversation is just what we need.</p><button type="button" className="pc-back" onClick={()=>companion.chooseSection("topic/support")}>Find support <ArrowRight size={14} aria-hidden="true"/></button></div></div>}
+ {id!=="support"&&<div className="pc-topic-support"><HeartHandshake size={19} aria-hidden="true"/><div><strong>Here when you need it.</strong><p>Sometimes a conversation is just what we need.</p><MemberSupportLinks brief/><button type="button" className="pc-back" onClick={()=>companion.chooseSection("topic/support")}>More ways to find support <ArrowRight size={14} aria-hidden="true"/></button></div></div>}
  </aside>
  </article>;
 }
