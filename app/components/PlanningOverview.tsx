@@ -15,7 +15,7 @@ import { useDemoPlan } from "./DemoPlanContext";
 import "./planning-overview.css";
 import { tutorialByTask, planningTutorials } from "./planning-tutorials";
 import { requestOverview } from "./overview-preferences-client";
-import type { TopicId } from "./companion-content";
+import { supportLinks, type TopicId } from "./companion-content";
 import { useOverviewChecklist } from "./useOverviewChecklist";
 
 const resources = {
@@ -252,6 +252,7 @@ function MemberOverview({userId}:{userId:string}) {
           <a className="po-growth-block po-growth-neutral" href={resources.teachers[1]} target="_blank" rel="noopener noreferrer"><span className="po-growth-title">For teachers</span><span className="po-growth-arrow"><ArrowUpRight size={16} aria-hidden="true"/></span></a>
         </div>
       </div></section>
+      <section className="po-growing po-support"><h2>Here when you need it</h2><p>Reach out to fellow educators or the Alveary team for support along the way.</p><div className="po-support-links">{supportLinks.slice(0,2).map(r=><a key={r.href} href={r.href} target="_blank" rel="noopener noreferrer">{r.title}<ArrowUpRight size={15} aria-hidden="true"/></a>)}</div><Link className="po-support-more" href="/companion" onClick={()=>companion.chooseSection("topic/support")}>More ways to find support <ArrowRight size={14} aria-hidden="true"/></Link></section>
     </aside></div>
   </div>;
 }
