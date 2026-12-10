@@ -126,3 +126,7 @@
 .po-portable .po-resource { font-size:11px; }
 @media(max-width:1050px){ .po-dashboard-grid { grid-template-columns:1fr; } .po-side-column { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:600px){ .po-side-column,.po-member .pc-overview-actions { grid-template-columns:1fr; } }
+
+.po-member .pc-overview-actions { margin-left:0; }
+.po-member .pc-overview-actions a > svg:first-child { flex-shrink:0; color:var(--sage); }
+.po-member .pc-overview-actions a > span { min-width:0; }
