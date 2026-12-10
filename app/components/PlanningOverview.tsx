@@ -104,7 +104,6 @@ export function PortableOverview({path}:{path:string}){
   return <div className="po-portable">
     <div className="po-portable-controls"><label className="po-portable-select">Planning area<span className="po-select-wrap"><select value={area.id} onChange={e=>setSelected(e.target.value)}>{areas.map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select><ChevronDown size={15} aria-hidden="true"/></span></label><button type="button" className="po-checklist-action" disabled={!checklist.ready} onClick={()=>checklist.save("set_tracking",!checklist.view.tracking)}>{checklist.view.tracking?"Hide checklist":"Show checklist"}</button></div>
     <p>{area.description}</p>
-    {checklist.saving&&<small role="status" className="po-save-note">Saving checklist…</small>}
     {checklist.error&&<p role="status">A checklist change could not be saved. <button type="button" onClick={checklist.reload}>Refresh saved checklist</button></p>}
     {checklist.view.tracking&&<AreaProgress area={area} done={checklist.view.done}/>}
     <OverviewTasks area={area} tracking={checklist.view.tracking} done={checklist.view.done} disabled={!checklist.ready} onTask={(task,value)=>checklist.save("set_task",value,task)}/>
@@ -193,7 +192,6 @@ function MemberOverview({userId}:{userId:string}) {
       </div>
     </section>
     <div className="po-dashboard-grid"><div className="po-main-column"><div className="po-heading"><h2>Planning your year</h2><button type="button" className="po-checklist-action" disabled={!checklist.ready} onClick={()=>checklist.save("set_tracking",!checklist.view.tracking)}>{checklist.view.tracking?"Hide checklist":"Show checklist"}</button></div>
-    {checklist.saving&&<small role="status" className="po-save-note">Saving checklist…</small>}
     {(checklistError||checklist.error) && <p className="po-description" role="status">Your saved planning preferences could not be loaded or updated. <button type="button" onClick={checklist.reload}>Try again</button></p>}
     <p className="po-description">These areas work together. Begin wherever it is helpful and return to them as your plans develop.</p>
     <div className="po-areas">
