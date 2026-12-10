@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, LibraryBig, BookOpen, DollarSign, ListChecks, ChevronDown, List, NotebookPen, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, ArrowRight, LibraryBig, BookOpen, DollarSign, ListChecks, ChevronDown, List, NotebookPen, Search, SlidersHorizontal, X } from "lucide-react";
 import courses from "../courses/catalog-preview.json";
 import resources from "./catalog-resources-preview.json";
 import { buildBookCourseGroups } from "./book-course-groups.mjs";
@@ -42,7 +42,8 @@ function BookListContent() {
   const signedIn = status === "signed-in";
   const params = useSearchParams();
   const router = useRouter();
-  const [query,setQuery] = useState("");
+  const query=desk.bookSearch;
+  const setQuery=desk.setBookSearch;
   const bookEditor=useCustomBookEditor();
   const [gradesOpen,setGradesOpen] = useState(false);
   const [mobileFiltersOpen,setMobileFiltersOpen] = useState(false);
@@ -161,17 +162,19 @@ function BookListContent() {
       <div className="bk-list-heading-top">
         <div className="bk-heading-content">
           <div className="bk-heading-title-row">
+          <div className="bk-heading-copy">
             <h1>{signedIn && mode==="plan" ? "Planning Desk" :
               requestedId ? "Course Books" :
               signedIn ? signedInScope==="school" ? "My Books" : "Book List" :
               "Explore Books"}</h1>
 
-          </div>
-          <div className="bk-heading-subtitle-row">
+
           <p className="cx-lead">{mode==="plan" ? "Organize your school books and budget in one place." :
             signedIn && !requestedId ? signedInScope==="school" ? "Books for the courses in your school plan." : "Explore all the books and resources used in Alveary." :
             signedIn ? "Explore and prepare the books for your school year." :
             "Browse the books and resources used in Alveary."}</p>
+
+          </div>
             {signedIn && mode==="browse" && !requestedId && <button type="button" className="bk-scope-destination"
               onClick={signedInScope==="school"?browseBookList:returnToMyBooks}>
               {signedInScope==="school"?<LibraryBig size={16} aria-hidden="true"/>:<BookOpen size={16} aria-hidden="true"/>}
@@ -195,6 +198,7 @@ function BookListContent() {
         {mode==="browse" && <>
           <div className="bk-detail-scope-controls">
             <DetailViewSwitch label="Book List" value={density} onChange={changeDensity} resourceMode/>
+            {signedIn && !requestedId && <button type="button" className="bk-browse-switch" onClick={signedInScope==="school"?browseBookList:returnToMyBooks}>{signedInScope==="school"?"View Full Book List":"Return to My Books"}</button>}
 
           </div>
           <button type="button" className="cx-mobile-filter-toggle"
@@ -217,15 +221,12 @@ function BookListContent() {
               </select>
             </>}
             {personalEnabled?<BookPersonalFilter value={personalFilters} onChange={desk.setBookListFilters} students={plan.students} preparationAvailable={Boolean(plan.bookPreparation)} term={term} onTermChange={setTerm}/>:<BookTermPicker value={term} onChange={setTerm}/>}
-            <label className="cx-search">
-              <Search size={15} aria-hidden="true"/><span className="sr-only">Search books, courses, or topics</span>
-              <input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find a book"/>
-            </label>
             {signedIn&&signedInScope==="school"&&!requestedId&&bookEditor.available&&<button type="button" className="cx-print" title="Add Custom Book" aria-label="Add Custom Book" onClick={()=>bookEditor.open()}><AddBookIcon/></button>}
           </div>
         </>}
       </div>
       {mode==="plan"&&<div id="bk-full-overview-slot"/>}
+      {mode==="browse"&&<div className="cx-narrow-search"><Search size={15} aria-hidden="true"/><label className="sr-only" htmlFor="bk-narrow-search-input">Search Book List</label><input id="bk-narrow-search-input" type="search" placeholder="Search Book List" value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<button type="button" aria-label="Clear book search" onClick={()=>setQuery("")}><X size={14}/></button>}</div>}
       {mode==="browse" && <div className="cx-mobile-filter-summary" aria-label="Current book filters">
         {!requestedId && <><span>{gradeSummary}</span>{countrySummary && <span>{countrySummary}</span>}{subject && <span>{subject}</span>}</>}
         {term!=="all" && <span>{bookTermLabel(term)}</span>}{query && <span>Search active</span>}

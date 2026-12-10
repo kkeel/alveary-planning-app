@@ -78,10 +78,12 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [searchActive, setSearchActive] = useState(false);
-  const { courseMode, bookMode, courseSearch, setCourseSearch, ready: deskReady } = usePlanningDesk();
+  const { courseMode, bookMode, courseSearch, setCourseSearch, bookSearch, setBookSearch, ready: deskReady } = usePlanningDesk();
   const { status, authenticated } = usePlannerAuth();
   const contextualCourseSearch = activePath === "/courses" && (courseMode !== "plan" || status !== "signed-in");
-  const searchLabel = contextualCourseSearch ? "Search Course List" : "Find a planning page";
+  const contextualBookSearch = activePath === "/books" && (bookMode !== "plan" || status !== "signed-in");
+  const contextualSearch = contextualCourseSearch || contextualBookSearch;
+  const searchLabel = contextualCourseSearch ? "Search Course List" : contextualBookSearch ? "Search Book List" : "Find a planning page";
   const { ready: companionReady, chooseSection } = usePlanningCompanion();
   
   const cloud = useDemoPlan();
@@ -222,7 +224,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
               aria-label={searchLabel}
               onSubmit={(event) => {
                 event.preventDefault();
-                if (!contextualCourseSearch) goToFirstSearchResult();
+                if (!contextualSearch) goToFirstSearchResult();
               }}
             >
               <label className="sr-only" htmlFor="page-search-input">{searchLabel}</label>
@@ -230,17 +232,18 @@ function AppShellInner({ children }: { children: ReactNode }) {
                 id="page-search-input"
                 type="search"
                 placeholder={searchLabel}
-                value={contextualCourseSearch ? courseSearch : search}
-                onChange={(event) => contextualCourseSearch ? setCourseSearch(event.target.value) : setSearch(event.target.value)}
+                value={contextualCourseSearch ? courseSearch : contextualBookSearch ? bookSearch : search}
+                onChange={(event) => contextualCourseSearch ? setCourseSearch(event.target.value) : contextualBookSearch ? setBookSearch(event.target.value) : setSearch(event.target.value)}
                 onFocus={() => setSearchActive(true)}
                 onBlur={() => setTimeout(() => setSearchActive(false), 150)}
                 autoComplete="off"
               />
               {contextualCourseSearch && courseSearch && <button type="button" aria-label="Clear course search" title="Clear course search" onClick={()=>setCourseSearch("")}><X size={14}/></button>}
-              <button type="submit" aria-label={contextualCourseSearch ? "Search courses" : "Go to first matching page"}>
+              {contextualBookSearch && bookSearch && <button type="button" aria-label="Clear book search" title="Clear book search" onClick={()=>setBookSearch("")}><X size={14}/></button>}
+              <button type="submit" aria-label={contextualCourseSearch ? "Search courses" : contextualBookSearch ? "Search books" : "Go to first matching page"}>
                 <Search size={17} aria-hidden="true" />
               </button>
-              {!contextualCourseSearch && searchActive && search.trim() && (
+              {!contextualSearch && searchActive && search.trim() && (
                 <div className="page-search-results">
                   {matches.length ? matches.map((item) => (
                     <Link

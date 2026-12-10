@@ -55,6 +55,7 @@ type PlanningDeskState = {
   country: CountryFilter;
   subjectFilter: string;
   courseSearch: string;
+  bookSearch: string;
   notes: string;
 };
 type PlanningDeskContextValue = PlanningDeskState & {
@@ -84,6 +85,7 @@ type PlanningDeskContextValue = PlanningDeskState & {
   setCountry: (country: CountryFilter) => void;
   setSubjectFilter: (subject: string) => void;
   setCourseSearch: (query: string) => void;
+  setBookSearch: (query: string) => void;
   toggleIdea: (id: string) => void;
   removeIdea: (id: string) => void;
   toggleCourseTopic: (courseId: string, topicId: string, includedTopicIds: string[]) => void;
@@ -108,7 +110,7 @@ const defaults: PlanningDeskState = {
   fullBookColumns:defaultFullBookColumns,
   bookDisplay:["preparation"],bookFocusDisplays:initialBookDisplays,bookOverviewCollapsed:{books:false,preparation:false,budget:false},
   bookListFilters:emptyBookFilters(),bookDeskFilters:emptyBookFilters(),
-  grades: [], country: "all", subjectFilter: "", courseSearch: "", notes: "",
+  grades: [], country: "all", subjectFilter: "", courseSearch: "", bookSearch: "", notes: "",
 };
 // Keep user-view preferences valid even if old or manually edited local storage is malformed.
 function normalizeGrades(input: unknown): number[] {
@@ -191,6 +193,7 @@ export function PlanningDeskProvider({ children, storageScope }: { children: Rea
           country: saved.country === "us" || saved.country === "canada" ? saved.country : "all",
           subjectFilter: normalizeFilterText(saved.subjectFilter, 100),
           courseSearch: normalizeFilterText(saved.courseSearch, 500),
+          bookSearch: normalizeFilterText(saved.bookSearch, 500),
           notes: typeof saved.notes === "string" ? saved.notes : "",
         });
       }
@@ -254,6 +257,7 @@ export function PlanningDeskProvider({ children, storageScope }: { children: Rea
     setCountry: country => setValue(v => v.country === country ? v : { ...v, country }),
     setSubjectFilter: subject => setValue(v => v.subjectFilter === subject ? v :
       { ...v, subjectFilter: normalizeFilterText(subject, 100) }),
+    setBookSearch: query => setValue(v => v.bookSearch === query ? v : {...v,bookSearch:normalizeFilterText(query,500)}),
     setCourseSearch: query => setValue(v => v.courseSearch === query ? v :
       { ...v, courseSearch: normalizeFilterText(query, 500) }),
     toggleIdea: id => {
