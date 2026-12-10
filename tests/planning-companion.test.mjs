@@ -203,7 +203,7 @@ test("Companion keeps the Course Planning Guide's concrete examples and verified
   assert.match(guide,/rel="noopener noreferrer"/);
 });
 
-test("Only the chosen priority and its action appear on priority pages", () => {
+test("Full priority guidance presents all categories while compact legacy tips retain tabs", () => {
   const pStart = guide.indexOf("export function CompanionPriorities(");
   const pEnd = guide.indexOf("export function CompanionPlanYear(",pStart);
   const priorityContent = guide.slice(pStart,pEnd);
@@ -294,7 +294,7 @@ test("Initial successful cloud plan load enables overview preference requests", 
 
 
 test("Portable planning help and full overview reuse checklist activities and cloud persistence",()=>{
-  assert.match(panel,/mode==="overview"\?<PortableOverview path=\{path\} onExplore=/);
+  assert.match(panel,/mode==="overview"\?<PortableOverview path=\{path\} initialArea=\{pathArea\} onExplore=/);
   assert.match(panel,/aria-pressed=\{mode==="companion"\}/);
   assert.equal((home.match(/<OverviewTasks area=/g)||[]).length,2);
   const checklist=read("app/components/useOverviewChecklist.ts");
@@ -352,4 +352,16 @@ test("Companion home uses question-led cards and a responsive resource column",(
  assert.match(library,/topic\/support/);
  assert.match(css,/@container companion-home \(min-width:920px\)/);
  assert.match(panel,/<CompanionLibrary compact suggested=/);
+});
+
+
+test("Course topic integrates priorities and takes guidance into the planning tool",()=>{
+ const library=read("app/components/CompanionLibrary.tsx");
+ assert.match(library,/<CompanionPriorities compact=\{compact\} integrated\/>/);
+ assert.match(guide,/pc-priority-stack/);
+ assert.match(library,/desk\.setCourseMode\("browse"\)/);
+ assert.match(library,/companion\.openGuide\(`topic\/\$\{id\}\`\)/);
+ assert.match(library,/View Your Planning Path/);
+ assert.match(panel,/setPathArea\(area\);setMode\("overview"\)/);
+ assert.match(home,/initialArea\?\?overviewAreaByPath/);
 });
