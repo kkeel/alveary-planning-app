@@ -156,7 +156,8 @@ test("Companion page matches the ordinary page layout without redundant navigati
   assert.match(continueButton,/Continue my planning/);
   assert.equal((continueButton.match(/<ArrowRight/g)||[]).length,1,
     "Continue should have only one directional arrow, after its label");
-  assert.match(home,/<CourseListIcon size=\{17\}\/> Continue my planning/);
+  assert.match(home,/<CourseListIcon size=\{17\}\/>/);
+  assert.match(home,/href=\{last\}/);
 });
 
 test("Priority guidance uses existing Alveary illustrations and quieter question icon", () => {
