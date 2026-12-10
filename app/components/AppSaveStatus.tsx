@@ -1,17 +1,22 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Check, CircleAlert, LoaderCircle, Cloud } from "lucide-react";
 import { usePlannerAuth } from "./PlannerAuthProvider";
 import { useDemoPlan } from "./DemoPlanContext";
+import { subscribeOverviewSave, getOverviewSaveState, getOverviewServerSaveState, setOverviewSaveMember } from "./overview-preferences-client";
 
 /** The DemoPlanProvider is mounted above the entire app shell: a queued save
  * stays visible through internal navigation, including List, Planning,
  * Students and the other planning pages. The indication never blocks edits. */
 export default function AppSaveStatus() {
-  const { status } = usePlannerAuth();
-  const { saving, ready, refreshing, error, confirmedSinceLoad } = useDemoPlan();
+  const { status, userId } = usePlannerAuth();
+  const { saving:planSaving, ready, refreshing, error:planError, confirmedSinceLoad } = useDemoPlan();
+  const overview=useSyncExternalStore(subscribeOverviewSave,getOverviewSaveState,getOverviewServerSaveState);
+  const saving=planSaving||overview.pending>0;
+  const error=planError||overview.error;
   const signedIn = status === "signed-in";
+  useEffect(()=>{setOverviewSaveMember(signedIn?userId:null);},[signedIn,userId]);
 
   // Internal page switches keep the provider and pending queue alive. When
   // leaving the website entirely, let the browser warn about pending writes.
@@ -27,7 +32,7 @@ export default function AppSaveStatus() {
 
   if (!signedIn) return null;
   const state = error ? "error" : saving ? "saving" :
-    refreshing && ready ? "updating" : ready ? (confirmedSinceLoad ? "saved" : "ready") : "connecting";
+    refreshing && ready ? "updating" : ready ? ((confirmedSinceLoad||overview.confirmed) ? "saved" : "ready") : "connecting";
   const label = state === "error" ? "Not saved" :
     state === "saving" ? "Saving…" : state === "updating" ? "Updating…" :
     state === "saved" ? "Saved" : state === "ready" ? "Ready" : "Connecting…";

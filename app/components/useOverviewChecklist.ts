@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { requestOverview, type OverviewSnapshot } from "./overview-preferences-client";
+import { requestOverview, acknowledgeOverviewSaveError, type OverviewSnapshot } from "./overview-preferences-client";
 
 type TokenGetter=()=>Promise<string|null>;
 type Edit={id:number;action:"set_tracking"|"set_task"|"set_progress_details";value:boolean;task?:string};
@@ -31,7 +31,7 @@ export function useOverviewChecklist(getToken:TokenGetter,enabled:boolean,userId
     let active=true;
     setError(false);
     void requestOverview(getToken,"load").then(data=>{
-      if(active){setBase(data);setLoadedRevision(n=>n+1);}
+      if(active){setBase(data);setLoadedRevision(n=>n+1);if(retry>0)acknowledgeOverviewSaveError();}
     }).catch(()=>{if(active)setError(true);});
     return()=>{active=false;};
   },[enabled,userId,retry,getToken]);
