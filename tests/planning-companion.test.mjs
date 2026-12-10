@@ -317,3 +317,14 @@ test("Optional area progress shares saved checklist state and remembers detail v
   assert.match(hook,/progressDetails:edit\.value/);
   assert.doesNotMatch(home,/planning \{accomplished\.length/);
 });
+
+
+test("Planning Path naming and visible encouragement are consistent",()=>{
+  assert.match(home,/<h1>Plan Your Year<\/h1>/);
+  assert.match(home,/<h2>Your Planning Path<\/h2>/);
+  assert.match(panel,/>Your Planning Path<\/button>/);
+  assert.match(shell,/label: "Plan Your Year"/);
+  assert.match(home,/a\.tip&&<PlanningReminder text=\{a\.tip\}\/>/);
+  assert.match(home,/area\.tip&&<PlanningReminder text=\{area\.tip\}\/>/);
+  assert.doesNotMatch(home,/Saving checklist…/);
+});
