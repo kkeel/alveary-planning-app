@@ -170,12 +170,30 @@ function MemberOverview({userId}:{userId:string}) {
     <section className="po-growing"><h2>Prefer to plan on paper?</h2><p>Explore or print the complete Planning Guide.</p><ResourceLink id="guide"/></section>
   </div>;
 }
+/** Prospective members can explore the curriculum without mounting any member planning state. */
+function PublicOverview() {
+  return <>
+    <h1>Planning Overview</h1>
+    <p className="lead">Explore the Alveary curriculum. Browse the courses, books and supplies to get a sense of the rich feast of learning Alveary offers.</p>
+    <div className="grid">
+      <Link className="card" href="/courses">
+        <h2>Course List</h2>
+        <p>Explore the subjects, courses and topics offered for each grade and discover what students can learn throughout the year.</p>
+      </Link>
+      <Link className="card" href="/books">
+        <h2>Book List</h2>
+        <p>Discover the books that bring the curriculum to life and see how they support learning across grades and subjects.</p>
+      </Link>
+      <Link className="card" href="/supplies">
+        <h2>Supply List</h2>
+        <p>Explore the materials and supplies used to support hands-on learning throughout the curriculum.</p>
+      </Link>
+    </div>
+  </>;
+}
+
 export default function PlanningOverview() {
-  const {status,authenticated,planAccess,userId}=usePlannerAuth();
+  const {status,userId}=usePlannerAuth();
   if(status==="signed-in" && userId) return <MemberOverview key={userId} userId={userId}/>;
-  return <><h1>Planning Overview</h1><p className="lead">Explore the Alveary curriculum and plan a year with intention and grace.</p><div className="grid">
-    <Link className="card" href="/courses"><h2>Choose courses</h2><p>Explore the curriculum.</p></Link>
-    <Link className="card" href="/books"><h2>Gather your books</h2><p>Explore the resources.</p></Link>
-    <Link className="card" href="/supplies"><h2>Prepare supplies</h2><p>See what you may need to gather.</p></Link>
-  </div><div className="notice">{status==="checking"?"Checking your Alveary sign-in…":authenticated && planAccess==="unavailable"?"Signed in, but we couldn't verify your planning access. Public lists remain available.":authenticated?"Your account does not currently have access to this planning preview.":"Sign in with an eligible Alveary plan to start planning."}</div></>;
+  return <PublicOverview/>;
 }
