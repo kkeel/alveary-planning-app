@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import AuthStatusBar from "./AuthStatusBar";
@@ -79,7 +79,11 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const [search, setSearch] = useState("");
   const [searchActive, setSearchActive] = useState(false);
   const { courseMode, bookMode, courseSearch, setCourseSearch, bookSearch, setBookSearch, ready: deskReady } = usePlanningDesk();
-  const { status, authenticated } = usePlannerAuth();
+  const { status, authenticated, userId } = usePlannerAuth();
+  useEffect(() => {
+    if (status !== "signed-in" || !userId || !["/students","/courses","/books","/library","/scheduling","/lesson-plans","/supplies","/exams","/year-at-a-glance"].includes(activePath)) return;
+    try { localStorage.setItem("alveary:overview:last:2027-28:" + userId, activePath); } catch { /* browser storage unavailable */ }
+  }, [status, userId, activePath]);
   const contextualCourseSearch = activePath === "/courses" && (courseMode !== "plan" || status !== "signed-in");
   const contextualBookSearch = activePath === "/books" && (bookMode !== "plan" || status !== "signed-in");
   const contextualSearch = contextualCourseSearch || contextualBookSearch;
@@ -137,7 +141,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
         <AlvearyMark />
         <div className="alveary-connecting-line" aria-hidden="true"><span /></div>
         <h1>{signedIn ? "Loading your planner" : "Connecting to Alveary"}</h1>
-        <p>{signedIn ? "Getting your family plan ready." : "Checking your school-year planning access."}</p>
+        <p>{signedIn ? "Getting your plan ready." : "Checking your school-year planning access."}</p>
       </div>
     </div>;
   }
