@@ -37,7 +37,7 @@ export default function PlanningCompanionPanel() {
       aria-label={!onBooks && companion.tipPending
         ? "Planning Companion: a new planning tip is available"
         : "Open Planning Companion"}
-      onClick={onBooks ? () => companion.openGuide() : companion.openCompanion}>
+      onClick={onBooks ? () => companion.openGuide("topic/books") : companion.openCompanion}>
       <Compass size={18} aria-hidden="true"/>
       <span className="pc-mini-long">Planning Companion</span>
       <span className="pc-mini-short" aria-hidden="true">Help</span>
@@ -72,7 +72,7 @@ export default function PlanningCompanionPanel() {
     </header>
     <div className="pc-help-modes" role="group" aria-label="Planning help view"><button type="button" aria-pressed={mode==="overview"} onClick={()=>setMode("overview")}>Your Planning Path</button><button type="button" aria-pressed={mode==="companion"} onClick={()=>setMode("companion")}>Companion</button></div>
     <div className="pc-panel-body">
-      {mode==="overview"?<PortableOverview path={path}/>:<>
+      {mode==="overview"?<PortableOverview path={path} onExplore={id=>{companion.chooseSection(`topic/${id}`);setMode("companion");}}/>:<>
       {!companion.tipOpen && companion.section !== "welcome" && <button type="button"
         className="pc-back pc-panel-back" onClick={() => companion.chooseSection("welcome")}>
         <ArrowLeft size={13} aria-hidden="true"/> Companion home
