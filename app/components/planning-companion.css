@@ -427,3 +427,21 @@
 .pc-topic-layout.is-compact .pc-topic-resource-links a { padding:9px; }
 .pc-topic-layout.is-compact .pc-topic-resource-links a strong { font-size:15px; }
 .pc-topic-layout.is-compact .pc-topic-resource-links a small { font-size:11px; }
+
+/* Direct support uses the website's familiar quiet sage cards. */
+.pc-member-support { display:grid; gap:8px; }
+.pc-member-support h4 { margin:10px 0 7px; font-family:var(--font-plantin),Georgia,serif; font-weight:400; font-size:19px; color:var(--ink); }
+.pc-member-support-item { min-width:0; }
+.pc-member-support-item a { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px; border:1px solid var(--line); border-radius:4px; color:var(--sage); background:var(--surface); text-decoration:none; }
+.pc-member-support-item a.is-direct { background:var(--sage-light); border-color:var(--olive); }
+.pc-member-support-item a > span { display:grid; gap:4px; min-width:0; }
+.pc-member-support-item a strong { font-family:var(--font-plantin),Georgia,serif; font-size:18px; font-weight:400; }
+.pc-member-support-item a small { font-size:12px; color:var(--ink); line-height:1.5; }
+.pc-member-support-item a > svg { flex:none; }
+.pc-member-support-item a:hover { border-color:var(--sage); background:color-mix(in srgb,var(--sage-light) 75%,var(--surface)); }
+.pc-member-support-item a:focus-visible { outline:2px solid var(--sage); outline-offset:2px; }
+.pc-member-support.is-brief { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+.pc-member-support.is-brief a { padding:7px 9px; height:100%; }
+.pc-member-support.is-brief a strong { font-family:inherit; font-size:12px; font-weight:600; }
+.pc-topic-support .pc-member-support.is-brief { grid-template-columns:minmax(0,1fr); }
+.pc-library.is-compact .pc-member-support.is-brief { grid-template-columns:minmax(0,1fr); }
