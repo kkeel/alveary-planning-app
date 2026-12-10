@@ -127,7 +127,7 @@ const page=readFileSync(new URL("../app/books/page.tsx",import.meta.url),"utf8")
 const desk=readFileSync(new URL("../app/components/PlanningDeskContext.tsx",import.meta.url),"utf8");
 const markup=readFileSync(new URL("../app/books/BookCourseHierarchy.tsx",import.meta.url),"utf8");
 assert.match(page,/"My Books"/);
-assert.match(page,/Browse Book List/);
+assert.match(page,/View Full Book List/);
 assert.doesNotMatch(page,/By Book|bk-organize-switch|booksFromCourseGroups/);
 assert.match(page,/publicDensity/);
 assert.match(page,/signedIn \? desk\.bookDetails : publicDensity/);

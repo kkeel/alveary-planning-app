@@ -73,17 +73,20 @@ assert.ok(!publisher.includes('AIRTABLE_PAT || "'),
   "Never ship fallback Airtable API credentials");
 console.log("Book List visual foundation, GitHub covers, mini margins and protected links verified.");
 
-// Scope switching remains available while scrolling; global navigation owns
-// the ordinary Course List link. Explicit course focus retains its return link.
+// Scope navigation belongs to the heading, not the sticky filter toolbar.
 const heading=page.slice(page.indexOf('<header className="cx-heading bk-list-heading">'),page.indexOf('<div className="cx-toolbar-sticky bk-list-toolbar"'));
 assert.doesNotMatch(heading,/bk-browse-switch|href="\/courses"/);
-assert.match(page,/className="bk-detail-scope-controls">\s*<DetailViewSwitch[^>]+\/>\s*\{signedIn && !requestedId && <button[^>]+className="bk-browse-switch"/);
-assert.match(page,/Return to My Books/);
+assert.match(heading,/signedIn && mode==="browse" && !requestedId && <button[^>]+className="bk-scope-destination"/);
+assert.match(heading,/View Full Book List/);
+assert.match(heading,/Return to My Books/);
+assert.doesNotMatch(page.slice(page.indexOf('<div className="cx-toolbar-sticky bk-list-toolbar"')),/className="bk-scope-destination"/);
+assert.match(css,/\.bk-heading-title-row\s*\{[^}]*align-items:center/);
+assert.match(css,/@container \(max-width:460px\)/);
 
 // Both entry points into the catalog intentionally reset all list filters.
 const browse=page.slice(page.indexOf("function browseBookList()"),page.indexOf("function returnToMyBooks()"));
 for(const reset of ['desk.setGrades([])','desk.setCountry("all")','setSubject("")','setQuery("")','setTerm("all")','desk.setBookScope("all")']) assert.ok(browse.includes(reset));
-assert.match(page,/onClick=\{browseBookList\}>Browse Book List/);
+assert.match(page,/onClick=\{browseBookList\}>View Full Book List/);
 assert.match(page,/onClick=\{signedInScope==="school"\?browseBookList:returnToMyBooks\}/);
 assert.match(page,/myBooksFilters\.current=null/);
 
