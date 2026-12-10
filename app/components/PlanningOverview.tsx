@@ -10,6 +10,7 @@ import { useDemoPlan } from "./DemoPlanContext";
 import "./planning-overview.css";
 import { tutorialByTask, planningTutorials } from "./planning-tutorials";
 import { requestOverview } from "./overview-preferences-client";
+import { useOverviewChecklist } from "./useOverviewChecklist";
 
 const resources = {
   parents: ["Reflective Practice Plan Book — Parents", "https://drive.google.com/file/d/1ulHw3Dbg6dazkA4Rx8ShnyNAjrF6m31H/view"],
@@ -83,33 +84,16 @@ function OverviewTasks({area:a,tracking,done,disabled,onTask}:{area:Area;trackin
 export function PortableOverview({path}:{path:string}){
   const {getAccessToken,userId}=usePlannerAuth();
   const cloud=useDemoPlan();
-  const [snapshot,setSnapshot]=useState<{tracking:boolean;done:string[]}|null>(null);
-  const [busy,setBusy]=useState(false);
-  const [error,setError]=useState(false);
-  const [retry,setRetry]=useState(0);
+  const checklist=useOverviewChecklist(getAccessToken,cloud.confirmedSinceLoad,userId);
   const [selected,setSelected]=useState(overviewAreaByPath[path]??"getting-started");
   useEffect(()=>setSelected(overviewAreaByPath[path]??"getting-started"),[path]);
-  useEffect(()=>{
-    if(!cloud.confirmedSinceLoad||!userId)return;
-    let active=true;
-    setError(false);
-    void requestOverview(getAccessToken,"load").then(data=>{if(active)setSnapshot(data);}).catch(()=>{if(active)setError(true);});
-    return ()=>{active=false;};
-  },[cloud.confirmedSinceLoad,userId,retry,path,getAccessToken]);
-  async function save(action:"set_tracking"|"set_task",value:boolean,task?:string){
-    if(!snapshot||busy)return;
-    setBusy(true);setError(false);
-    try{setSnapshot(await requestOverview(getAccessToken,action,value,task));}
-    catch{setError(true);}
-    finally{setBusy(false);}
-  }
   const area=areas.find(a=>a.id===selected)??areas[0];
   return <div className="po-portable">
     <label className="po-portable-select">Planning area<select value={area.id} onChange={e=>setSelected(e.target.value)}>{areas.map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select></label>
     <p>{area.description}</p>
-    <button type="button" className="po-switch" role="switch" aria-checked={snapshot?.tracking??false} disabled={!snapshot||busy} onClick={()=>void save("set_tracking",!snapshot?.tracking)}>Show checklist<span aria-hidden="true"/></button>
-    {error&&<p role="status">Your saved checklist could not be updated. <button type="button" onClick={()=>setRetry(n=>n+1)}>Try again</button></p>}
-    <OverviewTasks area={area} tracking={snapshot?.tracking??false} done={snapshot?.done??[]} disabled={!snapshot||busy} onTask={(task,value)=>void save("set_task",value,task)}/>
+    <button type="button" className="po-switch" role="switch" aria-checked={checklist.view.tracking} disabled={!checklist.ready} onClick={()=>checklist.save("set_tracking",!checklist.view.tracking)}>Show checklist<span aria-hidden="true"/></button>
+    {checklist.error&&<p role="status">A checklist change could not be saved. <button type="button" onClick={checklist.reload}>Refresh saved checklist</button></p>}
+    <OverviewTasks area={area} tracking={checklist.view.tracking} done={checklist.view.done} disabled={!checklist.ready} onTask={(task,value)=>checklist.save("set_task",value,task)}/>
     {area.resources&&<div className="po-resources">{area.resources.map(id=><ResourceLink key={id} id={id}/>)}</div>}
     {area.tip&&<p className="po-tip">{area.tip}</p>}
     <Link className="po-resource" href={"/#po-area-"+area.id}>Open full Planning Overview <ArrowRight size={14} aria-hidden="true"/></Link>
@@ -121,8 +105,7 @@ function MemberOverview({userId}:{userId:string}) {
   const companion=usePlanningCompanion();
   const cloud=useDemoPlan();
   const {getAccessToken}=usePlannerAuth();
-  const [checklistReady,setChecklistReady]=useState(false);
-  const [checklistBusy,setChecklistBusy]=useState(false);
+  const checklist=useOverviewChecklist(getAccessToken,cloud.ready&&cloud.confirmedSinceLoad,userId);
   const [checklistError,setChecklistError]=useState(false);
   const [retry,setRetry]=useState(0);
   const [prefs,setPrefs]=useState<Preferences>(initial);
@@ -149,7 +132,7 @@ function MemberOverview({userId}:{userId:string}) {
   useEffect(()=>{
     if(!cloud.ready||!cloud.confirmedSinceLoad) return;
     let active=true;
-    setChecklistReady(false);setChecklistError(false);
+    setChecklistError(false);
     void requestOverview(getAccessToken,"load").then(async data=>{
       if(!active)return;
       const returnArea=areas.find(a=>"po-area-"+a.id===window.location.hash.slice(1));
@@ -159,18 +142,10 @@ function MemberOverview({userId}:{userId:string}) {
       const page=data.lastPage && Object.hasOwn(destinations,data.lastPage)?data.lastPage:null;
       if(page){setLast(page);setHasLast(true);}
       else {try{const local=localStorage.getItem("alveary:overview:last:2027-28:"+userId);if(local&&Object.hasOwn(destinations,local)){setLast(local);setHasLast(true);}else{setLast("/courses");setHasLast(false);}}catch{setLast("/courses");setHasLast(false);}}
-      setChecklistReady(true);
     }).catch(()=>{if(active)setChecklistError(true);});
     return ()=>{active=false;};
   // Load once after the authenticated year plan has been confirmed, or on explicit retry.
   },[cloud.ready,cloud.confirmedSinceLoad,userId,retry]);
-  async function saveChecklist(action:"set_tracking"|"set_task",value:boolean,taskKey?:string){
-    if(!checklistReady||checklistBusy) return;
-    setChecklistBusy(true);setChecklistError(false);
-    try {const data=await requestOverview(getAccessToken,action,value,taskKey);setPrefs(p=>({...p,tracking:data.tracking,done:data.done}));}
-    catch {setChecklistError(true);setChecklistReady(false);}
-    finally {setChecklistBusy(false);}
-  }
   function selectSection(section:string|null){
     setPrefs(p=>({...p,open:section}));
     void requestOverview(getAccessToken,"set_section",undefined,section).catch(()=>setChecklistError(true));
@@ -181,7 +156,7 @@ function MemberOverview({userId}:{userId:string}) {
     courses:[countLabel(cloud.courses.filter(c=>c.stage==="planned").length,"course in My Plan","courses in My Plan"),countLabel(cloud.courses.filter(c=>c.stage==="idea").length,"possibility in Think Tank","possibilities in Think Tank")].filter(Boolean).join(" · "),
     books:countLabel(new Set(cloud.privateBooks?.library ?? []).size,"book saved in My Library","books saved in My Library"),
   } : {};
-  const accomplished=areas.flatMap(a=>a.tasks.filter(([id])=>prefs.done.includes(a.id+":"+id)).map(([,label])=>label));
+  const accomplished=areas.flatMap(a=>a.tasks.filter(([id])=>checklist.view.done.includes(a.id+":"+id)).map(([,label])=>label));
   return <div className="po-member">
     <h1>Planning Overview</h1>
     <p className="po-lead">Plan your year with intention and grace. Consider the students before you, the possibilities for learning together, and what works for your needs this year. Begin with what you know and allow your plan to take shape as you go.</p>
@@ -192,10 +167,10 @@ function MemberOverview({userId}:{userId:string}) {
         <Link href={last} onClick={()=>companion.close()}>{last==="/courses"?<CourseListIcon size={17}/>:<PlanningIcon name={destinations[last].icon}/>}<span>{hasLast?"Continue my planning":"Start planning"}<small className="po-return-label">{hasLast?"Return to ":"Open "}{destinations[last].label}</small></span><ArrowRight size={15} aria-hidden="true"/></Link>
       </div>
     </section>
-    <div className="po-dashboard-grid"><div className="po-main-column"><div className="po-heading"><h2>Planning your year</h2><button type="button" className="po-switch" role="switch" aria-checked={prefs.tracking} disabled={!checklistReady||checklistBusy} onClick={()=>void saveChecklist("set_tracking",!prefs.tracking)}>Show checklist<span aria-hidden="true"/></button></div>
-    {checklistError && <p className="po-description" role="status">Your saved planning preferences could not be loaded or updated. <button type="button" onClick={()=>setRetry(n=>n+1)}>Try again</button></p>}
+    <div className="po-dashboard-grid"><div className="po-main-column"><div className="po-heading"><h2>Planning your year</h2><button type="button" className="po-switch" role="switch" aria-checked={checklist.view.tracking} disabled={!checklist.ready} onClick={()=>checklist.save("set_tracking",!checklist.view.tracking)}>Show checklist<span aria-hidden="true"/></button></div>
+    {(checklistError||checklist.error) && <p className="po-description" role="status">Your saved planning preferences could not be loaded or updated. <button type="button" onClick={()=>{setRetry(n=>n+1);checklist.reload();}}>Try again</button></p>}
     <p className="po-description">These areas work together. Begin wherever it is helpful and return to them as your plans develop.</p>
-    {prefs.tracking && accomplished.length>0 && <details className="po-accomplished"><summary>{accomplished.length} planning {accomplished.length===1?"activity":"activities"} accomplished <ChevronDown size={15} aria-hidden="true"/></summary><ul>{accomplished.map((label,i)=><li key={i}>{label}</li>)}</ul></details>}
+    {checklist.view.tracking && accomplished.length>0 && <details className="po-accomplished"><summary>{accomplished.length} planning {accomplished.length===1?"activity":"activities"} accomplished <ChevronDown size={15} aria-hidden="true"/></summary><ul>{accomplished.map((label,i)=><li key={i}>{label}</li>)}</ul></details>}
     <div className="po-areas">
       {areas.map(a=>{
         const expanded=prefs.open===a.id;
@@ -206,7 +181,7 @@ function MemberOverview({userId}:{userId:string}) {
           <div className="po-tools">{a.tools.map(route=><Link key={route} href={route}>{toolActions[route]??destinations[route].label}<ArrowRight size={14} aria-hidden="true"/></Link>)}<button type="button" className="po-consider" aria-expanded={expanded} aria-controls={"po-"+a.id} onClick={()=>selectSection(expanded?null:a.id)}>Things to consider <ChevronDown size={14} className={expanded?"is-open":""} aria-hidden="true"/></button></div>
           <div id={"po-"+a.id} hidden={!expanded} className="po-detail">
             <h4>Things you may find helpful</h4>
-            <OverviewTasks area={a} tracking={prefs.tracking} done={prefs.done} disabled={!checklistReady||checklistBusy} onTask={(task,value)=>void saveChecklist("set_task",value,task)}/>
+            <OverviewTasks area={a} tracking={checklist.view.tracking} done={checklist.view.done} disabled={!checklist.ready} onTask={(task,value)=>checklist.save("set_task",value,task)}/>
             {a.resources && <div className="po-resources"><h4>Helpful resources</h4>{a.resources.map(id=><ResourceLink key={id} id={id}/>)}</div>}
             {a.tip && <p className="po-tip">{a.tip}</p>}
             {a.companion && <Link className="po-resource" href="/companion" onClick={()=>companion.chooseSection(a.companion!)}><HeartHandshake size={17} aria-hidden="true"/> Explore further with the Planning Companion <ArrowRight size={14} aria-hidden="true"/></Link>}
@@ -218,7 +193,7 @@ function MemberOverview({userId}:{userId:string}) {
     <aside className="po-side-column">
       <section className="po-snapshot"><h2>Your year is taking shape</h2>
         {Object.values(summaries).some(Boolean)?<ul>{Object.values(summaries).filter(Boolean).flatMap(s=>s.split(" · ")).map(s=><li key={s}>{s}</li>)}</ul>:<p>Begin wherever it is helpful. Your planning choices will appear here as your year takes shape.</p>}
-        {prefs.tracking&&accomplished.length>0&&<p>{accomplished.length} planning {accomplished.length===1?"activity":"activities"} accomplished</p>}
+        {checklist.view.tracking&&accomplished.length>0&&<p>{accomplished.length} planning {accomplished.length===1?"activity":"activities"} accomplished</p>}
       </section>
       <section className="po-growing"><h2>Growing throughout the year</h2><p>Your own education continues alongside that of your students. Return to these resources for encouragement and reflection.</p><div className="po-resources"><ResourceLink id="parents"/><ResourceLink id="teachers"/><ResourceLink id="foundations"/><Link className="po-resource" href="/companion" onClick={()=>companion.chooseSection("welcome")}><Compass size={16} aria-hidden="true"/> Planning Companion <ArrowRight size={14} aria-hidden="true"/></Link></div></section>
     </aside></div>
