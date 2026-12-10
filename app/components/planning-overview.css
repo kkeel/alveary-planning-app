@@ -214,3 +214,8 @@
 @media(max-width:600px) { .po-reminder { margin-left:12px; margin-right:12px; } }
 
 .po-reminder-link { display:flex; align-items:center; gap:5px; padding:0; margin-top:5px; background:none; border:0; color:inherit; font:inherit; font-size:12px; text-decoration:underline; cursor:pointer; }
+
+.po-support-links { display:grid; gap:7px; margin:12px 0; }
+.po-support-links a { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 11px; color:var(--sage); background:var(--sage-light); border:1px solid var(--olive); border-radius:4px; text-decoration:none; font-size:13px; }
+.po-support-links a:hover { border-color:var(--sage); }
+.po-support-more { display:inline-flex; align-items:center; gap:6px; color:var(--sage); font-size:12px; text-underline-offset:3px; }
