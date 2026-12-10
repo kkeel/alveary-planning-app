@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { requestOverview } from "./overview-preferences-client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import AuthStatusBar from "./AuthStatusBar";
@@ -73,20 +74,26 @@ function AppShellInner({ children }: { children: ReactNode }) {
   // The old /planning URL is a compatibility alias for the new home page.
   const activePath = currentPath === "/planning" ? "/" : currentPath;
   const current = [...navigation, ...planningItems, companionItem].find((item) => item.href === activePath);
-  const currentName = current?.label ?? "Planning";
+  const isTutorial = activePath.startsWith("/tutorials/");
+  const currentName = isTutorial ? "Tutorial" : current?.label ?? "Planning";
   const [collapsed, setCollapsed] = useState(true); // Start with the slim icon rail; members can expand it any time.
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [searchActive, setSearchActive] = useState(false);
   const { courseMode, bookMode, courseSearch, setCourseSearch, bookSearch, setBookSearch, ready: deskReady } = usePlanningDesk();
-  const { status, authenticated } = usePlannerAuth();
+  const { status, authenticated, userId, getAccessToken } = usePlannerAuth();
+  const cloud = useDemoPlan();
+  useEffect(() => {
+    if (status !== "signed-in" || !userId || !cloud.confirmedSinceLoad || !["/students","/courses","/books","/library","/scheduling","/lesson-plans","/supplies","/exams","/year-at-a-glance"].includes(activePath)) return;
+    try { localStorage.setItem("alveary:overview:last:2027-28:" + userId, activePath); } catch { /* browser storage unavailable */ }
+    void requestOverview(getAccessToken,"set_page",undefined,activePath).catch(()=>{ /* local resume remains available if cloud is temporarily unavailable */ });
+  }, [status, userId, activePath, cloud.confirmedSinceLoad, getAccessToken]);
   const contextualCourseSearch = activePath === "/courses" && (courseMode !== "plan" || status !== "signed-in");
   const contextualBookSearch = activePath === "/books" && (bookMode !== "plan" || status !== "signed-in");
   const contextualSearch = contextualCourseSearch || contextualBookSearch;
   const searchLabel = contextualCourseSearch ? "Search Course List" : contextualBookSearch ? "Search Book List" : "Find a planning page";
   const { ready: companionReady, chooseSection } = usePlanningCompanion();
   
-  const cloud = useDemoPlan();
   const signedIn = status === "signed-in";
   // Catalog pages must be viewable immediately without asking visitors to
   // establish membership. Existing member sessions still verify in the
@@ -137,7 +144,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
         <AlvearyMark />
         <div className="alveary-connecting-line" aria-hidden="true"><span /></div>
         <h1>{signedIn ? "Loading your planner" : "Connecting to Alveary"}</h1>
-        <p>{signedIn ? "Getting your family plan ready." : "Checking your school-year planning access."}</p>
+        <p>{signedIn ? "Getting your plan ready." : "Checking your school-year planning access."}</p>
       </div>
     </div>;
   }
@@ -277,7 +284,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
         <div className={"shell-page-layout" + (showDesk ? " has-planning-desk" : "") +
           (showCompanionRail ? " has-companion-rail" : "")}>
           <main className="shell-main" id="main-content">
-            {signedIn && !cloud.ready && cloud.error ? <div className="notice" role="alert"><p>{cloud.error}</p><button type="button" onClick={()=>void cloud.refresh()}>Try again</button></div> : memberOnlyPaths.has(activePath) && !signedIn ? <div className="notice" role="status">
+            {signedIn && !cloud.ready && cloud.error ? <div className="notice" role="alert"><p>{cloud.error}</p><button type="button" onClick={()=>void cloud.refresh()}>Try again</button></div> : (memberOnlyPaths.has(activePath) || isTutorial) && !signedIn ? <div className="notice" role="status">
               {checking ? "Checking your Alveary sign-in…" :
                 "This planning page is for signed-in Alveary members. Sign in to see the development preview. Public Courses, Books and Supplies remain available."}
             </div> : children}

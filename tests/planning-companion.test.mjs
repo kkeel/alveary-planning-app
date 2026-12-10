@@ -156,7 +156,8 @@ test("Companion page matches the ordinary page layout without redundant navigati
   assert.match(continueButton,/Continue my planning/);
   assert.equal((continueButton.match(/<ArrowRight/g)||[]).length,1,
     "Continue should have only one directional arrow, after its label");
-  assert.match(home,/<CourseListIcon size=\{17\}\/> Continue my planning/);
+  assert.match(home,/<CourseListIcon size=\{17\}\/>/);
+  assert.match(home,/href=\{last\}/);
 });
 
 test("Priority guidance uses existing Alveary illustrations and quieter question icon", () => {
@@ -259,4 +260,22 @@ test("Course and Book List share the same authenticated portable rail", () => {
   assert.ok(tabs.indexOf('aria-selected={desk.tab === "plan"}') < tabs.indexOf('aria-selected={desk.tab === "think"}'));
   assert.match(listPreferences, /tab: "plan", tabExplicit: false/);
   assert.match(panel, /onBooks \? <div className="pc-current-tip">/);
+});
+
+
+test("Tutorial placeholders preserve planning context and static export", () => {
+  const tutorials=read("app/components/planning-tutorials.ts");
+  const tutorialPage=read("app/tutorials/[topic]/page.tsx");
+  assert.match(home,/tutorialByTask\[task\]/);
+  assert.match(home,/href=\{"\/tutorials\/"\+tutorial\}/);
+  assert.match(home,/window\.location\.hash/);
+  assert.match(tutorialPage,/generateStaticParams/);
+  assert.match(tutorialPage,/Coming soon/);
+  assert.match(tutorialPage,/href=\{"\/#po-area-"\+tutorial\.area\}/);
+  assert.match(tutorials,/"courses:video": "courses"/);
+  assert.match(tutorials,/"books:tutorial": "book-tools"/);
+  assert.match(shell,/activePath\.startsWith\("\/tutorials\/"\)/);
+  assert.match(shell,/\(memberOnlyPaths\.has\(activePath\) \|\| isTutorial\) && !signedIn/);
+  const remember=shell.slice(shell.indexOf("useEffect(() => {"),shell.indexOf("}, [status, userId, activePath]);"));
+  assert.doesNotMatch(remember,/\/tutorials/);
 });
