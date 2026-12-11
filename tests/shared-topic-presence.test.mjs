@@ -5,7 +5,7 @@ import {previewTopicsForCourse} from "../app/courses/optimistic-topics.mjs";
 import {buildTopicPresence,otherTopicPresence} from "../app/components/topic-presence.mjs";
 
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
-const catalog=JSON.parse(read("app/courses/catalog-preview.json"));
+const catalog=JSON.parse(read("tests/fixtures/catalog-preview.json"));
 const g7=catalog.courses.find(c=>c.title==="History: Grades 7-8 (U.S.)");
 const g9=catalog.courses.find(c=>c.title==="History: Grade 9 (U.S.)");
 const mk=(parent,stage,ideaAll)=>({
