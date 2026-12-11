@@ -139,3 +139,7 @@
 .sc-destination-day {display:flex;align-items:center;gap:3px}
 .sc-destination {padding:5px 7px;border:1px dashed var(--olive);border-radius:3px;background:var(--surface)}
 .sc-destination.sc-zone-target {background:var(--sage-light)}
+
+.sc-toolbar {position:sticky;top:0;z-index:10;background:var(--paper);padding:7px 0;border-bottom:1px solid var(--line)}
+.sc-destinations {position:fixed;top:auto;bottom:12px;left:50%;transform:translateX(-50%);z-index:1001;width:max-content;max-width:calc(100vw - 24px);margin:0;box-shadow:0 4px 16px #282c2829}
+.sc-desk {top:65px}
