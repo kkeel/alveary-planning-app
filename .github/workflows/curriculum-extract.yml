@@ -1,0 +1,42 @@
+name: Full curriculum extraction report
+on:
+  workflow_dispatch:
+    inputs:
+      publication_year:
+        description: Reviewed publication year
+        type: choice
+        options:
+          - '2027-28'
+        required: true
+        default: '2027-28'
+  pull_request:
+    paths:
+      - 'scripts/curriculum/**'
+      - 'tests/curriculum-extract.test.mjs'
+      - '.github/workflows/curriculum-extract.yml'
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/curriculum-preflight.test.mjs tests/curriculum-extract.test.mjs
+  extract:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Report full catalog coverage (no writes)
+        env:
+          PUBLICATION_YEAR: ${{ inputs.publication_year }}
+          AIRTABLE_CURRICULUM_READ_TOKEN: ${{ secrets.AIRTABLE_PAT }}
+        run: node scripts/curriculum/extract.mjs
