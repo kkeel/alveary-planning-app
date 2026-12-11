@@ -225,3 +225,29 @@
 .sc-look-hint {margin-top:-8px}
 .sc-page .sc-look-button {display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 .sc-look-button span {font-size:10px;font-weight:400}
+
+/* Hierarchy: subject navigation, course title, student, then numerical metadata. */
+.sc-desk .sc-picker-subject {font-weight:600;font-size:12px}
+.sc-desk .sc-shared-heading strong {font-weight:550;font-size:12px;line-height:1.4}
+.sc-desk .sc-desk-group {border-top:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
+.sc-desk .sc-student-intent strong {font-weight:400;font-size:11px}
+.sc-desk .sc-student-intent>span {color:var(--muted);font-variant-numeric:tabular-nums;font-size:10px}
+.sc-desk .sc-group-drag {font-size:10px;font-weight:400;background:transparent;color:var(--sage);border-color:var(--line)}
+.sc-desk .sc-placement-count {font-variant-numeric:tabular-nums;font-weight:500;color:var(--ink)}
+.sc-desk .sc-completed {border-left-color:var(--line);background:color-mix(in srgb,var(--sage-light) 28%,transparent)}
+.sc-desk .sc-completed .sc-student-intent strong,.sc-desk .sc-completed .sc-student-intent>span {color:var(--muted)}
+.sc-complete-mark {color:var(--sage);font-weight:600;font-size:12px;flex:none}
+.sc-desk .sc-count-complete {color:var(--sage);background:var(--sage-light);border-radius:3px;padding:0 3px}
+.sc-picker-tier {border-top:1px solid var(--line);padding:14px 0 7px;margin:14px 0 6px;color:var(--ink)}
+.sc-picker-tier strong {font-size:15px;font-weight:600;display:block}
+.sc-picker-tier small {margin-top:3px}
+.sc-tier-recommended {border-top:0;margin-top:0;padding-top:4px}
+.sc-tier-recommended strong {color:var(--sage)}
+.sc-column-heading {min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 2px}
+.sc-column-title {display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
+.sc-board .sc-column-title h3 {margin:0;font-weight:500;font-size:16px}
+.sc-day-total {font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--sage);background:var(--sage-light);padding:2px 8px;border-radius:4px}
+.sc-day-total>span {font-size:10px;font-weight:400}
+.sc-section-total,.sc-loop-total {display:flex;justify-content:space-between;align-items:center;gap:4px;color:var(--muted);font-size:10px;font-variant-numeric:tabular-nums;padding:3px 5px;border-bottom:1px solid var(--line);margin-bottom:3px}
+.sc-section-total>span:last-child,.sc-loop-total strong {font-weight:500;color:var(--muted)}
+.sc-loop-total {margin-top:4px}
