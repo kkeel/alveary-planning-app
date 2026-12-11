@@ -171,7 +171,7 @@ export default function BookResourceRow({
   const mixedChoice = choiceUses.length > 0 && choiceUses.length < book.uses.length;
   const hasRationale=Boolean(book.rationale||additionalRationales.length);
   const hasGuidance=Boolean(book.formats||book.save||book.print||book.maySub||
-    book.discount||book.discountCode);
+    (memberView&&(book.discount||book.discountCode)));
   const hasPublicMemberNote=Boolean(book.memberOnly&&!memberView&&!hasMemberAccessNote);
   const hasDetailedPrimary=Boolean(publicNote||hasGuidance||hasPublicMemberNote||
     false);
@@ -330,7 +330,7 @@ export default function BookResourceRow({
               {book.maySub && <div className="bk-book-guidance-line bk-book-may-sub">
                 <strong>➜ May sub</strong><span>{book.maySub}</span>
               </div>}
-              {(book.discount||book.discountCode) &&
+              {memberView && (book.discount||book.discountCode) &&
                 <div className="bk-book-guidance-line bk-book-discount">
                   <strong>Discount:</strong>
                   {book.discount && <span>{book.discount}</span>}

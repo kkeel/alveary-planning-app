@@ -31,3 +31,14 @@ test('numeric link position is stable in comparison',()=>{
  const r={release_id:'year-id',source_resource_id:'b',link_position:1,link_url:'https://example.org'};
  assert.equal(compareCatalogRows({existing:[r],candidate:[r],releaseId:'year-id',keys:['source_resource_id','link_position'],fields:['link_url']}).counts.unchanged,1);
 });
+
+test('preserve preparation and private discount fields and authored assignment ordering',()=>{
+ const f=fixture();
+ Object.assign(f['MA Library'][0].fields,{'SAVE':true,'PRINT':true,'DISCOUNT:':'Member offer','with code':'synthetic-test-code'});
+ Object.assign(f['Resource Assignments'][0].fields,{'Grade Level Tag':'Grade 7','Term Sort':2});
+ const {rows}=normalizeCatalog(f,'year-id','2027-28');
+ const b=rows.catalog_resources[0],a=rows.catalog_resource_assignments[0];
+ assert.equal(b.save_for_preparation,true);assert.equal(b.print_for_preparation,true);
+ assert.equal(b.discount_note,'Member offer');assert.equal(b.discount_code,'synthetic-test-code');
+ assert.equal(a.grade_level_tag,'Grade 7');assert.equal(a.term_sort,2);
+});
