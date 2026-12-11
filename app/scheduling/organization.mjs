@@ -36,10 +36,10 @@ export function addLoopEntry(state,id,key,loopId){
  return {...state,entries:[...state.entries,{id,key,loopId}]};
 }
 export function removeLoopEntry(state,id){return {...state,entries:state.entries.filter(e=>e.id!==id)};}
-export function reorderLoop(state,id,delta){
+export function reorderLoop(state,id,delta,studentId){
  const i=state.entries.findIndex(e=>e.id===id);
  if(i<0)return state;
- const peers=state.entries.filter(e=>e.loopId===state.entries[i].loopId);
+ const peers=state.entries.filter(e=>e.loopId===state.entries[i].loopId&&(!studentId||studentForKey(e.key)===studentId));
  const target=peers[peers.findIndex(e=>e.id===id)+delta];
  if(!target)return state;
  const j=state.entries.indexOf(target),entries=[...state.entries];
