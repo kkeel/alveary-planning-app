@@ -1,6 +1,6 @@
 "use client";
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from "react";
-import {X,Check} from "lucide-react";
+import {X,Check,Trash2} from "lucide-react";
 import {smartPreparationDefault} from "./book-smart-preparation.mjs";
 import type {ResourceBook} from "./book-relationships.mjs";
 import BookAcquisitionChoices from "./BookAcquisitionChoices";
@@ -48,7 +48,7 @@ export function CustomBookEditorProvider({children}:{children:ReactNode}){
  const definition=target&&target!=="new"?plan.privateBooks?.definitions.find(d=>d.id===target):undefined;
  return <BookEditorContext.Provider value={{available:available&&!pending&&!recovery,open:(id,scope="school")=>{if(available&&!busy.current&&!recovery){setPreselected(null);setScope(scope);setTarget(id??"new");}},connect:resourceId=>{if(available&&!busy.current&&!recovery){setPreselected(resourceId);setScope("school");setTarget("new");}}}}>
   {children}
-  {available&&recovery&&<div className="custom-save-recovery" role="alert"><strong>Book save not confirmed</strong><p>Your changes were kept for retry. Retrying uses the same request.</p><div><button type="button" onClick={()=>setRecovery(null)}>Dismiss</button><button type="button" onClick={()=>void submit(recovery.command,recovery.acquisition)}>Retry save</button></div></div>}
+  {available&&recovery&&<div className="custom-save-recovery" role="alert"><strong>{recovery.command.action==="delete_custom_book"?"Book deletion not confirmed":"Book save not confirmed"}</strong><p>{recovery.command.action==="delete_custom_book"?"The last confirmed book state is restored. You can retry the deletion.":"Your changes were kept for retry. Retrying uses the same request."}</p><div><button type="button" onClick={()=>setRecovery(null)}>Dismiss</button><button type="button" onClick={()=>void submit(recovery.command,recovery.acquisition)}>Retry save</button></div></div>}
   {available&&target&&(target==="new"||definition)&&<CustomBookEditor key={target} definition={definition} initialScope={scope} preselected={preselected} onClose={()=>setTarget(null)} onSubmit={submit}/>}
  </BookEditorContext.Provider>;
 }
@@ -78,6 +78,8 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope,preselected}
  const [manage,setManage]=useState(false);
  const [connectionBusy,setConnectionBusy]=useState(false);
  const [connectionError,setConnectionError]=useState("");
+ const [confirmDelete,setConfirmDelete]=useState(false);
+ function deleteBook(){if(!definition||connectionBusy)return;onSubmit({action:"delete_custom_book",resourceId:definition.id});}
  async function changeConnection(command:PrivateBookCommand){if(connectionBusy)return false;setConnectionBusy(true);setConnectionError("");let ok=false;try{ok=await plan.savePrivateBook(command);}catch{}setConnectionBusy(false);if(!ok)setConnectionError("Connection change was not confirmed. Please try again.");return ok;}
  useEffect(()=>{const el=dialog.current;el?.showModal();return()=>el?.close();},[]);
  const options=plan.courses.filter(c=>c.stage==="planned"&&c.courseId.startsWith("custom:")).flatMap(c=>{
@@ -151,6 +153,7 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope,preselected}
       {!linksValid&&<p className="custom-course-note" role="status">Each link needs a label and a valid http or https address.</p>}
     </details>
 {duplicate&&<p role="alert">This book already exists: {duplicate.title}. Select the existing book instead.</p>}</>}
+    {definition&&<div className="custom-book-delete"><button type="button" disabled={connectionBusy} onClick={()=>setConfirmDelete(v=>!v)}><Trash2 size={14}/> Delete custom book</button>{confirmDelete&&<div role="alert"><p>Permanently delete {definition.title} from your workspace? This removes {existingUses.length} course connection(s), any library entry, book decisions, preparation and budget records for this year. Original recommendations replaced by this book will return. This cannot be undone.</p><button type="button" disabled={connectionBusy} onClick={()=>setConfirmDelete(false)}>Keep book</button><button type="button" disabled={connectionBusy} onClick={()=>void deleteBook()}>Delete permanently</button></div>}</div>}
     {definition&&<details open={manage} onToggle={e=>setManage(e.currentTarget.open)}><summary>Course connections &amp; Family Library</summary>
       <div className="custom-book-picker">
       {existingUses.map(u=>{const o=options.find(o=>o.courseChoiceId===u.courseChoiceId&&o.topicId===u.topicId);return <div key={u.id} className="custom-book-picker-course"><strong>{o?o.parent+(o.label!==o.parent?" › "+o.label:""):(catalog.get(u.courseId)?.title??plan.customCourses.find(c=>"custom:"+c.id===u.courseId)?.title??"Saved course")+(u.topicId?" › "+(catalog.get(u.topicId)?.title??"Topic"):"")}</strong>
