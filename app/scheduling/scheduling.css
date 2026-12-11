@@ -203,3 +203,9 @@
 .sc-quick-look {width:min(1240px,100%);max-height:88vh}
 .sc-quick-look .sc-popover {z-index:1150}
 .sc-quick-look .sc-board {gap:6px}
+
+.sc-desk-line {flex-wrap:wrap}
+.sc-desk-line .sc-summary {flex:1 1 115px}
+.sc-desk-line .sc-compact-quick {margin:0;flex:0 0 auto;gap:1px}
+.sc-page .sc-desk-line .sc-compact-quick button {padding:2px 3px;min-width:20px;font-size:10px}
+.sc-picker-notice {font-size:11px;color:var(--sage);min-height:17px;margin-top:4px}
