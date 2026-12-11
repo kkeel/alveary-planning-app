@@ -236,6 +236,11 @@
         "name": "New Edition",
         "id": "fldgDcqk2mxFIZn5Y",
         "type": "multipleRecordLinks"
+      },
+      {
+        "name": "Edition Development Notes",
+        "id": "fld6YMQUIUmqoMETt",
+        "type": "richText"
       }
     ]
   },
@@ -301,6 +306,36 @@
         "name": "Course/Topic Level Note(s)",
         "id": "fldPTqG8Ixg0IStsi",
         "type": "richText"
+      },
+      {
+        "name": "Assigned T1",
+        "id": "fldaA1vBFEQThNWHH",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Assigned T2",
+        "id": "fldTZJruRgrs6DJfK",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Assigned T3",
+        "id": "fldLQd0IbA3Y1eL03",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Add note T1",
+        "id": "fldHjmnAvvGdqhG6R",
+        "type": "singleLineText"
+      },
+      {
+        "name": "Add note T2",
+        "id": "fldbMphP6wI9xC9Zz",
+        "type": "singleLineText"
+      },
+      {
+        "name": "Add note T3",
+        "id": "fldaDTAkbMqHpdFRR",
+        "type": "singleLineText"
       }
     ]
   },
