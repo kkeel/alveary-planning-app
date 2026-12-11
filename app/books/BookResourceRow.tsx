@@ -100,7 +100,7 @@ export default function BookResourceRow({
   const defaultDetails = density === "detailed";
   const replacement=memberView&&plan.privateBooks?.uses.find(u=>u.replacesResourceId===book.id&&u.courseId===decisionCourseId&&u.topicId===decisionTopicId);
   const replacementBook=replacement&&([...catalog.resources,...(plan.privateBooks?.definitions??[])].find(b=>b.id===replacement.resourceId));
-  const replacementProtected=useMemberResource(replacementBook?.id??"");
+  const replacementProtected=useMemberResource(replacementBook ? replacementBook.id : "");
   const [undoError,setUndoError]=useState("");
   async function undoSubstitution(link=replacement){if(!link||!link.replacesResourceId)return;setUndoError("");if(!await plan.savePrivateBook({action:"undo_book_substitution",courseChoiceId:link.courseChoiceId,topicId:link.topicId,originalId:link.replacesResourceId}))setUndoError("Could not remove the substitution. Please try again.");}
   const effectiveSubstitutions=planningView&&memberView?(plan.privateBooks?.uses??[]).filter(u=>u.resourceId===book.id&&u.replacesResourceId&&(consolidatedContexts?.length?consolidatedContexts.some(c=>c.courseId===u.courseId&&c.topicId===u.topicId):u.courseId===decisionCourseId&&u.topicId===decisionTopicId)):[];
