@@ -62,6 +62,7 @@ export type PrivateBookCommand =
   | {action:"create_custom_substitution";requestId:string;definition:PrivateBookDraft;courseChoiceId:string;topicId?:string|null;originalId:string}
   | {action:"create_connected_book";requestId:string;definition:PrivateBookDraft;courseChoiceId:string|null;topicId:string|null;terms:number[];library:boolean;libraryStatus?:LibraryStatus}
   | {action:"create_book";definition:PrivateBookDraft}
+  | {action:"delete_custom_book";resourceId:string}
   | {action:"edit_book";resourceId:string;definition:PrivateBookDraft}
   | {action:"connect_book"|"disconnect_book";resourceId:string;courseChoiceId:string;topicId?:string|null;terms?:number[]}
   | {action:"library_add_book"|"library_remove_book";resourceId:string}
@@ -151,7 +152,7 @@ function validPrivateBooks(value:unknown):value is PrivateBooksSnapshot {
     Array.isArray(v.courseChoices)&&v.courseChoices.every(c=>c&&typeof c.courseId==="string"&&id(c.courseChoiceId))&&
     Array.isArray(v.purchaseLines)&&v.purchaseLines.every(p=>p&&id(p.resourceId)&&id(p.formatId)&&["school","library"].includes(p.purpose)&&["spent","cart","remaining"].includes(p.financial)&&(p.estimate===null||Number.isSafeInteger(p.estimate)&&p.estimate>=0)&&(p.term===null||[1,2,3].includes(p.term)));
 }
-const privateBookActions=new Set<string>(["create_connected_book","create_book","edit_book","connect_book","disconnect_book","library_add_book","library_remove_book","set_library_status","substitute_book","undo_book_substitution","set_book_purchase_purpose"]);
+const privateBookActions=new Set<string>(["delete_custom_book","create_connected_book","create_book","edit_book","connect_book","disconnect_book","library_add_book","library_remove_book","set_library_status","substitute_book","undo_book_substitution","set_book_purchase_purpose"]);
 function isSnapshot(value: unknown): value is DemoPlanSnapshot {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const v = value as Partial<DemoPlanSnapshot>;
@@ -705,7 +706,7 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
       const libraryStatuses=command.library?[...(books.libraryStatuses??books.library.map(resourceId=>({resourceId,status:"wish" as const}))).filter(s=>s.resourceId!==id),{resourceId:id,status:command.libraryStatus??"wish"}]:books.libraryStatuses;
       return {...current,privateBooks:{...books,definitions,uses,library,libraryStatuses},bookDecisions:choice&&decisions&&!decisions.resources.some(r=>r.resourceId===id)?{...decisions,resources:[...decisions.resources,{resourceId:id,status:"use"}]}:decisions};
     };
-    return (await mutate(action,fields,optimistic,true))===true;
+    return (await mutate(action,fields,command.action==="delete_custom_book"?undefined:optimistic,true))===true;
   },[mutate,snapshot.privateBooks]);
 
   const setBookPreparation=useCallback((resourceId:string,command:PreparationCommand)=>{
