@@ -14,9 +14,9 @@ export function MemberResourceProvider({children}:{children:ReactNode}){
   if(status!=="signed-in"||!userId){setSnapshot(null);return;}
   let active=true;
   const controller=new AbortController();
-  const refresh=()=>setGeneration(n=>n+1);
+  const refresh=()=>{setSnapshot(null);setGeneration(n=>n+1);};
   const visible=()=>{if(document.visibilityState==="visible")refresh();};
-  const timer=window.setTimeout(refresh,60000);
+  let timer=window.setTimeout(refresh,60000);
   document.addEventListener("visibilitychange",visible);
   async function load(){
    try{
@@ -31,7 +31,7 @@ export function MemberResourceProvider({children}:{children:ReactNode}){
      if(!/^rec[A-Za-z0-9]{14}$/.test(r.id)||!Array.isArray(r.links))throw Error("Invalid resource");
      rows.set(r.id,{id:r.id,discount:typeof r.discount==="string"?r.discount:null,discountCode:typeof r.discountCode==="string"?r.discountCode:null,links:r.links.filter((l:Link)=>typeof l.label==="string"&&typeof l.url==="string"&&/^https:\/\//.test(l.url))});
     }
-    if(active)setSnapshot({userId:userId!,resources:rows,expires:Date.now()+60000});
+    if(active){window.clearTimeout(timer);setSnapshot({userId:userId!,resources:rows,expires:Date.now()+60000});timer=window.setTimeout(refresh,60000);}
    }catch{if(active)setSnapshot(null);}
   }
   void load();
