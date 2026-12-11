@@ -1,12 +1,12 @@
 /**
  * Publish stable WebP covers from Airtable to this app's GitHub Pages assets.
- * Only known 2027–28 public-catalog resource IDs are allowed.
+ * Use the canonical development catalog; defer newly protected covers.
  * Airtable signed attachment URLs are never stored in the repository.
  */
 import { readFile, writeFile, mkdir, mkdtemp, rm, access } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execFile } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import { promisify } from "node:util";
 
 const exec=promisify(execFile);
@@ -19,9 +19,21 @@ const mapPath=join(root,"app","books","book-cover-map.json");
 if(!token){console.error("AIRTABLE_PAT is required to sync book covers.");process.exit(1);}
 if(!/^app[A-Za-z0-9]{14}$/.test(baseId))throw Error("Invalid Airtable base ID");
 
-const catalog=JSON.parse(await readFile(join(root,"app","books","catalog-resources-preview.json"),"utf8"));
-const wanted=new Set(catalog.resources.map(resource=>resource.id));
 const coverMap=JSON.parse(await readFile(mapPath,"utf8"));
+const uri=new URL(process.env.SUPABASE_CURRICULUM_DB_URL||"");
+if(!["postgres:","postgresql:"].includes(uri.protocol)||!uri.hostname.endsWith(".pooler.supabase.com")||decodeURIComponent(uri.username)!=="alveary_catalog_writer.fzitmrzuxxdmvrhftdkr"||(uri.port&&uri.port!=="5432"))throw Error("Expected restricted development session pooler");
+const env={...process.env,PGHOST:uri.hostname,PGPORT:"5432",PGDATABASE:"postgres",PGUSER:decodeURIComponent(uri.username),PGPASSWORD:decodeURIComponent(uri.password),PGSSLMODE:"require",PGCONNECT_TIMEOUT:"15"};
+delete env.SUPABASE_CURRICULUM_DB_URL;delete env.AIRTABLE_PAT;
+const query="select coalesce(json_agg(json_build_object('id',r.source_resource_id,'attachment',r.image_attachment_id,'protected',r.member_only or r.delay_live_link)),'[]'::json) from public.catalog_resources r join public.catalog_releases c on c.id=r.release_id where c.school_year='2027-28' and c.lifecycle='draft' and r.catalog_active;";
+const result=spawnSync("psql",["-X","-q","-t","-A","-w","-v","ON_ERROR_STOP=1"],{input:query,encoding:"utf8",env,timeout:60000});
+if(result.status!==0)throw Error("Unable to read canonical catalog");
+const rows=JSON.parse(result.stdout);
+if(!Array.isArray(rows)||!rows.length||rows.some(r=>!/^rec[A-Za-z0-9]{14}$/.test(r.id)))throw Error("Invalid or empty canonical catalog");
+ // Never introduce a previously non-public protected cover to public GitHub Pages.
+const eligible=rows.filter(r=>!r.protected||Object.hasOwn(coverMap.legacyResourceIds,r.id));
+const wanted=new Set(eligible.map(r=>r.id));
+const expected=new Map(eligible.map(r=>[r.id,r.attachment]));
+console.log(JSON.stringify({canonicalResources:rows.length,eligible:eligible.length,protectedDeferred:rows.length-eligible.length}));
 let manifest={};
 try{manifest=JSON.parse(await readFile(manifestPath,"utf8"));}catch{}
 await mkdir(outDir,{recursive:true});
@@ -57,9 +69,10 @@ try{
   const images=await readImages();
   for(const id of wanted){
     const record=images.get(id);
-    if(!record){stats.missingRecord++;continue;}
+    if(!record){stats.missingRecord++;stats.failed.push({id,reason:'Canonical resource missing from Airtable'});continue;}
     const attachment=record.fields?.Image?.[0];
-    if(!attachment?.url||!attachment?.id){stats.withoutImage++;continue;}
+    if(!attachment?.url||!attachment?.id){if(expected.get(id))stats.failed.push({id,reason:'Expected attachment missing; refresh curriculum first'});else stats.withoutImage++;continue;}
+    if(attachment.id!==expected.get(id)){stats.failed.push({id,reason:'Attachment changed since curriculum refresh'});continue;}
     const dest=join(outDir,id+".webp");
     if(manifest[id]?.attachmentId===attachment.id&&await exists(dest)){stats.unchanged++;continue;}
     const tempIn=join(tmp,id+".input"),tempOut=join(tmp,id+".webp");
@@ -81,6 +94,7 @@ try{
   const available=[];
   for(const id of wanted)if(await exists(join(outDir,id+".webp")))available.push(id);
   coverMap.newCoverIds=available.sort();
+  coverMap.totalBookCount=rows.length;
   await writeFile(mapPath,JSON.stringify(coverMap,null,2)+"\n");
   await writeFile(manifestPath,JSON.stringify(manifest,null,2)+"\n");
   console.log(JSON.stringify({...stats,available:available.length,total:wanted.size}));
