@@ -5,7 +5,7 @@ export const RELEASE='2f0d2641-be1c-4f60-833a-4f09b10accf6';
 export const TABLES=[
  ['catalog_subjects','source_subject_id','title subject_sort',true],
  ['catalog_grades','source_grade_id','grade title suggested_morning_minutes',true],
- ['catalog_plans','source_plan_id','plan_type display_title grade_plus grade_display plan_sort plan_status country_scope cycle_label course_list_description combining_and_placement_tips',true],
+ ['catalog_plans','source_plan_id','plan_type display_title grade_plus grade_display plan_sort plan_status country_scope cycle_label cycle_title course_list_description combining_and_placement_tips',true],
  ['catalog_plan_subjects','source_plan_id source_subject_id',''],
  ['catalog_plan_grades','source_plan_id source_grade_id',''],
  ['catalog_plan_rotations','source_plan_id rotation',''],
@@ -13,7 +13,7 @@ export const TABLES=[
  ['catalog_edition_year_roles','school_year source_edition_id','publication_role source_status_field'],
  ['catalog_edition_topics','parent_source_edition_id child_source_edition_id','display_order'],
  ['catalog_edition_schedule_recommendations','source_edition_id source_schedule_id','display_text sessions_per_week weekly_plus minutes_per_session minutes_plus lesson_period teacher_attention grade_band extra_note'],
- ['catalog_resources','source_resource_id','title author_creator isbn_asin resource_type rationale notes availability_status review_status member_only delay_live_link image_attachment_id',true],
+ ['catalog_resources','source_resource_id','title author_creator isbn_asin resource_type rationale notes availability_status review_status member_only delay_live_link substitution_note alternate_format_tags image_attachment_id',true],
  ['catalog_resource_links','source_resource_id link_position','link_label link_url member_only'],
  ['catalog_resource_assignments','source_assignment_id','source_edition_id role optional choose_one display_order term_1_usage term_2_usage term_3_usage term_1_note term_2_note term_3_note rationale notes',true],
  ['catalog_resource_assignment_items','source_assignment_id source_resource_id','item_order'],
