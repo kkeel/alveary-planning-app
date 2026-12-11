@@ -3,8 +3,8 @@ import {readFileSync} from "node:fs";
 import {buildBookSharedContexts,buildBookSharedGroups} from "../app/books/book-shared-contexts.mjs";
 
 const read=path=>JSON.parse(readFileSync(new URL("../"+path,import.meta.url),"utf8"));
-const catalog=read("app/books/catalog-resources-preview.json");
-const courses=read("app/courses/catalog-preview.json");
+const catalog=read("tests/fixtures/catalog-resources-preview.json");
+const courses=read("tests/fixtures/catalog-preview.json");
 const locations=buildBookSharedContexts(catalog,courses);
 assert.ok(locations.size>0);
 assert.ok([...locations.values()].some(paths=>paths.length>1),
