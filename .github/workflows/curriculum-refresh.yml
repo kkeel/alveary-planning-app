@@ -1,0 +1,44 @@
+name: Refresh development curriculum
+on:
+  workflow_dispatch:
+    inputs:
+      publication_year:
+        description: Reviewed development publication year
+        type: choice
+        options:
+          - '2027-28'
+        default: '2027-28'
+        required: true
+      operation:
+        description: Dry run rolls back all database changes; refresh commits
+        type: choice
+        options:
+          - dry-run
+          - refresh
+        default: dry-run
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: curriculum-refresh-2027-28
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/curriculum-preflight.test.mjs tests/curriculum-extract.test.mjs tests/curriculum-compare-catalog.test.mjs tests/curriculum-normalize.test.mjs tests/curriculum-refresh-sql.test.mjs
+      - name: Ensure PostgreSQL client is installed
+        run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+      - name: Validate and refresh private development catalog
+        env:
+          PUBLICATION_YEAR: ${{ inputs.publication_year }}
+          REFRESH_MODE: ${{ inputs.operation }}
+          AIRTABLE_CURRICULUM_READ_TOKEN: ${{ secrets.AIRTABLE_PAT }}
+          SUPABASE_CURRICULUM_DB_URL: ${{ secrets.SUPABASE_CURRICULUM_DB_URL }}
+        run: node scripts/curriculum/refresh.mjs
