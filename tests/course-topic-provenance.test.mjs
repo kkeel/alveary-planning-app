@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { isTopicAssigned, effectiveTopicCount, remainingTopicCount, shouldPromoteChoiceOnDone, demoteIfNoAssignedTopics } from "../app/components/topic-assignment.mjs";
 
 const catalog = JSON.parse(readFileSync(
-  new URL("../app/courses/catalog-preview.json", import.meta.url), "utf8"
+  new URL("../tests/fixtures/catalog-preview.json", import.meta.url), "utf8"
 ));
 const byEdition = new Map(catalog.courses.map(course => [course.editionId, course]));
 const byTitle = new Map(catalog.courses.map(course => [course.title, course]));
