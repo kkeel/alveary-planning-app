@@ -8,8 +8,7 @@ import {useMemberResources} from "../books/MemberResourceProvider";
 import ResourceCover from "../books/ResourceCover";
 import {BookPreparationLines} from "../books/BookPreparationEditor";
 import type {PreparationCommand} from "../books/book-preparation.mjs";
-import catalog from "../books/catalog-resources-preview.json";
-import curriculum from "../courses/catalog-preview.json";
+import {useCurriculum} from "../components/CurriculumProvider";
 import {buildBookCourseGroups,bookContextsFromGroups} from "../books/book-course-groups.mjs";
 import {sharedBookConnections} from "../books/book-student-groups.mjs";
 import {subjectColor} from "../courses/legacy-subject-colors.mjs";
@@ -20,9 +19,11 @@ import "./library.css";
 type GroupMode="all"|"subject"|"student";
 type LibraryBook={id:string;title:string;author:string|null;isbn:string|null;notes:string|null;links:{label:string;url:string}[];subjects:string[];students:string[];custom:boolean;status:LibraryStatus};
 const statusLabels:Record<LibraryStatus,string>={owned:"Owned",borrowed:"Borrowed",wish:"Wish List"};
-const published=new Map(catalog.resources.map(r=>[r.id,r]));
-const byCourse=new Map(curriculum.courses.map(c=>[c.id,c]));
 export default function LibraryPage(){
+ const {courses:curriculum,books:catalog}=useCurriculum();
+ const published=new Map(catalog.resources.map(r=>[r.id,r]));
+const byCourse=new Map(curriculum.courses.map(c=>[c.id,c]));
+
  const plan=useDemoPlan(),editor=useCustomBookEditor();
  const protectedResources=useMemberResources();
  const [view,setView]=useState<"shelf"|"list">("shelf"),[group,setGroup]=useState<GroupMode>("subject"),[query,setQuery]=useState(""),[selected,setSelected]=useState<string|null>(null);
