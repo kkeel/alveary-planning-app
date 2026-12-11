@@ -336,6 +336,16 @@
         "name": "Add note T3",
         "id": "fldaDTAkbMqHpdFRR",
         "type": "singleLineText"
+      },
+      {
+        "name": "Grade Level Tag",
+        "id": "fldHgROOE7wAxriWf",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Term Sort",
+        "id": "fldz7c8ivifW9YljR",
+        "type": "formula"
       }
     ]
   },
@@ -455,6 +465,26 @@
       {
         "name": "➜ May sub",
         "id": "fldFpSeu3ou1R8FV7",
+        "type": "singleLineText"
+      },
+      {
+        "name": "SAVE",
+        "id": "fldK9KdJ0Kx94YgJ1",
+        "type": "checkbox"
+      },
+      {
+        "name": "PRINT",
+        "id": "fld1GZwWweum4XgSL",
+        "type": "checkbox"
+      },
+      {
+        "name": "DISCOUNT:",
+        "id": "fldMSWO5rn1Eu69wz",
+        "type": "singleLineText"
+      },
+      {
+        "name": "with code",
+        "id": "fldrTFhAyGvfICsZI",
         "type": "singleLineText"
       }
     ]
