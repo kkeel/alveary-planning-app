@@ -1,9 +1,9 @@
 import type { SavedCourse, PlanningStudent } from "./DemoPlanContext";
-import catalog from "../courses/catalog-preview.json";
+
 import { isTopicAssigned } from "./topic-assignment.mjs";
 import { buildTopicPresence } from "./topic-presence.mjs";
 
-const titles = new Map(catalog.courses.map(course => [course.id, course.title]));
+
 
 export type TopicUse = {
   courseId: string;
@@ -18,8 +18,9 @@ export type TopicSharingIndex = Map<string, TopicUse[]>;
  * A topic must actually be assigned to a student to count as shared.
  */
 export function buildTopicSharingIndex(
-  courses: SavedCourse[], students: PlanningStudent[],
+  courses: SavedCourse[], students: PlanningStudent[], catalogCourses: readonly {id:string;title:string}[],
 ): TopicSharingIndex {
+  const titles = new Map(catalogCourses.map(course => [course.id, course.title]));
   const index: TopicSharingIndex = new Map();
   for (const course of courses) {
     if (course.stage !== "planned") continue;
@@ -65,8 +66,9 @@ export type TopicPresence = {
 };
 export type TopicPresenceIndex = Map<string, TopicPresence[]>;
 export function buildTopicPresenceIndex(
-  courses: SavedCourse[], students: PlanningStudent[],
+  courses: SavedCourse[], students: PlanningStudent[], catalogCourses: readonly {id:string;title:string}[],
 ): TopicPresenceIndex {
+  const titles = new Map(catalogCourses.map(course => [course.id, course.title]));
   const entries=buildTopicPresence(courses,students);
   const index:TopicPresenceIndex=new Map();
   for(const [editionId,uses] of entries) {
