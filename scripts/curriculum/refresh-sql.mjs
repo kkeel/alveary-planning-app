@@ -55,7 +55,7 @@ export function buildRefreshSql(normalized,{year=YEAR,releaseId=RELEASE,expected
   q.push(`alter table ${tmp} add primary key(${keys.join(',')});`);
   const match=keys.map(k=>'old.'+k+'=src.'+k).join(' and ');
   const changed=fields.length?`row(${fields.map(k=>'old.'+k).join(',')}) is distinct from row(${fields.map(k=>'src.'+k).join(',')})`:'false';
-  const active=retain?' and old.catalog_active':'';
+  const active=retain?' and old.catalog_active':t==='catalog_edition_year_roles'?" and old.publication_role='Primary'":'';
   q.push(`insert into refresh_counts select '${t}',(select count(*) from ${tmp} src where not exists(select 1 from public.${t} old where ${match})),(select count(*) from ${tmp} src join public.${t} old on ${match} where ${changed}${retain?' or not old.catalog_active':''}),(select count(*) from public.${t} old where old.release_id='${RELEASE}'${active} and not exists(select 1 from ${tmp} src where ${match}));`);
   // Existing item_order has a uniqueness constraint. Remove only changed-order rows
   // before reinsertion to allow swaps, plus stale relationship rows.
@@ -68,7 +68,7 @@ export function buildRefreshSql(normalized,{year=YEAR,releaseId=RELEASE,expected
   const set=fields.map(k=>k+'=excluded.'+k);
   if(retain)set.push('catalog_active=true');
   const distinct=fields.length?`row(${fields.map(k=>'target.'+k).join(',')}) is distinct from row(${fields.map(k=>'excluded.'+k).join(',')})`:'false';
-  q.push(`insert into public.${t} as target(${cols.join(',')}) select ${cols.join(',')} from ${tmp} on conflict(${keys.join(',')}) ${set.length?'do update set '+set.join(',')+' where '+distinct+(retain?' or not target.catalog_active':''):'do nothing'};`);
+  q.push(`insert into public.${t} as target(${cols.join(',')}) select ${cols.join(',')} from ${tmp} where true on conflict(${keys.join(',')}) ${set.length?'do update set '+set.join(',')+' where '+distinct+(retain?' or not target.catalog_active':''):'do nothing'};`);
  }
  // No member table or publication route writes. Only record a successful change.
  q.push(`update public.catalog_releases set revision=revision+1, validated_at=now(),validation_report=(select jsonb_object_agg(name,jsonb_build_object('added',added,'changed',changed,'missing',missing)) from refresh_counts) where id='${RELEASE}' and exists(select 1 from refresh_counts where added+changed+missing>0);`);
