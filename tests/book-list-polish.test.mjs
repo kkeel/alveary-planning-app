@@ -30,6 +30,7 @@ const publisher=read("tools/sync-book-covers-from-airtable.mjs");
 const cover=read("app/books/ResourceCover.tsx");
 assert.ok(cover.includes("book-cover-map.json"));
 assert.ok(cover.includes("subjectColor"));
+assert.doesNotMatch(cover,/legacyResourceIds|covers\.imageBase|planning\.alveary\.org/);
 assert.ok(cover.includes("bk-generated-cover"));
 assert.ok(row.includes("book.memberOnly ? [] : book.links"));
 assert.ok(row.includes("Why we recommend it"));
