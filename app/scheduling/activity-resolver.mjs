@@ -1,0 +1,65 @@
+import {buildCourseDefinitionIndex} from "../components/course-definitions.mjs";
+import {isTopicAssigned} from "../components/topic-assignment.mjs";
+import {effectiveArrangement} from "../components/arrangement-inheritance.mjs";
+
+// Inclusive authored grade bands; unknown or malformed bands require review.
+export function gradeMatch(band,grade){
+ if(!band)return true;
+ const m=/^(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?$/.exec(band.trim());
+ if(!m||!Number.isInteger(grade))return null;
+ const lo=Number(m[1]),hi=Number(m[2]??m[1]);
+ return lo<=hi&&hi<=12?grade>=lo&&grade<=hi:null;
+}
+
+// Pure read model: one student/activity identity with all parent contexts.
+// Never mutate plan, pick a recommendation, or create placements.
+export function resolveActivities(catalog,plan){
+ const index=buildCourseDefinitionIndex(catalog.courses,plan.customCourses??[]);
+ const byEdition=new Map(catalog.courses.map(c=>[c.editionId,c]));
+ const result=new Map(),issues=[];
+ function add(def,choice,student,topicId,topicEditionId){
+  const identity=def?.editionId??(def?.source==="custom"?def.key:topicEditionId??choice.courseId);
+  const key=JSON.stringify([identity,student.id]);
+  const context={courseId:choice.courseId,topicId,arrangement:effectiveArrangement(plan.assignmentArrangements??[],choice.courseId,student.id,topicId,plan.sharedArrangements??[])};
+  if(result.has(key)){result.get(key).contexts.push(context);return;}
+  const method=def?.source==="custom"?"Use all":def?.schedulingMethod;
+  const rows=def?.schedules??[];
+  const recommendations=rows.filter(row=>gradeMatch(row.gradeBand,student.gradeLevel)===true);
+  const unknown=rows.some(row=>gradeMatch(row.gradeBand,student.gradeLevel)===null);
+  const status=!def?"Missing edition":!["Use all","Choose one"].includes(method)?"Review scheduling method":unknown?"Review grade band":!recommendations.length?"No applicable recommendation":method==="Choose one"?"Choose recommendation":"Ready";
+  result.set(key,{key,identity,title:def?.title??"Unavailable course or topic",subject:def?.subject??"Review",studentId:student.id,studentName:student.displayName,method:method??null,recommendations,status,contexts:[context]});
+ }
+ for(const choice of plan.courses){
+  if(choice.stage!=="planned")continue;
+  const def=index.get(choice.courseId.startsWith("custom:")?choice.courseId:"catalog:"+choice.courseId);
+  const included=choice.topics.filter(t=>t.included);
+  for(const student of plan.students){
+   const assigned=included.filter(t=>isTopicAssigned(choice,t.topicId,student.id));
+   const whole=choice.studentIds.includes(student.id);
+   if(!whole&&!assigned.length)continue;
+   if(def?.schedulingMethod==="From topics"){
+    for(const t of assigned){
+     const child=byEdition.get(t.topicEditionId);
+     add(child,choice,student,t.topicId,t.topicEditionId);
+    }
+    if(whole&&!assigned.length)issues.push({courseId:choice.courseId,studentId:student.id,message:"No assigned included topics"});
+   }else if(whole){
+    // Parent methods use parent rows. Partial assignments need review rather
+    // than implying that excluded children are being taught.
+    if(included.length&&assigned.length!==included.length){
+     issues.push({courseId:choice.courseId,studentId:student.id,message:"Partial topic assignment under parent scheduling method"});
+     continue;
+    }
+    const self=assigned.find(t=>t.topicEditionId===def?.editionId);
+    add(def,choice,student,self?.topicId??null,def?.editionId);
+   }else{
+    for(const t of assigned)add(byEdition.get(t.topicEditionId),choice,student,t.topicId,t.topicEditionId);
+   }
+  }
+ }
+ const activities=[...result.values()].map(a=>{
+  const arrangements=[...new Set(a.contexts.map(c=>c.arrangement==="Later"?"Separate":c.arrangement))];
+  return {...a,arrangement:arrangements.length===1?arrangements[0]:"Review",arrangementUnset:a.contexts.some(c=>c.arrangement==="Later")};
+ });
+ return {activities,issues};
+}
