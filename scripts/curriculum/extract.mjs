@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { validateEditions, TARGET_YEAR } from './preflight.mjs';
+import { normalizeCatalog } from './normalize.mjs';
 export const schema = JSON.parse(await readFile(new URL('./source-schema.json', import.meta.url), 'utf8'));
 const BASE = 'appzITUxxmM6cO5m1';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -80,8 +81,10 @@ export async function main(){
   if(year!==TARGET_YEAR)throw Error('Unsupported publication year');
   const tables={};
   for(const name of Object.keys(schema))tables[name]=await readTable(name,process.env.AIRTABLE_CURRICULUM_READ_TOKEN);
-  const {report}=selectYear(tables,year);
+  const {selected,report}=selectYear(tables,year);
   console.log(JSON.stringify(report,null,2));
-  if(!report.valid)process.exitCode=1;
+  if(!report.valid){process.exitCode=1;return;}
+  const normalized=normalizeCatalog(selected,'2f0d2641-be1c-4f60-833a-4f09b10accf6',year);
+  console.log(JSON.stringify({normalizedCounts:normalized.counts,normalizationWarnings:normalized.warnings,normalizationOnly:true},null,2));
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(()=>{console.error('Full catalog extraction failed. No database or source records changed.');process.exitCode=1});
