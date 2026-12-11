@@ -16,6 +16,7 @@ import {useDemoPlan} from "../components/DemoPlanContext";
 import {bookDecision} from "./book-decisions.mjs";
 import {topicHasAssignedStudent} from "../components/topic-assignment.mjs";
 import BookAcquisitionChoices from "./BookAcquisitionChoices";
+import {useMemberResource} from "./MemberResourceProvider";
 import ResourceCover from "./ResourceCover";
 import StudentAssignmentEditor from "../components/StudentAssignmentEditor";
 import BookSubstitutionEditor,{type SubstitutionTarget} from "./BookSubstitutionEditor";
@@ -49,6 +50,8 @@ export default function BookResourceRow({
   schoolSharing?:SharedBookConnections;
   preparationFormatIds?:string[];
 }) {
+  const protectedResource=useMemberResource(book.id);
+  const memberResource=memberView?protectedResource:undefined;
   const plan=useDemoPlan();
   const customEditor=useCustomBookEditor();
   const customDefinition=memberView&&plan.privateBooks?.definitions.some(d=>d.id===book.id)&&book.uses.some(u=>u.privateUse);
@@ -122,8 +125,9 @@ export default function BookResourceRow({
   const optional = book.uses.some(use => use.optional);
   // Defense in depth: restricted resources must not expose external URLs,
   // even if a link-level flag was accidentally overlooked.
-  const visibleLinks = book.memberOnly ? [] : book.links.filter(link =>
+  const publicLinks = book.memberOnly ? [] : book.links.filter(link =>
     /^https:\/\//.test(link.url));
+  const visibleLinks=[...new Map([...publicLinks,...(memberResource?.links??[])].map(link=>[link.url,link])).values()];
   const roleNames:Record<string,string> = {
     Main:"Main Text",Supporting:"Supporting Text",Reference:"Reference Text",
   };
@@ -171,7 +175,7 @@ export default function BookResourceRow({
   const mixedChoice = choiceUses.length > 0 && choiceUses.length < book.uses.length;
   const hasRationale=Boolean(book.rationale||additionalRationales.length);
   const hasGuidance=Boolean(book.formats||book.save||book.print||book.maySub||
-    (memberView&&(book.discount||book.discountCode)));
+    (memberView&&(memberResource?.discount||memberResource?.discountCode)));
   const hasPublicMemberNote=Boolean(book.memberOnly&&!memberView&&!hasMemberAccessNote);
   const hasDetailedPrimary=Boolean(publicNote||hasGuidance||hasPublicMemberNote||
     false);
@@ -330,12 +334,12 @@ export default function BookResourceRow({
               {book.maySub && <div className="bk-book-guidance-line bk-book-may-sub">
                 <strong>➜ May sub</strong><span>{book.maySub}</span>
               </div>}
-              {memberView && (book.discount||book.discountCode) &&
+              {memberView && (memberResource?.discount||memberResource?.discountCode) &&
                 <div className="bk-book-guidance-line bk-book-discount">
                   <strong>Discount:</strong>
-                  {book.discount && <span>{book.discount}</span>}
-                  {book.discountCode && <span>
-                    <strong>Code:</strong> {book.discountCode}
+                  {memberResource?.discount && <span>{memberResource?.discount}</span>}
+                  {memberResource?.discountCode && <span>
+                    <strong>Code:</strong> {memberResource?.discountCode}
                   </span>}
                 </div>}
             </div>}
