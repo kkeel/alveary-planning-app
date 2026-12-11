@@ -76,15 +76,18 @@ export function selectYear(tables,year) {
   for(const [name,rows] of [['book',resources],['supply',supplyItems]])for(const r of rows)if(!r.fields.Image?.length)bump(warnings,name+'MissingImage');
   return {selected,report:{year,methods:preflight.methods,sourceCounts:Object.fromEntries(Object.entries(tables).map(([n,v])=>[n,v.length])),selectedCounts:Object.fromEntries(Object.entries(selected).map(([n,v])=>[n,v.length])),errors,warnings,valid:Object.keys(errors).length===0}};
 }
-export async function main(){
-  const year=process.env.PUBLICATION_YEAR;
+export async function extractYear(year,token){
   if(year!==TARGET_YEAR)throw Error('Unsupported publication year');
   const tables={};
-  for(const name of Object.keys(schema))tables[name]=await readTable(name,process.env.AIRTABLE_CURRICULUM_READ_TOKEN);
-  const {selected,report}=selectYear(tables,year);
+  for(const name of Object.keys(schema))tables[name]=await readTable(name,token);
+  return selectYear(tables,year);
+}
+export async function main(){
+  const year=process.env.PUBLICATION_YEAR;
+  const {selected,report}=await extractYear(year,process.env.AIRTABLE_CURRICULUM_READ_TOKEN);
   console.log(JSON.stringify(report,null,2));
   if(!report.valid){process.exitCode=1;return;}
   const normalized=normalizeCatalog(selected,'2f0d2641-be1c-4f60-833a-4f09b10accf6',year);
   console.log(JSON.stringify({normalizedCounts:normalized.counts,normalizationWarnings:normalized.warnings,normalizationOnly:true},null,2));
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(()=>{console.error('Full catalog extraction failed. No database or source records changed.');process.exitCode=1});
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(error=>{const msg=String(error.message);console.error(/^(Expected (text|integer|checkbox|array|one link): |Missing text: |Invalid scheduling method$)/.test(msg)?msg:'Full catalog extraction failed. No database or source records changed.');process.exitCode=1});
