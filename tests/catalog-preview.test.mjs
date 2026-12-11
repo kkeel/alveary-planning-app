@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { sortTopicsForCourse } from "../app/courses/topic-order.mjs";
 import { matchesCountry } from "../app/courses/country-filter.mjs";
 
-const data = JSON.parse(readFileSync(new URL("../app/courses/catalog-preview.json", import.meta.url), "utf8"));
+const data = JSON.parse(readFileSync(new URL("../tests/fixtures/catalog-preview.json", import.meta.url), "utf8"));
 const rows = data.courses;
 const courseRows = rows.filter(r => r.type !== "Topic");
 const topicRows = rows.filter(r => r.type === "Topic");

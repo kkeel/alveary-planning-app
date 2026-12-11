@@ -6,7 +6,7 @@ const read = path => readFileSync(new URL("../"+path, import.meta.url),"utf8");
 const tsx = read("app/courses/CourseExplorer.tsx");
 const css = read("app/courses/course-explorer.css");
 const deskCss = read("app/components/planning-desk.css");
-const data = JSON.parse(read("app/courses/catalog-preview.json"));
+const data = JSON.parse(read("tests/fixtures/catalog-preview.json"));
 const plans = new Map(data.courses.map(row => [row.id,row]));
 const science = data.choiceGroups.find(group => group.title === "Science Choices");
 assert.ok(science && science.tags.length === 2);

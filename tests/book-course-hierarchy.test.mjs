@@ -7,8 +7,8 @@ import {
 } from "../app/books/book-course-groups.mjs";
 
 const read=path=>JSON.parse(readFileSync(new URL("../"+path,import.meta.url),"utf8"));
-const courseCatalog=read("app/courses/catalog-preview.json");
-const bookCatalog=read("app/books/catalog-resources-preview.json");
+const courseCatalog=read("tests/fixtures/catalog-preview.json");
+const bookCatalog=read("tests/fixtures/catalog-resources-preview.json");
 const courseTypes=Object.fromEntries(["Topic","Single-Topic Course","Combined Course"]
   .map(type=>[type,bookCatalog.assignments
     .filter(assignment=>courseCatalog.courses.some(course=>

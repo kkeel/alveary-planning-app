@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {courseKey, catalogCourseDefinition, customCourseDefinition, customSchedule, buildCourseDefinitionIndex} from "../app/components/course-definitions.mjs";
-const catalog=JSON.parse(readFileSync(new URL("../app/courses/catalog-preview.json",import.meta.url),"utf8"));
+const catalog=JSON.parse(readFileSync(new URL("../tests/fixtures/catalog-preview.json",import.meta.url),"utf8"));
 const published=catalog.courses[0];
 const original=structuredClone(published);
 const personal={id:published.id,title:" Algebra II ",subject:"Mathematics",grades:[12,10,11,10],schedules:[{id:"s1",weekly:5,minutes:40,period:"*",teacher:"⬔"}]};

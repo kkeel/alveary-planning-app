@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const file = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
-const catalog = JSON.parse(file("app/courses/catalog-preview.json"));
+const catalog = JSON.parse(file("tests/fixtures/catalog-preview.json"));
 const books = file("app/books/page.tsx");
 const bookContent = file("app/books/BookPlanningContent.tsx");
 const desk = file("app/components/PlanningDesk.tsx");

@@ -1,9 +1,9 @@
 "use client";
 
-import catalog from "../courses/catalog-preview.json";
+import type {CourseCatalog} from "./CurriculumProvider";
 import PlacementSymbol from "./PlacementSymbol";
 
-type Course = (typeof catalog.courses)[number];
+type Course = CourseCatalog["courses"][number];
 
 /** Shared content for the neutral Description & tips disclosure in both
  * Think Tank and My Plan. No separate colored details treatment. */

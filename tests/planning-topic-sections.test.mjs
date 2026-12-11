@@ -5,7 +5,7 @@ import {
 } from "../app/components/planning-topic-sections.mjs";
 
 const catalog=JSON.parse(readFileSync(
-  new URL("../app/courses/catalog-preview.json",import.meta.url),"utf8"));
+  new URL("../tests/fixtures/catalog-preview.json",import.meta.url),"utf8"));
 const byTitle=new Map(catalog.courses.map(c=>[c.title,c]));
 const byEdition=new Map(catalog.courses.map(c=>[c.editionId,c]));
 const g9=byTitle.get("History: Grade 9 (U.S.)");
