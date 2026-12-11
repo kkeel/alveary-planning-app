@@ -6,8 +6,7 @@ import type { BookDecisions,BookStatus } from "../books/book-decisions.mjs";
 import { usePlannerAuth } from "./PlannerAuthProvider";
 import { demoteIfNoAssignedTopics, isTopicAssigned } from "./topic-assignment.mjs";
 import { nextCourseIdeaAll, isUnusedSavedCourse } from "../courses/list-row-status.mjs";
-import catalog from "../courses/catalog-preview.json";
-import bookCatalog from "../books/catalog-resources-preview.json";
+import {useCurriculum} from "./CurriculumProvider";
 import {smartPreparationDefault} from "../books/book-smart-preparation.mjs";
 import type {ResourceBook} from "../books/book-relationships.mjs";
 import { readConfirmedPlan, writeConfirmedPlan, clearConfirmedPlans, canAcceptRefresh } from "./confirmed-plan-cache.mjs";
@@ -191,6 +190,7 @@ function withoutCourse(current:DemoPlanSnapshot,courseId:string):DemoPlanSnapsho
 }
 
 export function DemoPlanProvider({ children }: { children: ReactNode }) {
+  const {courses:catalog,books:bookCatalog}=useCurriculum();
   const { status, userId, getAccessToken } = usePlannerAuth();
   const [snapshot, setSnapshot] = useState<DemoPlanSnapshot>(blank);
   const [ready, setReady] = useState(false);
