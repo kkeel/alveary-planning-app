@@ -59,6 +59,7 @@ export default function SchedulingPage(){
  const titleFor=(key:string)=>{const found=lookup.get(key);return found?found.a.title+(found.r.note?" — "+found.r.note:""):"Activity needs review";};
  const add=(key:string,r:Row,d?:string)=>{
   const section=state.intentions[key]?.section??(r.period==="_"?"Afternoon":"Morning");
+  if(!available(key,r,view==="Loop"?activeLoop:undefined))return;
   const newId=id();
   if(view==="Loop"){if(activeLoop)setState(s=>addLoopEntry(s,newId,key,activeLoop));}
   else if(d)setState(s=>addWeekday(s,newId,key,d,section));
@@ -67,7 +68,7 @@ export default function SchedulingPage(){
   drag.current={kind,id,keys};setEditing(null);setDragging(true);e.dataTransfer.effectAllowed=(kind==="activity"||kind==="group")?"copy":"move";e.dataTransfer.setData("text/plain",id);
  }
  function endDrag(){drag.current=null;setDragging(false);setDropTarget("");}
- function targetOver(e:DragEvent,target:string,valid:boolean){if(!valid){e.stopPropagation();e.dataTransfer.dropEffect="none";setDropTarget("");return;}e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect=drag.current?.kind==="activity"?"copy":"move";setDropTarget(target);}
+ function targetOver(e:DragEvent,target:string,valid:boolean){if(!valid){e.stopPropagation();e.dataTransfer.dropEffect="none";setDropTarget("");return;}e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect=drag.current?.kind==="activity"||drag.current?.kind==="group"?"copy":"move";setDropTarget(target);}
  function showMenu(e:MouseEvent<HTMLButtonElement>,id:string){if(editing===id){setEditing(null);return;}const r=e.currentTarget.getBoundingClientRect();setMenuPosition({left:Math.max(8,Math.min(window.innerWidth-230,r.right-220)),top:Math.max(8,Math.min(window.innerHeight-240,r.bottom+4))});setEditing(id);}
  function menu(children:ReactNode){return <div ref={menuRef} className="sc-popover" style={{top:menuPosition.top,left:menuPosition.left}}>{children}</div>;}
  function slot(target:string,valid:boolean,onDrop:(e:DragEvent)=>void){return <div aria-hidden="true" className={"sc-drop-slot"+(dragging&&valid?" sc-slot-ready":"")+(dropTarget===target&&valid?" sc-slot-active":"")} onDragOver={e=>targetOver(e,target,valid)} onDragLeave={()=>setDropTarget(v=>v===target?"":v)} onDrop={onDrop}/>;}
@@ -149,7 +150,7 @@ export default function SchedulingPage(){
   if(!picker)return null;
   const options=activities.filter(a=>a.studentId===picker.studentId&&(a.title+" "+a.subject).toLowerCase().includes(pickerSearch.toLowerCase())&&pickerRows(a).length);
   const daily=picker.loopId===dailyWorkId;
-  const recommendedDaily=(a:Activity,r:Row)=>(targetFor(intentKey(a.key,r.id),r)??0)>=weekdays.length;
+  const recommendedDaily=(_a:Activity,r:Row)=>(r.weekly??0)>=weekdays.length;
   const groups=new Map<string,{a:Activity;rows:Row[]}[]>();
   for(const a of options){const rows=pickerRows(a);const entries=a.method==="Choose one"?[rows]:rows.map(r=>[r]);for(const rr of entries){const chosen=rr.find(r=>r.id===pickerChoices[a.key])??rr.find(r=>a.recommendedIds.includes(r.id))??rr[0];const group=(daily?(recommendedDaily(a,chosen)?"Recommended daily · ":"Other activities · "):"")+a.subject;const list=groups.get(group)??[];list.push({a,rows:rr});groups.set(group,list);}}
   const grouped=[...groups].sort(([a],[b])=>daily?Number(b.startsWith("Recommended"))-Number(a.startsWith("Recommended")):0);
@@ -222,14 +223,14 @@ export default function SchedulingPage(){
   {desk&&<aside className="sc-desk" aria-label="Scheduling Desk">
    <h2>Scheduling Desk</h2><input type="search" aria-label="Find activities" placeholder="Find an activity…" value={search} onChange={e=>setSearch(e.target.value)}/>
    <small>{inDesk.length} activities</small>
-   {!inDesk.length&&<p className="sc-empty">Assign courses or topics in My Plan to begin.</p>}
+   {!inDesk.length&&<p className="sc-empty">No remaining activities match this view. Show completed to review intentions.</p>}
    <label className="sc-completed-toggle"><input type="checkbox" checked={showCompleted} onChange={e=>setShowCompleted(e.target.checked)}/> Show completed</label>
-   {[...deskSubjects].map(([subject,groups])=><section key={subject} style={{"--sc-subject":subjectColor(subject)} as CSSProperties}><button type="button" className="sc-picker-subject" aria-expanded={!deskClosed.includes(subject)||!!search} onClick={()=>setDeskClosed(v=>v.includes(subject)?v.filter(x=>x!==subject):[...v,subject])}>{subject}<span>{deskClosed.includes(subject)&&!search?"+":"−"}</span></button>{(!deskClosed.includes(subject)||search)&&[...groups].map(([identity,group])=>{const keys=group.flatMap(a=>{const rr=selectedRows(a);return rr.length===1&&!(a.method==="Choose one"&&!choices[a.key])&&readyRow(a,rr[0])&&available(intentKey(a.key,rr[0].id),rr[0])?[intentKey(a.key,rr[0].id)]:[];});return <div className="sc-desk-group" key={identity}><div className="sc-shared-heading"><strong>{group[0].title}</strong>{view!=="Loop"&&keys.length>1&&<span className="sc-group-drag" draggable onDragStart={e=>startDrag(e,"group",identity,keys)} onDragEnd={endDrag} title="Drag to add one placement for each eligible student">⠿ All {keys.length}</span>}</div>{group.map(a=>{
+   {[...deskSubjects].map(([subject,groups])=><section key={subject} style={{"--sc-subject":subjectColor(subject)} as CSSProperties}><button type="button" className="sc-picker-subject" aria-expanded={!deskClosed.includes(subject)||!!search} onClick={()=>setDeskClosed(v=>v.includes(subject)?v.filter(x=>x!==subject):[...v,subject])}>{subject}<span>{deskClosed.includes(subject)&&!search?"+":"−"}</span></button>{(!deskClosed.includes(subject)||search)&&[...groups].map(([identity,group])=>{const keys=group.flatMap(a=>{const rr=selectedRows(a);return rr.length===1&&!(a.method==="Choose one"&&!choices[a.key])&&readyRow(a,rr[0])&&available(intentKey(a.key,rr[0].id),rr[0])?[intentKey(a.key,rr[0].id)]:[];});return <div className="sc-desk-group" key={identity}><div className="sc-shared-heading"><strong>{group[0].title}</strong>{view!=="Loop"&&keys.length>1&&<span className="sc-group-drag" draggable onDragStart={e=>startDrag(e,"group",identity,keys)} onDragEnd={endDrag} title="Drag to add one placement for each eligible student">⠿ All eligible ({keys.length})</span>}</div>{group.map(a=>{
     const open=expanded.includes(a.key),selected=choices[a.key]??"";
     const rows=rowsFor(a);
     return <article className="sc-activity" key={a.key}>
      {(a.method==="Choose one"&&!selected)&&<small>{a.studentName}</small>}
-     {a.method==="Choose one"&&<label className="sc-choice">Recommendation<select value={selected} onChange={e=>setChoices(c=>({...c,[a.key]:e.target.value}))}><option value="">Choose a recommendation…</option>{rows.map(r=><option key={r.id} value={r.id}>{r.gradeBand?"Grades "+r.gradeBand+" · ":""}{r.text}{a.recommendedIds.includes(r.id)?" · Recommended":""}</option>)}</select></label>}
+     {a.method==="Choose one"&&(!selected||open)&&<label className="sc-choice">Recommendation<select value={selected} onChange={e=>setChoices(c=>({...c,[a.key]:e.target.value}))}><option value="">Choose a recommendation…</option>{rows.map(r=><option key={r.id} value={r.id}>{r.gradeBand?"Grades "+r.gradeBand+" · ":""}{r.text}{a.recommendedIds.includes(r.id)?" · Recommended":""}</option>)}</select></label>}
      {rows.filter(r=>(a.method!=="Choose one"||r.id===selected)&&(showCompleted||available(intentKey(a.key,r.id),r,view==="Loop"?activeLoop:undefined))).map(r=>{
       const key=intentKey(a.key,r.id),intent=state.intentions[key],minutes=intent?.minutes??r.minutes,weekly=intent?.weekly??r.weekly;
       const section=intent?.section??(r.period==="_"?"Afternoon":"Morning");
