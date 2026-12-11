@@ -679,6 +679,10 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
     const {action,...fields}=command;
     const optimistic=(current:DemoPlanSnapshot):DemoPlanSnapshot=>{
       const books=current.privateBooks;if(!books)return current;
+      if(command.action==="delete_custom_book"){
+        const id=command.resourceId, decisions=current.bookDecisions;
+        return {...current,privateBooks:{...books,definitions:books.definitions.filter(d=>d.id!==id),uses:books.uses.filter(u=>u.resourceId!==id&&u.replacesResourceId!==id),library:books.library.filter(r=>r!==id),libraryStatuses:books.libraryStatuses?.filter(s=>s.resourceId!==id),purchaseLines:books.purchaseLines.filter(p=>p.resourceId!==id)},bookDecisions:decisions?{...decisions,resources:decisions.resources.filter(r=>r.resourceId!==id),contexts:decisions.contexts.filter(r=>r.resourceId!==id)}:decisions,bookPreparation:current.bookPreparation?.filter(r=>r.resourceId!==id)};
+      }
       if(command.action==="edit_book")return {...current,privateBooks:{...books,definitions:books.definitions.map(d=>d.id===command.resourceId?{...d,...command.definition}:d)}};
       if(command.action==="set_library_status"||command.action==="library_add_book"||command.action==="library_remove_book"){
         const id=command.resourceId;
@@ -706,7 +710,7 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
       const libraryStatuses=command.library?[...(books.libraryStatuses??books.library.map(resourceId=>({resourceId,status:"wish" as const}))).filter(s=>s.resourceId!==id),{resourceId:id,status:command.libraryStatus??"wish"}]:books.libraryStatuses;
       return {...current,privateBooks:{...books,definitions,uses,library,libraryStatuses},bookDecisions:choice&&decisions&&!decisions.resources.some(r=>r.resourceId===id)?{...decisions,resources:[...decisions.resources,{resourceId:id,status:"use"}]}:decisions};
     };
-    return (await mutate(action,fields,command.action==="delete_custom_book"?undefined:optimistic,true))===true;
+    return (await mutate(action,fields,optimistic,true))===true;
   },[mutate,snapshot.privateBooks]);
 
   const setBookPreparation=useCallback((resourceId:string,command:PreparationCommand)=>{
