@@ -6,7 +6,7 @@ const desk = read("app/components/PlanningDesk.tsx");
 const topics = read("app/components/CourseTopicReview.tsx");
 const meta = read("app/components/PlanningScheduleGradeMeta.tsx");
 const css = read("app/components/planning-desk.css");
-const catalog = JSON.parse(read("app/courses/catalog-preview.json"));
+const catalog = JSON.parse(read("tests/fixtures/catalog-preview.json"));
 
 // Expanded shows topic rows but no scheduling/grade clutter in course titles.
 // Detailed displays published course metadata exactly once, inside guidance.
