@@ -34,7 +34,7 @@ export function normalizeCatalog(selected,releaseId,year){
  for(const r of selected['MA Library']){
    const member=flag(r,'Is Member ONLY'),delay=flag(r,'Delay Live Link');
    put('catalog_resources',{source_resource_id:r.id,title:required(r,'Resource Title'),author_creator:txt(r,'Author/Creator'),isbn_asin:txt(r,'ISBN-ASIN'),resource_type:txt(r,'Resource Type'),rationale:txt(r,'➜ RATIONALE'),notes:txt(r,'NOTE:'),availability_status:txt(r,'Availability'),review_status:txt(r,'Review Status'),member_only:member,delay_live_link:delay});
-   for(const n of [1,2]){const url=txt(r,'Link '+n+' URL');if(!url)continue;let valid=false;try{valid=url.startsWith('https://')&&new URL(url).protocol==='https:'}catch{}if(!valid){warn('nonHttpsOrInvalidResourceLink');continue;}put('catalog_resource_links',{source_resource_id:r.id,link_position:n,link_label:txt(r,'Link '+n+' Text'),link_url:url,member_only:flag(r,'Link '+n+' Member ONLY')});}
+   for(const n of [1,2]){const url=txt(r,'Link '+n+' URL');if(!url)continue;let valid=false;try{valid=url.startsWith('https://')&&new URL(url).protocol==='https:'}catch{}if(!valid){warn('nonHttpsOrInvalidResourceLink');continue;}put('catalog_resource_links',{source_resource_id:r.id,link_position:n,link_label:txt(r,'Link '+n+' Text'),link_url:url,member_only:member||delay||flag(r,'Link '+n+' Member ONLY')});}
  }
  for(const r of selected['Resource Assignments']){
    put('catalog_resource_assignments',{source_assignment_id:r.id,source_edition_id:one(r,'Lesson Plan Edition'),role:txt(r,'Resource Role'),optional:flag(r,'Optional'),choose_one:flag(r,'Choose One'),display_order:num(r,'Display Order'),term_1_usage:txt(r,'Assigned T1'),term_2_usage:txt(r,'Assigned T2'),term_3_usage:txt(r,'Assigned T3'),rationale:txt(r,'Course/Topic Level Rationale'),notes:txt(r,'Course/Topic Level Note(s)')});
@@ -45,6 +45,23 @@ export function normalizeCatalog(selected,releaseId,year){
    put('catalog_course_choice_tags',{source_tag_id:r.id,source_group_id:one(r,'Planning Choice Groups'),label:required(r,'Choice Tag'),sort_order:num(r,'Opt. Tag Sort Order'),publication_status:'Active'});
    for(const id of list(r,'Curriculum Plans').filter(id=>plans.has(id)))put('catalog_course_choice_tag_options',{source_tag_id:r.id,source_plan_id:id});
  }
+ for(const r of selected['MA Supply Library']??[]){
+   put('catalog_supplies',{source_supply_id:r.id,title:required(r,'Supply'),quantity:txt(r,'QTY'),isbn_asin:txt(r,'ISBN/ASIN'),location_hint:txt(r,'Location to Find (Optional)'),household:flag(r,'Household Supply'),rationale:txt(r,'➜ RATIONALE:'),notes:txt(r,'➜ NOTE:'),substitution_note:txt(r,'➜ MAY SUB'),image_attachment_id:f(r,'Image')?.[0]?.id??null});
+   for(const n of [1,2]){const url=txt(r,'Link '+n+' URL');if(!url)continue;if(!url.startsWith('https://')){warn('nonHttpsSupplyLink');continue;}put('catalog_supply_links',{source_supply_id:r.id,link_position:n,link_label:txt(r,'Link '+n+' Text'),link_url:url});}
+ }
+ for(const r of selected['Supply Assignments']??[]){
+   put('catalog_supply_assignments',{source_assignment_id:r.id,source_edition_id:one(r,'Lesson Plan Edition'),choose_one:flag(r,'Choose One'),optional:flag(r,'Optional'),group_supply:flag(r,'Group Supply'),display_order:num(r,'Display Order'),quantity_override:txt(r,'QTY Override'),scope:txt(r,'Scope'),term_1_usage:txt(r,'Assigned T1'),term_2_usage:txt(r,'Assigned T2'),term_3_usage:txt(r,'Assigned T3'),rationale:txt(r,'Course/Topic Level Rationale'),notes:txt(r,'Course/Topic Level Note(s)')});
+   list(r,'Supply').forEach((id,i)=>put('catalog_supply_assignment_items',{source_assignment_id:r.id,source_supply_id:id,item_order:i+1}));
+ }
+ for(const r of selected['Sample Schedules']??[])put('catalog_sample_schedules',{source_sample_id:r.id,title:required(r,'Sample Schedule Title'),source_grade_id:one(r,'Grade'),rotation:txt(r,'Rotation'),publication_status:required(r,'Sample Schedule Status'),notes:txt(r,'Notes')});
+ for(const r of selected['Sample Schedule Placements']??[]){
+   const e=list(r,'Lesson Plan Edition'),course=list(r,'Course Level Connection'),rec=list(r,'Placement Schedule Info');
+   // Draft provenance can reference retired editions; never fabricate replacements.
+   put('catalog_sample_placements',{source_placement_id:r.id,source_sample_id:one(r,'Sample Schedule'),source_edition_ids:e,course_context_ids:course,source_schedule_ids:rec,day:txt(r,'Day'),lesson_period:txt(r,'*/_'),position:num(r,'Position'),notes:txt(r,'Notes'),ready_for_import:e.length===1&&editions.has(e[0])&&course.length===1&&editions.has(course[0])&&rec.length===1&&rows.catalog_edition_schedule_recommendations?.some(x=>x.source_edition_id===e[0]&&x.source_schedule_id===rec[0])===true&&!!txt(r,'Day')&&!!txt(r,'*/_')&&num(r,'Position')!=null});
+ }
+ for(const r of selected['MA Publishers']??[])put('catalog_publishers',{source_publisher_id:r.id,title:required(r,'Name'),imprint:txt(r,'Imprint')});
+ const publisherIds=new Set((selected['MA Publishers']??[]).map(r=>r.id));
+ for(const r of selected['MA Library'])for(const id of list(r,'MA Publishers').filter(id=>publisherIds.has(id)))put('catalog_resource_publishers',{source_resource_id:r.id,source_publisher_id:id});
  return {rows,warnings,counts:Object.fromEntries(Object.entries(rows).map(([k,v])=>[k,v.length]))};
 }
 // Port of the existing subject-specific presentation order migration.
