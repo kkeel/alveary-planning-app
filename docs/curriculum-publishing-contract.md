@@ -1,5 +1,7 @@
 # Curriculum Planning → Supabase publishing contract (proposed)
 
+> **December 11, 2026 — owner-approved revision:** One mutable canonical catalog per school year, with a stable release ID. Refreshes update its rows transactionally and retain small audit reports, not full duplicate revisions. See [canonical-year-refresh.md](canonical-year-refresh.md). Earlier references to immutable per-refresh snapshots or release adoption are superseded; publication routes and year isolation remain in force.
+
 Status: **working implementation specification; private Supabase development schema and draft 2027–28 catalog exist.** Member-facing publication routes and approvals remain separate. Applies to Alveary 2027–28 and future years; keep all active 2026–27 pipelines untouched.
 
 ## Authority and release model
@@ -7,14 +9,14 @@ Status: **working implementation specification; private Supabase development sch
 - **Authoring authority:** Curriculum Planning Airtable (Subjects, Grades, Curriculum Plans, Lesson Plan Editions, Resource Assignments, MA Library, Supply Assignments, MA Supply Library, Scheduling, Sample Schedules, Sample Schedule Placements). Lesson-writing bases remain separate; link/lesson/exam publishing is a June 2027 deliverable.
 - **Serving authority:** versioned, approved curriculum data in Supabase. This is distinct from member-owned families, students, selections, book preparations, and placements.
 - **Code and history:** GitHub, with reviewed schema migrations, read-only extraction code, validation/tests, and release reports. Public JSON is optional and only generated from an approved, public-safe release when benchmarks justify it.
-- **Release isolation:** development/staged releases and member-approved releases must never mix. All rows representing edition-specific curriculum must resolve to the same immutable release ID. A publisher stages *complete* datasets, validates them, then atomically updates a **publication route for a specific year, content surface and audience**. Old and new years may both remain member-visible; partial jobs cannot alter approved routes.
+- **Release isolation:** development/staged releases and member-approved releases must never mix. All rows representing edition-specific curriculum resolve to the stable canonical release ID for their school year. A publisher validates a complete candidate dataset, then transactionally upserts that year's catalog and reconciles relationships. Publication route activation remains separate. Old and new years may both remain member-visible; partial jobs cannot alter approved routes.
 - **Source IDs:** persist Airtable record IDs and official Plan ID / Edition ID; never join by display title. Maintain a crosswalk to legacy Rotation 3 sort/record IDs only when old links or saved data need migration.
 
 ## Minimum relational concepts (schema design to approve before SQL)
 
 | Concept | Data/relationships that must survive |
 |---|---|
-| Publication year and release | Year, rotation(s), revision, validation and approval history; immutable release plus independently scheduled availability routes **per year, content surface and audience** (not one globally active year) |
+| Publication year and release | Year, rotation(s), revision, validation and approval history; canonical year catalog plus independently scheduled availability routes **per year, content surface and audience** (not one globally active year) |
 | Subject, grade, curriculum plan | Plan kind (Topic / Single-Topic Course / Combined Course), subject, grade applicability, country, rotations, cycle, overview and placement guidance; preserve Airtable **Plan Sort as the primary text sort key** before view-specific secondary keys |
 | Lesson plan edition | Plan relationship; original edition ID; **explicit edition roles per publication year**; current/next Airtable statuses recorded as source selectors, **not** permanent live/readiness/entitlement flags |
 | Edition-to-edition composition | Ordered links from a combined course edition to *specific topic editions*, including shared topic reuse and valid one-topic wrappers. Single-topic-course editions must not be forced to have child links |
@@ -54,7 +56,7 @@ The **free Memberstack test plan** should support authorized *developer preview*
 
 ## Versioned year overlap and soft-choice publication behavior
 
-An immutable Supabase release and a member-visible feature window are **different objects**. A release may be internally staged, then approved for a specific year/audience/surface at the correct time. At February 1, 2027, make 2027–28 **courses, books and scheduling** available to eligible members without taking down 2026–27. At June 1, open the **new** supplies/lessons/exams after separate review. At July 1, retire ordinary 2026–27 routes without deleting the archived data or changing historical household plans. Future year rollovers must create frozen snapshots before `Current`/`Next` fields are repurposed.
+A canonical Supabase year catalog and a member-visible feature window are **different objects**. A release may be internally staged, then approved for a specific year/audience/surface at the correct time. At February 1, 2027, make 2027–28 **courses, books and scheduling** available to eligible members without taking down 2026–27. At June 1, open the **new** supplies/lessons/exams after separate review. At July 1, retire ordinary 2026–27 routes without deleting the archived data or changing historical household plans. Future year rollovers retain the existing canonical year catalog and explicitly review source-role configuration before Current/Next fields are repurposed.
 
 Do not require a full import of the still-live 2026–27 legacy planner into the new Supabase project solely to support overlap. An explicitly labeled year selector/entry link can continue directing members to the existing `planning.alveary.org` while `plan.alveary.org` serves the new year's planner; design Supabase to support two hosted years later.
 
@@ -64,10 +66,10 @@ The soft-choice system now uses two Airtable authoring tables, **Planning Choice
 
 **Rich guidance:** Preserve Airtable `Guidance Message` as Markdown-capable text, including linked text, and render safely with allowed HTTP(S) anchors (no raw HTML). Current Science guidance links to the High School Science Placement PDF. "Choose one" remains advice, not enforced exclusivity, for science, Latin, other future choice groups and book alternatives.
 
-**Supabase publication:** `catalog_course_choice_groups` stores parent groups; `catalog_course_choice_tags` stores tag labels, parent link and status; `catalog_course_choice_tag_options` stores normalized tag/course plan links. The old `catalog_course_choice_group_grades` and `catalog_course_choice_options` tables are retained only for legacy draft-history compatibility. Future publisher updates must write the new relations transactionally into a staged release, validate source IDs/course kinds and ordinary grade eligibility, and keep the release isolated until approval. The developer draft seed is captured in `docs/sql/2027-28-draft-choice-group-tag-snapshot.sql` and the schema update in `supabase/migrations/20261117141946_catalog_course_choice_tags_and_tag_options.sql`.
+**Supabase publication:** `catalog_course_choice_groups` stores parent groups; `catalog_course_choice_tags` stores tag labels, parent link and status; `catalog_course_choice_tag_options` stores normalized tag/course plan links. The old `catalog_course_choice_group_grades` and `catalog_course_choice_options` tables are retained only for legacy draft-history compatibility. Future publisher updates must write the new relations transactionally into the target year's canonical catalog, validate source IDs/course kinds and ordinary grade eligibility, and keep the release isolated until approval. The developer draft seed is captured in `docs/sql/2027-28-draft-choice-group-tag-snapshot.sql` and the schema update in `supabase/migrations/20261117141946_catalog_course_choice_tags_and_tag_options.sql`.
 
 For full schema details and exceptions, see [Proposed Supabase schema v1](curriculum-schema-v1.md).
 
 ## Performance criteria to test
 
-Start Supabase-first with indexed, paginated, targeted queries and efficient joins/views. Measure load time on realistic browsers, mobile/older Chromebooks, broad/full curriculum and families with many selections. Do not assume many tiny queries are fast; batch related requests. Cache mostly immutable approved catalog information in the client. Generate static public-safe JSON only if measurements reveal a material advantage.
+Start Supabase-first with indexed, paginated, targeted queries and efficient joins/views. Measure load time on realistic browsers, mobile/older Chromebooks, broad/full curriculum and families with many selections. Do not assume many tiny queries are fast; batch related requests. Cache approved catalog information with refresh-aware invalidation in the client. Generate static public-safe JSON only if measurements reveal a material advantage.
