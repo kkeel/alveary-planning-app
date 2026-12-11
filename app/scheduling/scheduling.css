@@ -209,3 +209,19 @@
 .sc-desk-line .sc-compact-quick {margin:0;flex:0 0 auto;gap:1px}
 .sc-page .sc-desk-line .sc-compact-quick button {padding:2px 3px;min-width:20px;font-size:10px}
 .sc-picker-notice {font-size:11px;color:var(--sage);min-height:17px;margin-top:4px}
+
+.sc-picker-destination {font-size:16px;font-weight:600;color:var(--sage);background:var(--sage-light);padding:9px 12px;border-radius:4px;margin:0 0 12px}
+.sc-desk .sc-picker-subject {display:flex;justify-content:space-between;width:100%;text-align:left;background:color-mix(in srgb,var(--sc-subject) 10%,var(--surface));border:0;border-left:3px solid var(--sc-subject);font-weight:600;margin:8px 0 3px;padding:6px 8px}
+.sc-desk .sc-shared-heading {display:flex;align-items:baseline;justify-content:space-between;gap:5px;padding:6px 3px 3px}
+.sc-group-drag {flex:none;font-size:10px;color:var(--sage);cursor:grab;border:1px solid var(--line);border-radius:3px;padding:3px}
+.sc-group-drag:hover {background:var(--sage-light)}
+.sc-student-intent {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;min-width:0;flex:1}
+.sc-student-intent strong {overflow-wrap:anywhere;min-width:0}
+.sc-student-intent>span {white-space:normal;font-size:10px;max-width:85px}
+.sc-desk-line .sc-summary {flex-basis:130px}
+.sc-desk-line .sc-summary small {font-variant-numeric:tabular-nums;min-width:25px;text-align:right}
+.sc-completed-toggle {display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);margin:5px 0}
+.sc-picker-entry>select {margin:0 9px 5px;max-width:calc(100% - 18px);font-size:11px}
+.sc-look-hint {margin-top:-8px}
+.sc-page .sc-look-button {display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.sc-look-button span {font-size:10px;font-weight:400}
