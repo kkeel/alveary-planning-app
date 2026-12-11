@@ -1,7 +1,7 @@
 "use client";
 import {createContext,useContext,useEffect,useState,type ReactNode} from "react";
-import type courseFixture from "../courses/catalog-preview.json";
-import type bookFixture from "../books/catalog-resources-preview.json";
+import type courseFixture from "../../tests/fixtures/catalog-preview.json";
+import type bookFixture from "../../tests/fixtures/catalog-resources-preview.json";
 type Course=typeof courseFixture.courses[number]&{schedulingMethod?:"Use all"|"Choose one"|"From topics"};
 type Book=typeof bookFixture.resources[number];
 export type CourseCatalog=Omit<typeof courseFixture,"courses">&{courses:Course[]};
