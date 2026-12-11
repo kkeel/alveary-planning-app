@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync,existsSync} from "node:fs";
 
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const bookCatalog=JSON.parse(read("app/books/catalog-resources-preview.json"));
@@ -12,7 +12,12 @@ assert.equal(covers.imageBase,"https://planning.alveary.org/img/resources/");
 assert.ok(mapped.every(([current,legacy])=>resourceIds.has(current)&&
   /^rec[A-Za-z0-9]+$/.test(legacy)));
 assert.ok(Array.isArray(covers.newCoverIds));
-assert.ok(covers.newCoverIds.every(id=>resourceIds.has(id)));
+const manifest=JSON.parse(read("public/book-covers/manifest.json"));
+assert.equal(new Set(covers.newCoverIds).size,covers.newCoverIds.length);
+assert.ok(covers.newCoverIds.every(id=>/^rec[A-Za-z0-9]{14}$/.test(id)&&manifest[id]?.attachmentId&&existsSync(new URL("../public/book-covers/"+id+".webp",import.meta.url))));
+assert.ok(covers.newCoverIds.length<=covers.totalBookCount);
+// Canonical cover sync may include resources not yet in the old static preview.
+
 assert.ok(!JSON.stringify(covers).includes("airtableusercontent.com"),
   "Never persist expiring Airtable URLs into public image maps");
 
