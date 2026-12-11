@@ -107,7 +107,17 @@ export default function SchedulingPage(){
    {!rows.length&&<p className="sc-empty">{dragging&&valid?"Drop activity here":"—"}</p>}
   </div>;
  }
- function weekTotals(){return <div className="sc-totals-scroll"><table className="sc-totals"><caption>Week at a glance · minutes per student</caption><thead><tr><th scope="col">Student</th>{weekdays.map(d=><th scope="col" key={d}>{d.slice(0,3)}</th>)}</tr></thead><tbody>{shownStudents.map(s=><tr key={s.id}><th scope="row">{s.displayName}</th>{weekdays.map(d=>{const morning=dayRows(state,d,"Morning",s.id).reduce((n,p)=>n+duration(p.key),0),afternoon=dayRows(state,d,"Afternoon",s.id).reduce((n,p)=>n+duration(p.key),0);return <td key={d}><button type="button" title="Open this day" onClick={()=>{setDay(d);setStudent(s.id);setView("Daily");}}>{morning+afternoon}<small>{morning} / {afternoon}</small></button></td>;})}</tr>)}</tbody></table></div>;}
+ function weekTotals(){return <div className="sc-totals-scroll"><table className="sc-totals"><caption>Week at a glance · minutes per student</caption><thead><tr><th scope="col">Student</th>{weekdays.map(d=><th scope="col" key={d}>{d.slice(0,3)}</th>)}</tr></thead><tbody>{shownStudents.map(s=><tr key={s.id}><th scope="row">{s.displayName}</th>{weekdays.map(d=>{const morning=dayRows(state,d,"Morning",s.id).reduce((n,p)=>n+duration(p.key),0),afternoon=dayRows(state,d,"Afternoon",s.id).reduce((n,p)=>n+duration(p.key),0);return <td key={d}><button type="button" title="Open this day" onClick={()=>{setStudent(s.id);jumpToDay(d);}}>{morning+afternoon}<small>{morning} / {afternoon}</small></button></td>;})}</tr>)}</tbody></table></div>;}
+ function jumpToDay(d:string){setDay(d);setView("Daily");}
+ function dragDestinations(){
+  if(!dragging||!drag.current)return null;
+  const item=drag.current;
+  const key=item.kind==="activity"?item.id:item.kind==="weekday"?state.weekday.find(p=>p.id===item.id)?.key:state.entries.find(p=>p.id===item.id)?.key;
+  const sid=key?studentForKey(key):null;
+  if(!sid)return null;
+  const targets=view==="Loop"?[{id:dailyWorkId,title:"Daily work"},...state.loops]:[];
+  return <div className="sc-destinations" aria-label="Quick drop destinations"><strong>Drop at end of</strong>{view==="Loop"?targets.map(t=><div key={t.id} className={dropTarget==="jump:"+t.id?"sc-destination sc-zone-target":"sc-destination"} onDragOver={e=>targetOver(e,"jump:"+t.id,canLoop(sid))} onDrop={e=>dropLoop(e,t.id,undefined,sid)}>{t.title}</div>):weekdays.map(d=><div className="sc-destination-day" key={d}><span>{d.slice(0,3)}</span>{sections.map(section=><div key={section} className={dropTarget==="jump:"+d+section?"sc-destination sc-zone-target":"sc-destination"} onDragOver={e=>targetOver(e,"jump:"+d+section,canDay(sid))} onDrop={e=>dropDay(e,d,section,sid)}>{section==="Morning"?"AM":"PM"}</div>)}</div>)}</div>;
+ }
  function comparison(){
   const cols=orientation==="Student"?weekdays:shownStudents.map(s=>s.id);
   const lanes=orientation==="Student"?shownStudents.map(s=>({key:s.id,title:s.displayName})):weekdays.map(d=>({key:d,title:d}));
@@ -192,6 +202,7 @@ export default function SchedulingPage(){
    })}</div>;})}
   </aside>}
   <section className="sc-workspace">
+   {dragDestinations()}
    {view==="Weekly"&&<><div className="sc-view-heading"><h2>Weekly rhythm</h2><button type="button" aria-pressed={overviewOnly} onClick={()=>setOverviewOnly(v=>!v)}>{overviewOnly?"Show activities":"Totals only"}</button></div>{weekTotals()}{!overviewOnly&&(weeklyLayout==="Compare"?comparison():orientation==="Student"?shownStudents.map(studentWeek):weekdays.map(dayBoard))}</>}
    {view==="Daily"&&<><div className="sc-view-heading"><h2>Daily rhythm</h2><select aria-label="View day" value={day} onChange={e=>setDay(e.target.value)}>{weekdays.map(d=><option key={d}>{d}</option>)}</select></div>{dayBoard(day)}</>}
    {view==="Agenda"&&<><h2>Weekly agenda</h2>{agendaOrientation==="Day"?weekdays.map(d=><section className="sc-agenda-group" key={d}><h3>{d}</h3><div className="sc-agenda-columns" style={{gridTemplateColumns:"repeat("+Math.max(1,shownStudents.length)+",minmax(150px,1fr))"}}>{shownStudents.map(s=>agendaStudent(s,d))}</div></section>):shownStudents.map(s=><section className="sc-agenda-group" key={s.id}><h3>{s.displayName}</h3>{weekdays.map(d=>agendaStudent(s,d))}</section>)}</>}
