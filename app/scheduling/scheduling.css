@@ -52,3 +52,25 @@
  .sc-desk {position:static;max-height:35vh}
  .sc-filter {margin-left:0}
 }
+
+/* Cards show only lesson title, time and one disclosure until edited. */
+.sc-student-week {margin:0 0 24px;min-width:0}
+.sc-student-week>h3 {font-size:21px;margin:0 0 8px;color:var(--sage)}
+.sc-board.sc-family-day {min-width:0}
+.sc-board .sc-day-zone {min-height:74px}
+.sc-tile {background:color-mix(in srgb,var(--sc-subject,var(--sage)) 12%,var(--surface));border-color:color-mix(in srgb,var(--sc-subject,var(--sage)) 25%,var(--line));border-left:3px solid var(--sc-subject,var(--sage));padding:6px 7px}
+.sc-tile[draggable=true],.sc-recommendation[draggable=true] {cursor:grab}
+.sc-tile[draggable=true]:active,.sc-recommendation[draggable=true]:active {cursor:grabbing}
+.sc-tile-top {display:flex;align-items:flex-start;justify-content:space-between;gap:4px}
+.sc-tile-top strong {flex:1;min-width:0;line-height:1.4}
+.sc-page .sc-more {border:0;background:transparent;padding:0 4px;line-height:1.2;font-size:16px;color:var(--muted);flex:none}
+.sc-page .sc-more[aria-expanded=true] {background:var(--surface);color:var(--ink)}
+.sc-tile-actions {border-top:1px solid var(--line);padding-top:5px}
+.sc-day-zone .sc-empty {margin:8px 0;text-align:center;color:var(--muted)}
+.sc-recommendation {border-left:2px solid var(--sc-subject,var(--sage));padding-left:7px}
+.sc-loop-zone .sc-view-heading {justify-content:space-between}
+.sc-loop-zone .sc-view-heading h3 {margin:0}
+.sc-loop-zone button[aria-pressed=true] {background:var(--sage-light);color:var(--sage)}
+.sc-loop-zone {min-height:110px}
+.sc-loop-zone .sc-tile {max-width:100%}
+.sc-day-zone:focus-within,.sc-loop-zone:focus-within {border-color:var(--olive)}
