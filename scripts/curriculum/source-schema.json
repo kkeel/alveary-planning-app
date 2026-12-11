@@ -1,0 +1,817 @@
+{
+  "Subjects": {
+    "id": "tblAu0mWFHIHG0zU9",
+    "fields": [
+      {
+        "name": "Subjects",
+        "id": "fldVYtNk92KBbfCOn",
+        "type": "singleLineText"
+      },
+      {
+        "name": "Subject ID",
+        "id": "fldIuXtX9eEQra64a",
+        "type": "formula"
+      },
+      {
+        "name": "Subject",
+        "id": "fldZu17gXfDWHuy9g",
+        "type": "formula"
+      },
+      {
+        "name": "Subject Sort",
+        "id": "fldyh1InNwMXYRWFy",
+        "type": "number"
+      },
+      {
+        "name": "Subject Status",
+        "id": "fldnTtvAY7ZQppSPB",
+        "type": "singleSelect"
+      }
+    ]
+  },
+  "Grades": {
+    "id": "tblJXhcGyvKmpCWb1",
+    "fields": [
+      {
+        "name": "Grades",
+        "id": "fldduvVyCOLjRSv5H",
+        "type": "number"
+      },
+      {
+        "name": "Grade Level ID",
+        "id": "fldPIug2E6CXPTYN3",
+        "type": "formula"
+      },
+      {
+        "name": "Grade Level Title",
+        "id": "fldHaO0jvP7Iv6Qgx",
+        "type": "formula"
+      },
+      {
+        "name": "Suggested Morning Lesson Time",
+        "id": "fldJmxb324ofdc7lW",
+        "type": "number"
+      }
+    ]
+  },
+  "Curriculum Plans": {
+    "id": "tbl2ZcCiGZ0dOsyRd",
+    "fields": [
+      {
+        "name": "Plan ID",
+        "id": "fldiuM6hBcwOcEa9A",
+        "type": "formula"
+      },
+      {
+        "name": "Plan Type",
+        "id": "fld9GeuaNxTmFnB8L",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Display Title",
+        "id": "fldXnIASd2OIZ3OYf",
+        "type": "singleLineText"
+      },
+      {
+        "name": "Subject",
+        "id": "fldE6RqT6UOk18pht",
+        "type": "multipleRecordLinks"
+      },
+      {
+        "name": "Grade(s)",
+        "id": "fldR1EWjNtGXVamM6",
+        "type": "multipleRecordLinks"
+      },
+      {
+        "name": "Grade+",
+        "id": "fldXqBEaFMvDCm0wK",
+        "type": "checkbox"
+      },
+      {
+        "name": "Display Grade",
+        "id": "fldju4LQrGdXAbsEr",
+        "type": "formula"
+      },
+      {
+        "name": "Country",
+        "id": "fldOzruVfUaI7MWkx",
+        "type": "formula"
+      },
+      {
+        "name": "Rotation(s)",
+        "id": "fldNIYwkm4eMXSkvw",
+        "type": "multipleSelects"
+      },
+      {
+        "name": "Cycle",
+        "id": "fldB4N7iP2L9ivCs4",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Cycle Title",
+        "id": "fldxwcTNzeRYkFcwM",
+        "type": "richText"
+      },
+      {
+        "name": "Course List Description",
+        "id": "fldugDFf1GdtCYDV1",
+        "type": "richText"
+      },
+      {
+        "name": "Combining & Placement Tips",
+        "id": "fldYfxdUOhz2nDYVO",
+        "type": "richText"
+      },
+      {
+        "name": "Plan Sort",
+        "id": "fld4HAOUwHbPTLaBy",
+        "type": "formula"
+      },
+      {
+        "name": "Plan Status",
+        "id": "fldnehIyeOdCZ5yrg",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Replacement For:",
+        "id": "fldvMfK5KguvkFApv",
+        "type": "multipleRecordLinks"
+      },
+      {
+        "name": "Replaced By:",
+        "id": "fldEiZFnIUwdh3128",
+        "type": "multipleRecordLinks"
+      }
+    ]
+  },
+  "Lesson Plan Editions": {
+    "id": "tbllMhgf1I2bPasaW",
+    "fields": [
+      {
+        "name": "Edition ID",
+        "id": "fldvxM5PBzhfLWRXn",
+        "type": "formula"
+      },
+      {
+        "name": "Edition Display Title",
+        "id": "fld9cEkordbjkVRcA",
+        "type": "formula"
+      },
+      {
+        "name": "Curriculum Plan",
+        "id": "fldMnZ8YN0RVwzK92",
+        "type": "multipleRecordLinks"
+      },
+      {
+        "name": "Connected Topic Editions",
+        "id": "fldzGK7IfBu46XggN",
+        "type": "multipleRecordLinks"
+      },
+      {
+        "name": "Writing Status",
+        "id": "fld3tV5fc9FK4dGqY",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Current Publication Status",
+        "id": "flduwB9gEtb08vs37",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Next Publication Status",
+        "id": "fldRD0gu1xURavw0c",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Publication Year(s)",
+        "id": "fldi4ZGQbuqeamrXb",
+        "type": "multipleSelects"
+      },
+      {
+        "name": "Scheduling Method",
+        "id": "fldyvZWsMwNCzpP2I",
+        "type": "formula"
+      },
+      {
+        "name": "Focus Term 1",
+        "id": "fld4qZw4lcJcypO6L",
+        "type": "singleLineText"
+      },
+      {
+        "name": "Focus Term 2",
+        "id": "fldA69B1Sx74iW1u7",
+        "type": "singleLineText"
+      },
+      {
+        "name": "Focus Term 3",
+        "id": "fldeHo3A3Ue2vKeHY",
+        "type": "singleLineText"
+      },
+      {
+        "name": "Plan Sort",
+        "id": "fldMc3unnp9JqXUGD",
+        "type": "multipleLookupValues"
+      },
+      {
+        "name": "↔ Shared Course Override",
+        "id": "fld0Qt6NdoKJebFm6",
+        "type": "checkbox"
+      },
+      {
+        "name": "Pin",
+        "id": "fld4iNzXPZC6CpQgj",
+        "type": "checkbox"
+      },
+      {
+        "name": "Pinned Display Title",
+        "id": "fldbLVz6lOnmNEi8D",
+        "type": "formula"
+      },
+      {
+        "name": "Previous Edition",
+        "id": "fldpDJMFFWA2RYtnC",
+        "type": "multipleRecordLinks"
+      },
+      {
+        "name": "New Edition",
+        "id": "fldgDcqk2mxFIZn5Y",
+        "type": "multipleRecordLinks"
+      }
+    ]
+  },
+  "Resource Assignments": {
+    "id": "tblMEwd3JRbLs0GR0",
+    "fields": [
+      {
+        "name": "Resource Assignment ID",
+        "id": "fld5mIjf7O4y22vd0",
+        "type": "formula"
+      },
+      {
+        "name": "Lesson Plan Edition",
+        "id": "fldJE5hxPwEEYfRl1",
+        "type": "multipleRecordLinks"
+      },
+      {
+        "name": "Resource",
+        "id": "fldWUWYflc8u7CYfp",
+        "type": "multipleRecordLinks"
+      },
+      {
+        "name": "Choose One",
+        "id": "fldtyFW627Ct5A2rz",
+        "type": "formula"
+      },
+      {
+        "name": "Optional",
+        "id": "fldGOBajJolEoHVYd",
+        "type": "checkbox"
+      },
+      {
+        "name": "Resource Role",
+        "id": "fldtkas1oKaUgaltH",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Display Order",
+        "id": "fld8SX5frxPXvi2Qc",
+        "type": "number"
+      },
+      {
+        "name": "Term 1",
+        "id": "fldOnt9yYXosiZSVd",
+        "type": "formula"
+      },
+      {
+        "name": "Term 2",
+        "id": "flddaRhphVkdJASbk",
+        "type": "formula"
+      },
+      {
+        "name": "Term 3",
+        "id": "fldrrTk800CIeMWdx",
+        "type": "formula"
+      },
+      {
+        "name": "Course/Topic Level Rationale",
+        "id": "fldrHpR4h9a6NSiW5",
+        "type": "richText"
+      },
+      {
+        "name": "Course/Topic Level Note(s)",
+        "id": "fldPTqG8Ixg0IStsi",
+        "type": "richText"
+      }
+    ]
+  },
+  "MA Library": {
+    "id": "tblZTovDzxdd4RZTp",
+    "fields": [
+      {
+        "name": "Resource ID",
+        "id": "fldYBQgsej1sVrSRV",
+        "type": "formula"
+      },
+      {
+        "name": "Resource Title",
+        "id": "fldt8Qf8BXoFaFiOz",
+        "type": "singleLineText"
+      },
+      {
+        "name": "Author/Creator",
+        "id": "fldLteZvMa5hd2Jp7",
+        "type": "singleLineText"
+      },
+      {
+        "name": "ISBN-ASIN",
+        "id": "fldAEyqR8n89XXVQi",
+        "type": "singleLineText"
+      },
+      {
+        "name": "Image",
+        "id": "fldkjZERjleYAaRgM",
+        "type": "multipleAttachments"
+      },
+      {
+        "name": "➜ RATIONALE",
+        "id": "fld2cevHUVaxZHyNr",
+        "type": "richText"
+      },
+      {
+        "name": "Resource Type",
+        "id": "fldb86mF0xrpuMbPg",
+        "type": "singleSelect"
+      },
+      {
+        "name": "NOTE:",
+        "id": "fldxlysHXVPgpUNTI",
+        "type": "richText"
+      },
+      {
+        "name": "Availability",
+        "id": "fld5VFUjeL966EwQp",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Review Status",
+        "id": "fldW5Ai2b6Bn9iE7P",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Is Member ONLY",
+        "id": "fldJNohXGRKjpxlji",
+        "type": "checkbox"
+      },
+      {
+        "name": "Delay Live Link",
+        "id": "fldpW6IsRmWhYkKrA",
+        "type": "checkbox"
+      },
+      {
+        "name": "Link 1 Text",
+        "id": "fldrqiSd2c6YqXEAE",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Link 1 URL",
+        "id": "fldIDxvrfX3yckdBl",
+        "type": "url"
+      },
+      {
+        "name": "Link 2 Text",
+        "id": "fld7qAfyakIawsvaM",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Link 2 URL",
+        "id": "fldvfbxW2HQk1mEzh",
+        "type": "url"
+      },
+      {
+        "name": "Link 1 Member ONLY",
+        "id": "fldGhiriZLBqwK9jo",
+        "type": "checkbox"
+      },
+      {
+        "name": "Link 2 Member ONLY",
+        "id": "fldLh4P8Dmkkb50HG",
+        "type": "checkbox"
+      },
+      {
+        "name": "Add Alt. Format",
+        "id": "fldncfjL33GV7Z0dl",
+        "type": "multipleRecordLinks"
+      },
+      {
+        "name": "Alt. Format For:",
+        "id": "fldA94oMAUJ5Tf3Xl",
+        "type": "multipleRecordLinks"
+      },
+      {
+        "name": "Alt. Resource Tag",
+        "id": "fldTArm9GBLUmMxhK",
+        "type": "multipleSelects"
+      },
+      {
+        "name": "MA Publishers",
+        "id": "fldTebB3mVF2KKxOj",
+        "type": "multipleRecordLinks"
+      },
+      {
+        "name": "➜ May sub",
+        "id": "fldFpSeu3ou1R8FV7",
+        "type": "singleLineText"
+      }
+    ]
+  },
+  "Supply Assignments": {
+    "id": "tblYxluAwuSxrUFG2",
+    "fields": [
+      {
+        "name": "Supply Assignment ID",
+        "id": "fldkpdHbuNQwlUWq1",
+        "type": "formula"
+      },
+      {
+        "name": "Lesson Plan Edition",
+        "id": "fldFa2dzixquPuMqT",
+        "type": "multipleRecordLinks"
+      },
+      {
+        "name": "Supply",
+        "id": "fld0y4UOywAv4foK6",
+        "type": "multipleRecordLinks"
+      },
+      {
+        "name": "Choose One",
+        "id": "fldUfDlTCgBUFonTJ",
+        "type": "formula"
+      },
+      {
+        "name": "Display Order",
+        "id": "fldn0Rpzw0dSGjVd7",
+        "type": "number"
+      },
+      {
+        "name": "Optional",
+        "id": "fldEBwChhuRKgYoHx",
+        "type": "checkbox"
+      },
+      {
+        "name": "Group Supply",
+        "id": "fldKruu4ehz3Ct5PH",
+        "type": "checkbox"
+      },
+      {
+        "name": "Household Supply",
+        "id": "fldCyzbNoNwlnd5Kl",
+        "type": "multipleLookupValues"
+      },
+      {
+        "name": "Assigned T1",
+        "id": "fldmlC6VZi4tVXCWE",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Assigned T2",
+        "id": "fldJrZ8h5DwhO4X22",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Assigned T3",
+        "id": "fldOPmdSynR5K0u1A",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Scope",
+        "id": "fldSeKA9h6xDL1Plc",
+        "type": "formula"
+      },
+      {
+        "name": "QTY Override",
+        "id": "fld4L742C001bwX2K",
+        "type": "singleLineText"
+      },
+      {
+        "name": "Course/Topic Level Rationale",
+        "id": "fldOtsra9YdWZDY09",
+        "type": "richText"
+      },
+      {
+        "name": "Course/Topic Level Note(s)",
+        "id": "fldodrgm6r7soIPYT",
+        "type": "richText"
+      }
+    ]
+  },
+  "MA Supply Library": {
+    "id": "tblRI2ifIGlubhbTC",
+    "fields": [
+      {
+        "name": "Supply ID",
+        "id": "fld0N0eRqZRyOrBie",
+        "type": "formula"
+      },
+      {
+        "name": "Supply",
+        "id": "fldcqKCmvUSMB9Jze",
+        "type": "singleLineText"
+      },
+      {
+        "name": "Image",
+        "id": "fldxyIpckMPBFTXId",
+        "type": "multipleAttachments"
+      },
+      {
+        "name": "QTY",
+        "id": "fldQ6YfGoVsc1smMI",
+        "type": "singleLineText"
+      },
+      {
+        "name": "Link 1 Text",
+        "id": "fldeQ9bEXOlplTx4l",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Link 1 URL",
+        "id": "fldiCfdiKWdyZUAmx",
+        "type": "url"
+      },
+      {
+        "name": "Link 2 Text",
+        "id": "fldUV7h7No7leaZDi",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Link 2 URL",
+        "id": "fldWYOY73L3bQrRVs",
+        "type": "url"
+      },
+      {
+        "name": "Location to Find (Optional)",
+        "id": "fldWOw2FwxjL7PtR3",
+        "type": "singleLineText"
+      },
+      {
+        "name": "ISBN/ASIN",
+        "id": "fldFZ1gbEP7luh6dI",
+        "type": "singleLineText"
+      },
+      {
+        "name": "Household Supply",
+        "id": "fld1Ycz4mEKNhSqAz",
+        "type": "checkbox"
+      },
+      {
+        "name": "➜ RATIONALE:",
+        "id": "fldIxrZ1hcpWmvnPs",
+        "type": "richText"
+      },
+      {
+        "name": "➜ NOTE:",
+        "id": "fldamV733UzjsMwQU",
+        "type": "richText"
+      },
+      {
+        "name": "➜ MAY SUB",
+        "id": "fld98tMvkliKcxVTI",
+        "type": "singleLineText"
+      }
+    ]
+  },
+  "Scheduling": {
+    "id": "tblUR5WLZkyM1TjB9",
+    "fields": [
+      {
+        "name": "Scheduling ID",
+        "id": "fldYcMZ6S2tP1Ru95",
+        "type": "formula"
+      },
+      {
+        "name": "Lesson Plan Editions",
+        "id": "fld2bmJxeFFVXJk40",
+        "type": "multipleRecordLinks"
+      },
+      {
+        "name": "Schedule Info",
+        "id": "fldF0fy1PlA4qLYHe",
+        "type": "formula"
+      },
+      {
+        "name": "WK",
+        "id": "fldGsQUyn6ibWi2Db",
+        "type": "number"
+      },
+      {
+        "name": "WK+",
+        "id": "fld6UHqc0axb6uXqT",
+        "type": "checkbox"
+      },
+      {
+        "name": "MIN",
+        "id": "fldclO6G5440yXobM",
+        "type": "number"
+      },
+      {
+        "name": "MIN+",
+        "id": "fldHv27aX1gfkpLqj",
+        "type": "checkbox"
+      },
+      {
+        "name": "*/_",
+        "id": "fldb9p08rt5WdSS9b",
+        "type": "singleSelect"
+      },
+      {
+        "name": "TEACH",
+        "id": "fldZxUHcMZuTNckXe",
+        "type": "singleSelect"
+      },
+      {
+        "name": "(Opt) Grade Band",
+        "id": "fldMdwpujJziBp5Bp",
+        "type": "singleSelect"
+      },
+      {
+        "name": "(Opt) Note",
+        "id": "fldH5ZI52anZWRLIB",
+        "type": "singleLineText"
+      }
+    ]
+  },
+  "Sample Schedules": {
+    "id": "tblctya77RMRmGZg6",
+    "fields": [
+      {
+        "name": "Sample Schedule ID",
+        "id": "fldISuUsUoAwtTVSY",
+        "type": "formula"
+      },
+      {
+        "name": "Sample Schedule Title",
+        "id": "fld1r6DH3fKM41NJi",
+        "type": "formula"
+      },
+      {
+        "name": "Grade",
+        "id": "fldmZzh0r2uOWTvV5",
+        "type": "multipleRecordLinks"
+      },
+      {
+        "name": "Rotation",
+        "id": "fldBe7JgyhVGZsNTl",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Publication Year",
+        "id": "flduW11RuwsnpePmF",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Sample Schedule Status",
+        "id": "fldQ5IubcFmmbTyHX",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Notes",
+        "id": "fldYwNU1qL1YWqZFI",
+        "type": "richText"
+      }
+    ]
+  },
+  "Sample Schedule Placements": {
+    "id": "tbl2aFEK5ofdiBZxq",
+    "fields": [
+      {
+        "name": "Sample Schedule Placement ID",
+        "id": "fldsP1HwL5oYa02vM",
+        "type": "formula"
+      },
+      {
+        "name": "Sample Schedule",
+        "id": "fldQbfeSe9PPfJiuX",
+        "type": "multipleRecordLinks"
+      },
+      {
+        "name": "Lesson Plan Edition",
+        "id": "fld9QCPtaQpCT8amv",
+        "type": "multipleRecordLinks"
+      },
+      {
+        "name": "Course Level Connection",
+        "id": "fldufVgHkeoYgEEWf",
+        "type": "multipleRecordLinks"
+      },
+      {
+        "name": "Placement Schedule Info",
+        "id": "fld9JXSpNBypcOEv9",
+        "type": "multipleRecordLinks"
+      },
+      {
+        "name": "Day",
+        "id": "fldDX9s9svPiZC0Oz",
+        "type": "singleSelect"
+      },
+      {
+        "name": "*/_",
+        "id": "fldsARH73aY285U7d",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Position",
+        "id": "fldzMpBQHXrqit93l",
+        "type": "number"
+      },
+      {
+        "name": "Notes",
+        "id": "fldY1SM31DyXbdETm",
+        "type": "multilineText"
+      }
+    ]
+  },
+  "MA Publishers": {
+    "id": "tblDPEkPZa03ie8qE",
+    "fields": [
+      {
+        "name": "Name",
+        "id": "fldx692onN20lmqkj",
+        "type": "singleLineText"
+      },
+      {
+        "name": "Imprint",
+        "id": "fldYwKuL2JHsG7ca8",
+        "type": "singleLineText"
+      },
+      {
+        "name": "MA Library",
+        "id": "fldF2ZNFMMupYSaJp",
+        "type": "multipleRecordLinks"
+      }
+    ]
+  },
+  "Planning Choice Groups": {
+    "id": "tblEx9NlCXbigqdcO",
+    "fields": [
+      {
+        "name": "Choice Group ID",
+        "id": "fldBDgjl7aqmaht33",
+        "type": "formula"
+      },
+      {
+        "name": "Choice Group",
+        "id": "fldbwKLcNis493tCu",
+        "type": "singleLineText"
+      },
+      {
+        "name": "Guidance Message",
+        "id": "fldmhDVfc6QD1vcpH",
+        "type": "richText"
+      },
+      {
+        "name": "Planning Choice Tags",
+        "id": "fld7TKBPKR8lbtT0I",
+        "type": "multipleRecordLinks"
+      }
+    ]
+  },
+  "Planning Choice Tags": {
+    "id": "tblWt2841Ij0EB9sR",
+    "fields": [
+      {
+        "name": "Choice Tag ID",
+        "id": "fldFHcP58R1zCKaLk",
+        "type": "formula"
+      },
+      {
+        "name": "Choice Tag",
+        "id": "fldoE6qwL2YkaEd9f",
+        "type": "singleLineText"
+      },
+      {
+        "name": "Planning Choice Groups",
+        "id": "fldMta0379XmwkJWL",
+        "type": "multipleRecordLinks"
+      },
+      {
+        "name": "Curriculum Plans",
+        "id": "fldNOzJXEJcGknte8",
+        "type": "multipleRecordLinks"
+      },
+      {
+        "name": "Opt. Tag Sort Order",
+        "id": "fldgvKVLIjuJVCFob",
+        "type": "number"
+      },
+      {
+        "name": "Current Publication Status",
+        "id": "fldfM7ZFq1znxvfDW",
+        "type": "singleSelect"
+      },
+      {
+        "name": "Next Publication Status",
+        "id": "fldJmlIGAQBcLUW2T",
+        "type": "singleSelect"
+      }
+    ]
+  }
+}
