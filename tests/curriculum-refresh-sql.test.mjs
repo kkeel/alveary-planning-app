@@ -1,7 +1,17 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {TABLES,buildRefreshSql,YEAR,RELEASE} from '../scripts/curriculum/refresh-sql.mjs';
-const fixture=()=>({rows:Object.fromEntries(TABLES.map(([t,k,f])=>[t,[Object.assign({release_id:RELEASE},Object.fromEntries((k+' '+f).trim().split(/\s+/).map(c=>[c,c==='school_year'?YEAR:c==='publication_role'?'Primary':c==='title'?"Robert'); drop table public.students; --":'example']))]]))});
+function fixture(){
+ const rows={};
+ for(const [table,keyFields,fields] of TABLES){
+   const row={release_id:RELEASE};
+   for(const col of (keyFields+' '+fields).trim().split(/\s+/)){
+     row[col]=col==='school_year'?YEAR:col==='publication_role'?'Primary':col==='title'?"Robert'); drop table public.students; --":'example';
+   }
+   rows[table]=[row];
+ }
+ return {rows};
+}
 test('default dry run uses transaction and rollback, scoped to existing draft catalog',()=>{
  const sql=buildRefreshSql(fixture(),{expectedRevision:1});
  assert.match(sql,/^begin;/);
