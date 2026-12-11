@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync,existsSync} from "node:fs";
 
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
-const bookCatalog=JSON.parse(read("app/books/catalog-resources-preview.json"));
+const bookCatalog=JSON.parse(read("tests/fixtures/catalog-resources-preview.json"));
 const covers=JSON.parse(read("app/books/book-cover-map.json"));
 const resourceIds=new Set(bookCatalog.resources.map(book=>book.id));
 const mapped=Object.entries(covers.legacyResourceIds);
