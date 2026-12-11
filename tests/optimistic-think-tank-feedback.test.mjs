@@ -4,7 +4,7 @@ import { previewTopicsForCourse } from "../app/courses/optimistic-topics.mjs";
 import { listRowStatus, pendingIdeaCount, nextCourseIdeaAll, isUnusedSavedCourse } from "../app/courses/list-row-status.mjs";
 
 const catalog=JSON.parse(readFileSync(
-  new URL("../app/courses/catalog-preview.json",import.meta.url),"utf8"));
+  new URL("../tests/fixtures/catalog-preview.json",import.meta.url),"utf8"));
 const byTitle=new Map(catalog.courses.map(c=>[c.title,c]));
 const history9=byTitle.get("History: Grade 9 (U.S.)");
 const history1012=byTitle.get("History: Grades 10-12 (U.S.)");
