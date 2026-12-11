@@ -15,6 +15,8 @@ on:
       - 'tests/curriculum-extract.test.mjs'
       - 'tests/curriculum-compare-catalog.test.mjs'
       - 'tests/curriculum-normalize.test.mjs'
+      - 'tests/curriculum-refresh-sql.test.mjs'
+      - '.github/workflows/curriculum-refresh.yml'
       - '.github/workflows/curriculum-extract.yml'
 permissions:
   contents: read
@@ -26,7 +28,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/curriculum-preflight.test.mjs tests/curriculum-extract.test.mjs tests/curriculum-compare-catalog.test.mjs tests/curriculum-normalize.test.mjs
+      - run: node --test tests/curriculum-preflight.test.mjs tests/curriculum-extract.test.mjs tests/curriculum-compare-catalog.test.mjs tests/curriculum-normalize.test.mjs tests/curriculum-refresh-sql.test.mjs
   extract:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: tests
