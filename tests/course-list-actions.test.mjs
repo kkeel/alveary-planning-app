@@ -6,7 +6,7 @@ import { previewTopicsForCourse } from "../app/courses/optimistic-topics.mjs";
 import { savedTopicContexts } from "../app/components/shared-topic-contexts.mjs";
 
 const catalog = JSON.parse(readFileSync(
-  new URL("../app/courses/catalog-preview.json", import.meta.url),"utf8"
+  new URL("../tests/fixtures/catalog-preview.json", import.meta.url),"utf8"
 ));
 const byTitle = new Map(catalog.courses.map(c=>[c.title,c]));
 const byEdition = new Map(catalog.courses.map(c=>[c.editionId,c]));
