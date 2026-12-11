@@ -20,8 +20,7 @@ import {useMemberResource} from "./MemberResourceProvider";
 import ResourceCover from "./ResourceCover";
 import StudentAssignmentEditor from "../components/StudentAssignmentEditor";
 import BookSubstitutionEditor,{type SubstitutionTarget} from "./BookSubstitutionEditor";
-import catalog from "./catalog-resources-preview.json";
-import curriculum from "../courses/catalog-preview.json";
+import {useCurriculum} from "../components/CurriculumProvider";
 import publishedNotes from "./public-resource-notes-preview.json";
 
 type Density = "compact" | "topics" | "detailed";
@@ -50,6 +49,7 @@ export default function BookResourceRow({
   schoolSharing?:SharedBookConnections;
   preparationFormatIds?:string[];
 }) {
+  const {courses:curriculum,books:catalog}=useCurriculum();
   const protectedResource=useMemberResource(book.id);
   const memberResource=memberView?protectedResource:undefined;
   const plan=useDemoPlan();

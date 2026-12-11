@@ -3,14 +3,14 @@ import {useEffect,useMemo,useRef,useState} from "react";
 import {X,Replace} from "lucide-react";
 import {useDemoPlan} from "../components/DemoPlanContext";
 import {buildBookCourseGroups,bookContextsFromGroups} from "./book-course-groups.mjs";
-import catalog from "./catalog-resources-preview.json";
-import curriculum from "../courses/catalog-preview.json";
+import {useCurriculum} from "../components/CurriculumProvider";
 import type {ResourceBook} from "./book-relationships.mjs";
 import {smartPreparationDefault} from "./book-smart-preparation.mjs";
 import BookAcquisitionChoices from "./BookAcquisitionChoices";
 import ResourceCover from "./ResourceCover";
 export type SubstitutionTarget={resourceId:string;courseId?:string;topicId?:string|null};
 export default function BookSubstitutionEditor({target,onClose}:{target:SubstitutionTarget;onClose:()=>void}){
+ const {courses:curriculum,books:catalog}=useCurriculum();
  const plan=useDemoPlan(),dialog=useRef<HTMLDialogElement>(null);
  const [creating,setCreating]=useState(false);
  const [draft,setDraft]=useState({title:"",author:"",isbn:"",notes:""});

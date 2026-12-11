@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ChevronDown, Info, Lightbulb, List, NotebookPen, Plus, Printer, SlidersHorizontal, X, Search } from "lucide-react";
-import sourceCatalog from "./catalog-preview.json";
+import {useCurriculum} from "../components/CurriculumProvider";
 import { sortTopicsForCourse, comparePlan, compareText, curriculumSubjects } from "./curriculum-order.mjs";
 import { matchesCountry } from "./country-filter.mjs";
 import { guidanceSegments, matchesCourseGrades } from "./choice-display.mjs";
@@ -73,9 +73,10 @@ type DisplayRow =
   | { kind: "course"; sort: string; course: Plan }
   | { kind: "choice"; sort: string; group: ChoiceGroup; options: ChoiceOption[] };
 
-const catalog = sourceCatalog as Catalog;
+
 // A linked topic appearing in multiple distinct parent courses is shared
 // curriculum, whether or not anyone has saved it for their household.
+function sharedTopicMetadata(catalog:Catalog){
 const sharedTopicEditions = (() => {
   const parentsByTopic = new Map<string, Set<string>>();
   for (const link of catalog.topicLinks) {
@@ -101,6 +102,8 @@ const sharedTopicParentTitles = (() => {
   return new Map([...titles].map(([editionId, names]) =>
     [editionId, [...names].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))] as const));
 })();
+ return {sharedTopicEditions,sharedTopicParentTitles};
+}
 const allGrades = Array.from({ length: 12 }, (_, i) => i + 1);
 
 function gradeLabel(grades: number[]): string {
@@ -181,6 +184,8 @@ function CourseRow({
   onStartPlan,
   onEndPlan,
 }: CourseRowProps) {
+  const {courses:sourceCatalog}=useCurriculum();
+  const {sharedTopicEditions,sharedTopicParentTitles}=useMemo(()=>sharedTopicMetadata(sourceCatalog as Catalog),[sourceCatalog]);
   const [disclosureOverride, setDisclosureOverride] = useState<{
     revision: number; mode: DetailMode;
   } | null>(null);
@@ -392,6 +397,8 @@ function CourseRow({
 }
 
 export default function CourseExplorer() {
+  const {courses:sourceCatalog}=useCurriculum();
+  const catalog=sourceCatalog as Catalog;
   const desk = usePlanningDesk();
   const cloud = useDemoPlan();
   const { status } = usePlannerAuth();
@@ -420,7 +427,7 @@ export default function CourseExplorer() {
   const gradePanelRef = useRef<HTMLDivElement>(null);
   const planned = signedIn ? [] : desk.thinkTankIds;
   const topicPresence = useMemo(() => buildTopicPresenceIndex(
-    cloud.courses,cloud.students),[cloud.courses,cloud.students]);
+    cloud.courses,cloud.students,catalog.courses),[cloud.courses,cloud.students,catalog]);
   const captureListPosition=useListPosition(detailRevision,".cx-toolbar-sticky");
   function updateDetailMode(next: DetailMode) {
     if (desk.listDetails === next) return;

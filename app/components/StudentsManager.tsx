@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { usePlannerAuth } from "./PlannerAuthProvider";
 import { useDemoPlan } from "./DemoPlanContext";
-import catalog from "../courses/catalog-preview.json";
+import {useCurriculum} from "./CurriculumProvider";
 
 type Student = { id: string; displayName: string; gradeLevel: number | null };
 type StudentsResult = { schoolYear: string; planKind: "demo"; students: Student[] };
@@ -12,7 +12,7 @@ const year = "2027-28";
 const projectUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const grades = Array.from({ length: 13 }, (_, n) => n);
-const courseTitles = new Map(catalog.courses.map(c => [c.id, c.title]));
+
 // Ephemeral per-auth-user data, not localStorage or a persistent public cache.
 // Keep the last server-confirmed list across route unmount/remount in one tab.
 const studentCache = new Map<string, Student[]>();
@@ -36,6 +36,8 @@ function isStudentsResult(value: unknown): value is StudentsResult {
 }
 
 export default function StudentsManager() {
+  const {courses:catalog}=useCurriculum();
+  const courseTitles = new Map(catalog.courses.map(c => [c.id, c.title]));
   const { status, userId, getAccessToken } = usePlannerAuth();
   const demoPlan = useDemoPlan();
   const [students, setStudents] = useState<Student[]>(() =>

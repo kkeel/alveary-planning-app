@@ -18,16 +18,9 @@ import PlacementSymbol from "./PlacementSymbol";
 import PlanningScheduleGradeMeta from "./PlanningScheduleGradeMeta";
 import type { DetailMode } from "./DetailViewSwitch";
 import { buildTopicSharingIndex, otherUses, type TopicSharingIndex } from "./topic-sharing";
-import catalog from "../courses/catalog-preview.json";
+import {useCurriculum,type CourseCatalog} from "./CurriculumProvider";
 
-type CatalogCourse = (typeof catalog.courses)[number];
-const byEdition = new Map(catalog.courses.map(course => [course.editionId, course]));
-const links = new Map<string, CatalogCourse[]>();
-for (const item of catalog.topicLinks) {
-  const topic = byEdition.get(item.childEditionId);
-  if (!topic) continue;
-  links.set(item.parentEditionId, [...(links.get(item.parentEditionId) ?? []), topic]);
-}
+type CatalogCourse = CourseCatalog["courses"][number];
 
 /** Names only in the overview. Course provenance is available in Edit. */
 export function TopicOtherUses({
@@ -59,8 +52,16 @@ export default function CourseTopicReview({
   parent, savedChoice, mode, detailMode, excludedTopicIds = [], onToggleTopic,
   onTopicAssigned, onTopicDone, onTopicCancel, onTopicEditingChange,
 }: Props) {
+  const {courses:catalog}=useCurriculum();
+  const byEdition = new Map(catalog.courses.map(course => [course.editionId, course]));
+  const links = new Map<string, CatalogCourse[]>();
+  for (const item of catalog.topicLinks) {
+    const topic = byEdition.get(item.childEditionId);
+    if (!topic) continue;
+    links.set(item.parentEditionId, [...(links.get(item.parentEditionId) ?? []), topic]);
+  }
   const demo = useDemoPlan();
-  const sharingIndex = useMemo(() => buildTopicSharingIndex(demo.courses, demo.students),
+  const sharingIndex = useMemo(() => buildTopicSharingIndex(demo.courses, demo.students,catalog.courses),
     [demo.courses, demo.students]);
   const [infoTopicId, setInfoTopicId] = useState<string | null>(null);
   const [hiddenDetailedTopicIds, setHiddenDetailedTopicIds] = useState<string[]>([]);

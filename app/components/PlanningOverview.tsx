@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, ArrowUpRight, ChevronDown, Check, CirclePlay, Compass, HeartHandshake } from "lucide-react";
-import coursesCatalog from "../courses/catalog-preview.json";
-import booksCatalog from "../books/catalog-resources-preview.json";
+import {useCurriculum} from "./CurriculumProvider";
 import { buildBookCourseGroups, booksFromCourseGroups } from "../books/book-course-groups.mjs";
 import { confirmedBookGroups } from "../books/book-decisions.mjs";
 import { isPreparationReady } from "../books/book-preparation.mjs";
@@ -122,6 +121,7 @@ export function PortableOverview({path,onExplore,initialArea}:{path:string;onExp
 type Preferences = { open:string|null; tracking:boolean; done:string[] };
 const initial:Preferences = {open:null,tracking:false,done:[]};
 function MemberOverview({userId}:{userId:string}) {
+ const {courses:coursesCatalog,books:booksCatalog}=useCurriculum();
   const companion=usePlanningCompanion();
   const cloud=useDemoPlan();
   const {getAccessToken}=usePlannerAuth();

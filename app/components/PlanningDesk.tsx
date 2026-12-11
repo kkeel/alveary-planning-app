@@ -29,24 +29,25 @@ import SharedArrangementEditor from "./SharedArrangementEditor";
 import FloatingChoiceMenu from "./FloatingChoiceMenu";
 import { buildPlanningCourseLookup } from "./planning-course-lookup.mjs";
 import { customId } from "./custom-course-snapshot.mjs";
-import catalog from "../courses/catalog-preview.json";
+import {useCurriculum,type CourseCatalog} from "./CurriculumProvider";
 import "./planning-desk.css";
 
-type CatalogPlan = (typeof catalog.courses)[number];
+type CatalogPlan = CourseCatalog["courses"][number];
 
-const byEdition = new Map(catalog.courses.map(p => [p.editionId, p]));
-const topicConnections = new Map<string, CatalogPlan[]>();
-for (const connection of catalog.topicLinks) {
-  const topic = byEdition.get(connection.childEditionId);
-  if (!topic) continue;
-  const existing = topicConnections.get(connection.parentEditionId) ?? [];
-  topicConnections.set(connection.parentEditionId, [...existing, topic]);
-}
 const sorted = (a: CatalogPlan, b: CatalogPlan) =>
   a.presentationSort.localeCompare(b.presentationSort) ||
   a.sort.localeCompare(b.sort) || a.id.localeCompare(b.id);
 
 export default function PlanningDesk({ variant = "portable" }: { variant?: "portable" | "full" }) {
+  const {courses:catalog}=useCurriculum();
+  const byEdition = new Map(catalog.courses.map(p => [p.editionId, p]));
+  const topicConnections = new Map<string, CatalogPlan[]>();
+  for (const connection of catalog.topicLinks) {
+    const topic = byEdition.get(connection.childEditionId);
+    if (!topic) continue;
+    const existing = topicConnections.get(connection.parentEditionId) ?? [];
+    topicConnections.set(connection.parentEditionId, [...existing, topic]);
+  }
   const desk = usePlanningDesk();
   const companion = usePlanningCompanion();
   const cloud = useDemoPlan();

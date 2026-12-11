@@ -7,8 +7,7 @@ import BookAcquisitionChoices from "./BookAcquisitionChoices";
 import ResourceCover from "./ResourceCover";
 import {useDemoPlan,type PrivateBookDraft,type PrivateBookCommand,type PrivateBookDefinition} from "../components/DemoPlanContext";
 import {topicHasAssignedStudent} from "../components/topic-assignment.mjs";
-import courses from "../courses/catalog-preview.json";
-import books from "./catalog-resources-preview.json";
+import {useCurriculum} from "../components/CurriculumProvider";
 import {useCustomCourseEditor} from "../components/CustomCourseEditor";
 import "../components/custom-course-editor.css";
 
@@ -16,11 +15,11 @@ export function AddBookIcon(){return <svg width="19" height="19" viewBox="0 0 24
 export function BookDestinationIcon({area}:{area:"school"|"library"}){return <span aria-hidden="true" className="book-destination-icon" style={{maskImage:`url(/brand/navigation/${area==="school"?"courses":"library"}.svg)`,WebkitMaskImage:`url(/brand/navigation/${area==="school"?"courses":"library"}.svg)`}}/>;}
 type Acquisition="use"|"need"|"have"|"borrow";
 type BookSave={command:PrivateBookCommand;acquisition:Acquisition};
-const catalog=new Map(courses.courses.map(c=>[c.id,c]));
 type BookEditorAccess={available:boolean;open:(id?:string,scope?:"school"|"library")=>void;connect:(resourceId:string)=>void};
 const BookEditorContext=createContext<BookEditorAccess>({available:false,open:()=>{},connect:()=>{}});
 export function useCustomBookEditor(){return useContext(BookEditorContext);}
 export function CustomBookEditorProvider({children}:{children:ReactNode}){
+ const {books}=useCurriculum();
  const plan=useDemoPlan();
  const [preselected,setPreselected]=useState<string|null>(null);
  const [scope,setScope]=useState<"school"|"library">("school");
@@ -54,6 +53,8 @@ export function CustomBookEditorProvider({children}:{children:ReactNode}){
  </BookEditorContext.Provider>;
 }
 function CustomBookEditor({onClose,onSubmit,definition,initialScope,preselected}:{preselected?:string|null;initialScope:"school"|"library";onClose:()=>void;onSubmit:(command:PrivateBookCommand,acquisition?:Acquisition)=>void;definition?:PrivateBookDefinition}){
+ const {courses,books}=useCurriculum();
+ const catalog=new Map(courses.courses.map(c=>[c.id,c]));
 
  const plan=useDemoPlan();
  const dialog=useRef<HTMLDialogElement>(null);

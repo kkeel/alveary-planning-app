@@ -4,8 +4,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, LibraryBig, BookOpen, DollarSign, ListChecks, ChevronDown, List, NotebookPen, Search, SlidersHorizontal, X } from "lucide-react";
-import courses from "../courses/catalog-preview.json";
-import resources from "./catalog-resources-preview.json";
+import {useCurriculum} from "../components/CurriculumProvider";
 import { buildBookCourseGroups } from "./book-course-groups.mjs";
 import {useCustomBookEditor,AddBookIcon} from "./CustomBookEditor";
 import BookPersonalFilter from "./BookPersonalFilter";
@@ -23,6 +22,8 @@ import { useListPosition } from "../components/useListPosition";
 import "../courses/course-explorer.css";
 import "./book-planning.css";
 
+function BookListContent() {
+  const {courses,books:resources}=useCurriculum();
 const coursesById = new Map(courses.courses.map(c => [c.id,c]));
 const coursesByEdition = new Map(courses.courses.map(c => [c.editionId,c]));
 const linkedTopics = new Map<string, (typeof courses.courses)[number][]>();
@@ -35,7 +36,6 @@ for (const link of courses.topicLinks) {
 }
 const courseSubjects = curriculumSubjects(courses.courses.filter(c=>c.type!=="Topic"));
 
-function BookListContent() {
   const desk = usePlanningDesk();
   const plan = useDemoPlan();
   const {status} = usePlannerAuth();

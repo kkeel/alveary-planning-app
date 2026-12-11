@@ -24,9 +24,9 @@ import { effectiveTopicCount } from "./topic-assignment.mjs";
 import { courseArrangement } from "./arrangement-inheritance.mjs";
 import { buildPlanningCourseLookup } from "./planning-course-lookup.mjs";
 import { customId } from "./custom-course-snapshot.mjs";
-import catalog from "../courses/catalog-preview.json";
+import {useCurriculum,type CourseCatalog} from "./CurriculumProvider";
 
-type CatalogCourse = (typeof catalog.courses)[number];
+type CatalogCourse = CourseCatalog["courses"][number];
 const compare = (lookup:ReturnType<typeof buildPlanningCourseLookup>, a: SavedCourse, b: SavedCourse) => {
   const x = lookup.get(a.courseId), y = lookup.get(b.courseId);
   return (x?.presentationSort ?? "").localeCompare(y?.presentationSort ?? "") ||
@@ -63,6 +63,7 @@ function studentSummary(course: SavedCourse,
  * styling, but its selection symbol is a check and its student actions edit
  * existing assignments through the same editor used when first adding them. */
 export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, onBrowseCourses, densityControlInHeader = false }: { focusCourseId?: string | null; focusRevision?: number; sideBySide?: boolean; onBrowseCourses?: () => void; densityControlInHeader?: boolean }) {
+  const {courses:catalog}=useCurriculum();
   const demo = useDemoPlan();
   const customEditor=useCustomCourseEditor();
   const lookup = useMemo(() => buildPlanningCourseLookup(catalog.courses,demo.customCourses),[demo.customCourses]);
@@ -93,7 +94,7 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
     (c.stage === "idea" && c.courseId === openId &&
       (editingStudentsId === c.courseId || editingTopicCourseId === c.courseId)));
   const sharedTopics = useMemo(() =>
-    buildTopicSharingIndex(demo.courses, demo.students),
+    buildTopicSharingIndex(demo.courses, demo.students,catalog.courses),
     [demo.courses, demo.students]);
 
   useEffect(() => {

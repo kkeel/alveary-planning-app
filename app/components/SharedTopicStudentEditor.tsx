@@ -4,9 +4,9 @@ import { useId, useMemo, useState } from "react";
 import { useDemoPlan } from "./DemoPlanContext";
 import { savedTopicContexts } from "./shared-topic-contexts.mjs";
 import StudentAssignmentEditor from "./StudentAssignmentEditor";
-import catalog from "../courses/catalog-preview.json";
+import {useCurriculum} from "./CurriculumProvider";
 
-const names = new Map(catalog.courses.map(item => [item.id, item.title]));
+
 
 /**
  * A topic edition can belong to more than one saved parent course. Let a
@@ -23,6 +23,8 @@ export default function SharedTopicStudentEditor({
   onClose?: (courseId: string) => void;
   onCancel?: () => void;
 }) {
+  const {courses:catalog}=useCurriculum();
+  const names = new Map(catalog.courses.map(item => [item.id, item.title]));
   const demo = useDemoPlan();
   const selectId = useId();
   const [activeCourseId, setActiveCourseId] = useState(currentCourseId);

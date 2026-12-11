@@ -5,13 +5,13 @@ import {BookOpen} from "lucide-react";
 import {subjectColor} from "../courses/legacy-subject-colors.mjs";
 import type {ResourceBook} from "./book-relationships.mjs";
 import covers from "./book-cover-map.json";
-import catalog from "./catalog-resources-preview.json";
-import curriculum from "../courses/catalog-preview.json";
+import {useCurriculum} from "../components/CurriculumProvider";
 import "./resource-cover.css";
-const editions=new Map(curriculum.courses.map(c=>[c.editionId,c.subject]));
+export default function ResourceCover({book,mini=false,subject,shelf=false}:{book:Pick<ResourceBook,"id"|"title"|"author">;mini?:boolean;subject?:string;shelf?:boolean}){
+ const {courses:curriculum,books:catalog}=useCurriculum();
+ const editions=new Map(curriculum.courses.map(c=>[c.editionId,c.subject]));
 const publishedSubjects=new Map<string,string>();
 for(const a of catalog.assignments){const subject=editions.get(a.editionId);if(subject)for(const id of a.resourceIds)if(!publishedSubjects.has(id))publishedSubjects.set(id,subject);}
-export default function ResourceCover({book,mini=false,subject,shelf=false}:{book:Pick<ResourceBook,"id"|"title"|"author">;mini?:boolean;subject?:string;shelf?:boolean}){
  const [failed,setFailed]=useState(false);
  const plan=useDemoPlan();
  const local=(covers.newCoverIds as string[]).includes(book.id);

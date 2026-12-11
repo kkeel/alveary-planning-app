@@ -1,4 +1,4 @@
-import catalog from "../courses/catalog-preview.json";
+import type catalog from "../courses/catalog-preview.json";
 
 type Course = (typeof catalog.courses)[number];
 

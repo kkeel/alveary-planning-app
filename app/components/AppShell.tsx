@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { requestOverview } from "./overview-preferences-client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import {CurriculumProvider} from "./CurriculumProvider";
 import {MemberResourceProvider} from "../books/MemberResourceProvider";
 import AuthStatusBar from "./AuthStatusBar";
 import AppSaveStatus from "./AppSaveStatus";
@@ -314,13 +315,13 @@ function SessionPlanningShell({ children }: { children: ReactNode }) {
   if (pathname.replace(/\/$/, "") === "/auth-handoff") return <>{children}</>;
   // Drafts are still browser-local and are intentionally *not* copied between
   // different account identities on the same device.
-  return <DemoPlanProvider key={userId ?? "public"}>
+  return <CurriculumProvider><DemoPlanProvider key={userId ?? "public"}>
     <PlanningDeskProvider key={userId ?? "public"} storageScope={userId ?? "public"}>
       <PlanningCompanionProvider key={userId ?? "public"} storageScope={userId ?? "public"}>
         <OverviewChecklistProvider><CustomCourseEditorProvider><CustomBookEditorProvider><AppShellInner>{children}</AppShellInner></CustomBookEditorProvider></CustomCourseEditorProvider></OverviewChecklistProvider>
       </PlanningCompanionProvider>
     </PlanningDeskProvider>
-  </DemoPlanProvider>;
+  </DemoPlanProvider></CurriculumProvider>;
 }
 
 export default function AppShell({ children }: { children: ReactNode }) {
