@@ -191,7 +191,7 @@ assert.ok(bookCatalog.assignments.filter(a=>a.termSort!=null).length>=445);
 assert.ok(bookCatalog.resources.some(b=>b.formats));
 assert.ok(bookCatalog.resources.some(b=>b.print));
 assert.ok(bookCatalog.resources.some(b=>b.save));
-assert.ok(bookCatalog.resources.some(b=>b.discountCode));
+assert.ok(bookCatalog.resources.every(b=>!b.discountCode&&!b.discount), 'Private discounts must not appear in public catalog');
 for(const assignment of bookCatalog.assignments) {
   for(const key of ["staffPlanningNotes","termNotes","addNoteT1","addNoteT2","addNoteT3"])
     assert.ok(!Object.hasOwn(assignment,key),"Unpublished guidance must stay private: "+key);
