@@ -3,8 +3,8 @@ import {readFileSync} from "node:fs";
 import {allBooks,booksForFocus,booksForMyPlan,bookNeededInTerm,editionIdsForFocus} from "../app/books/book-relationships.mjs";
 
 const read = path => readFileSync(new URL("../"+path,import.meta.url),"utf8");
-const catalog=JSON.parse(read("app/books/catalog-resources-preview.json"));
-const courses=JSON.parse(read("app/courses/catalog-preview.json"));
+const catalog=JSON.parse(read("tests/fixtures/catalog-resources-preview.json"));
+const courses=JSON.parse(read("tests/fixtures/catalog-preview.json"));
 
 assert.equal(catalog.resources.length,345);
 assert.equal(catalog.assignments.length,447);
