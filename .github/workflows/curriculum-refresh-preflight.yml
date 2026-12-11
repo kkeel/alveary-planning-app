@@ -42,5 +42,5 @@ jobs:
       - name: Validate source year and scheduling methods (read only)
         env:
           PUBLICATION_YEAR: ${{ inputs.publication_year }}
-          AIRTABLE_CURRICULUM_READ_TOKEN: ${{ secrets.AIRTABLE_CURRICULUM_READ_TOKEN }}
+          AIRTABLE_CURRICULUM_READ_TOKEN: ${{ secrets.AIRTABLE_PAT }}
         run: node scripts/curriculum/preflight.mjs
