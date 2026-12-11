@@ -24,10 +24,12 @@ export function resolveActivities(catalog,plan){
   if(result.has(key)){result.get(key).contexts.push(context);return;}
   const method=def?.source==="custom"?"Use all":def?.schedulingMethod;
   const rows=def?.schedules??[];
-  const recommendations=rows.filter(row=>gradeMatch(row.gradeBand,student.gradeLevel)===true);
+  const applicable=rows.filter(row=>gradeMatch(row.gradeBand,student.gradeLevel)===true);
+  const recommendations=method==="Choose one"?rows:applicable;
+  const recommendedIds=applicable.map(row=>row.id);
   const unknown=rows.some(row=>gradeMatch(row.gradeBand,student.gradeLevel)===null);
-  const status=!def?"Missing edition":!["Use all","Choose one"].includes(method)?"Review scheduling method":unknown?"Review grade band":!recommendations.length?"No applicable recommendation":method==="Choose one"?"Choose recommendation":"Ready";
-  result.set(key,{key,identity,title:def?.title??"Unavailable course or topic",subject:def?.subject??"Review",studentId:student.id,studentName:student.displayName,method:method??null,recommendations,status,contexts:[context]});
+  const status=!def?"Missing edition":!["Use all","Choose one"].includes(method)?"Review scheduling method":method==="Choose one"&&rows.length?"Choose recommendation":unknown?"Review grade band":!recommendations.length?"No applicable recommendation":"Ready";
+  result.set(key,{key,identity,title:def?.title??"Unavailable course or topic",subject:def?.subject??"Review",studentId:student.id,studentName:student.displayName,method:method??null,recommendations,recommendedIds,status,contexts:[context]});
  }
  for(const choice of plan.courses){
   if(choice.stage!=="planned")continue;
