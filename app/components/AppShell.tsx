@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { requestOverview } from "./overview-preferences-client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import {MemberResourceProvider} from "../books/MemberResourceProvider";
 import AuthStatusBar from "./AuthStatusBar";
 import AppSaveStatus from "./AppSaveStatus";
 import { PlannerAuthProvider, usePlannerAuth } from "./PlannerAuthProvider";
@@ -323,5 +324,5 @@ function SessionPlanningShell({ children }: { children: ReactNode }) {
 }
 
 export default function AppShell({ children }: { children: ReactNode }) {
-  return <PlannerAuthProvider><SessionPlanningShell>{children}</SessionPlanningShell></PlannerAuthProvider>;
+  return <PlannerAuthProvider><MemberResourceProvider><SessionPlanningShell>{children}</SessionPlanningShell></MemberResourceProvider></PlannerAuthProvider>;
 }
