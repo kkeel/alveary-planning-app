@@ -2,6 +2,7 @@ export type Intent={minutes?:number;weekly?:number;section?:string};
 export type WeekdayPlacement={id:string;key:string;day:string;section:string};
 export type LoopEntry={id:string;key:string;loopId:string};
 export type ScheduleState={intentions:Record<string,Intent>;weekday:WeekdayPlacement[];loops:{id:string;title:string}[];entries:LoopEntry[]};
+export const dailyWorkId:string;
 export const weekdays:string[];
 export const sections:string[];
 export function emptySchedule():ScheduleState;
@@ -15,5 +16,8 @@ export function addLoop(state:ScheduleState,id:string,title:string):ScheduleStat
 export function addLoopEntry(state:ScheduleState,id:string,key:string,loopId:string):ScheduleState;
 export function removeLoopEntry(state:ScheduleState,id:string):ScheduleState;
 export function reorderLoop(state:ScheduleState,id:string,delta:number):ScheduleState;
-export function dayRows(state:ScheduleState,day:string,section:string):WeekdayPlacement[];
+export function dayRows(state:ScheduleState,day:string,section:string,studentId?:string):WeekdayPlacement[];
 export function loopRows(state:ScheduleState,loopId:string):LoopEntry[];
+export function studentForKey(key:string):string|null;
+export function dropWeekday(state:ScheduleState,id:string,day:string,section:string,studentId:string,beforeId?:string):ScheduleState;
+export function moveLoopEntry(state:ScheduleState,id:string,loopId:string,beforeId?:string):ScheduleState;
