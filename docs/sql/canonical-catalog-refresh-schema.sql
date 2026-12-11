@@ -2,8 +2,8 @@
 begin;
 alter table public.catalog_releases add constraint catalog_releases_one_year unique(school_year);
 alter table public.catalog_editions add column scheduling_method text check(scheduling_method in ('Use all','Choose one','From topics'));
-alter table public.catalog_plans add column grade_plus boolean not null default false, add column grade_display text;
-alter table public.catalog_resources add column image_attachment_id text;
+alter table public.catalog_plans add column grade_plus boolean not null default false, add column grade_display text, add column cycle_title text;
+alter table public.catalog_resources add column image_attachment_id text, add column substitution_note text, add column alternate_format_tags text[] not null default '{}';
 alter table public.catalog_resource_assignments add column term_1_note text, add column term_2_note text, add column term_3_note text;
 create table public.catalog_supplies(
  release_id uuid not null references public.catalog_releases(id), source_supply_id text not null,
@@ -54,7 +54,7 @@ begin
  foreach t in array array['catalog_supplies','catalog_supply_links','catalog_supply_assignments','catalog_supply_assignment_items','catalog_sample_schedules','catalog_sample_placements','catalog_publishers','catalog_resource_publishers','catalog_refresh_runs'] loop
  execute format('alter table public.%I enable row level security',t);
  execute format('revoke all on public.%I from public, anon, authenticated',t);
- execute format('grant select, insert, update, delete on public.%I to service_role',t);
+ execute format('revoke all on public.%I from service_role',t);
  end loop;
 end $$;
 alter table public.catalog_subjects add column catalog_active boolean not null default true;
