@@ -39,4 +39,5 @@ export function MemberResourceProvider({children}:{children:ReactNode}){
  },[status,userId,getAccessToken,generation]);
  return <Context.Provider value={status==="signed-in"&&snapshot?.userId===userId&&snapshot.expires>Date.now()?snapshot.resources:empty}>{children}</Context.Provider>;
 }
-export function useMemberResource(id:string){return useContext(Context).get(id);}
+export function useMemberResources(){return useContext(Context);}
+export function useMemberResource(id:string){return useMemberResources().get(id);}
