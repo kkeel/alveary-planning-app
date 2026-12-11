@@ -7,7 +7,7 @@ const row = read("app/books/BookResourceRow.tsx");
 const hierarchy = read("app/books/BookCourseHierarchy.tsx");
 const css = read("app/books/book-planning.css");
 const notes = JSON.parse(read("app/books/public-resource-notes-preview.json")).notesByResourceId;
-const books = JSON.parse(read("app/books/catalog-resources-preview.json")).resources;
+const books = JSON.parse(read("tests/fixtures/catalog-resources-preview.json")).resources;
 
 // The five public Our Work notes explicitly describe member-only access;
 // the generic warning must not be repeated underneath those notes.
