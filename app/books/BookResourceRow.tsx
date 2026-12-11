@@ -16,6 +16,7 @@ import {useDemoPlan} from "../components/DemoPlanContext";
 import {bookDecision} from "./book-decisions.mjs";
 import {topicHasAssignedStudent} from "../components/topic-assignment.mjs";
 import BookAcquisitionChoices from "./BookAcquisitionChoices";
+import {useMemberResource} from "./MemberResourceProvider";
 import ResourceCover from "./ResourceCover";
 import StudentAssignmentEditor from "../components/StudentAssignmentEditor";
 import BookSubstitutionEditor,{type SubstitutionTarget} from "./BookSubstitutionEditor";
@@ -49,6 +50,8 @@ export default function BookResourceRow({
   schoolSharing?:SharedBookConnections;
   preparationFormatIds?:string[];
 }) {
+  const protectedResource=useMemberResource(book.id);
+  const memberResource=memberView?protectedResource:undefined;
   const plan=useDemoPlan();
   const customEditor=useCustomBookEditor();
   const customDefinition=memberView&&plan.privateBooks?.definitions.some(d=>d.id===book.id)&&book.uses.some(u=>u.privateUse);
@@ -97,6 +100,7 @@ export default function BookResourceRow({
   const defaultDetails = density === "detailed";
   const replacement=memberView&&plan.privateBooks?.uses.find(u=>u.replacesResourceId===book.id&&u.courseId===decisionCourseId&&u.topicId===decisionTopicId);
   const replacementBook=replacement&&([...catalog.resources,...(plan.privateBooks?.definitions??[])].find(b=>b.id===replacement.resourceId));
+  const replacementProtected=useMemberResource(replacementBook ? replacementBook.id : "");
   const [undoError,setUndoError]=useState("");
   async function undoSubstitution(link=replacement){if(!link||!link.replacesResourceId)return;setUndoError("");if(!await plan.savePrivateBook({action:"undo_book_substitution",courseChoiceId:link.courseChoiceId,topicId:link.topicId,originalId:link.replacesResourceId}))setUndoError("Could not remove the substitution. Please try again.");}
   const effectiveSubstitutions=planningView&&memberView?(plan.privateBooks?.uses??[]).filter(u=>u.resourceId===book.id&&u.replacesResourceId&&(consolidatedContexts?.length?consolidatedContexts.some(c=>c.courseId===u.courseId&&c.topicId===u.topicId):u.courseId===decisionCourseId&&u.topicId===decisionTopicId)):[];
@@ -122,8 +126,9 @@ export default function BookResourceRow({
   const optional = book.uses.some(use => use.optional);
   // Defense in depth: restricted resources must not expose external URLs,
   // even if a link-level flag was accidentally overlooked.
-  const visibleLinks = book.memberOnly ? [] : book.links.filter(link =>
+  const publicLinks = book.memberOnly ? [] : book.links.filter(link =>
     /^https:\/\//.test(link.url));
+  const visibleLinks=[...new Map([...publicLinks,...(memberResource?.links??[])].map(link=>[link.url,link])).values()];
   const roleNames:Record<string,string> = {
     Main:"Main Text",Supporting:"Supporting Text",Reference:"Reference Text",
   };
@@ -171,7 +176,7 @@ export default function BookResourceRow({
   const mixedChoice = choiceUses.length > 0 && choiceUses.length < book.uses.length;
   const hasRationale=Boolean(book.rationale||additionalRationales.length);
   const hasGuidance=Boolean(book.formats||book.save||book.print||book.maySub||
-    (memberView&&(book.discount||book.discountCode)));
+    (memberView&&(memberResource?.discount||memberResource?.discountCode)));
   const hasPublicMemberNote=Boolean(book.memberOnly&&!memberView&&!hasMemberAccessNote);
   const hasDetailedPrimary=Boolean(publicNote||hasGuidance||hasPublicMemberNote||
     false);
@@ -181,7 +186,7 @@ export default function BookResourceRow({
     const replacementStatus=plan.bookDecisions?.resources.find(r=>r.resourceId===replacement.resourceId)?.status??"use";
     const replacementResource={...replacementBook,type:"type" in replacementBook?replacementBook.type:null,rationale:"rationale" in replacementBook?replacementBook.rationale:("notes" in replacementBook?replacementBook.notes:null),memberOnly:"memberOnly" in replacementBook?replacementBook.memberOnly:false,links:replacementBook.links??[],uses:[]} as ResourceBook;
     const replacementPrep=plan.bookPreparation?.find(r=>r.resourceId===replacement.resourceId);
-    const replacementLinks=replacementResource.memberOnly?[]:replacementResource.links.filter(l=>/^https:\/\//.test(l.url));
+    const replacementLinks=[...new Map([...(replacementResource.memberOnly?[]:replacementResource.links.filter(l=>/^https:\/\//.test(l.url))),...(memberView?replacementProtected?.links??[]:[])].map(l=>[l.url,l])).values()];
     const changeReplacement=(value:import("./book-decisions.mjs").BookStatus)=>{if(!decisionCourseId)return;plan.setBookDecision(decisionCourseId,decisionTopicId,replacement.resourceId,value);if(plan.bookPreparation&&["need","have","borrow"].includes(value)){const initial=smartPreparationDefault(replacementResource,value);if(initial)plan.setBookPreparation(replacement.resourceId,{action:"ensure_smart",formatId:crypto.randomUUID(),...initial});}};
     return <article className="bk-book-row bk-replaced-row">
       <div className="bk-replacement-primary">
@@ -190,6 +195,7 @@ export default function BookResourceRow({
           <div className="bk-replacement-label"><Replace size={13} aria-hidden="true"/> Substitute</div>
           <div className="bk-book-heading-text"><span className="bk-book-title-line"><strong>{replacementBook.title}</strong></span>{(replacementBook.author||replacementBook.isbn)&&<span className="bk-book-byline">{replacementBook.author?"by "+replacementBook.author:""}{replacementBook.author&&replacementBook.isbn?" · ":""}{replacementBook.isbn?"ISBN/ASIN: "+replacementBook.isbn:""}</span>}</div>
           <p className="bk-book-scope-only">Scope: {bookTermSummary(book)}</p>
+          {memberView&&(replacementProtected?.discount||replacementProtected?.discountCode)&&<div className="bk-book-guidance-line bk-book-discount">{replacementProtected.discount&&<span>{replacementProtected.discount}</span>}{replacementProtected.discountCode&&<span><strong>Code:</strong> {replacementProtected.discountCode}</span>}</div>}
           {replacementLinks.length>0&&<div className="bk-book-links">{replacementLinks.map((link,i)=><a key={i} href={link.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={12}/>{link.label}</a>)}</div>}
           <details className="bk-original-reference"><summary><span>Original recommendation</span><strong>{book.title}</strong></summary><div className="bk-original-reference-body"><ResourceCover book={book} mini/><div>{book.author&&<span className="bk-book-byline">by {book.author}</span>}{book.isbn&&<span className="bk-book-byline">ISBN/ASIN: {book.isbn}</span>}{book.rationale&&<p>{book.rationale}</p>}{additionalRationales.map((text,i)=><p key={i}>{text}</p>)}{visibleLinks.length>0&&<div className="bk-book-links">{visibleLinks.map((link,i)=><a key={i} href={link.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={12}/>{link.label}</a>)}</div>}</div></div></details>
           {undoError&&<small role="alert">{undoError}</small>}
@@ -330,12 +336,12 @@ export default function BookResourceRow({
               {book.maySub && <div className="bk-book-guidance-line bk-book-may-sub">
                 <strong>➜ May sub</strong><span>{book.maySub}</span>
               </div>}
-              {memberView && (book.discount||book.discountCode) &&
+              {memberView && (memberResource?.discount||memberResource?.discountCode) &&
                 <div className="bk-book-guidance-line bk-book-discount">
                   <strong>Discount:</strong>
-                  {book.discount && <span>{book.discount}</span>}
-                  {book.discountCode && <span>
-                    <strong>Code:</strong> {book.discountCode}
+                  {memberResource?.discount && <span>{memberResource?.discount}</span>}
+                  {memberResource?.discountCode && <span>
+                    <strong>Code:</strong> {memberResource?.discountCode}
                   </span>}
                 </div>}
             </div>}

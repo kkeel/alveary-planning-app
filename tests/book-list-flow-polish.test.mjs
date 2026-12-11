@@ -25,7 +25,7 @@ assert.equal(noteExplainsMemberAccess(""), false);
 assert.match(row, /const hasPublicMemberNote=Boolean\(book\.memberOnly&&!memberView&&!hasMemberAccessNote\)/);
 assert.match(row, /hasPublicMemberNote && <p className="bk-book-member-note">/);
 assert.match(row, /Resource available to Alveary members only/);
-assert.match(row, /visibleLinks = book\.memberOnly \? \[\] : book\.links/,
+assert.match(row, /publicLinks = book\.memberOnly \? \[\] : book\.links/,
   "Protected resource links must remain absent");
 
 // Title/summary still open and close using buttons or native details, but

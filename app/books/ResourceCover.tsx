@@ -14,9 +14,8 @@ for(const a of catalog.assignments){const subject=editions.get(a.editionId);if(s
 export default function ResourceCover({book,mini=false,subject,shelf=false}:{book:Pick<ResourceBook,"id"|"title"|"author">;mini?:boolean;subject?:string;shelf?:boolean}){
  const [failed,setFailed]=useState(false);
  const plan=useDemoPlan();
- const legacyId=(covers.legacyResourceIds as Record<string,string>)[book.id];
  const local=(covers.newCoverIds as string[]).includes(book.id);
- const src=local?"/book-covers/"+encodeURIComponent(book.id)+".webp":legacyId?covers.imageBase+encodeURIComponent(legacyId)+".webp":null;
+ const src=local?"/book-covers/"+encodeURIComponent(book.id)+".webp":null;
  // Private covers retain their first persisted curricular subject even after disconnecting.
  const primarySubject=plan.privateBooks?.definitions.find(d=>d.id===book.id)?.primarySubject;
  const tone=publishedSubjects.get(book.id)??primarySubject??(book.id.startsWith("custom-")?undefined:subject);
