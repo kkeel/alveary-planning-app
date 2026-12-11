@@ -1,5 +1,5 @@
 "use client";
-import {useMemo,useState,useRef,useEffect,type DragEvent,type CSSProperties,type ReactNode} from "react";
+import {useMemo,useState,useRef,useEffect,type DragEvent,type CSSProperties,type ReactNode,type MouseEvent} from "react";
 import {useCurriculum} from "../components/CurriculumProvider";
 import {useDemoPlan} from "../components/DemoPlanContext";
 import {resolveActivities,type Activity} from "./activity-resolver.mjs";
@@ -20,6 +20,7 @@ export default function SchedulingPage(){
  const [loopName,setLoopName]=useState(""),[activeLoop,setActiveLoop]=useState(dailyWorkId);
  const [orientation,setOrientation]=useState<"Student"|"Day">("Student");
  const [editing,setEditing]=useState<string|null>(null);
+ const [overviewOnly,setOverviewOnly]=useState(false);
  const [density,setDensity]=useState<"Compact"|"Comfortable">("Compact");
  const [weeklyLayout,setWeeklyLayout]=useState<"Compare"|"Expanded">("Compare");
  const [loopOrientation,setLoopOrientation]=useState<"Student"|"Loop">("Student");
@@ -51,11 +52,11 @@ export default function SchedulingPage(){
   else if(d)setState(s=>addWeekday(s,newId,key,d,section));
  };
  function startDrag(e:DragEvent,kind:"weekday"|"loop"|"activity",id:string){
-  drag.current={kind,id};setDragging(true);e.dataTransfer.effectAllowed=kind==="activity"?"copy":"move";e.dataTransfer.setData("text/plain",id);
+  drag.current={kind,id};setEditing(null);setDragging(true);e.dataTransfer.effectAllowed=kind==="activity"?"copy":"move";e.dataTransfer.setData("text/plain",id);
  }
  function endDrag(){drag.current=null;setDragging(false);setDropTarget("");}
- function targetOver(e:DragEvent,target:string,valid:boolean){if(!valid){e.dataTransfer.dropEffect="none";return;}e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect=drag.current?.kind==="activity"?"copy":"move";setDropTarget(target);}
- function showMenu(e:React.MouseEvent<HTMLButtonElement>,id:string){if(editing===id){setEditing(null);return;}const r=e.currentTarget.getBoundingClientRect();setMenuPosition({left:Math.max(8,Math.min(window.innerWidth-230,r.right-220)),top:Math.max(8,Math.min(window.innerHeight-240,r.bottom+4))});setEditing(id);}
+ function targetOver(e:DragEvent,target:string,valid:boolean){if(!valid){e.stopPropagation();e.dataTransfer.dropEffect="none";setDropTarget("");return;}e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect=drag.current?.kind==="activity"?"copy":"move";setDropTarget(target);}
+ function showMenu(e:MouseEvent<HTMLButtonElement>,id:string){if(editing===id){setEditing(null);return;}const r=e.currentTarget.getBoundingClientRect();setMenuPosition({left:Math.max(8,Math.min(window.innerWidth-230,r.right-220)),top:Math.max(8,Math.min(window.innerHeight-240,r.bottom+4))});setEditing(id);}
  function menu(children:ReactNode){return <div ref={menuRef} className="sc-popover" style={{top:menuPosition.top,left:menuPosition.left}}>{children}</div>;}
  function slot(target:string,valid:boolean,onDrop:(e:DragEvent)=>void){return <div aria-hidden="true" className={"sc-drop-slot"+(dragging&&valid?" sc-slot-ready":"")+(dropTarget===target&&valid?" sc-slot-active":"")} onDragOver={e=>targetOver(e,target,valid)} onDragLeave={()=>setDropTarget(v=>v===target?"":v)} onDrop={onDrop}/>;}
  function dropDay(e:DragEvent,d:string,section:string,studentId:string,beforeId?:string){
@@ -89,11 +90,11 @@ export default function SchedulingPage(){
  }
  function loopCard(p:LoopEntry,i:number,studentId?:string){
   const open=editing===p.id;
-  return <article className="sc-tile" style={tint(p.key)} key={p.id} draggable={!open} onDragStart={e=>startDrag(e,"loop",p.id)} onDragEnd={endDrag} onDragOver={e=>targetOver(e,"l:"+p.id,canLoop(studentId))} onDrop={e=>dropLoop(e,p.loopId,p.id,studentId)}>
-  <div className="sc-tile-top"><span className="sc-grip" title="Drag to move" aria-hidden="true">⠿</span><strong>{i+1}. {titleFor(p.key)}</strong><button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,p.id)}>⋯</button><button className="sc-remove" type="button" aria-label={"Remove "+titleFor(p.key)} onClick={()=>{setState(s=>removeLoopEntry(s,p.id));setEditing(null);}}>×</button></div><small>{lookup.get(p.key)?.a.studentName} · {duration(p.key)} min</small>
-  {open&&<div className="sc-tile-actions"><select aria-label="Move to group" value={p.loopId} onChange={e=>{const target=e.target.value;setState(s=>moveLoopEntry(s,p.id,target));setEditing(null);}}><option value={dailyWorkId}>Daily work</option>{state.loops.map(l=><option key={l.id} value={l.id}>{l.title}</option>)}</select>
-   <button type="button" aria-label="Move earlier in loop" onClick={()=>setState(s=>reorderLoop(s,p.id,-1))}>↑</button>
-   <button type="button" aria-label="Move later in loop" onClick={()=>setState(s=>reorderLoop(s,p.id,1))}>↓</button>
+  return <article className={"sc-tile"+(dropTarget==="l:"+p.id?" sc-card-target":"")} style={tint(p.key)} key={p.id} draggable={!open} onDragStart={e=>startDrag(e,"loop",p.id)} onDragEnd={endDrag} onDragOver={e=>targetOver(e,"l:"+p.id,canLoop(studentId))} onDrop={e=>dropLoop(e,p.loopId,p.id,studentId)}>
+  <div className="sc-tile-top"><span className="sc-grip" title="Drag to move" aria-hidden="true">⠿</span><strong>{i+1}. {titleFor(p.key)}</strong><button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,p.id)}>⋯</button><button className="sc-remove" type="button" aria-label={"Remove "+titleFor(p.key)} onClick={()=>{setState(s=>removeLoopEntry(s,p.id));setEditing(null);}}>×</button></div><small>{!studentId&&lookup.get(p.key)?.a.studentName?lookup.get(p.key)?.a.studentName+" · ":""}{duration(p.key)} min</small>
+  {open&&menu(<div className="sc-tile-actions"><select aria-label="Move to group" value={p.loopId} onChange={e=>{const target=e.target.value;setState(s=>moveLoopEntry(s,p.id,target));setEditing(null);}}><option value={dailyWorkId}>Daily work</option>{state.loops.map(l=><option key={l.id} value={l.id}>{l.title}</option>)}</select>
+   <button type="button" aria-label="Move earlier in loop" onClick={()=>setState(s=>reorderLoop(s,p.id,-1,studentId))}>↑</button>
+   <button type="button" aria-label="Move later in loop" onClick={()=>setState(s=>reorderLoop(s,p.id,1,studentId))}>↓</button>
    <button type="button" onClick={()=>{setState(s=>removeLoopEntry(s,p.id));setEditing(null);}}>Remove</button>
   </div>)}</article>;
  }
@@ -106,6 +107,7 @@ export default function SchedulingPage(){
    {!rows.length&&<p className="sc-empty">{dragging&&valid?"Drop activity here":"—"}</p>}
   </div>;
  }
+ function weekTotals(){return <div className="sc-totals-scroll"><table className="sc-totals"><caption>Week at a glance · minutes per student</caption><thead><tr><th scope="col">Student</th>{weekdays.map(d=><th scope="col" key={d}>{d.slice(0,3)}</th>)}</tr></thead><tbody>{shownStudents.map(s=><tr key={s.id}><th scope="row">{s.displayName}</th>{weekdays.map(d=>{const morning=dayRows(state,d,"Morning",s.id).reduce((n,p)=>n+duration(p.key),0),afternoon=dayRows(state,d,"Afternoon",s.id).reduce((n,p)=>n+duration(p.key),0);return <td key={d}><button type="button" title="Open this day" onClick={()=>{setDay(d);setStudent(s.id);setView("Daily");}}>{morning+afternoon}<small>{morning} / {afternoon}</small></button></td>;})}</tr>)}</tbody></table></div>;}
  function comparison(){
   const cols=orientation==="Student"?weekdays:shownStudents.map(s=>s.id);
   const lanes=orientation==="Student"?shownStudents.map(s=>({key:s.id,title:s.displayName})):weekdays.map(d=>({key:d,title:d}));
@@ -190,7 +192,7 @@ export default function SchedulingPage(){
    })}</div>;})}
   </aside>}
   <section className="sc-workspace">
-   {view==="Weekly"&&<><h2>Weekly rhythm</h2>{weeklyLayout==="Compare"?comparison():orientation==="Student"?shownStudents.map(studentWeek):weekdays.map(dayBoard)}</>}
+   {view==="Weekly"&&<><div className="sc-view-heading"><h2>Weekly rhythm</h2><button type="button" aria-pressed={overviewOnly} onClick={()=>setOverviewOnly(v=>!v)}>{overviewOnly?"Show activities":"Totals only"}</button></div>{weekTotals()}{!overviewOnly&&(weeklyLayout==="Compare"?comparison():orientation==="Student"?shownStudents.map(studentWeek):weekdays.map(dayBoard))}</>}
    {view==="Daily"&&<><div className="sc-view-heading"><h2>Daily rhythm</h2><select aria-label="View day" value={day} onChange={e=>setDay(e.target.value)}>{weekdays.map(d=><option key={d}>{d}</option>)}</select></div>{dayBoard(day)}</>}
    {view==="Agenda"&&<><h2>Weekly agenda</h2>{agendaOrientation==="Day"?weekdays.map(d=><section className="sc-agenda-group" key={d}><h3>{d}</h3><div className="sc-agenda-columns" style={{gridTemplateColumns:"repeat("+Math.max(1,shownStudents.length)+",minmax(150px,1fr))"}}>{shownStudents.map(s=>agendaStudent(s,d))}</div></section>):shownStudents.map(s=><section className="sc-agenda-group" key={s.id}><h3>{s.displayName}</h3>{weekdays.map(d=>agendaStudent(s,d))}</section>)}</>}
    {view==="Loop"&&<><h2>Daily work &amp; loops</h2><p className="sc-preview">Daily work repeats each school day. Loops rotate independently of weekday placement.</p>
