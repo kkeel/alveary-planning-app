@@ -7,7 +7,7 @@ import {weekdays,sections,dailyWorkId,studentForKey,dropWeekday,moveLoopEntry,em
 import {subjectColor} from "../courses/legacy-subject-colors.mjs";
 import "./scheduling.css";
 
-type View="Weekly"|"Daily"|"Agenda"|"Loop";
+type View="Weekly"|"Daily"|"Loop";
 type Row=Activity["recommendations"][number];
 const manual:Row={id:"manual",text:"Set your own intention",weekly:null,minutes:null,weeklyPlus:false,minutesPlus:false,period:null,teacher:null,gradeBand:null,note:null};
 const id=()=>crypto.randomUUID();
@@ -15,18 +15,18 @@ const id=()=>crypto.randomUUID();
 export default function SchedulingPage(){
  const {courses:catalog}=useCurriculum(),plan=useDemoPlan();
  const {activities,issues}=useMemo(()=>resolveActivities(catalog,plan),[catalog,plan]);
- const [view,setView]=useState<View>("Weekly"),[student,setStudent]=useState(""),[search,setSearch]=useState(""),[day,setDay]=useState("Monday");
+ const [view,setView]=useState<View>("Weekly"),[student,setStudent]=useState(""),[search,setSearch]=useState("");
  const [desk,setDesk]=useState(true),[choices,setChoices]=useState<Record<string,string>>({}),[state,setState]=useState(emptySchedule);
  const [loopName,setLoopName]=useState(""),[activeLoop,setActiveLoop]=useState(dailyWorkId);
- const [orientation,setOrientation]=useState<"Student"|"Day">("Student");
  const [editing,setEditing]=useState<string|null>(null);
- const [overviewOnly,setOverviewOnly]=useState(false);
+ const [showTotals,setShowTotals]=useState(false);
+ const [quickLook,setQuickLook]=useState<{day:string;studentId:string}|null>(null);
+ const [picker,setPicker]=useState<{day?:string;section?:string;loopId?:string;studentId:string}|null>(null);
+ const [pickerSearch,setPickerSearch]=useState("");
+ useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key==="Escape"){setPicker(null);setQuickLook(null);}};document.addEventListener("keydown",close);return()=>document.removeEventListener("keydown",close);},[]);
  const [density,setDensity]=useState<"Compact"|"Comfortable">("Compact");
- const [weeklyLayout,setWeeklyLayout]=useState<"Compare"|"Expanded">("Compare");
  const [loopOrientation,setLoopOrientation]=useState<"Student"|"Loop">("Student");
- const [agendaOrientation,setAgendaOrientation]=useState<"Student"|"Day">("Day");
  const [dropTarget,setDropTarget]=useState("");
- const [groupOpen,setGroupOpen]=useState<string[]>([]);
  const [menuPosition,setMenuPosition]=useState({top:0,left:0});
  const menuRef=useRef<HTMLDivElement|null>(null);
  useEffect(()=>{if(!editing)return;const close=(e:PointerEvent)=>{if(!menuRef.current?.contains(e.target as Node)&&!(e.target as Element)?.closest?.(".sc-more"))setEditing(null);};const key=(e:KeyboardEvent)=>{if(e.key==="Escape")setEditing(null);};const scroll=()=>setEditing(null);document.addEventListener("pointerdown",close);document.addEventListener("keydown",key);window.addEventListener("resize",scroll);window.addEventListener("scroll",scroll,true);return()=>{document.removeEventListener("pointerdown",close);document.removeEventListener("keydown",key);window.removeEventListener("resize",scroll);window.removeEventListener("scroll",scroll,true);};},[editing]);
@@ -104,38 +104,59 @@ export default function SchedulingPage(){
    <small>{rows.reduce((n,p)=>n+duration(p.key),0)} min</small>
    {rows.map(p=><div key={p.id}>{slot("before:"+p.id,valid,e=>dropDay(e,d,section,studentId,p.id))}{weekdayCard(p,studentId)}</div>)}
    {slot("end:"+target,valid,e=>dropDay(e,d,section,studentId))}
-   {!rows.length&&<p className="sc-empty">{dragging&&valid?"Drop activity here":"—"}</p>}
+   {!rows.length&&dragging&&valid&&<p className="sc-empty">Drop activity here</p>}
+   <button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPicker({day:d,section,studentId});}}>+ Add activity</button>
   </div>;
  }
- function weekTotals(){return <div className="sc-totals-scroll"><table className="sc-totals"><caption>Week at a glance · minutes per student</caption><thead><tr><th scope="col">Student</th>{weekdays.map(d=><th scope="col" key={d}>{d.slice(0,3)}</th>)}</tr></thead><tbody>{shownStudents.map(s=><tr key={s.id}><th scope="row">{s.displayName}</th>{weekdays.map(d=>{const morning=dayRows(state,d,"Morning",s.id).reduce((n,p)=>n+duration(p.key),0),afternoon=dayRows(state,d,"Afternoon",s.id).reduce((n,p)=>n+duration(p.key),0);return <td key={d}><button type="button" title="Open this day" onClick={()=>{setStudent(s.id);jumpToDay(d);}}>{morning+afternoon}<small>{morning} / {afternoon}</small></button></td>;})}</tr>)}</tbody></table></div>;}
- function jumpToDay(d:string){setDay(d);setView("Daily");}
+ function weekTotals(){return <div className="sc-totals-scroll"><table className="sc-totals"><caption>Week at a glance · minutes per student</caption><thead><tr><th scope="col">Student</th>{weekdays.map(d=><th scope="col" key={d}>{d.slice(0,3)}</th>)}</tr></thead><tbody>{shownStudents.map(s=><tr key={s.id}><th scope="row">{s.displayName}</th>{weekdays.map(d=>{const morning=dayRows(state,d,"Morning",s.id).reduce((n,p)=>n+duration(p.key),0),afternoon=dayRows(state,d,"Afternoon",s.id).reduce((n,p)=>n+duration(p.key),0);return <td key={d}><button type="button" title="Quick look at this day" onClick={()=>{setQuickLook({day:d,studentId:s.id});}}>{morning+afternoon}<small>{morning} / {afternoon}</small></button></td>;})}</tr>)}</tbody></table></div>;}
+ function jumpToDay(d:string){setView("Daily");requestAnimationFrame(()=>document.getElementById("sc-day-"+d)?.scrollIntoView({block:"start"}));}
  function dragDestinations(){
-  if(!dragging||!drag.current)return null;
+  if(!dragging||!drag.current||view!=="Daily")return null;
   const item=drag.current;
   const key=item.kind==="activity"?item.id:item.kind==="weekday"?state.weekday.find(p=>p.id===item.id)?.key:state.entries.find(p=>p.id===item.id)?.key;
   const sid=key?studentForKey(key):null;
   if(!sid)return null;
-  const targets=view==="Loop"?[{id:dailyWorkId,title:"Daily work"},...state.loops]:[];
-  return <div className="sc-destinations" aria-label="Quick drop destinations"><strong>Drop at end of</strong>{view==="Loop"?targets.map(t=><div key={t.id} className={dropTarget==="jump:"+t.id?"sc-destination sc-zone-target":"sc-destination"} onDragOver={e=>targetOver(e,"jump:"+t.id,canLoop(sid))} onDrop={e=>dropLoop(e,t.id,undefined,sid)}>{t.title}</div>):weekdays.map(d=><div className="sc-destination-day" key={d}><span>{d.slice(0,3)}</span>{sections.map(section=><div key={section} className={dropTarget==="jump:"+d+section?"sc-destination sc-zone-target":"sc-destination"} onDragOver={e=>targetOver(e,"jump:"+d+section,canDay(sid))} onDrop={e=>dropDay(e,d,section,sid)}>{section==="Morning"?"AM":"PM"}</div>)}</div>)}</div>;
+  const draggedTitle=key?titleFor(key):"Activity";
+  return <div className="sc-destinations" aria-label="Quick drop destinations"><div className="sc-destination-label"><strong>Move {draggedTitle}</strong><small>{lookup.get(key??"")?.a.studentName} · Drop at end of a section</small></div>{weekdays.map(d=><div className="sc-destination-day" key={d}><strong>{d}</strong><div>{sections.map(section=><div key={section} className={dropTarget==="jump:"+d+section?"sc-destination sc-zone-target":"sc-destination"} onDragOver={e=>targetOver(e,"jump:"+d+section,canDay(sid))} onDragLeave={()=>setDropTarget(v=>v==="jump:"+d+section?"":v)} onDrop={e=>dropDay(e,d,section,sid)}>{section}</div>)}</div></div>)}</div>;
  }
- function comparison(){
-  const cols=orientation==="Student"?weekdays:shownStudents.map(s=>s.id);
-  const lanes=orientation==="Student"?shownStudents.map(s=>({key:s.id,title:s.displayName})):weekdays.map(d=>({key:d,title:d}));
-  return <div className="sc-comparison-scroll"><div className="sc-comparison" style={{gridTemplateColumns:"minmax(88px,105px) repeat("+Math.max(1,cols.length)+",minmax(135px,1fr))"}}>
-   <div className="sc-compare-head">{orientation==="Student"?"Student":"Day"}</div>{cols.map(c=><div className="sc-compare-head" key={c}>{orientation==="Student"?c:shownStudents.find(s=>s.id===c)?.displayName}</div>)}
-   {lanes.map(l=><div className="sc-compare-lane" key={l.key}><div className="sc-lane-label"><strong>{l.title}</strong></div>{cols.map(c=>{const d=orientation==="Student"?c:l.key,sid=orientation==="Student"?l.key:c;return <div className="sc-compare-cell" key={c}>{sections.map(section=><div key={section}><div className="sc-mini-section">{section==="Morning"?"Morning":"Afternoon"}</div>{daySection(d,section,sid)}</div>)}</div>;})}</div>)}
-  </div></div>;
+ function addPickerActivity(a:Activity,r:Row){
+  if(!picker||a.studentId!==picker.studentId)return;
+  const key=intentKey(a.key,r.id),minutes=duration(key);
+  if(minutes<=0)return;
+  const newId=id();
+  if(a.method==="Choose one")setChoices(c=>({...c,[a.key]:r.id}));
+  if(picker.loopId){const loopId=picker.loopId;setState(s=>addLoopEntry(s,newId,key,loopId));}
+  else if(picker.day&&picker.section){const d=picker.day,section=picker.section;setState(s=>addWeekday(s,newId,key,d,section));}
+ }
+ function activityPicker(){
+  if(!picker)return null;
+  const options=activities.filter(a=>a.studentId===picker.studentId&&(a.title+" "+a.subject).toLowerCase().includes(pickerSearch.toLowerCase()));
+  return <div className="sc-modal-shade" onClick={()=>setPicker(null)}><section role="dialog" aria-modal="true" aria-label="Add activity" className="sc-picker" onClick={e=>e.stopPropagation()}>
+   <div className="sc-view-heading"><h2>Add activity</h2><button type="button" aria-label="Close activity picker" onClick={()=>setPicker(null)}>×</button></div>
+   <p className="sc-preview">{plan.students.find(s=>s.id===picker.studentId)?.displayName} · {picker.loopId?(picker.loopId===dailyWorkId?"Daily work":state.loops.find(l=>l.id===picker.loopId)?.title):picker.day+" · "+picker.section}</p>
+   <input autoFocus type="search" placeholder="Find an activity…" aria-label="Search activities to add" value={pickerSearch} onChange={e=>setPickerSearch(e.target.value)}/>
+   <div className="sc-picker-list">{options.map(a=><article key={a.key}><strong>{a.title}</strong>{rowsFor(a).map(r=>{const key=intentKey(a.key,r.id),minutes=duration(key),ready=["Ready","Choose recommendation","No applicable recommendation"].includes(a.status);return <div className="sc-picker-row" key={r.id}><span>{r.note||r.gradeBand||""} {r.weekly??"—"} × {minutes||"—"} min {a.method==="Choose one"&&a.recommendedIds.includes(r.id)?" · Recommended":""}</span>{ready&&<><label className="sc-picker-duration">Minutes<input type="number" min="1" max="1440" value={state.intentions[key]?.minutes??r.minutes??""} onChange={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>0&&n<=1440)setState(s=>changeIntent(s,key,{minutes:n}));}}/></label><button type="button" disabled={minutes<=0} onClick={()=>addPickerActivity(a,r)}>+ Add</button></>}{!ready&&<small>{a.status}</small>}</div>;})}</article>)}{!options.length&&<p>No matching activities.</p>}</div>
+   <button type="button" onClick={()=>setPicker(null)}>Done</button>
+  </section></div>;
+ }
+ function quickLookPanel(){
+  if(!quickLook)return null;
+  const d=quickLook.day;
+  return <div className="sc-modal-shade" onClick={()=>setQuickLook(null)}><section role="dialog" aria-modal="true" aria-label="Compare students on a day" className="sc-quick-look" onClick={e=>e.stopPropagation()}>
+   <div className="sc-view-heading"><h2>{d} · Quick look</h2><button type="button" aria-label="Close quick look" onClick={()=>setQuickLook(null)}>×</button></div>
+   <div className="sc-loop-grid">{plan.students.map(s=><section className={"sc-quick-student"+(s.id===quickLook.studentId?" sc-quick-current":"")} key={s.id}><h3>{s.displayName}</h3>{sections.map(section=>{const rows=dayRows(state,d,section,s.id);return <div key={section}><h4>{section} · {rows.reduce((n,p)=>n+duration(p.key),0)} min</h4>{rows.map(p=><div key={p.id} className="sc-quick-row" style={tint(p.key)}>{titleFor(p.key)} <small>{duration(p.key)} min</small></div>)}</div>;})}</section>)}</div>
+  </section></div>;
  }
  function studentWeek(s:typeof shownStudents[number]){
   return <section key={s.id} className="sc-student-week"><h3>{s.displayName}</h3><div className="sc-board-scroll"><div className="sc-board">
-   {weekdays.map(d=><h3 key={d}>{d}</h3>)}
+   {weekdays.map(d=><h3 key={d} className="sc-weekday-heading">{d}<button type="button" className="sc-look-button" aria-label={"Quick look at "+d+" for "+s.displayName} title="Compare students on this day" onClick={()=>setQuickLook({day:d,studentId:s.id})}>◫</button></h3>)}
    {weekdays.map(d=>daySection(d,"Morning",s.id))}
    <div className="sc-section-divider">Afternoon Work</div>
    {weekdays.map(d=>daySection(d,"Afternoon",s.id))}
   </div></div></section>;
  }
  function dayBoard(d:string){
-  return <section key={d} className="sc-student-week"><h3>{d}</h3><div className="sc-board-scroll"><div className="sc-board sc-family-day" style={{gridTemplateColumns:"repeat("+Math.max(1,shownStudents.length)+", minmax(145px,1fr))",minWidth:Math.max(1,shownStudents.length)*150}}>
+  return <section key={d} id={"sc-day-"+d} className="sc-student-week"><h3>{d}</h3><div className="sc-board-scroll"><div className="sc-board sc-family-day" style={{gridTemplateColumns:"repeat("+Math.max(1,shownStudents.length)+", minmax(145px,1fr))",minWidth:Math.max(1,shownStudents.length)*150}}>
    {shownStudents.map(s=><h3 key={s.id}>{s.displayName}</h3>)}
    {shownStudents.map(s=>daySection(d,"Morning",s.id))}
    <div className="sc-section-divider">Afternoon Work</div>
@@ -149,21 +170,16 @@ export default function SchedulingPage(){
    <small>{rows.reduce((n,p)=>n+duration(p.key),0)} min {groupId===dailyWorkId?"per day":"per rotation"}</small>
    {rows.map((p,i)=><div key={p.id}>{slot("before:"+p.id,valid,e=>dropLoop(e,groupId,p.id,studentId))}{loopCard(p,i,studentId)}</div>)}
    {slot("end:"+target,valid,e=>dropLoop(e,groupId,undefined,studentId))}
-   {!rows.length&&<p className="sc-empty">{dragging&&valid?"Drop activity here":"No activities yet"}</p>}
+   {!rows.length&&dragging&&valid&&<p className="sc-empty">Drop activity here</p>}
+   {studentId&&<button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPicker({loopId:groupId,studentId});}}>+ Add activity</button>}
   </section>;
- }
- function agendaStudent(s:typeof shownStudents[number],d:string){
-  return <section className="sc-agenda-student" key={s.id+":"+d}><h3>{agendaOrientation==="Day"?s.displayName:d}</h3>{sections.map(section=><div key={section}><h4>{section}</h4>{daySection(d,section,s.id)}</div>)}</section>;
  }
  return <div className={"sc-page"+(density==="Compact"?" sc-compact":"")+(dragging?" sc-dragging":"")}>
   <h1>Scheduling</h1>
   <p className="lead">Create a rhythm that works for your family.</p>
   <p className="sc-preview">Practice workspace · Changes are temporary and reset when you leave or refresh.</p>
   <div className="sc-toolbar">
-   <div className="sc-tabs" role="group" aria-label="Scheduling view">{(["Weekly","Daily","Agenda","Loop"] as View[]).map(v=><button key={v} type="button" aria-pressed={view===v} onClick={()=>setView(v)}>{v}</button>)}</div>
-   {view==="Weekly"&&<div className="sc-tabs" role="group" aria-label="Organize weekly schedule">{(["Student","Day"] as const).map(o=><button type="button" key={o} aria-pressed={orientation===o} onClick={()=>setOrientation(o)}>By {o.toLowerCase()}</button>)}</div>}
-   {view==="Weekly"&&<div className="sc-tabs" role="group" aria-label="Weekly layout">{(["Compare","Expanded"] as const).map(v=><button key={v} type="button" aria-pressed={weeklyLayout===v} onClick={()=>setWeeklyLayout(v)}>{v}</button>)}</div>}
-   {view==="Agenda"&&<div className="sc-tabs" role="group" aria-label="Agenda organization">{(["Student","Day"] as const).map(v=><button key={v} type="button" aria-pressed={agendaOrientation===v} onClick={()=>setAgendaOrientation(v)}>By {v.toLowerCase()}</button>)}</div>}
+   <div className="sc-tabs" role="group" aria-label="Scheduling view">{(["Weekly","Daily","Loop"] as View[]).map(v=><button key={v} type="button" aria-pressed={view===v} onClick={()=>setView(v)}>{v}</button>)}</div>
    {view==="Loop"&&<div className="sc-tabs" role="group" aria-label="Loop organization">{(["Student","Loop"] as const).map(v=><button key={v} type="button" aria-pressed={loopOrientation===v} onClick={()=>setLoopOrientation(v)}>By {v.toLowerCase()}</button>)}</div>}
    <button type="button" onClick={()=>setDensity(v=>v==="Compact"?"Comfortable":"Compact")}>{density==="Compact"?"Comfortable":"Compact"} cards</button>
    <label className="sc-filter">Student <select value={student} onChange={e=>setStudent(e.target.value)}><option value="">All students</option>{plan.students.map(s=><option key={s.id} value={s.id}>{s.displayName} · Grade {s.gradeLevel??"not set"}</option>)}</select></label>
@@ -175,7 +191,7 @@ export default function SchedulingPage(){
    <h2>Scheduling Desk</h2><input type="search" aria-label="Find activities" placeholder="Find an activity…" value={search} onChange={e=>setSearch(e.target.value)}/>
    <small>{inDesk.length} activities</small>
    {!inDesk.length&&<p className="sc-empty">Assign courses or topics in My Plan to begin.</p>}
-   {[...deskGroups.entries()].map(([identity,group])=>{const groupExpanded=groupOpen.includes(identity)||group.length===1;return <div className="sc-desk-group" key={identity}>{group.length>1&&<button className="sc-group-heading" type="button" aria-expanded={groupExpanded} onClick={()=>setGroupOpen(old=>groupExpanded?old.filter(x=>x!==identity):[...old,identity])}><strong>{group[0].title}</strong><small>{group.map(a=>a.studentName).join(" · ")}</small><span>{groupExpanded?"−":"+"}</span></button>}{groupExpanded&&group.map(a=>{
+   {[...deskGroups.entries()].map(([identity,group])=><div className="sc-desk-group" key={identity}>{group.length>1&&<div className="sc-shared-heading"><strong>{group[0].title}</strong><small>{group[0].subject}</small></div>}{group.map(a=>{
     const open=expanded.includes(a.key),selected=choices[a.key]??"";
     const rows=rowsFor(a);
     return <article className="sc-activity" key={a.key}>
@@ -194,22 +210,22 @@ export default function SchedulingPage(){
        <div className="sc-fields">{(["weekly","minutes"] as const).map(field=><label key={field}>{field==="weekly"?"Times/week":"Minutes"}<input type="number" min="1" max={field==="weekly"?99:1440} value={intent?.[field]??r[field]??""} onChange={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>0&&n<=(field==="weekly"?99:1440))setState(s=>changeIntent(s,key,{[field]:n}));}}/></label>)}</div>
        <label>Placement suggestion<select value={section} onChange={e=>{const section=e.target.value;setState(s=>changeIntent(s,key,{section}));}}>{sections.map(s=><option key={s}>{s}</option>)}</select></label>
        <details><summary>Course connections</summary>{a.contexts.map((c,n)=><small key={n}>{catalog.courses.find(d=>d.id===c.courseId)?.title??a.title} · {c.arrangement}</small>)}</details></div>}
-       {ready&&<div className="sc-quick">{view==="Loop"?<button type="button" disabled={!activeLoop} onClick={()=>add(key,r)}>+ {activeLoop===dailyWorkId?"Daily work":"Add to loop"}</button>:(view==="Daily"?[day]:weekdays).map(d=><button type="button" key={d} title={"Add to "+d} onClick={()=>add(key,r,d)}>+ {d.slice(0,3)}</button>)}</div>}
+       {ready&&<div className="sc-quick">{view==="Loop"?<button type="button" disabled={!activeLoop} onClick={()=>add(key,r)}>+ {activeLoop===dailyWorkId?"Daily work":"Add to loop"}</button>:weekdays.map(d=><button type="button" key={d} title={"Add to "+d} onClick={()=>add(key,r,d)}>+ {d.slice(0,3)}</button>)}</div>}
       </div>;
      })}
      {!rowsFor(a).length&&<small>{a.status}</small>}
     </article>;
-   })}</div>;})}
+   })}</div>)}
   </aside>}
   <section className="sc-workspace">
    {dragDestinations()}
-   {view==="Weekly"&&<><div className="sc-view-heading"><h2>Weekly rhythm</h2><button type="button" aria-pressed={overviewOnly} onClick={()=>setOverviewOnly(v=>!v)}>{overviewOnly?"Show activities":"Totals only"}</button></div>{weekTotals()}{!overviewOnly&&(weeklyLayout==="Compare"?comparison():orientation==="Student"?shownStudents.map(studentWeek):weekdays.map(dayBoard))}</>}
-   {view==="Daily"&&<><div className="sc-view-heading"><h2>Daily rhythm</h2><select aria-label="View day" value={day} onChange={e=>setDay(e.target.value)}>{weekdays.map(d=><option key={d}>{d}</option>)}</select></div>{dayBoard(day)}</>}
-   {view==="Agenda"&&<><h2>Weekly agenda</h2>{agendaOrientation==="Day"?weekdays.map(d=><section className="sc-agenda-group" key={d}><h3>{d}</h3><div className="sc-agenda-columns" style={{gridTemplateColumns:"repeat("+Math.max(1,shownStudents.length)+",minmax(150px,1fr))"}}>{shownStudents.map(s=>agendaStudent(s,d))}</div></section>):shownStudents.map(s=><section className="sc-agenda-group" key={s.id}><h3>{s.displayName}</h3>{weekdays.map(d=>agendaStudent(s,d))}</section>)}</>}
+   {view==="Weekly"&&<><div className="sc-view-heading"><h2>Weekly rhythm</h2><button type="button" aria-expanded={showTotals} onClick={()=>setShowTotals(v=>!v)}>{showTotals?"Hide week totals":"Week at a glance"}</button></div>{showTotals&&weekTotals()}{shownStudents.map(studentWeek)}</>}
+   {view==="Daily"&&<><h2>Daily rhythm</h2><nav className="sc-day-jump" aria-label="Jump to day">{weekdays.map(d=><button key={d} type="button" onClick={()=>jumpToDay(d)}>{d}</button>)}</nav>{weekdays.map(dayBoard)}</>}
    {view==="Loop"&&<><h2>Daily work &amp; loops</h2><p className="sc-preview">Daily work repeats each school day. Loops rotate independently of weekday placement.</p>
     <form className="sc-loop-form" onSubmit={e=>{e.preventDefault();if(!loopName.trim())return;const loopId=id();setState(s=>addLoop(s,loopId,loopName));setActiveLoop(loopId);setLoopName("");}}><input aria-label="New loop name" placeholder="e.g. Fine Arts" value={loopName} onChange={e=>setLoopName(e.target.value)}/><button type="submit" disabled={!loopName.trim()}>Create loop</button></form>
     {loopOrientation==="Student"?shownStudents.map(s=><section className="sc-agenda-group" key={s.id}><h3>{s.displayName}</h3><div className="sc-loop-grid">{loopGroup(dailyWorkId,"Daily work",s.id)}{state.loops.map(l=>loopGroup(l.id,l.title,s.id))}</div></section>):[ {id:dailyWorkId,title:"Daily work"},...state.loops].map(l=><section className="sc-agenda-group" key={l.id}><h3>{l.title}</h3><div className="sc-loop-grid">{shownStudents.map(s=>loopGroup(l.id,s.displayName,s.id))}</div></section>)}
    </>}
   </section></div>
+  {activityPicker()}{quickLookPanel()}
  </div>;
 }
