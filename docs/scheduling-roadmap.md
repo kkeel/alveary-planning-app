@@ -1,5 +1,7 @@
 # Scheduling roadmap — 2027–28
 
+> **December 11, 2026 — owner-approved revision:** One mutable canonical catalog per school year, with a stable release ID. Refreshes update its rows transactionally and retain small audit reports, not full duplicate revisions. See [canonical-year-refresh.md](canonical-year-refresh.md). Earlier references to immutable per-refresh snapshots or release adoption are superseded; publication routes and year isolation remain in force.
+
 Owner decisions confirmed December 11, 2026. See curriculum-publishing-contract.md and curriculum-refresh-roadmap.md. Existing 2026–27 app remains untouched.
 
 ## Approved experience
