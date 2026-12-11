@@ -57,4 +57,17 @@ begin
  execute format('grant select, insert, update, delete on public.%I to service_role',t);
  end loop;
 end $$;
+alter table public.catalog_subjects add column catalog_active boolean not null default true;
+alter table public.catalog_grades add column catalog_active boolean not null default true;
+alter table public.catalog_plans add column catalog_active boolean not null default true;
+alter table public.catalog_editions add column catalog_active boolean not null default true;
+alter table public.catalog_resources add column catalog_active boolean not null default true;
+alter table public.catalog_resource_assignments add column catalog_active boolean not null default true;
+alter table public.catalog_course_choice_groups add column catalog_active boolean not null default true;
+alter table public.catalog_course_choice_tags add column catalog_active boolean not null default true;
+alter table public.catalog_supplies add column catalog_active boolean not null default true;
+alter table public.catalog_supply_assignments add column catalog_active boolean not null default true;
+alter table public.catalog_sample_schedules add column catalog_active boolean not null default true;
+alter table public.catalog_sample_placements add column catalog_active boolean not null default true;
+alter table public.catalog_publishers add column catalog_active boolean not null default true;
 commit;
