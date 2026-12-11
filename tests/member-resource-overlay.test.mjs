@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+test("member overlay uses verified session and never persists protected fields",()=>{
+ const provider=read("app/books/MemberResourceProvider.tsx");
+ assert.match(provider,/status!=="signed-in"\|\|!userId/);
+ assert.match(provider,/snapshot\?\.userId===userId/);
+ assert.match(provider,/cache:"no-store"/);
+ assert.match(provider,/controller\.abort\(\)/);
+ assert.match(provider,/setSnapshot\(null\)/);
+ assert.doesNotMatch(provider,/localStorage|sessionStorage|indexedDB/);
+ const endpoint=read("supabase/functions/member-curriculum-resources/index.ts");
+ assert.match(endpoint,/admin\.auth\.getUser/);
+ assert.match(endpoint,/grant\?\.access!=="demo"\|\|grant\?\.schoolYear!==year/);
+ assert.match(endpoint,/b\.delay_live_link\?\[\]/);
+ assert.match(endpoint,/private, no-store/);
+ const row=read("app/books/BookResourceRow.tsx");
+ assert.match(row,/memberView\?protectedResource:undefined/);
+ assert.match(row,/memberView && \(memberResource\?\.discount/);
+ assert.match(row,/memberView\?replacementProtected/);
+ const library=read("app/library/page.tsx");
+ assert.match(library,/useMemberResources\(\)/);
+});
