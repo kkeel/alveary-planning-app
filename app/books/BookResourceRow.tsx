@@ -100,6 +100,7 @@ export default function BookResourceRow({
   const defaultDetails = density === "detailed";
   const replacement=memberView&&plan.privateBooks?.uses.find(u=>u.replacesResourceId===book.id&&u.courseId===decisionCourseId&&u.topicId===decisionTopicId);
   const replacementBook=replacement&&([...catalog.resources,...(plan.privateBooks?.definitions??[])].find(b=>b.id===replacement.resourceId));
+  const replacementProtected=useMemberResource(replacementBook?.id??"");
   const [undoError,setUndoError]=useState("");
   async function undoSubstitution(link=replacement){if(!link||!link.replacesResourceId)return;setUndoError("");if(!await plan.savePrivateBook({action:"undo_book_substitution",courseChoiceId:link.courseChoiceId,topicId:link.topicId,originalId:link.replacesResourceId}))setUndoError("Could not remove the substitution. Please try again.");}
   const effectiveSubstitutions=planningView&&memberView?(plan.privateBooks?.uses??[]).filter(u=>u.resourceId===book.id&&u.replacesResourceId&&(consolidatedContexts?.length?consolidatedContexts.some(c=>c.courseId===u.courseId&&c.topicId===u.topicId):u.courseId===decisionCourseId&&u.topicId===decisionTopicId)):[];
@@ -185,7 +186,7 @@ export default function BookResourceRow({
     const replacementStatus=plan.bookDecisions?.resources.find(r=>r.resourceId===replacement.resourceId)?.status??"use";
     const replacementResource={...replacementBook,type:"type" in replacementBook?replacementBook.type:null,rationale:"rationale" in replacementBook?replacementBook.rationale:("notes" in replacementBook?replacementBook.notes:null),memberOnly:"memberOnly" in replacementBook?replacementBook.memberOnly:false,links:replacementBook.links??[],uses:[]} as ResourceBook;
     const replacementPrep=plan.bookPreparation?.find(r=>r.resourceId===replacement.resourceId);
-    const replacementLinks=replacementResource.memberOnly?[]:replacementResource.links.filter(l=>/^https:\/\//.test(l.url));
+    const replacementLinks=[...new Map([...(replacementResource.memberOnly?[]:replacementResource.links.filter(l=>/^https:\/\//.test(l.url))),...(memberView?replacementProtected?.links??[]:[])].map(l=>[l.url,l])).values()];
     const changeReplacement=(value:import("./book-decisions.mjs").BookStatus)=>{if(!decisionCourseId)return;plan.setBookDecision(decisionCourseId,decisionTopicId,replacement.resourceId,value);if(plan.bookPreparation&&["need","have","borrow"].includes(value)){const initial=smartPreparationDefault(replacementResource,value);if(initial)plan.setBookPreparation(replacement.resourceId,{action:"ensure_smart",formatId:crypto.randomUUID(),...initial});}};
     return <article className="bk-book-row bk-replaced-row">
       <div className="bk-replacement-primary">
