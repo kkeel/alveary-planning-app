@@ -1,0 +1,46 @@
+name: Curriculum refresh preflight
+on:
+  workflow_dispatch:
+    inputs:
+      publication_year:
+        description: Explicit target publication year (rollover requires code review)
+        type: choice
+        options:
+          - '2027-28'
+        default: '2027-28'
+        required: true
+  pull_request:
+    paths:
+      - 'scripts/curriculum/preflight.mjs'
+      - 'tests/curriculum-preflight.test.mjs'
+      - '.github/workflows/curriculum-refresh-preflight.yml'
+permissions:
+  contents: read
+concurrency:
+  group: curriculum-preflight
+  cancel-in-progress: false
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/curriculum-preflight.test.mjs
+  preflight:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate source year and scheduling methods (read only)
+        env:
+          PUBLICATION_YEAR: ${{ inputs.publication_year }}
+          AIRTABLE_CURRICULUM_READ_TOKEN: ${{ secrets.AIRTABLE_CURRICULUM_READ_TOKEN }}
+        run: node scripts/curriculum/preflight.mjs
