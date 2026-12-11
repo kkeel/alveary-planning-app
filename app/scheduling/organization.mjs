@@ -1,4 +1,5 @@
 export const weekdays=["Monday","Tuesday","Wednesday","Thursday","Friday"];
+export const dailyWorkId="daily-work";
 export const sections=["Morning","Afternoon"];
 export const emptySchedule=()=>({intentions:{},weekday:[],loops:[],entries:[]});
 export const intentKey=(activity,source)=>JSON.stringify([activity,source]);
@@ -19,7 +20,7 @@ export function removeWeekday(state,id){return {...state,weekday:state.weekday.f
 export function reorderWeekday(state,id,delta){
  const i=state.weekday.findIndex(p=>p.id===id);
  if(i<0)return state;
- const p=state.weekday[i],peers=state.weekday.filter(x=>x.day===p.day&&x.section===p.section);
+ const p=state.weekday[i],peers=state.weekday.filter(x=>x.day===p.day&&x.section===p.section&&studentForKey(x.key)===studentForKey(p.key));
  const target=peers[peers.findIndex(x=>x.id===id)+delta];
  if(!target)return state;
  const j=state.weekday.indexOf(target),weekday=[...state.weekday];
@@ -31,7 +32,7 @@ export function addLoop(state,id,title){
  return {...state,loops:[...state.loops,{id,title:title.trim()}]};
 }
 export function addLoopEntry(state,id,key,loopId){
- if(!state.loops.some(l=>l.id===loopId)||state.entries.some(e=>e.id===id))return state;
+ if((loopId!==dailyWorkId&&!state.loops.some(l=>l.id===loopId))||state.entries.some(e=>e.id===id))return state;
  return {...state,entries:[...state.entries,{id,key,loopId}]};
 }
 export function removeLoopEntry(state,id){return {...state,entries:state.entries.filter(e=>e.id!==id)};}
@@ -45,5 +46,31 @@ export function reorderLoop(state,id,delta){
  [entries[i],entries[j]]=[entries[j],entries[i]];
  return {...state,entries};
 }
-export function dayRows(state,day,section){return state.weekday.filter(p=>p.day===day&&p.section===section);}
+export function studentForKey(key){
+ try {const [activity]=JSON.parse(key);return JSON.parse(activity)[1]??null;}catch{return null;}
+}
+export function dayRows(state,day,section,studentId){
+ return state.weekday.filter(p=>p.day===day&&p.section===section&&(!studentId||studentForKey(p.key)===studentId));
+}
+// Moving within an organization retains entry identity. A target card means insert before it.
+function insertBefore(rows,entry,beforeId){
+ const remaining=rows.filter(p=>p.id!==entry.id);
+ const index=remaining.findIndex(p=>p.id===beforeId);
+ if(index<0)return [...remaining,entry];
+ return [...remaining.slice(0,index),entry,...remaining.slice(index)];
+}
+export function dropWeekday(state,id,day,section,studentId,beforeId){
+ const p=state.weekday.find(p=>p.id===id);
+ if(!p||!weekdays.includes(day)||!sections.includes(section)||studentForKey(p.key)!==studentId||beforeId===id)return state;
+ const target=state.weekday.find(p=>p.id===beforeId);
+ if(beforeId&&(!target||target.day!==day||target.section!==section||studentForKey(target.key)!==studentId))return state;
+ return {...state,weekday:insertBefore(state.weekday,{...p,day,section},beforeId)};
+}
+export function moveLoopEntry(state,id,loopId,beforeId){
+ const p=state.entries.find(e=>e.id===id);
+ if(!p||beforeId===id||(loopId!==dailyWorkId&&!state.loops.some(l=>l.id===loopId)))return state;
+ const target=state.entries.find(e=>e.id===beforeId);
+ if(beforeId&&(!target||target.loopId!==loopId))return state;
+ return {...state,entries:insertBefore(state.entries,{...p,loopId},beforeId)};
+}
 export function loopRows(state,loopId){return state.entries.filter(e=>e.loopId===loopId);}
