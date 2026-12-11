@@ -15,7 +15,7 @@ export function reorderWeekday(state:ScheduleState,id:string,delta:number):Sched
 export function addLoop(state:ScheduleState,id:string,title:string):ScheduleState;
 export function addLoopEntry(state:ScheduleState,id:string,key:string,loopId:string):ScheduleState;
 export function removeLoopEntry(state:ScheduleState,id:string):ScheduleState;
-export function reorderLoop(state:ScheduleState,id:string,delta:number):ScheduleState;
+export function reorderLoop(state:ScheduleState,id:string,delta:number,studentId?:string):ScheduleState;
 export function dayRows(state:ScheduleState,day:string,section:string,studentId?:string):WeekdayPlacement[];
 export function loopRows(state:ScheduleState,loopId:string):LoopEntry[];
 export function studentForKey(key:string):string|null;
