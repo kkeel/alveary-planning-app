@@ -1,0 +1,54 @@
+.sc-page {min-width:0}
+.sc-page .lead {margin-bottom:8px}
+.sc-page button,.sc-page select,.sc-page input {font:inherit;font-size:12px;color:var(--ink);border:1px solid var(--line);border-radius:4px;background:var(--surface);padding:7px 9px;min-width:0}
+.sc-page button:hover:not(:disabled),.sc-page button:focus-visible {background:var(--sage-light);border-color:var(--olive)}
+.sc-page button:disabled {opacity:.45;cursor:not-allowed}
+.sc-page :focus-visible {outline:2px solid var(--sage);outline-offset:2px}
+.sc-page h2 {font-size:24px}
+.sc-page small {font-size:11px;color:var(--muted);display:block;line-height:1.5}
+.sc-preview {color:var(--muted);font-size:12px;margin:8px 0 16px}
+.sc-toolbar {display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0}
+.sc-tabs {display:flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:5px;background:var(--surface)}
+.sc-tabs button {border-color:transparent}
+.sc-tabs button[aria-pressed=true] {color:white;background:var(--sage);border-color:var(--sage)}
+.sc-tabs button[aria-pressed=true]:hover {background:var(--sage)}
+.sc-filter {margin-left:auto;display:flex;gap:8px;align-items:center;font-size:12px}
+.sc-layout {display:grid;grid-template-columns:minmax(240px,290px) minmax(0,1fr);gap:20px;align-items:start}
+.sc-layout.sc-no-desk {grid-template-columns:minmax(0,1fr)}
+.sc-desk {border:1px solid var(--line);border-radius:5px;background:var(--surface);padding:12px;max-height:75vh;overflow-y:auto;position:sticky;top:12px;min-width:0}
+.sc-desk input[type=search] {width:100%;margin-bottom:8px}
+.sc-activity {border-top:1px solid var(--line);padding:8px 0}
+.sc-page .sc-activity-heading {border:0;background:transparent;width:100%;display:flex;justify-content:space-between;text-align:left;align-items:start;gap:8px;padding:5px 3px}
+.sc-activity-heading strong {font-size:13px;line-height:1.4;display:block}
+.sc-choice,.sc-intention label {display:grid;gap:4px;font-size:11px;margin:6px 0}
+.sc-choice select,.sc-intention select {width:100%;text-overflow:ellipsis}
+.sc-summary {display:flex;justify-content:space-between;align-items:baseline;gap:5px;font-size:12px;line-height:1.5}
+.sc-recommendation {padding:7px 3px;border-bottom:1px solid var(--line)}
+.sc-recommendation:last-child {border-bottom:0}
+.sc-intention {background:var(--paper);padding:8px;margin:6px 0;border-radius:4px}
+.sc-fields {display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sc-fields input {width:100%}
+.sc-quick,.sc-tile-actions {display:flex;gap:3px;flex-wrap:wrap;margin-top:6px}
+.sc-page .sc-quick button,.sc-page .sc-tile-actions button {font-size:11px;padding:4px 6px}
+.sc-workspace {min-width:0}
+.sc-board-scroll {overflow-x:auto}
+.sc-board {display:grid;grid-template-columns:repeat(5,minmax(125px,1fr));gap:6px;min-width:655px}
+.sc-board h3 {text-align:center;font-size:16px;margin:6px 0}
+.sc-day-zone {border:1px solid var(--line);background:var(--surface);padding:7px;min-height:100px;border-radius:4px}
+.sc-day-zone>small {margin-bottom:6px;text-align:center}
+.sc-section-divider {grid-column:1/-1;background:var(--sage-light);color:var(--sage);text-align:center;font-size:12px;font-weight:600;padding:8px;border-radius:4px}
+.sc-tile {background:var(--sage-light);border:1px solid var(--line);border-radius:4px;padding:8px;margin:6px 0;overflow-wrap:anywhere}
+.sc-tile strong {font-size:12px;display:block}
+.sc-tile-actions select {width:100%;font-size:11px;padding:4px}
+.sc-empty {font-size:12px;color:var(--muted)}
+.sc-view-heading,.sc-loop-form {display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.sc-view-heading h2 {margin:0}
+.sc-list-section {border:1px solid var(--line);background:var(--surface);padding:12px;border-radius:5px;margin:10px 0}
+.sc-list-section h4 {font-size:12px;margin:8px 0}
+.sc-list-section .sc-day-zone {min-height:0}
+.sc-list-section .sc-tile-actions select {width:auto}
+@container planning-workspace (max-width:850px) {
+ .sc-layout {grid-template-columns:minmax(0,1fr)}
+ .sc-desk {position:static;max-height:35vh}
+ .sc-filter {margin-left:0}
+}
