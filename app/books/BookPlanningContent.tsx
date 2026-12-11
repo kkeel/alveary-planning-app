@@ -3,8 +3,7 @@
 import { useEffect, useMemo, useState, useRef, type CSSProperties } from "react";
 import Link from "next/link";
 import { BookOpen, ChevronDown, ChevronRight, UserRound, ShoppingCart, Library, Save, Printer, House, Globe, ListChecks } from "lucide-react";
-import courses from "../courses/catalog-preview.json";
-import resources from "./catalog-resources-preview.json";
+import {useCurriculum} from "../components/CurriculumProvider";
 import { buildBookCourseGroups, booksFromCourseGroups, bookContextsFromGroups } from "./book-course-groups.mjs";
 import {preparationBookGroups} from "./book-preparation-groups.mjs";
 import {statusColors,type ReadinessStatus} from "./book-preparation.mjs";
@@ -25,14 +24,15 @@ import { usePlannerAuth } from "../components/PlannerAuthProvider";
 
 const methodIcons:Record<string,typeof BookOpen>={purchase:ShoppingCart,borrow:Library,save:Save,print:Printer,have:House,free:Globe,unset:ListChecks};
 
-const courseById = new Map(courses.courses.map(course => [course.id,course]));
-const courseByEdition = new Map(courses.courses.map(course => [course.editionId,course]));
 
 
 /** Shared mini/full book view: same member course decisions, not fake purchase data. */
 export default function BookPlanningContent({ variant = "portable" }: {
   variant?: "portable" | "full";
 }) {
+  const {courses,books:resources}=useCurriculum();
+  const courseById = new Map(courses.courses.map(course => [course.id,course]));
+  const courseByEdition = new Map(courses.courses.map(course => [course.editionId,course]));
   const desk = usePlanningDesk();
   const plan = useDemoPlan();
   const {status}=usePlannerAuth();
