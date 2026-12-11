@@ -24,6 +24,7 @@ export default function SchedulingPage(){
  const [closedSubjects,setClosedSubjects]=useState<string[]>([]);
  const [picker,setPicker]=useState<{day?:string;section?:string;loopId?:string;studentId:string}|null>(null);
  const [pickerSearch,setPickerSearch]=useState("");
+ const [pickerNotice,setPickerNotice]=useState("");
  useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key==="Escape"){if(picker)setPicker(null);else if(quickLook)setQuickLook(null);else setShowTotals(false); }};document.addEventListener("keydown",close);return()=>document.removeEventListener("keydown",close);},[picker,quickLook]);
  const [density,setDensity]=useState<"Compact"|"Comfortable">("Compact");
  const [loopOrientation,setLoopOrientation]=useState<"Student"|"Loop">("Student");
@@ -77,7 +78,7 @@ export default function SchedulingPage(){
  function tint(key:string){return {"--sc-subject":subjectColor(lookup.get(key)?.a.subject)} as CSSProperties;}
  function weekdayCard(p:WeekdayPlacement,studentId:string,scope="main"){
   const open=editing===scope+":"+p.id;
-  return <article className={"sc-tile"+(dropTarget==="w:"+p.id||dropTarget==="l:"+p.id?" sc-card-target":"")} style={tint(p.key)} key={p.id} draggable={!open} onDragStart={e=>startDrag(e,"weekday",p.id)} onDragEnd={endDrag} onDragOver={e=>targetOver(e,"w:"+p.id,canDay(studentId))} onDrop={e=>dropDay(e,p.day,p.section,studentId,p.id)}>
+  return <article className={"sc-tile"+(dropTarget===scope+":w:"+p.id?" sc-card-target":"")} style={tint(p.key)} key={p.id} draggable={!open} onDragStart={e=>startDrag(e,"weekday",p.id)} onDragEnd={endDrag} onDragOver={e=>targetOver(e,scope+":w:"+p.id,canDay(studentId))} onDrop={e=>dropDay(e,p.day,p.section,studentId,p.id)}>
    <div className="sc-tile-top"><span className="sc-grip" title="Drag to move" aria-hidden="true">⠿</span><strong>{titleFor(p.key)}</strong><button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,scope+":"+p.id)}>⋯</button><button className="sc-remove" type="button" aria-label={"Remove "+titleFor(p.key)} onClick={()=>{setState(s=>removeWeekday(s,p.id));setEditing(null);}}>×</button></div>
    <small>{duration(p.key)} min</small>
    {open&&menu(<div className="sc-tile-actions">
@@ -103,10 +104,10 @@ export default function SchedulingPage(){
   const rows=dayRows(state,d,section,studentId),valid=canDay(studentId),target=scope+":"+d+":"+section+":"+studentId;
   return <div className={"sc-day-zone"+(dragging&&valid?" sc-valid-zone":"")+(dropTarget===target?" sc-zone-target":"")} key={target} onDragOver={e=>targetOver(e,target,valid)} onDrop={e=>dropDay(e,d,section,studentId)}>
    <small>{rows.reduce((n,p)=>n+duration(p.key),0)} min</small>
-   {rows.map(p=><div key={p.id}>{slot("before:"+p.id,valid,e=>dropDay(e,d,section,studentId,p.id))}{weekdayCard(p,studentId,scope)}</div>)}
+   {rows.map(p=><div key={p.id}>{slot(scope+":before:"+p.id,valid,e=>dropDay(e,d,section,studentId,p.id))}{weekdayCard(p,studentId,scope)}</div>)}
    {slot("end:"+target,valid,e=>dropDay(e,d,section,studentId))}
    {!rows.length&&dragging&&valid&&<p className="sc-empty">Drop activity here</p>}
-   <button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPicker({day:d,section,studentId});}}>+ Add activity</button>
+   <button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day:d,section,studentId});}}>+ Add activity</button>
   </div>;
  }
  function weekTotals(){return <div className="sc-totals-scroll"><table className="sc-totals"><caption>Week at a glance · minutes per student</caption><thead><tr><th scope="col">Student</th>{weekdays.map(d=><th scope="col" key={d}>{d.slice(0,3)}</th>)}</tr></thead><tbody>{shownStudents.map(s=><tr key={s.id}><th scope="row">{s.displayName}</th>{weekdays.map(d=>{const morning=dayRows(state,d,"Morning",s.id).reduce((n,p)=>n+duration(p.key),0),afternoon=dayRows(state,d,"Afternoon",s.id).reduce((n,p)=>n+duration(p.key),0);return <td key={d}><button type="button" title="Quick look at this day" onClick={()=>{setShowTotals(false);setQuickLook({day:d,studentId:s.id});}}>{morning+afternoon}<small>{morning} / {afternoon}</small></button></td>;})}</tr>)}</tbody></table></div>;}
@@ -115,6 +116,7 @@ export default function SchedulingPage(){
   const key=intentKey(a.key,r.id),minutes=duration(key);
   if(minutes<=0)return;
   const newId=id();
+  setPickerNotice("Added "+a.title);
   if(a.method==="Choose one")setChoices(c=>({...c,[a.key]:r.id}));
   if(picker.loopId){const loopId=picker.loopId;setState(s=>addLoopEntry(s,newId,key,loopId));}
   else if(picker.day&&picker.section){const d=picker.day,section=picker.section;setState(s=>addWeekday(s,newId,key,d,section));}
@@ -129,7 +131,7 @@ export default function SchedulingPage(){
    // Weekday frequency is a weekly target. Loop rotation has no known weekly cadence.
    // Do not count alternate organizations against each other.
    if(picker?.loopId)return !state.entries.some(e=>e.key===key&&e.loopId===picker.loopId);
-   return target==null||r.weeklyPlus||state.weekday.filter(p=>p.key===key).length<target;
+   return target==null||(r.weeklyPlus&&state.intentions[key]?.weekly==null)||state.weekday.filter(p=>p.key===key).length<target;
   });
  }
  function activityPicker(){
@@ -141,7 +143,7 @@ export default function SchedulingPage(){
    <div className="sc-view-heading"><h2>Add activity</h2><button type="button" aria-label="Close activity picker" onClick={()=>setPicker(null)}>×</button></div>
    <p className="sc-preview">{plan.students.find(s=>s.id===picker.studentId)?.displayName} · {picker.loopId?(picker.loopId===dailyWorkId?"Daily work":state.loops.find(l=>l.id===picker.loopId)?.title):picker.day+" · "+picker.section}</p>
    <input autoFocus type="search" placeholder="Find an activity…" aria-label="Search activities to add" value={pickerSearch} onChange={e=>setPickerSearch(e.target.value)}/>
-   <div className="sc-picker-list">{[...groups].map(([subject,items])=>{const closed=closedSubjects.includes(subject)&&!pickerSearch;return <section key={subject} style={{"--sc-subject":subjectColor(subject)} as CSSProperties}><button type="button" className="sc-picker-subject" aria-expanded={!closed} onClick={()=>setClosedSubjects(v=>v.includes(subject)?v.filter(x=>x!==subject):[...v,subject])}>{subject}<span>{closed?"+":"−"}</span></button>{!closed&&items.map(a=><div key={a.key}>{pickerRows(a).map(r=>{const key=intentKey(a.key,r.id),target=state.intentions[key]?.weekly??r.weekly,count=state.weekday.filter(p=>p.key===key).length;return <button type="button" className="sc-picker-option" key={r.id} onClick={()=>addPickerActivity(a,r)}><span><strong>{a.title}</strong>{(r.note||r.gradeBand)&&<small>{[r.note,r.gradeBand?"Grades "+r.gradeBand:null].filter(Boolean).join(" · ")}{a.method==="Choose one"&&a.recommendedIds.includes(r.id)?" · Recommended":""}</small>}</span><small>{duration(key)}m{!picker.loopId&&target!=null?" · "+count+"/"+target:""}</small></button>;})}</div>)}</section>;})}{!options.length&&<p>No remaining matching activities. Adjust intentions in the Scheduling Desk if needed.</p>}</div>
+   <div role="status" className="sc-picker-notice">{pickerNotice}</div><div className="sc-picker-list">{[...groups].map(([subject,items])=>{const closed=closedSubjects.includes(subject)&&!pickerSearch;return <section key={subject} style={{"--sc-subject":subjectColor(subject)} as CSSProperties}><button type="button" className="sc-picker-subject" aria-expanded={!closed} onClick={()=>setClosedSubjects(v=>v.includes(subject)?v.filter(x=>x!==subject):[...v,subject])}>{subject}<span>{closed?"+":"−"}</span></button>{!closed&&items.map(a=><div key={a.key}>{pickerRows(a).map(r=>{const key=intentKey(a.key,r.id),target=state.intentions[key]?.weekly??r.weekly,count=state.weekday.filter(p=>p.key===key).length;return <button type="button" className="sc-picker-option" key={r.id} onClick={()=>addPickerActivity(a,r)}><span><strong>{a.title}</strong>{(r.note||r.gradeBand)&&<small>{[r.note,r.gradeBand?"Grades "+r.gradeBand:null].filter(Boolean).join(" · ")}{a.method==="Choose one"&&a.recommendedIds.includes(r.id)?" · Recommended":""}</small>}</span><small>{duration(key)}m{!picker.loopId&&target!=null?" · "+count+"/"+target:""}</small></button>;})}</div>)}</section>;})}{!options.length&&<p>No remaining matching activities. Adjust intentions in the Scheduling Desk if needed.</p>}</div>
    <button type="button" onClick={()=>setPicker(null)}>Done</button>
   </section></div>;
  }
@@ -184,7 +186,7 @@ export default function SchedulingPage(){
    {rows.map((p,i)=><div key={p.id}>{slot("before:"+p.id,valid,e=>dropLoop(e,groupId,p.id,studentId))}{loopCard(p,i,studentId)}</div>)}
    {slot("end:"+target,valid,e=>dropLoop(e,groupId,undefined,studentId))}
    {!rows.length&&dragging&&valid&&<p className="sc-empty">Drop activity here</p>}
-   {studentId&&<button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPicker({loopId:groupId,studentId});}}>+ Add activity</button>}
+   {studentId&&<button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({loopId:groupId,studentId});}}>+ Add activity</button>}
   </section>;
  }
  return <div className={"sc-page"+(density==="Compact"?" sc-compact":"")+(dragging?" sc-dragging":"")}>
@@ -217,12 +219,12 @@ export default function SchedulingPage(){
       const count=(view==="Loop"?state.entries:state.weekday).filter(p=>p.key===key&&(view!=="Loop"||("loopId" in p&&p.loopId===activeLoop))).length;
       const ready=(a.status==="Ready"||a.status==="Choose recommendation"||a.status==="No applicable recommendation")&&minutes!==null&&minutes>0;
       return <div key={r.id} className="sc-recommendation" style={{"--sc-subject":subjectColor(a.subject)} as CSSProperties} >
-       <div className="sc-desk-line"><div className="sc-summary" draggable={ready} onDragStart={e=>startDrag(e,"activity",key)} onDragEnd={endDrag}>{ready&&<span className="sc-grip" title="Drag activity" aria-hidden="true">⠿</span>}<span><strong>{a.studentName}</strong> {r.note|| (r===manual?"Your intention":"")}{r.note||r===manual?" · ":""}{weekly??"—"} × {minutes??"—"} min</span><small>{count}{view!=="Loop"&&weekly?"/"+weekly:""}</small></div><button className="sc-desk-detail" type="button" aria-label={"Edit intentions for "+a.studentName+" "+a.title} aria-expanded={open} onClick={()=>setExpanded(all=>open?all.filter(k=>k!==a.key):[...all,a.key])}>{open?"−":"+"}</button></div>
+       <div className="sc-desk-line"><div className="sc-summary" draggable={ready} onDragStart={e=>startDrag(e,"activity",key)} onDragEnd={endDrag}>{ready&&<span className="sc-grip" title="Drag activity" aria-hidden="true">⠿</span>}<span><strong>{a.studentName}</strong> {r.note|| (r===manual?"Your intention":"")}{r.note||r===manual?" · ":""}{weekly??"—"} × {minutes??"—"} min</span><small>{count}{view!=="Loop"&&weekly?"/"+weekly:""}</small></div><button className="sc-desk-detail" type="button" aria-label={"Edit intentions for "+a.studentName+" "+a.title} aria-expanded={open} onClick={()=>setExpanded(all=>open?all.filter(k=>k!==a.key):[...all,a.key])}>{open?"−":"+"}</button>
+       {ready&&<div className="sc-quick sc-compact-quick">{view==="Loop"?<button type="button" disabled={!activeLoop} onClick={()=>add(key,r)}>+ {activeLoop===dailyWorkId?"Daily":"Loop"}</button>:weekdays.map(d=><button type="button" key={d} title={"Add to "+d} aria-label={"Add "+a.title+" for "+a.studentName+" to "+d} onClick={()=>add(key,r,d)}>{d.slice(0,2)}</button>)}</div>}</div>
        {open&&<div className="sc-intention"><small>{r.text} {a.recommendedIds.includes(r.id)&&a.method==="Choose one"?" · Recommended for grade":""}</small><small>{a.arrangement}{a.arrangementUnset?" (default)":""} · {a.status}</small>
        <div className="sc-fields">{(["weekly","minutes"] as const).map(field=><label key={field}>{field==="weekly"?"Times/week":"Minutes"}<input type="number" min="1" max={field==="weekly"?99:1440} value={intent?.[field]??r[field]??""} onChange={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>0&&n<=(field==="weekly"?99:1440))setState(s=>changeIntent(s,key,{[field]:n}));}}/></label>)}</div>
        <label>Placement suggestion<select value={section} onChange={e=>{const section=e.target.value;setState(s=>changeIntent(s,key,{section}));}}>{sections.map(s=><option key={s}>{s}</option>)}</select></label>
        <details><summary>Course connections</summary>{a.contexts.map((c,n)=><small key={n}>{catalog.courses.find(d=>d.id===c.courseId)?.title??a.title} · {c.arrangement}</small>)}</details></div>}
-       {ready&&<div className="sc-quick sc-compact-quick">{view==="Loop"?<button type="button" disabled={!activeLoop} onClick={()=>add(key,r)}>+ {activeLoop===dailyWorkId?"Daily work":"Add to loop"}</button>:weekdays.map(d=><button type="button" key={d} title={"Add to "+d} onClick={()=>add(key,r,d)}>{d.slice(0,2)}</button>)}</div>}
       </div>;
      })}
      {!rowsFor(a).length&&<small>{a.status}</small>}
