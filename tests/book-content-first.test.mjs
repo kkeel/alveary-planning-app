@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
-const catalog=JSON.parse(read("app/books/catalog-resources-preview.json"));
+const catalog=JSON.parse(read("tests/fixtures/catalog-resources-preview.json"));
 const notes=JSON.parse(read("app/books/public-resource-notes-preview.json"));
 const row=read("app/books/BookResourceRow.tsx");
 const css=read("app/books/book-planning.css");
