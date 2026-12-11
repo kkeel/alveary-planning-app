@@ -48,7 +48,7 @@ export function CustomBookEditorProvider({children}:{children:ReactNode}){
  const definition=target&&target!=="new"?plan.privateBooks?.definitions.find(d=>d.id===target):undefined;
  return <BookEditorContext.Provider value={{available:available&&!pending&&!recovery,open:(id,scope="school")=>{if(available&&!busy.current&&!recovery){setPreselected(null);setScope(scope);setTarget(id??"new");}},connect:resourceId=>{if(available&&!busy.current&&!recovery){setPreselected(resourceId);setScope("school");setTarget("new");}}}}>
   {children}
-  {available&&recovery&&<div className="custom-save-recovery" role="alert"><strong>Book save not confirmed</strong><p>Your changes were kept for retry. Retrying uses the same request.</p><div><button type="button" onClick={()=>setRecovery(null)}>Dismiss</button><button type="button" onClick={()=>void submit(recovery.command,recovery.acquisition)}>Retry save</button></div></div>}
+  {available&&recovery&&<div className="custom-save-recovery" role="alert"><strong>{recovery.command.action==="delete_custom_book"?"Book deletion not confirmed":"Book save not confirmed"}</strong><p>{recovery.command.action==="delete_custom_book"?"The last confirmed book state is restored. You can retry the deletion.":"Your changes were kept for retry. Retrying uses the same request."}</p><div><button type="button" onClick={()=>setRecovery(null)}>Dismiss</button><button type="button" onClick={()=>void submit(recovery.command,recovery.acquisition)}>Retry save</button></div></div>}
   {available&&target&&(target==="new"||definition)&&<CustomBookEditor key={target} definition={definition} initialScope={scope} preselected={preselected} onClose={()=>setTarget(null)} onSubmit={submit}/>}
  </BookEditorContext.Provider>;
 }
@@ -79,7 +79,7 @@ function CustomBookEditor({onClose,onSubmit,definition,initialScope,preselected}
  const [connectionBusy,setConnectionBusy]=useState(false);
  const [connectionError,setConnectionError]=useState("");
  const [confirmDelete,setConfirmDelete]=useState(false);
- async function deleteBook(){if(!definition||connectionBusy)return;if(await changeConnection({action:"delete_custom_book",resourceId:definition.id}))onClose();}
+ function deleteBook(){if(!definition||connectionBusy)return;onSubmit({action:"delete_custom_book",resourceId:definition.id});}
  async function changeConnection(command:PrivateBookCommand){if(connectionBusy)return false;setConnectionBusy(true);setConnectionError("");let ok=false;try{ok=await plan.savePrivateBook(command);}catch{}setConnectionBusy(false);if(!ok)setConnectionError("Connection change was not confirmed. Please try again.");return ok;}
  useEffect(()=>{const el=dialog.current;el?.showModal();return()=>el?.close();},[]);
  const options=plan.courses.filter(c=>c.stage==="planned"&&c.courseId.startsWith("custom:")).flatMap(c=>{
