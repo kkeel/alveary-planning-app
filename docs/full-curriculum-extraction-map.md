@@ -1,5 +1,7 @@
 # Full curriculum extraction and staging map
 
+> **December 11, 2026 — owner-approved revision:** One mutable canonical catalog per school year, with a stable release ID. Refreshes update its rows transactionally and retain small audit reports, not full duplicate revisions. See [canonical-year-refresh.md](canonical-year-refresh.md). Earlier references to immutable per-refresh snapshots or release adoption are superseded; publication routes and year isolation remain in force.
+
 December 11, 2026. This extends PR #255; no database writes yet. Source-schema.json pins field IDs verified against the live Curriculum Planning base. Extraction selects 2027-28 Next Primary editions, requiring explicit year membership, and follows exact source record links. Raw source rows stay in process memory; only aggregate reports are emitted. This is an initial allowlist, not a claim that every feature field is normalized.
 
 | Source | Existing Supabase destination / remaining work |

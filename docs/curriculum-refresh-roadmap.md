@@ -1,5 +1,7 @@
 # On-demand curriculum refresh
 
+> **December 11, 2026 — owner-approved revision:** One mutable canonical catalog per school year, with a stable release ID. Refreshes update its rows transactionally and retain small audit reports, not full duplicate revisions. See [canonical-year-refresh.md](canonical-year-refresh.md). Earlier references to immutable per-refresh snapshots or release adoption are superseded; publication routes and year isolation remain in force.
+
 ## Phase A: read-only preflight (this PR)
 Manual GitHub Actions workflow, explicit 2027-28 only. Read the entire Lesson Plan Editions table with pagination and field allowlist. Require Next Publication Status = Primary and Publication Year(s) includes 2027-28; any Primary outside target fails closed. Count explicit Scheduling Method values. Never export raw records, private links, tokens or member data to logs/artifacts. No Supabase credentials or writes in this phase. Configure a read-only Airtable PAT scoped to Curriculum Planning as repository secret AIRTABLE_PAT. Use a private repository/environment with appropriately restricted access. First dispatch after merge to default branch.
 

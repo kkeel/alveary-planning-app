@@ -1,5 +1,7 @@
 # Proposed Supabase schema v1 — 2027–28 planning foundation
 
+> **December 11, 2026 — owner-approved revision:** One mutable canonical catalog per school year, with a stable release ID. Refreshes update its rows transactionally and retain small audit reports, not full duplicate revisions. See [canonical-year-refresh.md](canonical-year-refresh.md). Earlier references to immutable per-refresh snapshots or release adoption are superseded; publication routes and year isolation remain in force.
+
 **Status:** design review; no SQL has been run and no curriculum or household data has been copied.  
 **Authoring source:** Airtable **Curriculum Planning** (`appzITUxxmM6cO5m1`).  
 **Serving destination:** Supabase **Alveary Planning - Development** (`fzitmrzuxxdmvrhftdkr`).  
