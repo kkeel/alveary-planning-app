@@ -16,7 +16,7 @@ export function normalizeCatalog(selected,releaseId,year){
  for(const r of selected.Subjects)put('catalog_subjects',{source_subject_id:r.id,title:required(r,'Subjects'),subject_sort:num(r,'Subject Sort')});
  for(const r of selected.Grades)put('catalog_grades',{source_grade_id:r.id,grade:num(r,'Grades'),title:required(r,'Grade Level Title'),suggested_morning_minutes:num(r,'Suggested Morning Lesson Time')});
  for(const r of plans.values()){
-   put('catalog_plans',{source_plan_id:r.id,plan_type:required(r,'Plan Type'),display_title:required(r,'Display Title'),plan_sort:txt(r,'Plan Sort'),plan_status:txt(r,'Plan Status'),country_scope:txt(r,'Country'),cycle_label:txt(r,'Cycle Title'),course_list_description:txt(r,'Course List Description'),combining_and_placement_tips:txt(r,'Combining & Placement Tips')});
+   put('catalog_plans',{source_plan_id:r.id,plan_type:required(r,'Plan Type'),display_title:required(r,'Display Title'),grade_plus:flag(r,'Grade+'),grade_display:txt(r,'Display Grade'),plan_sort:txt(r,'Plan Sort'),plan_status:txt(r,'Plan Status'),country_scope:txt(r,'Country'),cycle_label:txt(r,'Cycle Title'),course_list_description:txt(r,'Course List Description'),combining_and_placement_tips:txt(r,'Combining & Placement Tips')});
    for(const id of list(r,'Subject'))put('catalog_plan_subjects',{source_plan_id:r.id,source_subject_id:id});
    for(const id of list(r,'Grade(s)'))put('catalog_plan_grades',{source_plan_id:r.id,source_grade_id:id});
    for(const rotation of list(r,'Rotation(s)'))put('catalog_plan_rotations',{source_plan_id:r.id,rotation});
@@ -33,11 +33,11 @@ export function normalizeCatalog(selected,releaseId,year){
  }
  for(const r of selected['MA Library']){
    const member=flag(r,'Is Member ONLY'),delay=flag(r,'Delay Live Link');
-   put('catalog_resources',{source_resource_id:r.id,title:required(r,'Resource Title'),author_creator:txt(r,'Author/Creator'),isbn_asin:txt(r,'ISBN-ASIN'),resource_type:txt(r,'Resource Type'),rationale:txt(r,'➜ RATIONALE'),notes:txt(r,'NOTE:'),availability_status:txt(r,'Availability'),review_status:txt(r,'Review Status'),member_only:member,delay_live_link:delay});
+   put('catalog_resources',{source_resource_id:r.id,title:required(r,'Resource Title'),author_creator:txt(r,'Author/Creator'),isbn_asin:txt(r,'ISBN-ASIN'),resource_type:txt(r,'Resource Type'),rationale:txt(r,'➜ RATIONALE'),notes:txt(r,'NOTE:'),availability_status:txt(r,'Availability'),review_status:txt(r,'Review Status'),member_only:member,delay_live_link:delay,image_attachment_id:f(r,'Image')?.[0]?.id??null});
    for(const n of [1,2]){const url=txt(r,'Link '+n+' URL');if(!url)continue;let valid=false;try{valid=url.startsWith('https://')&&new URL(url).protocol==='https:'}catch{}if(!valid){warn('nonHttpsOrInvalidResourceLink');continue;}put('catalog_resource_links',{source_resource_id:r.id,link_position:n,link_label:txt(r,'Link '+n+' Text'),link_url:url,member_only:member||delay||flag(r,'Link '+n+' Member ONLY')});}
  }
  for(const r of selected['Resource Assignments']){
-   put('catalog_resource_assignments',{source_assignment_id:r.id,source_edition_id:one(r,'Lesson Plan Edition'),role:txt(r,'Resource Role'),optional:flag(r,'Optional'),choose_one:flag(r,'Choose One'),display_order:num(r,'Display Order'),term_1_usage:txt(r,'Assigned T1'),term_2_usage:txt(r,'Assigned T2'),term_3_usage:txt(r,'Assigned T3'),rationale:txt(r,'Course/Topic Level Rationale'),notes:txt(r,'Course/Topic Level Note(s)')});
+   put('catalog_resource_assignments',{source_assignment_id:r.id,source_edition_id:one(r,'Lesson Plan Edition'),role:txt(r,'Resource Role'),optional:flag(r,'Optional'),choose_one:flag(r,'Choose One'),display_order:num(r,'Display Order'),term_1_usage:txt(r,'Assigned T1'),term_2_usage:txt(r,'Assigned T2'),term_3_usage:txt(r,'Assigned T3'),term_1_note:txt(r,'Add note T1'),term_2_note:txt(r,'Add note T2'),term_3_note:txt(r,'Add note T3'),rationale:txt(r,'Course/Topic Level Rationale'),notes:txt(r,'Course/Topic Level Note(s)')});
    list(r,'Resource').forEach((id,i)=>put('catalog_resource_assignment_items',{source_assignment_id:r.id,source_resource_id:id,item_order:i+1}));
  }
  for(const r of selected['Planning Choice Groups'])put('catalog_course_choice_groups',{source_group_id:r.id,title:required(r,'Choice Group'),guidance_message:txt(r,'Guidance Message'),publication_status:'Active'});
