@@ -73,3 +73,35 @@ test("Legacy Decide Later is an unset, not an override that blocks later decisio
  assert.equal(topicArrangementOverride(students,"history","AJ","us"),"inherit");
  assert.equal(effectiveArrangement(students,"history","AJ","us",shared),"Combined");
 });
+
+import {normalizedArrangement,effectiveArrangementSummary,previewArrangementScope,studentArrangementToggle} from "../app/components/arrangement-inheritance.mjs";
+test("Unset and legacy Later display as Separate without changing stored records",()=>{
+ assert.equal(normalizedArrangement(null),"Separate");
+ assert.equal(effectiveArrangementSummary(["Later","Separate"]),"Separate");
+ assert.equal(effectiveArrangementSummary(["Combined","Later"]),"Varied");
+ assert.equal(effectiveArrangementSummary(["Both"]),"Varied");
+});
+test("Student toggling restores inheritance when the next value matches the parent",()=>{
+ const shared=[{courseId:"art",topicId:null,arrangement:"Combined"}];
+ assert.equal(studentArrangementToggle([],shared,"art","Hannah","drawing"),"Separate");
+ const records=[{courseId:"art",studentId:"Hannah",topicId:"drawing",arrangement:"Separate"}];
+ assert.equal(studentArrangementToggle(records,shared,"art","Hannah","drawing"),null);
+ assert.equal(studentArrangementToggle([],[],"art","Hannah",null),"Combined");
+});
+test("Topic set-all resolves mixed students without changing course defaults or sibling topics",()=>{
+ const shared=[{courseId:"art",topicId:null,arrangement:"Combined"},{courseId:"art",topicId:"music",arrangement:"Separate"}];
+ const records=[{courseId:"art",studentId:"Hannah",topicId:null,arrangement:"Separate"},{courseId:"art",studentId:"AJ",topicId:"drawing",arrangement:"Separate"}];
+ const result=previewArrangementScope(records,shared,"art","drawing","Combined");
+ for(const student of ["AJ","Hannah"])assert.equal(effectiveArrangement(result.assignmentArrangements,"art",student,"drawing",result.sharedArrangements),"Combined");
+ assert.equal(effectiveArrangement(result.assignmentArrangements,"art","Hannah",null,result.sharedArrangements),"Separate");
+ assert.equal(sharedTopicArrangement(result.sharedArrangements,"art","music"),"Separate");
+ assert.equal(records.length,2);
+});
+test("Course set-all clears only that course's descendant overrides",()=>{
+ const shared=[{courseId:"art",topicId:null,arrangement:"Combined"},{courseId:"other",topicId:null,arrangement:"Combined"}];
+ const records=[{courseId:"art",studentId:"AJ",topicId:"drawing",arrangement:"Combined"},{courseId:"other",studentId:"AJ",topicId:"drawing",arrangement:"Separate"}];
+ const result=previewArrangementScope(records,shared,"art",null,"Separate");
+ assert.deepEqual(result.assignmentArrangements,[records[1]]);
+ assert.deepEqual(result.sharedArrangements,[shared[1]]);
+ assert.equal(normalizedArrangement(effectiveArrangement(result.assignmentArrangements,"art","AJ","drawing",result.sharedArrangements)),"Separate");
+});
