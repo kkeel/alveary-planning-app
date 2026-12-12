@@ -589,3 +589,10 @@
 .sc-day-adjust {display:flex;align-items:center;justify-content:center;gap:1px;width:100%;height:22px}
 .sc-page .sc-day-adjust button {width:50%;height:22px;font-size:13px;line-height:1;padding:0;color:#596e5e;border-radius:3px}
 .sc-page .sc-day-adjust button:hover:not(:disabled) {background:#e5e8e5}
+
+/* Match teaching symbols to the colored surface, with ink mixed in for legibility. */
+.sc-card-preferences {--sc-teaching-color:color-mix(in srgb,var(--sc-subject,var(--sage)) 65%,#262b26);color:var(--sc-teaching-color)}
+.sc-loop-zone .sc-card-preferences {--sc-teaching-color:color-mix(in srgb,var(--sc-loop-color,var(--sage)) 65%,#262b26)}
+.sc-card-arrangement {display:inline-flex;align-items:center}
+.sc-page .sc-card-preferences button.sc-inline-pref {color:var(--sc-teaching-color)}
+.sc-card-preferences .sc-guided-symbol {background:var(--sc-teaching-color)}
