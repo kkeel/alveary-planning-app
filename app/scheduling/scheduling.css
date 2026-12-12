@@ -312,3 +312,9 @@
 .sc-tier-recommended h3 {color:var(--sage)}
 .sc-picker-tier small {font-size:11px;line-height:1.5}
 .sc-picker-list .sc-picker-subject {font-size:12px;font-weight:500}
+
+/* Board landmarks: keep paper as the canvas, not every layer. */
+.sc-section-total {background:color-mix(in srgb,var(--ink) 7%,var(--surface))}
+.sc-section-total strong {color:var(--ink)}
+.sc-section-divider {background:var(--sage);border-color:var(--sage);color:var(--white);font-weight:500}
+.sc-day-zone {background:var(--surface)}
