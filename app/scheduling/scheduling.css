@@ -318,3 +318,9 @@
 .sc-section-total strong {color:var(--ink)}
 .sc-section-divider {background:var(--sage);border-color:var(--sage);color:var(--white);font-weight:500}
 .sc-day-zone {background:var(--surface)}
+
+/* Editorial section divider, with separate neutral time strips. */
+.sc-section-divider {display:flex;align-items:center;gap:14px;background:transparent;border:0;border-radius:0;color:var(--sage);padding:10px 0 6px;font-weight:400;font-size:18px;font-family:inherit}
+.sc-section-divider span {font-family:Georgia,serif;white-space:nowrap}
+.sc-section-divider::before,.sc-section-divider::after {content:"";flex:1;height:1px;background:color-mix(in srgb,var(--sage) 40%,var(--line))}
+.sc-section-total strong {margin-left:auto}
