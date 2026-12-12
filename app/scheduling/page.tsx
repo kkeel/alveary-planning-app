@@ -125,7 +125,7 @@ export default function SchedulingPage(){
  function daySection(d:string,section:string,studentId:string,scope="main"){
   const rows=dayRows(state,d,section,studentId),valid=canDay(studentId),target=scope+":"+d+":"+section+":"+studentId;
   return <div className={"sc-day-zone"+(dragging&&valid?" sc-valid-zone":"")+(dropTarget===target?" sc-zone-target":"")} key={target} onDragOver={e=>targetOver(e,target,valid)} onDrop={e=>dropDay(e,d,section,studentId)}>
-   <div className="sc-section-total"><span className={section==="Afternoon"?"sr-only":undefined}>{section}</span><strong>{timeLabel(rows.reduce((n,p)=>n+duration(p.key),0))}</strong></div>
+   <div className="sc-section-total"><span className="sr-only">{section}</span><strong>{timeLabel(rows.reduce((n,p)=>n+duration(p.key),0))}</strong></div>
    {rows.map(p=><div key={p.id}>{slot(scope+":before:"+p.id,valid,e=>dropDay(e,d,section,studentId,p.id))}{weekdayCard(p,studentId,scope)}</div>)}
    {slot("end:"+target,valid,e=>dropDay(e,d,section,studentId))}
    {!rows.length&&dragging&&valid&&<p className="sc-empty">Drop activity here</p>}
@@ -184,7 +184,7 @@ export default function SchedulingPage(){
    <div className="sc-board-scroll"><div className="sc-board" style={{gridTemplateColumns:"repeat("+Math.max(1,columns.length)+",minmax(145px,1fr))",minWidth:Math.max(1,columns.length)*150}}>
    {columns.map(c=>columnHeading(c.title,c.day,c.studentId))}
    {columns.map(c=>daySection(c.day,"Morning",c.studentId,"quick"))}
-   <div className="sc-section-divider">Afternoon Work</div>
+   <div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>
    {columns.map(c=>daySection(c.day,"Afternoon",c.studentId,"quick"))}
    </div></div>
   </section></div>;
@@ -193,7 +193,7 @@ export default function SchedulingPage(){
   return <section key={s.id} className="sc-student-week"><h3>{s.displayName}</h3><div className="sc-board-scroll"><div className="sc-board">
    {weekdays.map(d=>columnHeading(d,d,s.id,<button type="button" className="sc-look-button" aria-label={"Quick look at "+d+" for "+s.displayName} title="Compare students on this day" onClick={()=>setQuickLook({day:d,studentId:s.id})}>◫ <span>Quick look</span></button>))}
    {weekdays.map(d=>daySection(d,"Morning",s.id))}
-   <div className="sc-section-divider">Afternoon Work</div>
+   <div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>
    {weekdays.map(d=>daySection(d,"Afternoon",s.id))}
   </div></div></section>;
  }
@@ -201,7 +201,7 @@ export default function SchedulingPage(){
   return <section key={d} id={"sc-day-"+d} className="sc-student-week"><h3>{d}</h3><div className="sc-board-scroll"><div className="sc-board sc-family-day" style={{gridTemplateColumns:"repeat("+Math.max(1,shownStudents.length)+", minmax(145px,1fr))",minWidth:Math.max(1,shownStudents.length)*150}}>
    {shownStudents.map(s=>columnHeading(s.displayName,d,s.id,<button type="button" className="sc-look-button" title="Edit this student’s week" aria-label={"Quick look at "+s.displayName+"’s week"} onClick={()=>setQuickLook({day:d,studentId:s.id,mode:"week"})}>◫ <span>Quick look</span></button>))}
    {shownStudents.map(s=>daySection(d,"Morning",s.id))}
-   <div className="sc-section-divider">Afternoon Work</div>
+   <div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>
    {shownStudents.map(s=>daySection(d,"Afternoon",s.id))}
   </div></div></section>;
  }
