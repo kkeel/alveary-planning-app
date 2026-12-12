@@ -40,7 +40,7 @@ export function customRoute(p){
     if(!Array.isArray(ids)||!ids.length||ids.length>30||!ids.every(validId)||typeof p.assign!=="boolean")return invalid();
     return {...base,p_action:"assign",p_student_ids:ids,p_assign:p.assign};
   }
-  if(["set_assignment_priority","set_assignment_arrangement","set_shared_priority","set_shared_arrangement"].includes(p.action))return {preference:true};
+  if(["set_assignment_priority","set_assignment_arrangement","set_shared_priority","set_shared_arrangement","set_arrangement_scope"].includes(p.action))return {preference:true};
   if(p.action==="clear_plan")return {...base,p_action:p.action};
   if(p.action==="delete_custom_course")return {...base,p_action:"delete"};
   // Fail closed for unsupported custom actions (including catalog book/topic actions).
