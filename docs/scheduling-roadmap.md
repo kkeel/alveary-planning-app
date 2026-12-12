@@ -171,3 +171,5 @@ The generic scheduling button hover selector outranked the inline Add activity o
 ## Toolbar and Scheduling Desk simplification
 
 Owner prefers compact cards as the single standard; remove density toggle. Rename Week at a glance to Weekly time overview and place beside view controls, retaining independent morning/afternoon totals and access in all views. Move student filter into desk (preserve existing shared board/desk filtering semantics), remove desk search and activity count, retain search in direct-add picker. Hide desk via header close control; restore with a lightweight toolbar text button, showing active student if filtered while hidden. Show completed uses existing sage accent. Sticky controls and scheduling behavior unchanged. Browser QA pending for hidden desk restoration, filter and checkbox styling. No database or member writes.
+
+Owner approved the shorter label **Time Summary** in place of Weekly time overview. The dialog continues to show separate morning and afternoon weekday totals, with loop rotations excluded.
