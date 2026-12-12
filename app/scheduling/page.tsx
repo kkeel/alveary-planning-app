@@ -131,7 +131,7 @@ export default function SchedulingPage(){
    <button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day:d,section,studentId});}}>+ Add activity</button>
   </div>;
  }
- function weekTotals(){return <div className="sc-totals-scroll"><table className="sc-totals"><caption>Weekly time overview · morning and afternoon per student</caption><thead><tr><th scope="col">Student</th>{weekdays.map(d=><th scope="col" key={d}>{d.slice(0,3)}</th>)}</tr></thead><tbody>{shownStudents.map(s=><tr key={s.id}><th scope="row">{s.displayName}</th>{weekdays.map(d=>{const morning=dayRows(state,d,"Morning",s.id).reduce((n,p)=>n+duration(p.key),0),afternoon=dayRows(state,d,"Afternoon",s.id).reduce((n,p)=>n+duration(p.key),0);return <td key={d}><button type="button" title="Quick look at this day" onClick={()=>{setShowTotals(false);setQuickLook({day:d,studentId:s.id});}}><span className="sc-overview-section"><small>Morning</small><strong>{timeLabel(morning)}</strong></span><span className="sc-overview-section"><small>Afternoon</small><strong>{timeLabel(afternoon)}</strong></span></button></td>;})}</tr>)}</tbody></table></div>;}
+ function weekTotals(){return <div className="sc-totals-scroll"><table className="sc-totals"><caption>Time Summary · morning and afternoon per student</caption><thead><tr><th scope="col">Student</th>{weekdays.map(d=><th scope="col" key={d}>{d.slice(0,3)}</th>)}</tr></thead><tbody>{shownStudents.map(s=><tr key={s.id}><th scope="row">{s.displayName}</th>{weekdays.map(d=>{const morning=dayRows(state,d,"Morning",s.id).reduce((n,p)=>n+duration(p.key),0),afternoon=dayRows(state,d,"Afternoon",s.id).reduce((n,p)=>n+duration(p.key),0);return <td key={d}><button type="button" title="Quick look at this day" onClick={()=>{setShowTotals(false);setQuickLook({day:d,studentId:s.id});}}><span className="sc-overview-section"><small>Morning</small><strong>{timeLabel(morning)}</strong></span><span className="sc-overview-section"><small>Afternoon</small><strong>{timeLabel(afternoon)}</strong></span></button></td>;})}</tr>)}</tbody></table></div>;}
  function addPickerActivity(a:Activity,r:Row){
   if(!picker||a.studentId!==picker.studentId||!pickerRows(a).some(x=>x.id===r.id))return;
   const key=intentKey(a.key,r.id),minutes=duration(key);
@@ -222,7 +222,7 @@ export default function SchedulingPage(){
   <div ref={toolbarRef} className="sc-toolbar">
    <div className="sc-tabs" role="group" aria-label="Scheduling view">{(["Weekly","Daily","Loop"] as View[]).map(v=><button key={v} type="button" aria-pressed={view===v} onClick={()=>setView(v)}>{v}</button>)}</div>
    {view==="Loop"&&<div className="sc-tabs" role="group" aria-label="Loop organization">{(["Student","Loop"] as const).map(v=><button key={v} type="button" aria-pressed={loopOrientation===v} onClick={()=>setLoopOrientation(v)}>By {v.toLowerCase()}</button>)}</div>}
-   <button type="button" aria-expanded={showTotals} onClick={()=>setShowTotals(v=>!v)}>Weekly time overview</button>
+   <button type="button" aria-expanded={showTotals} onClick={()=>setShowTotals(v=>!v)}>Time Summary</button>
    {!desk&&<button type="button" className="sc-show-desk" aria-expanded={false} onClick={()=>setDesk(true)}>Show Scheduling Desk{student?" · "+plan.students.find(s=>s.id===student)?.displayName:""}</button>}
   </div>
   {issues.filter(i=>!student||i.studentId===student).map((i,n)=><p className="sc-preview" key={n}>{catalog.courses.find(c=>c.id===i.courseId)?.title??i.courseId}: {i.message}</p>)}
@@ -265,7 +265,7 @@ export default function SchedulingPage(){
     {loopOrientation==="Student"?shownStudents.map(s=><section className="sc-agenda-group" key={s.id}><h3>{s.displayName}</h3><div className="sc-loop-grid">{loopGroup(dailyWorkId,"Daily work",s.id)}{state.loops.map(l=>loopGroup(l.id,l.title,s.id))}</div></section>):[ {id:dailyWorkId,title:"Daily work"},...state.loops].map(l=><section className="sc-agenda-group" key={l.id}><h3>{l.title}</h3><div className="sc-loop-grid">{shownStudents.map(s=>loopGroup(l.id,s.displayName,s.id))}</div></section>)}
    </>}
   </section></div>
-  {showTotals&&<div className="sc-modal-shade" onClick={()=>setShowTotals(false)}><section role="dialog" aria-modal="true" aria-label="Weekly time overview" className="sc-quick-look" onClick={e=>e.stopPropagation()}><div className="sc-view-heading"><h2>Weekly time overview</h2><button type="button" onClick={()=>setShowTotals(false)}>Close</button></div><p className="sc-preview">Weekday placements only · loop rotations are separate.</p>{weekTotals()}</section></div>}
+  {showTotals&&<div className="sc-modal-shade" onClick={()=>setShowTotals(false)}><section role="dialog" aria-modal="true" aria-label="Time Summary" className="sc-quick-look" onClick={e=>e.stopPropagation()}><div className="sc-view-heading"><h2>Time Summary</h2><button type="button" onClick={()=>setShowTotals(false)}>Close</button></div><p className="sc-preview">Weekday placements only · loop rotations are separate.</p>{weekTotals()}</section></div>}
   {quickLookPanel()}{activityPicker()}
  </div>;
 }
