@@ -62,10 +62,10 @@ test("Selected subject colors and disclosure widths are preserved",()=>{
 });
 
 test("Unset arrangement is visually faint Separate, and not stored as Separate",()=>{
-  const circles=student.slice(student.indexOf("export function ArrangementPlaceholderSymbol"),
-    student.indexOf("/** The same lightweight"));
-  assert.match(circles,/<circle cx="7" cy="12" r="5"\/>/);
-  assert.match(circles,/<circle cx="18" cy="12" r="5"\/>/);
+  const placeholder=student.slice(student.indexOf("export function ArrangementPlaceholderSymbol"),
+    student.indexOf("export function ArrangementSymbol"));
+  assert.match(placeholder,/<UserRound size=\{size\}/);
+  assert.match(student,/<UsersRound size=\{size\}/);
   assert.match(css,/opacity:\.66/);
   assert.match(student,/const isUnset=effective==="Later"/);
   assert.match(shared,/const isUnset=shown===null \|\| shown==="Later"/);
