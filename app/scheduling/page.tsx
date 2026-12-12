@@ -113,19 +113,18 @@ export default function SchedulingPage(){
   </div>)}</article>;
  }
  function timeLabel(minutes:number){return minutes>=60?Math.floor(minutes/60)+"h"+(minutes%60?" "+minutes%60+"m":""):minutes+"m";}
- function dayTotal(d:string,sid:string){return sections.reduce((n,section)=>n+dayRows(state,d,section,sid).reduce((sum,p)=>sum+duration(p.key),0),0);}
- function columnHeading(title:string,d:string,sid:string,action?:ReactNode){return <div className="sc-column-heading" key={sid+":"+d}><div className="sc-column-title"><h3>{title}</h3>{action}</div><span className="sc-day-total" title="Total scheduled time for morning and afternoon">{timeLabel(dayTotal(d,sid))}<span> total</span></span></div>;}
+ function columnHeading(title:string,d:string,sid:string,action?:ReactNode){return <div className="sc-column-heading" key={sid+":"+d}><div className="sc-column-title"><h3>{title}</h3>{action}</div></div>;}
  function daySection(d:string,section:string,studentId:string,scope="main"){
   const rows=dayRows(state,d,section,studentId),valid=canDay(studentId),target=scope+":"+d+":"+section+":"+studentId;
   return <div className={"sc-day-zone"+(dragging&&valid?" sc-valid-zone":"")+(dropTarget===target?" sc-zone-target":"")} key={target} onDragOver={e=>targetOver(e,target,valid)} onDrop={e=>dropDay(e,d,section,studentId)}>
-   <div className="sc-section-total"><span>{section}</span><span>{timeLabel(rows.reduce((n,p)=>n+duration(p.key),0))}</span></div>
+   <div className="sc-section-total"><span>{section}</span><strong>{timeLabel(rows.reduce((n,p)=>n+duration(p.key),0))}</strong></div>
    {rows.map(p=><div key={p.id}>{slot(scope+":before:"+p.id,valid,e=>dropDay(e,d,section,studentId,p.id))}{weekdayCard(p,studentId,scope)}</div>)}
    {slot("end:"+target,valid,e=>dropDay(e,d,section,studentId))}
    {!rows.length&&dragging&&valid&&<p className="sc-empty">Drop activity here</p>}
    <button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day:d,section,studentId});}}>+ Add activity</button>
   </div>;
  }
- function weekTotals(){return <div className="sc-totals-scroll"><table className="sc-totals"><caption>Week at a glance · minutes per student</caption><thead><tr><th scope="col">Student</th>{weekdays.map(d=><th scope="col" key={d}>{d.slice(0,3)}</th>)}</tr></thead><tbody>{shownStudents.map(s=><tr key={s.id}><th scope="row">{s.displayName}</th>{weekdays.map(d=>{const morning=dayRows(state,d,"Morning",s.id).reduce((n,p)=>n+duration(p.key),0),afternoon=dayRows(state,d,"Afternoon",s.id).reduce((n,p)=>n+duration(p.key),0);return <td key={d}><button type="button" title="Quick look at this day" onClick={()=>{setShowTotals(false);setQuickLook({day:d,studentId:s.id});}}>{morning+afternoon}<small>{morning} / {afternoon}</small></button></td>;})}</tr>)}</tbody></table></div>;}
+ function weekTotals(){return <div className="sc-totals-scroll"><table className="sc-totals"><caption>Week at a glance · morning and afternoon per student</caption><thead><tr><th scope="col">Student</th>{weekdays.map(d=><th scope="col" key={d}>{d.slice(0,3)}</th>)}</tr></thead><tbody>{shownStudents.map(s=><tr key={s.id}><th scope="row">{s.displayName}</th>{weekdays.map(d=>{const morning=dayRows(state,d,"Morning",s.id).reduce((n,p)=>n+duration(p.key),0),afternoon=dayRows(state,d,"Afternoon",s.id).reduce((n,p)=>n+duration(p.key),0);return <td key={d}><button type="button" title="Quick look at this day" onClick={()=>{setShowTotals(false);setQuickLook({day:d,studentId:s.id});}}><span className="sc-overview-section"><small>Morning</small><strong>{timeLabel(morning)}</strong></span><span className="sc-overview-section"><small>Afternoon</small><strong>{timeLabel(afternoon)}</strong></span></button></td>;})}</tr>)}</tbody></table></div>;}
  function addPickerActivity(a:Activity,r:Row){
   if(!picker||a.studentId!==picker.studentId||!pickerRows(a).some(x=>x.id===r.id))return;
   const key=intentKey(a.key,r.id),minutes=duration(key);
