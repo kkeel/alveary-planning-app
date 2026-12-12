@@ -114,6 +114,17 @@ export default function SchedulingPage(){
  }
  function endDrag(){drag.current=null;setDragging(false);setDropTarget("");}
  function targetOver(e:DragEvent,target:string,valid:boolean){if(!valid){e.stopPropagation();e.dataTransfer.dropEffect="none";setDropTarget("");return;}e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect=drag.current?.kind==="activity"||drag.current?.kind==="group"?"copy":"move";setDropTarget(target);}
+ useEffect(()=>{
+  const selector="details.sc-loop-edit[open], details.sc-loop-timing[open]";
+  const dismiss=(e:PointerEvent)=>{
+   if(!(e.target instanceof Node))return;
+   document.querySelectorAll<HTMLDetailsElement>(selector).forEach(el=>{if(!el.contains(e.target as Node)){const focused=document.activeElement;if(focused instanceof HTMLElement&&el.contains(focused))focused.blur();el.open=false;}});
+   if(creatingLoop!==null&&!(e.target instanceof Element&&e.target.closest(".sc-loop-create-compact"))){setCreatingLoop(null);setCreatePaletteOpen(false);setLoopNames(v=>({...v,[creatingLoop]:""}));setLoopDraftColors(v=>{const next={...v};delete next[creatingLoop];return next;});}
+  };
+  const escape=(e:KeyboardEvent)=>{if(e.key!=="Escape")return;document.querySelectorAll<HTMLDetailsElement>(selector).forEach(el=>{const focused=document.activeElement;if(focused instanceof HTMLElement&&el.contains(focused))focused.blur();el.open=false;el.querySelector("summary")?.focus();});if(creatingLoop!==null){setCreatingLoop(null);setCreatePaletteOpen(false);setLoopNames(v=>({...v,[creatingLoop]:""}));setLoopDraftColors(v=>{const next={...v};delete next[creatingLoop];return next;});}};
+  document.addEventListener("pointerdown",dismiss);document.addEventListener("keydown",escape);
+  return()=>{document.removeEventListener("pointerdown",dismiss);document.removeEventListener("keydown",escape);};
+ },[creatingLoop]);
  function showMenu(e:MouseEvent<HTMLButtonElement>,id:string){if(editing===id){setEditing(null);return;}const r=e.currentTarget.getBoundingClientRect();setMenuPosition({left:Math.max(8,Math.min(window.innerWidth-230,r.right-220)),top:Math.max(8,Math.min(window.innerHeight-240,r.bottom+4))});setEditing(id);}
  function menu(children:ReactNode){return <div ref={menuRef} className="sc-popover" style={{top:menuPosition.top,left:menuPosition.left}}>{children}</div>;}
  function slot(target:string,valid:boolean,onDrop:(e:DragEvent)=>void){return <div aria-hidden="true" className={"sc-drop-slot"+(dragging&&valid?" sc-slot-ready":"")+(dropTarget===target&&valid?" sc-slot-active":"")} onDragOver={e=>{if(!panelDrag)targetOver(e,target,valid);}} onDragLeave={()=>setDropTarget(v=>v===target?"":v)} onDrop={onDrop}/>;}
