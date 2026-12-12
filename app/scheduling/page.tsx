@@ -7,7 +7,7 @@ import {weekdays,sections,dailyWorkId,studentForKey,dropWeekday,moveLoopEntry,em
 import {subjectColor} from "../courses/legacy-subject-colors.mjs";
 import "./scheduling.css";
 
-type View="Weekly"|"Daily"|"Loop";
+type View="Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda"|"Daily Planner";
 type Row=Activity["recommendations"][number];
 const id=()=>crypto.randomUUID();
 
@@ -27,6 +27,9 @@ export default function SchedulingPage(){
  const [loopName,setLoopName]=useState(""),[activeLoop,setActiveLoop]=useState(dailyWorkId);
  const [editing,setEditing]=useState<string|null>(null);
  const [showTotals,setShowTotals]=useState(false);
+ const [plannerDay,setPlannerDay]=useState(weekdays[0]);
+ const [plannerNotes,setPlannerNotes]=useState<Record<string,string>>({});
+ const [trackingColumns,setTrackingColumns]=useState(true);
  const [quickLook,setQuickLook]=useState<{day:string;studentId:string;mode?:"week"}|null>(null);
  const [closedSubjects,setClosedSubjects]=useState<string[]>([]);
  const [deskClosed,setDeskClosed]=useState<string[]>([]);
@@ -204,6 +207,25 @@ export default function SchedulingPage(){
    {shownStudents.map(s=>daySection(d,"Afternoon",s.id))}
   </div></div></section>;
  }
+ function plannerSection(d:string,section:string,sid:string,agenda=false){
+  const rows=dayRows(state,d,section,sid),valid=canDay(sid),target="planner:"+d+":"+section+":"+sid;
+  return <div key={target} className={"sc-planner-section"+(dragging&&valid?" sc-valid-zone":"")+(dropTarget===target?" sc-zone-target":"")} onDragOver={e=>targetOver(e,target,valid)} onDrop={e=>dropDay(e,d,section,sid)}>
+   <div className="sc-planner-subtotal"><span>{section==="Afternoon"?"Afternoon Work":"Morning"}</span><strong>{timeLabel(rows.reduce((n,p)=>n+duration(p.key),0))}</strong></div>
+   {agenda&&trackingColumns&&<div className="sc-agenda-weeks" aria-hidden="true"><span>Activity</span>{Array.from({length:12},(_,i)=><span key={i}>{i+1}</span>)}</div>}
+   {rows.map(p=><div key={p.id}>{slot("planner:before:"+p.id,valid,e=>dropDay(e,d,section,sid,p.id))}<div className={"sc-planner-row"+(agenda&&trackingColumns?" sc-tracking-row":"")}>{weekdayCard(p,sid,"planner")}{agenda&&trackingColumns&&Array.from({length:12},(_,i)=><span className="sc-print-check" key={i} aria-hidden="true"/>)}</div></div>)}
+   {slot("end:"+target,valid,e=>dropDay(e,d,section,sid))}
+   <button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day:d,section,studentId:sid});}}>+ Add activity</button>
+  </div>;
+ }
+ function plannerFields(sid:string,context:string,fields:string[]){
+  return <aside className="sc-planner-notes">{fields.map(field=>{const key=sid+":"+context+":"+field;return <label key={key}><span>{field}</span><textarea rows={4} value={plannerNotes[key]??""} onChange={e=>setPlannerNotes(old=>({...old,[key]:e.target.value}))}/></label>;})}</aside>;
+ }
+ function plannerWeek(s:typeof shownStudents[number],agenda=false){
+  return <section key={s.id} className="sc-student-week sc-planner-sheet"><h3>{s.displayName}</h3><p className="sc-planner-meta">{agenda?"Term ____":"Term ____ · Week ____"}</p><div className={"sc-planner-layout"+(agenda?" sc-agenda-layout":"")}><div className="sc-planner-days">{weekdays.map(d=><section key={d} className="sc-planner-day"><header><h4>{d}</h4><button type="button" className="sc-look-button" onClick={()=>setQuickLook({day:d,studentId:s.id})}>◫ Quick look</button></header><div>{plannerSection(d,"Morning",s.id,agenda)}{plannerSection(d,"Afternoon",s.id,agenda)}</div></section>)}</div>{!agenda&&plannerFields(s.id,"week-template",["Goals","Priorities","Notes"])}</div></section>;
+ }
+ function dailyPlanner(){
+  return <><div className="sc-view-heading sc-planner-day-select"><label>Day <select value={plannerDay} onChange={e=>setPlannerDay(e.target.value)}>{weekdays.map(d=><option key={d}>{d}</option>)}</select></label><p className="sc-preview">Arrange the day in order, without assigning clock times.</p></div><div className="sc-daily-planner-columns">{shownStudents.map(s=><section key={s.id} className="sc-planner-sheet"><h3>{s.displayName}</h3><button type="button" className="sc-look-button" onClick={()=>setQuickLook({day:plannerDay,studentId:s.id,mode:"week"})}>◫ Quick look at week</button>{plannerSection(plannerDay,"Morning",s.id)}{plannerSection(plannerDay,"Afternoon",s.id)}{plannerFields(s.id,plannerDay,["Top priorities","Today's goal","Notes"])}</section>)}</div></>;
+ }
  function loopGroup(groupId:string,title:string,studentId?:string){
   const rows=loopRows(state,groupId).filter(p=>allowed(p.key)&&(!studentId||studentForKey(p.key)===studentId)),valid=canLoop(studentId),target="loop:"+groupId+":"+studentId;
   return <section className={"sc-list-section sc-loop-zone"+(dragging&&valid?" sc-valid-zone":"")+(dropTarget===target?" sc-zone-target":"")} key={target} onDragOver={e=>targetOver(e,target,valid)} onDrop={e=>dropLoop(e,groupId,undefined,studentId)}>
@@ -220,7 +242,7 @@ export default function SchedulingPage(){
   <p className="lead">Create a rhythm that works for your family.</p>
   <p className="sc-preview">Practice workspace · Changes are temporary and reset when you leave or refresh.</p><p className="sc-preview sc-look-hint">Quick look: open a weekday in Weekly or a student in Daily to compare and edit without leaving your place.</p>
   <div ref={toolbarRef} className="sc-toolbar">
-   <div className="sc-tabs" role="group" aria-label="Scheduling view">{(["Weekly","Daily","Loop"] as View[]).map(v=><button key={v} type="button" aria-pressed={view===v} onClick={()=>setView(v)}>{v}</button>)}</div>
+   <label className="sc-format-select">Format <select aria-label="Scheduling format" value={view} onChange={e=>{setEditing(null);setView(e.target.value as View);}}><optgroup label="Grids and loops"><option value="Weekly">Weekly Grid</option><option value="Daily">Daily Grid</option><option value="Loop">Loops</option></optgroup><optgroup label="Planner formats"><option>Weekly Planner</option><option>Term Agenda</option><option>Daily Planner</option></optgroup></select></label>
    {view==="Loop"&&<div className="sc-tabs" role="group" aria-label="Loop organization">{(["Student","Loop"] as const).map(v=><button key={v} type="button" aria-pressed={loopOrientation===v} onClick={()=>setLoopOrientation(v)}>By {v.toLowerCase()}</button>)}</div>}
    <button type="button" aria-expanded={showTotals} onClick={()=>setShowTotals(v=>!v)}>Time Summary</button>
    {!desk&&<button type="button" className="sc-show-desk" aria-expanded={false} onClick={()=>setDesk(true)}>Show Scheduling Desk{student?" · "+plan.students.find(s=>s.id===student)?.displayName:""}</button>}
@@ -260,6 +282,9 @@ export default function SchedulingPage(){
   <section className="sc-workspace">
    {view==="Weekly"&&<><h2 className="sr-only">Weekly rhythm</h2>{shownStudents.map(studentWeek)}</>}
    {view==="Daily"&&<><h2 className="sr-only">Daily rhythm</h2>{weekdays.map(dayBoard)}</>}
+   {view==="Weekly Planner"&&shownStudents.map(s=>plannerWeek(s))}
+   {view==="Term Agenda"&&<><label className="sc-agenda-tracking"><input type="checkbox" checked={trackingColumns} onChange={e=>setTrackingColumns(e.target.checked)}/> Show printable week columns</label><p className="sc-preview">Blank checkboxes for paper tracking; online completion is not recorded.</p>{shownStudents.map(s=>plannerWeek(s,true))}</>}
+   {view==="Daily Planner"&&dailyPlanner()}
    {view==="Loop"&&<><h2 className="sr-only">Daily work &amp; loops</h2><p className="sc-preview">Daily work repeats each school day. Loops rotate independently of weekday placement.</p>
     <form className="sc-loop-form" onSubmit={e=>{e.preventDefault();if(!loopName.trim())return;const loopId=id();setState(s=>addLoop(s,loopId,loopName));setActiveLoop(loopId);setLoopName("");}}><input aria-label="New loop name" placeholder="e.g. Fine Arts" value={loopName} onChange={e=>setLoopName(e.target.value)}/><button type="submit" disabled={!loopName.trim()}>Create loop</button></form>
     {loopOrientation==="Student"?shownStudents.map(s=><section className="sc-agenda-group" key={s.id}><h3>{s.displayName}</h3><div className="sc-loop-grid">{loopGroup(dailyWorkId,"Daily work",s.id)}{state.loops.map(l=>loopGroup(l.id,l.title,s.id))}</div></section>):[ {id:dailyWorkId,title:"Daily work"},...state.loops].map(l=><section className="sc-agenda-group" key={l.id}><h3>{l.title}</h3><div className="sc-loop-grid">{shownStudents.map(s=>loopGroup(l.id,s.displayName,s.id))}</div></section>)}
