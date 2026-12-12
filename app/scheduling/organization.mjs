@@ -102,3 +102,32 @@ export function moveLoopInstances(state,ids,loopId,beforeId){
 }
 
 export function toggleDailyWork(state,studentId,enabled){return {...state,hiddenDaily:[...(state.hiddenDaily??[]).filter(x=>x!==studentId),...(!enabled?[studentId]:[])],entries:enabled?state.entries:state.entries.filter(e=>e.loopId!==dailyWorkId||studentForKey(e.key)!==studentId)};}
+
+/** Intersection of resolved, selected recommendation candidates, never display titles.
+ * Ambiguous matches for any participant are excluded rather than guessed. */
+export function commonLoopOptions(state,loopId,studentIds,candidates){
+ const members=[...new Set(studentIds)];
+ if(members.length<2||members.some(s=>!loopAllows(state,loopId,s)))return [];
+ const groups=new Map();
+ for(const c of candidates){
+  if(!members.includes(c.studentId)||studentForKey(c.key)!==c.studentId||remainingLoopInstances(state,c.key,c.weekly)<=0)continue;
+  const signature=JSON.stringify([c.identity,c.recommendationId,c.minutes]);
+  const group=groups.get(signature)??new Map();
+  const list=group.get(c.studentId)??[];list.push(c);group.set(c.studentId,list);groups.set(signature,group);
+ }
+ return [...groups.values()].filter(g=>members.every(s=>g.get(s)?.length===1)).map(g=>members.map(s=>g.get(s)[0]));
+}
+/** One shared session, one occurrence for each participating student. All or nothing.
+ * The caller supplies the current resolved/selected candidate set, not a title match. */
+export function addConnectedLoopSession(state,sessionId,loopId,studentIds,candidates,keys){
+ if(!sessionId||loopId===dailyWorkId||state.entries.some(e=>e.sessionId===sessionId))return state;
+ const match=commonLoopOptions(state,loopId,studentIds,candidates).find(group=>group.length===keys.length&&group.every(c=>keys.includes(c.key)));
+ if(!match)return state;
+ const entries=match.map((c,i)=>({id:sessionId+":"+i,key:c.key,loopId,sessionId}));
+ if(entries.some(e=>state.entries.some(old=>old.id===e.id)))return state;
+ return {...state,entries:[...state.entries,...entries]};
+}
+/** Disconnect without deleting or regenerating any occurrence. */
+export function disconnectLoopSession(state,sessionId){
+ return {...state,entries:state.entries.map(e=>{if(e.sessionId!==sessionId)return e;const {sessionId:_,...entry}=e;return entry;})};
+}
