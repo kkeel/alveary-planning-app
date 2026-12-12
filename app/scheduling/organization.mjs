@@ -84,6 +84,8 @@ export function remainingLoopInstances(state,key,target){
 export function allocateLoopInstances(state,id,key,loopId,target,beforeId){
  const remaining=remainingLoopInstances(state,key,target);
  const count=loopId===dailyWorkId&&Number.isFinite(remaining)?remaining:Math.min(1,remaining);
+ if(!loopAllows(state,loopId,studentForKey(key)))return state;
+ if(!beforeId){const matches=state.entries.filter(e=>e.key===key&&e.loopId===loopId);const last=matches[matches.length-1];if(last){const peers=state.entries.filter(e=>e.loopId===loopId&&studentForKey(e.key)===studentForKey(key));beforeId=peers[peers.findIndex(e=>e.id===last.id)+1]?.id;}}
  let next=state;
  for(let i=0;i<count;i++){const entryId=i===0?id:id+":"+i;next=addLoopEntry(next,entryId,key,loopId);if(beforeId)next=moveLoopEntry(next,entryId,loopId,beforeId);}
  return next;
