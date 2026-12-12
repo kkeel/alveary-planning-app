@@ -167,3 +167,7 @@ Owner dislikes the pale green filled Add activity hover. Use a subtle neutral in
 ## PR #284 browser correction — hover specificity
 
 The generic scheduling button hover selector outranked the inline Add activity override (element selector tie-break at equal class/pseudo-class specificity). Match the button element and :not(:disabled) in the targeted override, also explicitly neutralize keyboard-focus fill while retaining its outline. Use the same 7% ink/surface gray as the approved time strips. No global button styling or scheduling behavior changes. Browser verification pending.
+
+## Toolbar and Scheduling Desk simplification
+
+Owner prefers compact cards as the single standard; remove density toggle. Rename Week at a glance to Weekly time overview and place beside view controls, retaining independent morning/afternoon totals and access in all views. Move student filter into desk (preserve existing shared board/desk filtering semantics), remove desk search and activity count, retain search in direct-add picker. Hide desk via header close control; restore with a lightweight toolbar text button, showing active student if filtered while hidden. Show completed uses existing sage accent. Sticky controls and scheduling behavior unchanged. Browser QA pending for hidden desk restoration, filter and checkbox styling. No database or member writes.
