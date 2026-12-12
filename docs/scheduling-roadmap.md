@@ -155,3 +155,7 @@ Owner approves gray time strips and centered Afternoon Work divider; preserve bo
 ## PR #281 browser feedback — remove redundant rhythm headings
 
 Owner approves stronger student/day group anchors. Weekly and Daily toolbar selections already identify the active view, so remove the visible Weekly rhythm and Daily rhythm headings while preserving accessible h2 structure. Student/day headings now lead the board directly. Leave Loop heading and guidance unchanged. Preserve approved gray time strips, centered Afternoon Work divider and group separation. Presentation only; browser and build verification pending.
+
+## Owner clarification — consistent Loop heading treatment
+
+Following PR #282, hide the redundant visible Daily work & loops heading as well, retaining accessible h2 structure, explanatory guidance, loop creation controls and individual group headings. All three scheduling views now rely on the active toolbar tab and meaningful group headings. Presentation only; no scheduling logic or data changes. Browser verification pending.
