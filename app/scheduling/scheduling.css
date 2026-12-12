@@ -324,3 +324,10 @@
 .sc-section-divider span {font-family:Georgia,serif;white-space:nowrap}
 .sc-section-divider::before,.sc-section-divider::after {content:"";flex:1;height:1px;background:color-mix(in srgb,var(--sage) 40%,var(--line))}
 .sc-section-total strong {margin-left:auto}
+
+/* Primary board groups must read more strongly than their internal headings. */
+.sc-student-week {margin-bottom:30px}
+.sc-student-week + .sc-student-week {border-top:1px solid var(--line);padding-top:20px}
+.sc-student-week>h3 {font-family:var(--font-plantin),Georgia,serif;font-size:26px;line-height:1.25;font-weight:400;color:var(--ink);margin:0 0 12px;padding-left:10px;border-left:3px solid var(--sage)}
+.sc-student-week[id]>h3 {font-size:24px}
+.sc-student-week:last-child {margin-bottom:0}
