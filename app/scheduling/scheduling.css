@@ -386,3 +386,25 @@
  .sc-agenda-layout .sc-planner-day {grid-template-columns:minmax(0,1fr)}
  .sc-agenda-layout .sc-planner-day>header {border-right:0;border-bottom:1px solid var(--line)}
 }
+
+/* Weekly Planner: a day label, morning list, and shaded afternoon sidebar. */
+.sc-weekly-sidebar-layout {grid-template-columns:minmax(0,1fr)}
+.sc-weekly-column-labels,.sc-weekly-sidebar-day {display:grid;grid-template-columns:minmax(72px,100px) minmax(0,2fr) minmax(0,1fr)}
+.sc-weekly-column-labels {gap:0;margin-bottom:7px;color:var(--sage);font-size:12px;font-weight:500}
+.sc-weekly-column-labels>span {padding:0 10px}
+.sc-weekly-sidebar-day {align-items:stretch}
+.sc-weekly-sidebar-day>div.sc-weekly-afternoon {background:color-mix(in srgb,var(--ink) 4%,var(--surface));border-left:1px solid var(--line)}
+.sc-weekly-sidebar-day .sc-planner-section {height:100%;box-sizing:border-box}
+.sc-weekly-sidebar-day .sc-planner-subtotal>span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sc-weekly-sidebar-day .sc-planner-subtotal strong {margin-left:auto}
+.sc-weekly-sidebar-day .sc-planner-row .sc-tile {flex-wrap:wrap}
+.sc-weekly-sidebar-day .sc-planner-row .sc-tile-top {min-width:0;flex-basis:75px}
+.sc-weekly-notes {margin-top:10px}
+.sc-weekly-notes .sc-planner-notes {grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-top:12px}
+@container planning-workspace (max-width:720px) {
+ .sc-weekly-column-labels {display:none}
+ .sc-weekly-sidebar-day {grid-template-columns:minmax(0,1fr)}
+ .sc-weekly-sidebar-day>header {border-right:0;border-bottom:1px solid var(--line)}
+ .sc-weekly-sidebar-day>div.sc-weekly-afternoon {border-left:0;border-top:1px solid var(--line)}
+ .sc-weekly-sidebar-day .sc-planner-subtotal>span {position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal}
+}
