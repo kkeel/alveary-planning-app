@@ -143,3 +143,7 @@ Owner confirms improved desk readability and separate highlighted morning/aftern
 ## PR #278 browser feedback — restore board contrast
 
 Owner reports the cream-on-cream treatment loses visual landmarks. Retain paper canvas and surface cards, use a neutral ink/surface tint for section time strips, and use the existing dark sage token with white text for the full-width Afternoon Work divider. This is a scoped presentation correction; separate totals, subject colors, desk controls and scheduling logic unchanged. Dark sage divider and 7% ink tint are proposed treatments requiring browser approval; official brand palette not independently verified.
+
+## Owner visual decision — centered Afternoon Work divider
+
+Following merged PR #279, retain the approved neutral gray time strips. Replace the dark sage filled divider with centered sage serif text and fine horizontal rules. Remove repeated visible Morning labels as well as Afternoon labels from board time strips, retaining accessible section labels and separate totals. Applies to Weekly, Daily and reciprocal Quick Look; Week at a glance retains explicit section labels. Presentation only; browser and build verification pending.
