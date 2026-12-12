@@ -631,3 +631,24 @@
 .sc-page .sc-confirm-action{background:#596e5e;color:#fbfbf9;border-color:#596e5e}
 
 .sc-loop-action-menu{display:grid;gap:3px}.sc-page .sc-loop-action-menu>button{display:flex;align-items:center;justify-content:space-between;text-align:left;background:transparent;border-color:transparent;padding:7px 9px}.sc-page .sc-loop-action-menu>button:hover{background:#e5e8e5}.sc-loop-action-menu .sc-action-back{color:#596e5e;font-weight:600}
+
+/* Compact editor polish */
+.sc-floating-root{position:fixed;inset:0;pointer-events:none;z-index:1600;padding:0!important;min-height:0!important;background:transparent!important}
+.sc-floating-root .sc-popover{pointer-events:auto;box-sizing:border-box;background:#fbfbf9;border-color:#d2d6d2;color:#262b26;--surface:#fbfbf9;--line:#d2d6d2;--sage:#596e5e;--muted:#666d66;--ink:#262b26}
+.sc-column-title{flex-direction:row;justify-content:center;gap:5px;flex-wrap:nowrap}
+.sc-column-title h3{margin:0}
+.sc-desk .sc-desk-line .sc-summary>span.sc-grip,.sc-desk .sc-desk-line .sc-summary>span.sc-complete-mark{flex:0 0 10px;width:10px}
+.sc-desk .sc-desk-line .sc-summary>.sc-student-intent{flex:1 1 auto;min-width:0;justify-content:flex-start}
+.sc-desk .sc-student-intent strong{flex:1;text-align:left}
+.sc-desk .sc-student-intent button{flex:none;margin-left:auto}
+.sc-time-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sc-floating-root .sc-inline-menu>button{display:flex;align-items:center;justify-content:flex-start;gap:7px;text-align:left;font-size:12px;padding:6px 8px}
+.sc-floating-root .sc-inline-menu>button[aria-pressed=true]{background:#e5e8e5}
+.sc-floating-root .sc-settings-option{display:grid!important;grid-template-columns:16px 18px 1fr;justify-items:start;gap:8px}
+.sc-floating-root .sc-settings-option input{width:14px;margin:0}
+.sc-floating-root .sc-school-day{grid-template-columns:30px 1fr 86px;gap:6px}
+.sc-card-preferences .sc-guidance-glyph{width:11px;height:11px;font-size:9px}
+.sc-card-preferences .sc-card-arrangement svg{width:13px;height:13px}
+.sc-page .sc-tile button:hover:not(:disabled),.sc-page .sc-recommendation button:hover:not(:disabled),.sc-floating-root .sc-popover button:hover:not(:disabled){background:color-mix(in srgb,var(--sc-subject,var(--sc-loop-color,#596e5e)) 15%,#fbfbf9);border-color:color-mix(in srgb,var(--sc-subject,var(--sc-loop-color,#596e5e)) 35%,#d2d6d2)}
+.sc-page .sc-loop-action-menu>button{justify-content:flex-start;gap:7px}
+.sc-page .sc-loop-action-menu>button>span:last-child{margin-left:auto}
