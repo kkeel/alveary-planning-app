@@ -64,6 +64,7 @@ export default function SchedulingPage(){
  const loopColors=["#596E5E","#A9B48C","#B8BFB7","#B8BBAE","#777F73","#DCE0D1"];
  const [newLoopColor,setNewLoopColor]=useState("#596E5E");
  const [loopChecks,setLoopChecks]=useState<Record<string,boolean>>({});
+ const [loopTiming,setLoopTiming]=useState<Record<string,{mode:"none"|"budget"|"range";minutes:number}>>({});
  const [loopOrientation,setLoopOrientation]=useState<"Student"|"Loop">("Student");
  const [dropTarget,setDropTarget]=useState("");
  const [menuPosition,setMenuPosition]=useState({top:0,left:0});
@@ -255,9 +256,12 @@ export default function SchedulingPage(){
  }
  function loopGroup(groupId:string,title:string,studentId?:string){
   const rows=loopRows(state,groupId).filter(p=>allowed(p.key)&&(!studentId||studentForKey(p.key)===studentId)),valid=canLoop(studentId,groupId),target="loop:"+groupId+":"+studentId;
+  const timing=loopTiming[target]??{mode:"none" as const,minutes:30};
+  const durations=rows.map(p=>duration(p.key));
+  const timingLabel=timing.mode==="budget"?timeLabel(timing.minutes)+" / day":timing.mode==="range"?(durations.length?(Math.min(...durations)===Math.max(...durations)?timeLabel(durations[0]):timeLabel(Math.min(...durations))+"–"+timeLabel(Math.max(...durations))):"No activities yet"):"";
   return <section style={{"--sc-loop-color":state.loops.find(l=>l.id===groupId)?.color??"#596E5E"} as CSSProperties} className={"sc-list-section sc-loop-zone"+(groupId===dailyWorkId?" sc-loop-daily":"")+(dragging&&valid?" sc-valid-zone":"")+(dropTarget===target?" sc-zone-target":"")} key={target} onDragOver={e=>targetOver(e,target,valid)} onDrop={e=>dropLoop(e,groupId,undefined,studentId)}>
-   <div className="sc-view-heading"><h3>{title}</h3>{groupId!==dailyWorkId&&<select className="sc-loop-color" aria-label={"Color for "+title} value={state.loops.find(l=>l.id===groupId)?.color??"#596E5E"} onChange={e=>setState(s=>colorLoop(s,groupId,e.target.value))}>{loopColors.map((c,i)=><option key={c} value={c}>{["Sage","Olive","Mist","Stone","Deep gray","Pale olive"][i]}</option>)}</select>}<button type="button" aria-pressed={activeLoop===groupId} onClick={()=>setActiveLoop(groupId)}>{activeLoop===groupId?"Selected":"Select"}</button></div>
-   <div className="sc-loop-total"><span>{groupId===dailyWorkId?"Per day":"Per rotation"}</span><strong>{timeLabel(rows.reduce((n,p)=>n+duration(p.key),0))}</strong></div>
+   <div className="sc-view-heading"><h3>{title}</h3>{groupId!==dailyWorkId&&<details className="sc-loop-timing"><summary aria-label={"Timing for "+title}>{timingLabel||"Time"} <span aria-hidden="true">⌄</span></summary><div className="sc-loop-timing-options"><label>Timing <select value={timing.mode} onChange={e=>{const mode=e.target.value as "none"|"budget"|"range";setLoopTiming(old=>({...old,[target]:{...timing,mode}}));}}><option value="none">No time target</option><option value="budget">Daily time budget</option><option value="range">One activity at a time</option></select></label>{timing.mode==="budget"&&<label>Minutes per day <input type="number" min={1} max={1440} value={timing.minutes} onChange={e=>{const minutes=Number(e.target.value);if(Number.isFinite(minutes)&&minutes>=1&&minutes<=1440)setLoopTiming(old=>({...old,[target]:{...timing,minutes:Math.round(minutes)}}));}}/></label>}{timing.mode==="range"&&<small>Shortest to longest activity in this loop. Actual time varies by activity.</small>}</div></details>}{groupId!==dailyWorkId&&<select className="sc-loop-color" aria-label={"Color for "+title} value={state.loops.find(l=>l.id===groupId)?.color??"#596E5E"} onChange={e=>setState(s=>colorLoop(s,groupId,e.target.value))}>{loopColors.map((c,i)=><option key={c} value={c}>{["Sage","Olive","Mist","Stone","Deep gray","Pale olive"][i]}</option>)}</select>}<button type="button" aria-pressed={activeLoop===groupId} onClick={()=>setActiveLoop(groupId)}>{activeLoop===groupId?"Selected":"Select"}</button></div>
+   {groupId===dailyWorkId&&<div className="sc-loop-total"><span>Per day</span><strong>{timeLabel(rows.reduce((n,p)=>n+duration(p.key),0))}</strong></div>}
    {rows.map(p=><div key={p.id}>{slot("before:"+p.id,valid,e=>dropLoop(e,groupId,p.id,studentId))}{loopCard(p,studentId)}</div>)}
    {slot("end:"+target,valid,e=>dropLoop(e,groupId,undefined,studentId))}
    {!rows.length&&dragging&&valid&&<p className="sc-empty">Drop activity here</p>}
