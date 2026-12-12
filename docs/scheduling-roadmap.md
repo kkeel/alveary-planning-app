@@ -147,3 +147,7 @@ Owner reports the cream-on-cream treatment loses visual landmarks. Retain paper 
 ## Owner visual decision — centered Afternoon Work divider
 
 Following merged PR #279, retain the approved neutral gray time strips. Replace the dark sage filled divider with centered sage serif text and fine horizontal rules. Remove repeated visible Morning labels as well as Afternoon labels from board time strips, retaining accessible section labels and separate totals. Applies to Weekly, Daily and reciprocal Quick Look; Week at a glance retains explicit section labels. Presentation only; browser and build verification pending.
+
+## PR #280 browser feedback — primary group anchors
+
+Owner approves gray time strips and centered Afternoon Work divider; preserve both. Weekly student divisions remain harder to scan than Daily day divisions. Strengthen outer group headings with existing Plantin typography, dark ink, a narrow sage leading rule, and a subtle separator plus breathing room between groups. Weekly student headings are slightly larger than Daily day headings (26px vs 24px) to address the weaker visual anchor without introducing filled banners. Presentation only; no scheduling data or behavior changes. Browser verification pending.
