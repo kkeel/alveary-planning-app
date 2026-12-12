@@ -565,3 +565,18 @@
 .sc-day-chips {display:flex;flex-wrap:wrap;gap:3px}
 .sc-page .sc-day-chips button {font-size:11px;padding:4px 5px}
 .sc-scheduled-days {display:block;text-align:right;color:var(--muted);font-size:10px;margin:0 4px 3px}
+
+.sc-day-counters {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.sc-day-counter {display:grid;justify-items:center;align-items:center;gap:3px;background:#f4f6fa;border-radius:4px;padding:4px 1px;color:#505650}
+.sc-day-counter.has-placements {background:#dee1d2;color:#262b26}
+.sc-page .sc-day-counter button {width:100%;padding:1px 0;min-width:0;background:transparent;border-color:transparent;font-size:14px}
+.sc-day-counter strong {font-variant-numeric:tabular-nums;font-size:14px}
+.sc-desk-day-line {display:flex;align-items:center;justify-content:space-between;gap:4px;padding-left:15px}
+.sc-desk-day-line .sc-scheduled-days {text-align:left;margin:0;flex:1}
+.sc-page .sc-desk-day-line button {font-size:10px;color:#596e5e;border-color:transparent;background:transparent;padding:2px 4px}
+.sc-page .sc-desk-day-line button:hover {background:#e5e8e5}
+.sc-card-display {position:relative}
+.sc-card-display summary {cursor:pointer;color:var(--sage);font-size:12px;padding:5px}
+.sc-card-display>div {position:absolute;top:100%;left:0;z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:9px;min-width:130px;display:grid;gap:7px;box-shadow:0 4px 14px #262b261c}
+.sc-card-display label {display:flex;gap:6px;align-items:center;font-size:12px}
+.sc-card-preferences {display:flex;gap:5px;align-items:center;color:var(--muted);font-size:10px;flex-wrap:wrap}
