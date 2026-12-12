@@ -405,7 +405,7 @@ export default function SchedulingPage(){
     const rows=rowsFor(a);
     return <article className="sc-activity" key={a.key}>
      {(a.method==="Choose one"&&!selected)&&<small>{a.studentName}</small>}
-     {a.method==="Choose one"&&(!selected||open)&&<label className="sc-choice">Recommendation<select value={selected} onChange={e=>setChoices(c=>({...c,[a.key]:e.target.value}))}><option value="">Choose a recommendation…</option>{rows.map(r=><option key={r.id} value={r.id}>{r.gradeBand?"Grades "+r.gradeBand+" · ":""}{r.text}{a.recommendedIds.includes(r.id)?" · Recommended":""}</option>)}</select></label>}
+     {a.method==="Choose one"&&<label className="sc-choice">Recommendation<select value={selected} onChange={e=>setChoices(c=>({...c,[a.key]:e.target.value}))}><option value="">Choose a recommendation…</option>{rows.map(r=><option key={r.id} value={r.id}>{r.gradeBand?"Grades "+r.gradeBand+" · ":""}{r.text}{a.recommendedIds.includes(r.id)?" · Recommended":""}</option>)}</select></label>}
      {rows.filter(r=>(a.method!=="Choose one"||r.id===selected)&&(showCompleted||editing==="day:"+intentKey(a.key,r.id)||deskAvailable(intentKey(a.key,r.id),r))).map(r=>{
       const key=intentKey(a.key,r.id),intent=state.intentions[key],minutes=intent?.minutes??r.minutes,weekly=intent?.weekly??r.weekly;
       const section=intent?.section??(r.period==="_"?"Afternoon":"Morning");
