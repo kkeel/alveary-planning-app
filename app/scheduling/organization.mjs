@@ -27,12 +27,14 @@ export function reorderWeekday(state,id,delta){
  [weekday[i],weekday[j]]=[weekday[j],weekday[i]];
  return {...state,weekday};
 }
-export function addLoop(state,id,title){
+export function loopAllows(state,loopId,studentId){return loopId===dailyWorkId||state.loops.some(l=>l.id===loopId&&(!l.studentId||l.studentId===studentId));}
+export function colorLoop(state,id,color){return {...state,loops:state.loops.map(l=>l.id===id?{...l,color}:l)};}
+export function addLoop(state,id,title,studentId,color){
  if(!title.trim()||state.loops.some(l=>l.id===id))return state;
- return {...state,loops:[...state.loops,{id,title:title.trim()}]};
+ return {...state,loops:[...state.loops,{id,title:title.trim(),...(studentId?{studentId}:{}),...(color?{color}:{})}]};
 }
 export function addLoopEntry(state,id,key,loopId){
- if((loopId!==dailyWorkId&&!state.loops.some(l=>l.id===loopId))||state.entries.some(e=>e.id===id))return state;
+ if(!loopAllows(state,loopId,studentForKey(key))||state.entries.some(e=>e.id===id))return state;
  return {...state,entries:[...state.entries,{id,key,loopId}]};
 }
 export function removeLoopEntry(state,id){return {...state,entries:state.entries.filter(e=>e.id!==id)};}
@@ -68,7 +70,7 @@ export function dropWeekday(state,id,day,section,studentId,beforeId){
 }
 export function moveLoopEntry(state,id,loopId,beforeId){
  const p=state.entries.find(e=>e.id===id);
- if(!p||beforeId===id||(loopId!==dailyWorkId&&!state.loops.some(l=>l.id===loopId)))return state;
+ if(!p||beforeId===id||!loopAllows(state,loopId,studentForKey(p.key)))return state;
  const target=state.entries.find(e=>e.id===beforeId);
  if(beforeId&&(!target||target.loopId!==loopId))return state;
  return {...state,entries:insertBefore(state.entries,{...p,loopId},beforeId)};
