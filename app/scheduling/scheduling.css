@@ -431,3 +431,18 @@
 .sc-format-menu summary .sc-chevron {border-color:currentColor}
 .sc-page .sc-format-options button[aria-pressed=true] {background:var(--sage-light);color:var(--sage)}
 .sc-format-options button small {display:block;color:var(--muted)}
+
+.sc-loop-student-grid {grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
+.sc-loop-student-grid>.sc-loop-daily {grid-column:1/-1}
+.sc-loop-zone {border-color:var(--sc-loop-color);min-width:0}
+.sc-loop-zone .sc-view-heading {background:color-mix(in srgb,var(--sc-loop-color) 22%,var(--surface));border-top:3px solid var(--sc-loop-color);padding:8px;border-radius:3px;flex-wrap:wrap}
+.sc-loop-zone .sc-view-heading h3 {flex:1;min-width:0;color:var(--ink)}
+.sc-loop-color {max-width:100px;font-size:11px}
+.sc-loop-zone .sc-tile {background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:4px 2px}
+.sc-loop-zone .sc-tile:hover {background:color-mix(in srgb,var(--ink) 5%,var(--surface))}
+.sc-loop-zone .sc-tile-top strong {font-weight:400}
+.sc-loop-minutes {color:var(--muted);font-variant-numeric:tabular-nums}
+.sc-loop-checks {display:flex;justify-content:flex-end;gap:5px;padding:2px 4px}
+.sc-loop-checks input {accent-color:var(--sage);width:13px;height:13px;margin:0}
+.sc-loop-total {background:color-mix(in srgb,var(--ink) 7%,var(--surface));border:0;border-radius:3px}
+@container planning-workspace (max-width:720px) {.sc-loop-student-grid {grid-template-columns:minmax(0,1fr)}}
