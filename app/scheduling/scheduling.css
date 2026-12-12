@@ -652,3 +652,5 @@
 .sc-page .sc-tile button:hover:not(:disabled),.sc-page .sc-recommendation button:hover:not(:disabled),.sc-floating-root .sc-popover button:hover:not(:disabled){background:color-mix(in srgb,var(--sc-subject,var(--sc-loop-color,#596e5e)) 15%,#fbfbf9);border-color:color-mix(in srgb,var(--sc-subject,var(--sc-loop-color,#596e5e)) 35%,#d2d6d2)}
 .sc-page .sc-loop-action-menu>button{justify-content:flex-start;gap:7px}
 .sc-page .sc-loop-action-menu>button>span:last-child{margin-left:auto}
+
+.sc-floating-root .sc-inline-menu .sc-recommended-label{font-size:9px;font-weight:400;font-style:italic;white-space:nowrap;margin-left:auto;color:#666d66;flex:none}
