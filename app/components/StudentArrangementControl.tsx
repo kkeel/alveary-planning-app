@@ -30,7 +30,7 @@ export default function StudentArrangementControl({
     const withoutThis=plan.assignmentArrangements.filter(item=>!(item.courseId===courseId&&item.studentId===studentId&&item.topicId===topicId));
     const inherited=effectiveArrangement(withoutThis,courseId,studentId,topicId,plan.sharedArrangements);
     const inheritedValue=inherited==="Combined"||inherited==="Both"?"Combined":"Separate";
-    plan.setAssignmentArrangement(courseId,studentId,topicId,next===inheritedValue?null:next);
+    plan.setAssignmentArrangement(courseId,studentId,topicId,topicId!==null?next:next===inheritedValue?null:next);
     onChanged?.();
   }
   return <div className="student-arrangement-control" onClick={event=>event.stopPropagation()}>
