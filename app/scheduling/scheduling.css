@@ -540,3 +540,5 @@
 
 .sc-loop-checks {flex-wrap:wrap;max-width:45%;flex-shrink:0}
 .sc-loop-zone .sc-tile-top strong {min-width:0;overflow-wrap:anywhere}
+
+.sc-toolbar .sc-loop-create-compact {margin:0}
