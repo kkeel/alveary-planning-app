@@ -4,6 +4,7 @@ export type LoopEntry={id:string;key:string;loopId:string;sessionId?:string};
 export type ScheduleState={intentions:Record<string,Intent>;weekday:WeekdayPlacement[];loops:{id:string;title:string;studentId?:string;color?:string}[];entries:LoopEntry[];hiddenDaily?:string[]};
 export const dailyWorkId:string;
 export const weekdays:string[];
+export const allDays:string[];
 export const sections:string[];
 export function emptySchedule():ScheduleState;
 export function intentKey(activity:string,source:string):string;
