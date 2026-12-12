@@ -246,7 +246,7 @@ Deno.serve(async (req: Request) => {
       "set_topic", "set_course_student", "set_topic_student",
       "toggle_idea", "clear_plan", "prepare_plan",
       "set_assignment_priority", "set_assignment_arrangement", "set_shared_priority",
-      "set_shared_arrangement", "set_book_decision", "set_book_preparation", ...manageActions,
+      "set_shared_arrangement", "set_arrangement_scope", "set_book_decision", "set_book_preparation", ...manageActions,
     ]);
     if (typeof p.action !== "string" || !actions.has(p.action)) {
       return response(req, 400, { error: "invalid_action" });
@@ -309,7 +309,9 @@ Deno.serve(async (req: Request) => {
       (p.action === "set_assignment_arrangement" &&
         (assignmentArrangement === undefined || (p.topicId != null && !topicId))) ||
       (p.action === "set_shared_arrangement" &&
-        (assignmentArrangement === undefined || (p.topicId != null && !topicId)))
+        (assignmentArrangement === undefined || (p.topicId != null && !topicId))) ||
+      (p.action === "set_arrangement_scope" &&
+        (!courseId || (p.topicId != null && !topicId) || (assignmentArrangement !== "Combined" && assignmentArrangement !== "Separate")))
     ) return response(req, 400, { error: "invalid_request" });
 
     // Use the existing authenticated endpoint; never accept a workspace ID from the client.
@@ -409,6 +411,16 @@ Deno.serve(async (req: Request) => {
       assertDatabase(sharedArrangementError, "shared_arrangement_save_failed");
     }
 
+    // Atomic set-all uses the same verified family/year boundary as individual edits.
+    if (p.action === "set_arrangement_scope") {
+      const { error } = await admin.rpc("demo_plan_arrangement_scope", {
+        p_auth_user_id: caller.user.id, p_member_id: memberId,
+        p_workspace_id: workspaceId, p_school_year: year,
+        p_course_id: courseId, p_topic_id: topicId, p_arrangement: assignmentArrangement,
+      });
+      assertDatabase(error, "arrangement_scope_save_failed");
+    }
+
     // A private course default or child-topic arrangement is keyed to the
     // entitled member's saved parent course, active student and exact edition.
     if (p.action === "set_assignment_arrangement") {
@@ -442,7 +454,7 @@ Deno.serve(async (req: Request) => {
       : (manage || p.action === "set_assignment_priority" ||
           p.action === "set_assignment_arrangement" ||
           p.action === "set_shared_priority" ||
-          p.action === "set_shared_arrangement" || p.action === "set_book_decision" || p.action === "set_book_preparation")
+          p.action === "set_shared_arrangement" || p.action === "set_arrangement_scope" || p.action === "set_book_decision" || p.action === "set_book_preparation")
       ? await admin.rpc("demo_plan_manage", {
         p_auth_user_id: caller.user.id,
         p_member_id: memberId,
@@ -451,7 +463,7 @@ Deno.serve(async (req: Request) => {
         p_action: p.action === "set_assignment_priority" ||
           p.action === "set_assignment_arrangement" ||
           p.action === "set_shared_priority" ||
-          p.action === "set_shared_arrangement" || p.action === "set_book_decision" || p.action === "set_book_preparation" ? "load" : p.action,
+          p.action === "set_shared_arrangement" || p.action === "set_arrangement_scope" || p.action === "set_book_decision" || p.action === "set_book_preparation" ? "load" : p.action,
         p_course_id: courseId,
         p_student_ids: studentIds,
         p_student_id: student,

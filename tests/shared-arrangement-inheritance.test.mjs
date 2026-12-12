@@ -105,3 +105,18 @@ test("Course set-all clears only that course's descendant overrides",()=>{
  assert.deepEqual(result.sharedArrangements,[shared[1]]);
  assert.equal(normalizedArrangement(effectiveArrangement(result.assignmentArrangements,"art","AJ","drawing",result.sharedArrangements)),"Separate");
 });
+
+test("Scoped arrangement saving uses authenticated endpoint and one database transaction",()=>{
+ const api=readFileSync(new URL("../supabase/functions/demo-course-planning/index.ts",import.meta.url),"utf8");
+ const sql=readFileSync(new URL("../supabase/migrations/20261212232939_atomic_arrangement_scope_identity_compatibility.sql",import.meta.url),"utf8");
+ const context=readFileSync(new URL("../app/components/DemoPlanContext.tsx",import.meta.url),"utf8");
+ assert.match(api,/admin\.rpc\("demo_plan_arrangement_scope"/);
+ assert.match(api,/p_auth_user_id: caller\.user\.id, p_member_id: memberId/);
+ assert.match(sql,/plan_kind='demo'/);
+ assert.match(sql,/role='family_owner' and m.status='active'/);
+ assert.match(sql,/for update/);
+ assert.match(sql,/from public,anon,authenticated/);
+ assert.match(sql,/custom_course_id/);
+ assert.match(context,/mutate\("set_arrangement_scope"/);
+ assert.match(context,/previewArrangementScope\(current\.assignmentArrangements,current\.sharedArrangements/);
+});

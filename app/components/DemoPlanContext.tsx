@@ -1,4 +1,5 @@
 "use client";
+import {previewArrangementScope} from "./arrangement-inheritance.mjs";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {applyPreparation,syncPreparationStatus,acquiredBookStatus,validPreparationSnapshot,type BookPreparation,type PreparationCommand} from "../books/book-preparation.mjs";
@@ -88,7 +89,7 @@ type Action = "create_custom_course" | "edit_custom_course" | "delete_custom_cou
   "toggle_idea" | "clear_plan" | "prepare_plan" |
   "set_topic" | "set_course_student" | "set_topic_student" |
   "batch_assign" | "set_preference" | "set_assignment_priority" | "set_shared_priority" |
-  "set_assignment_arrangement" | "set_shared_arrangement" |
+  "set_assignment_arrangement" | "set_shared_arrangement" | "set_arrangement_scope" |
   "upsert_group" | "delete_group" | "set_book_decision" | "set_book_preparation" | PrivateBookCommand["action"];
 type DemoPlanContextValue = {
   ready: boolean; saving: boolean; refreshing:boolean; error: string | null;
@@ -129,6 +130,7 @@ type DemoPlanContextValue = {
     priority: SharedPriority["priority"] | null) => void;
   setAssignmentArrangement: (courseId: string, studentId: string,
     topicId: string | null, arrangement: "Combined" | "Separate" | "Later" | null) => void;
+  setArrangementScope: (courseId:string,topicId:string|null,arrangement:"Combined"|"Separate")=>Promise<boolean>;
   setSharedArrangement: (courseId:string,topicId:string|null,
     arrangement:SharedArrangement["arrangement"]|null)=>void;
   saveGroup: (name: string, studentIds: string[], groupId?: string) => Promise<void>;
@@ -650,6 +652,10 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
       });
   }, [mutate]);
 
+  const setArrangementScope = useCallback(async (courseId:string,topicId:string|null,arrangement:"Combined"|"Separate")=>{
+    return (await mutate("set_arrangement_scope",{courseId,topicId,arrangement},current=>({...current,...previewArrangementScope(current.assignmentArrangements,current.sharedArrangements,courseId,topicId,arrangement)}),true))===true;
+  },[mutate]);
+
   const setSharedArrangement = useCallback((courseId:string,topicId:string|null,
     arrangement: SharedArrangement["arrangement"]|null)=>{
     void mutate("set_shared_arrangement",{courseId,topicId,arrangement},current=>{
@@ -751,7 +757,7 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
     privateBooks:snapshot.privateBooks,savePrivateBook,
     importIdeas, addChoice, toggleListIdea, clearListPlan, prepareListPlan,
     addStudent, removeChoice, setStage, setTopic, assignCourse, assignTopic,
-    assignStudents, setPreference, setAssignmentPriority, setSharedPriority, setAssignmentArrangement, setSharedArrangement,
+    assignStudents, setPreference, setAssignmentPriority, setSharedPriority, setAssignmentArrangement, setSharedArrangement, setArrangementScope,
     saveGroup, deleteGroup, refresh,
   }}>{children}</Context.Provider>;
 }
