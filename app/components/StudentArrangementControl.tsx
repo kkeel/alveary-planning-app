@@ -2,42 +2,20 @@
 
 import { useId, useRef, useState } from "react";
 import FloatingChoiceMenu from "./FloatingChoiceMenu";
-import { Check } from "lucide-react";
+import { Check, UserRound, UsersRound } from "lucide-react";
 import { useDemoPlan } from "./DemoPlanContext";
 import { courseArrangement, topicArrangementOverride, effectiveArrangement } from "./arrangement-inheritance.mjs";
 
 type Arrangement = "Combined" | "Separate" | "Later";
 type Choice = "Combined" | "Separate" | "inherit" | "Both";
 
-/** A quiet invitation to arrange: the exact same two separate circles as
- * the selected Separate state, only lighter. Unset is NEVER saved as Separate. */
+/** Unset uses the same individual-student icon, with existing muted styling. */
 export function ArrangementPlaceholderSymbol({size=19}:{size?:number}) {
-  return <svg width={size} height={size} viewBox="0 0 24 24"
-    fill="none" stroke="currentColor" strokeWidth="1.7"
-    strokeLinecap="round" aria-hidden="true">
-    <circle cx="7" cy="12" r="5"/>
-    <circle cx="18" cy="12" r="5"/>
-  </svg>;
+  return <UserRound size={size} strokeWidth={1.7} aria-hidden="true"/>;
 }
-
-/** The same lightweight, autosaving popover pattern used by priorities.
- * Course-level and topic-level choices stay distinct: selecting a topic
- * arrangement doesn't overwrite the student's course arrangement. */
-export function ArrangementSymbol({value, size=19}:{
- value: Arrangement | "Both"; size?:number;
-}) {
+export function ArrangementSymbol({value,size=19}:{value:Arrangement|"Both";size?:number}) {
   if (value==="Later") return <ArrangementPlaceholderSymbol size={size}/>;
-  return <svg width={size} height={size} viewBox="0 0 24 24"
-      fill="none" stroke="currentColor" strokeWidth="1.8"
-      strokeLinecap="round" aria-hidden="true">
-    {value==="Separate" ? <>
-      <circle cx="7" cy="12" r="5"/>
-      <circle cx="18" cy="12" r="5"/>
-    </> : <>
-      <circle cx="9" cy="12" r="7"/>
-      <circle cx="15" cy="12" r="7"/>
-    </>}
-  </svg>;
+  return value==="Separate"?<UserRound size={size} strokeWidth={1.8} aria-hidden="true"/>:<UsersRound size={size} strokeWidth={1.8} aria-hidden="true"/>;
 }
 
 export default function StudentArrangementControl({
