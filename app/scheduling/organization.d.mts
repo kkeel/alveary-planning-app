@@ -1,7 +1,7 @@
 export type Intent={minutes?:number;weekly?:number;section?:string};
 export type WeekdayPlacement={id:string;key:string;day:string;section:string};
 export type LoopEntry={id:string;key:string;loopId:string};
-export type ScheduleState={intentions:Record<string,Intent>;weekday:WeekdayPlacement[];loops:{id:string;title:string;studentId?:string;color?:string}[];entries:LoopEntry[]};
+export type ScheduleState={intentions:Record<string,Intent>;weekday:WeekdayPlacement[];loops:{id:string;title:string;studentId?:string;color?:string}[];entries:LoopEntry[];hiddenDaily?:string[]};
 export const dailyWorkId:string;
 export const weekdays:string[];
 export const sections:string[];
@@ -27,5 +27,7 @@ export function colorLoop(state:ScheduleState,id:string,color:string):ScheduleSt
 
 export function remainingLoopInstances(state:ScheduleState,key:string,target:number|null|undefined):number;
 export function allocateLoopInstances(state:ScheduleState,id:string,key:string,loopId:string,target:number|null|undefined,beforeId?:string):ScheduleState;
-export function groupLoopInstances(rows:LoopEntry[]):LoopEntry[][];
+export function groupLoopInstances(rows:LoopEntry[],splitKeys?:string[]):LoopEntry[][];
 export function moveLoopInstances(state:ScheduleState,ids:string[],loopId:string,beforeId?:string):ScheduleState;
+
+export function toggleDailyWork(state:ScheduleState,studentId:string,enabled:boolean):ScheduleState;
