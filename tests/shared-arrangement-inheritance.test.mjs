@@ -51,15 +51,12 @@ test("Single-topic course arrangements stay independent from reused topic editio
  assert.equal(effectiveArrangement([],"history9","AJ","ancient",shared),"Separate");
 });
 
-test("The selected default is not stored as an unnecessary student override",()=>{
+test("Controls delegate inheritance and scoped writes to the tested transition helpers",()=>{
  const studentControl=readFileSync(new URL("../app/components/StudentArrangementControl.tsx",import.meta.url),"utf8");
- assert.match(studentControl,/value===inheritedValue\?null:value/);
- assert.match(studentControl,/Same as everyone/);
- assert.match(studentControl,/Same as plan/);
+ assert.match(studentControl,/studentArrangementToggle\(plan.assignmentArrangements,plan.sharedArrangements/);
  const sharedControl=readFileSync(new URL("../app/components/SharedArrangementEditor.tsx",import.meta.url),"utf8");
- assert.match(sharedControl,/picked===courseDefault\?null:picked/);
+ assert.match(sharedControl,/plan.setArrangementScope\(courseId,topicId,value\)/);
 });
-
 test("Legacy Decide Later is an unset, not an override that blocks later decisions",()=>{
  const shared=[{courseId:"history",topicId:null,arrangement:"Later"},
    {courseId:"history",topicId:"us",arrangement:"Later"}];
