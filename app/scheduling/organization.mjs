@@ -27,7 +27,7 @@ export function reorderWeekday(state,id,delta){
  [weekday[i],weekday[j]]=[weekday[j],weekday[i]];
  return {...state,weekday};
 }
-export function loopAllows(state,loopId,studentId){return loopId===dailyWorkId||state.loops.some(l=>l.id===loopId&&(!l.studentId||l.studentId===studentId));}
+export function loopAllows(state,loopId,studentId){return (loopId===dailyWorkId&&!state.hiddenDaily?.includes(studentId))||state.loops.some(l=>l.id===loopId&&(!l.studentId||l.studentId===studentId));}
 export function colorLoop(state,id,color){return {...state,loops:state.loops.map(l=>l.id===id?{...l,color}:l)};}
 export function addLoop(state,id,title,studentId,color){
  if(!title.trim()||state.loops.some(l=>l.id===id))return state;
@@ -91,12 +91,14 @@ export function allocateLoopInstances(state,id,key,loopId,target,beforeId){
  return next;
 }
 /** Group adjacent identical occurrences only, preserving rotation sequence and individual IDs. */
-export function groupLoopInstances(rows){
+export function groupLoopInstances(rows,splitKeys=[]){
  const groups=[];
- for(const row of rows){const last=groups[groups.length-1];if(last&&last[0].key===row.key&&last[0].loopId===row.loopId)last.push(row);else groups.push([row]);}
+ for(const row of rows){const last=groups[groups.length-1];if(!splitKeys.includes(row.key)&&last&&last[0].key===row.key&&last[0].loopId===row.loopId)last.push(row);else groups.push([row]);}
  return groups;
 }
 export function moveLoopInstances(state,ids,loopId,beforeId){
  if(ids.includes(beforeId))return state;
  return ids.reduce((next,id)=>moveLoopEntry(next,id,loopId,beforeId),state);
 }
+
+export function toggleDailyWork(state,studentId,enabled){return {...state,hiddenDaily:[...(state.hiddenDaily??[]).filter(x=>x!==studentId),...(!enabled?[studentId]:[])],entries:enabled?state.entries:state.entries.filter(e=>e.loopId!==dailyWorkId||studentForKey(e.key)!==studentId)};}
