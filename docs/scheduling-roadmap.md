@@ -290,3 +290,6 @@ Weekly and Daily use a common five-column baseline derived from available board 
 
 ### Stable column baseline correction after PR 298
 Browser comparison showed container-relative minimum shrank in split screen. Use fixed 235px CSS minimum for Weekly and Daily, approximating the tested full-width five-column layout; retain 1fr expansion when space permits and horizontal scrolling below minimum. This is a design baseline, not a guarantee of equal actual widths on every larger display. Browser verification pending.
+
+### Arrangement foundation first slice
+PR 299 column sizing accepted; revisit loop width when returning to loop work. Establish pure normalized Separate presentation, Mixed summaries, student toggle inheritance reset and scoped set-all preview without modifying legacy resolver or persistence. Existing server actions save one record at a time; before connecting aggregate toggles, establish a safe atomic server mutation or explicitly approved alternative with rollback semantics. Pure preview currently covers entire course/topic context including dormant overrides; confirm scope before production integration. UI and scheduling reconciliation not yet connected. Regression cases added to existing inheritance suite; build pending.
