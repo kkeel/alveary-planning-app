@@ -1,4 +1,4 @@
-export type Intent={minutes?:number;weekly?:number;section?:string};
+export type Intent={minutes?:number;weekly?:number;section?:string;guidance?:Guidance|null};
 export type WeekdayPlacement={id:string;key:string;day:string;section:string};
 export type LoopEntry={id:string;key:string;loopId:string;sessionId?:string};
 export type ScheduleState={intentions:Record<string,Intent>;weekday:WeekdayPlacement[];loops:{id:string;title:string;studentId?:string;color?:string}[];entries:LoopEntry[];hiddenDaily?:string[]};
@@ -36,3 +36,7 @@ export type ConnectedCandidate={studentId:string;key:string;identity:string;reco
 export function commonLoopOptions(state:ScheduleState,loopId:string,studentIds:string[],candidates:ConnectedCandidate[]):ConnectedCandidate[][];
 export function addConnectedLoopSession(state:ScheduleState,sessionId:string,loopId:string,studentIds:string[],candidates:ConnectedCandidate[],keys:string[]):ScheduleState;
 export function disconnectLoopSession(state:ScheduleState,sessionId:string):ScheduleState;
+
+export type Guidance="Guided"|"Partly Guided"|"Independent";
+export function recommendedGuidance(teacher:string|null|undefined):Guidance|null;
+export function effectiveGuidance(intent:Intent|undefined,teacher:string|null|undefined):Guidance|null;
