@@ -231,3 +231,5 @@ Daily Work allocates all remaining intended weekly occurrences; named loops allo
 
 ### Loop polish after responsive rows
 Dismiss loop edit/color, timing and creation popovers on outside pointer interaction or Escape; retain internal controls and commit title on blur. Outside dismissal cancels an unfinished creation draft. Restore flush title bands in responsive student rows as well as By loop grids; Daily Work retains its whole-panel tint. Browser QA: outside click, keyboard dismissal, title blur, swatch clicks, and both orientations.
+
+Loop toolbar refinement: remove visible explanatory paragraph above loop panels; place all-student + Loop beside the loop orientation control in the sticky toolbar, visible only in Loops. Individual + Loop remains at each student heading. Existing scope and creation form unchanged.
