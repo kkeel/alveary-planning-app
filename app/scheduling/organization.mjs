@@ -1,4 +1,5 @@
 export const weekdays=["Monday","Tuesday","Wednesday","Thursday","Friday"];
+export const allDays=[...weekdays,"Saturday","Sunday"];
 export const dailyWorkId="daily-work";
 export const sections=["Morning","Afternoon"];
 export const emptySchedule=()=>({intentions:{},weekday:[],loops:[],entries:[]});
@@ -7,11 +8,11 @@ export function changeIntent(state,key,patch){
  return {...state,intentions:{...state.intentions,[key]:{...state.intentions[key],...patch}}};
 }
 export function addWeekday(state,id,key,day,section){
- if(!weekdays.includes(day)||!sections.includes(section)||state.weekday.some(p=>p.id===id))return state;
+ if(!allDays.includes(day)||!sections.includes(section)||state.weekday.some(p=>p.id===id))return state;
  return {...state,weekday:[...state.weekday,{id,key,day,section}]};
 }
 export function moveWeekday(state,id,day,section){
- if(!weekdays.includes(day)||!sections.includes(section))return state;
+ if(!allDays.includes(day)||!sections.includes(section))return state;
  const p=state.weekday.find(p=>p.id===id);
  if(!p||p.day===day&&p.section===section)return state;
  return {...state,weekday:[...state.weekday.filter(p=>p.id!==id),{...p,day,section}]};
@@ -63,7 +64,7 @@ function insertBefore(rows,entry,beforeId){
 }
 export function dropWeekday(state,id,day,section,studentId,beforeId){
  const p=state.weekday.find(p=>p.id===id);
- if(!p||!weekdays.includes(day)||!sections.includes(section)||studentForKey(p.key)!==studentId||beforeId===id)return state;
+ if(!p||!allDays.includes(day)||!sections.includes(section)||studentForKey(p.key)!==studentId||beforeId===id)return state;
  const target=state.weekday.find(p=>p.id===beforeId);
  if(beforeId&&(!target||target.day!==day||target.section!==section||studentForKey(target.key)!==studentId))return state;
  return {...state,weekday:insertBefore(state.weekday,{...p,day,section},beforeId)};
