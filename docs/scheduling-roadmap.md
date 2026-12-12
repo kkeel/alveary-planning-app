@@ -151,3 +151,7 @@ Following merged PR #279, retain the approved neutral gray time strips. Replace 
 ## PR #280 browser feedback — primary group anchors
 
 Owner approves gray time strips and centered Afternoon Work divider; preserve both. Weekly student divisions remain harder to scan than Daily day divisions. Strengthen outer group headings with existing Plantin typography, dark ink, a narrow sage leading rule, and a subtle separator plus breathing room between groups. Weekly student headings are slightly larger than Daily day headings (26px vs 24px) to address the weaker visual anchor without introducing filled banners. Presentation only; no scheduling data or behavior changes. Browser verification pending.
+
+## PR #281 browser feedback — remove redundant rhythm headings
+
+Owner approves stronger student/day group anchors. Weekly and Daily toolbar selections already identify the active view, so remove the visible Weekly rhythm and Daily rhythm headings while preserving accessible h2 structure. Student/day headings now lead the board directly. Leave Loop heading and guidance unchanged. Preserve approved gray time strips, centered Afternoon Work divider and group separation. Presentation only; browser and build verification pending.
