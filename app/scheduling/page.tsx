@@ -4,7 +4,7 @@ import {useCurriculum} from "../components/CurriculumProvider";
 import {useDemoPlan} from "../components/DemoPlanContext";
 import {resolveActivities,type Activity} from "./activity-resolver.mjs";
 import {weekdays,sections,dailyWorkId,studentForKey,dropWeekday,moveLoopEntry,emptySchedule,intentKey,changeIntent,addWeekday,moveWeekday,removeWeekday,reorderWeekday,addLoop,loopAllows,colorLoop,addLoopEntry,removeLoopEntry,reorderLoop,dayRows,loopRows,type WeekdayPlacement,type LoopEntry} from "./organization.mjs";
-import {subjectColor} from "../courses/legacy-subject-colors.mjs";
+import {subjectColor,subjectColors} from "../courses/legacy-subject-colors.mjs";
 import "./scheduling.css";
 
 type View="Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda";
@@ -44,7 +44,8 @@ export default function SchedulingPage(){
  },[]);
  const [view,setView]=useState<View>("Weekly"),[student,setStudent]=useState("");
  const [desk,setDesk]=useState(true),[choices,setChoices]=useState<Record<string,string>>({}),[state,setState]=useState(emptySchedule);
- const [loopName,setLoopName]=useState(""),[activeLoop,setActiveLoop]=useState(dailyWorkId);
+ const [activeLoop,setActiveLoop]=useState(dailyWorkId);
+ const [loopNames,setLoopNames]=useState<Record<string,string>>({});
  const [editing,setEditing]=useState<string|null>(null);
  const [showTotals,setShowTotals]=useState(false);
  
@@ -60,9 +61,10 @@ export default function SchedulingPage(){
  const [pickerSearch,setPickerSearch]=useState("");
  const [pickerNotice,setPickerNotice]=useState("");
  useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key==="Escape"){if(picker)setPicker(null);else if(quickLook)setQuickLook(null);else setShowTotals(false); }};document.addEventListener("keydown",close);return()=>document.removeEventListener("keydown",close);},[picker,quickLook]);
- const [loopOwner,setLoopOwner]=useState("");
- const loopColors=["#596E5E","#A9B48C","#B8BFB7","#B8BBAE","#777F73","#DCE0D1"];
- const [newLoopColor,setNewLoopColor]=useState("#596E5E");
+
+ const brandPalette:[string,string[]][]=[["Dark Green",["#596e5e","#7b8b7f","#9da89f","#bdc5bf"]],["Light Green",["#adb58f","#bec5a6","#ced3bc","#dee1d2"]],["Tan",["#babbac","#cecfbd","#e0e1d2","#e8e9e2"]],["Cream",["#f4eed9","#f6f2e1","#faf7ed","#fbfbf9"]],["Black",["#262b26","#3b413b","#505650","#666d66","#d2d6d2","#e5e8e5"]],["Grey",["#f4f6fa"]]];
+ const defaultLoopColors=["#596e5e","#adb58f","#babbac","#7b8b7f","#bec5a6","#666d66"];
+
  const [loopChecks,setLoopChecks]=useState<Record<string,boolean>>({});
  const [loopTiming,setLoopTiming]=useState<Record<string,{mode:"none"|"budget"|"range";minutes:number}>>({});
  const [loopOrientation,setLoopOrientation]=useState<"Student"|"Loop">("Student");
@@ -254,14 +256,19 @@ export default function SchedulingPage(){
    {!agenda&&<div className="sc-weekly-notes"><button type="button" className="sc-look-button" aria-expanded={notesOpen} onClick={()=>setWeeklyNotesOpen(v=>notesOpen?v.filter(x=>x!==s.id):[...v,s.id])}>{notesOpen?"−":"+"} Goals, priorities &amp; notes</button>{notesOpen&&plannerFields(s.id,"week-template",["Goals","Priorities","Notes"])}</div>}
   </section>;
  }
+ function createLoopForm(studentId?:string,studentName?:string){
+  const key=studentId??"all",name=loopNames[key]??"";
+  return <details className="sc-loop-create"><summary>+ Add loop {studentName?"for "+studentName:"for all students"}</summary><form className="sc-loop-form" onSubmit={e=>{e.preventDefault();if(!name.trim())return;const loopId=id();setState(s=>addLoop(s,loopId,name,studentId,defaultLoopColors[state.loops.length%defaultLoopColors.length]));setActiveLoop(loopId);setLoopNames(v=>({...v,[key]:""}));e.currentTarget.closest("details")?.removeAttribute("open");}}><input aria-label="New loop name" placeholder="e.g. Fine Arts" value={name} onChange={e=>setLoopNames(v=>({...v,[key]:e.target.value}))}/><button type="submit" disabled={!name.trim()}>Create loop</button></form></details>;
+ }
  function loopGroup(groupId:string,title:string,studentId?:string){
   const rows=loopRows(state,groupId).filter(p=>allowed(p.key)&&(!studentId||studentForKey(p.key)===studentId)),valid=canLoop(studentId,groupId),target="loop:"+groupId+":"+studentId;
+  const loop=state.loops.find(l=>l.id===groupId);
   const timing=loopTiming[target]??{mode:"none" as const,minutes:30};
   const durations=rows.map(p=>duration(p.key));
   const timingLabel=timing.mode==="budget"?timeLabel(timing.minutes)+" / day":timing.mode==="range"?(durations.length?(Math.min(...durations)===Math.max(...durations)?timeLabel(durations[0]):timeLabel(Math.min(...durations))+"–"+timeLabel(Math.max(...durations))):"No activities yet"):"";
   return <section style={{"--sc-loop-color":state.loops.find(l=>l.id===groupId)?.color??"#596E5E"} as CSSProperties} className={"sc-list-section sc-loop-zone"+(groupId===dailyWorkId?" sc-loop-daily":"")+(dragging&&valid?" sc-valid-zone":"")+(dropTarget===target?" sc-zone-target":"")} key={target} onDragOver={e=>targetOver(e,target,valid)} onDrop={e=>dropLoop(e,groupId,undefined,studentId)}>
-   <div className="sc-view-heading"><h3>{title}</h3>{groupId!==dailyWorkId&&<details className="sc-loop-timing"><summary aria-label={"Timing for "+title}>{timingLabel||"Time"} <span aria-hidden="true">⌄</span></summary><div className="sc-loop-timing-options"><label>Timing <select value={timing.mode} onChange={e=>{const mode=e.target.value as "none"|"budget"|"range";setLoopTiming(old=>({...old,[target]:{...timing,mode}}));}}><option value="none">No time target</option><option value="budget">Daily time budget</option><option value="range">One activity at a time</option></select></label>{timing.mode==="budget"&&<label>Minutes per day <input type="number" min={1} max={1440} value={timing.minutes} onChange={e=>{const minutes=Number(e.target.value);if(Number.isFinite(minutes)&&minutes>=1&&minutes<=1440)setLoopTiming(old=>({...old,[target]:{...timing,minutes:Math.round(minutes)}}));}}/></label>}{timing.mode==="range"&&<small>Shortest to longest activity in this loop. Actual time varies by activity.</small>}</div></details>}{groupId!==dailyWorkId&&<select className="sc-loop-color" aria-label={"Color for "+title} value={state.loops.find(l=>l.id===groupId)?.color??"#596E5E"} onChange={e=>setState(s=>colorLoop(s,groupId,e.target.value))}>{loopColors.map((c,i)=><option key={c} value={c}>{["Sage","Olive","Mist","Stone","Deep gray","Pale olive"][i]}</option>)}</select>}<button type="button" aria-pressed={activeLoop===groupId} onClick={()=>setActiveLoop(groupId)}>{activeLoop===groupId?"Selected":"Select"}</button></div>
-   {groupId===dailyWorkId&&<div className="sc-loop-total"><span>Per day</span><strong>{timeLabel(rows.reduce((n,p)=>n+duration(p.key),0))}</strong></div>}
+   <div className="sc-view-heading"><h3>{title}</h3>{groupId===dailyWorkId&&<span className="sc-loop-heading-time" title="Time per day">{timeLabel(rows.reduce((n,p)=>n+duration(p.key),0))}</span>}{groupId!==dailyWorkId&&<details className="sc-loop-timing"><summary aria-label={"Timing for "+title}>{timingLabel||"+ time"}</summary><div className="sc-loop-timing-options"><label>Timing <select value={timing.mode} onChange={e=>{const mode=e.target.value as "none"|"budget"|"range";setLoopTiming(old=>({...old,[target]:{...timing,mode}}));}}><option value="none">No time target</option><option value="budget">Daily time budget</option><option value="range">One activity at a time</option></select></label>{timing.mode==="budget"&&<label>Minutes per day <input type="number" min={1} max={1440} value={timing.minutes} onChange={e=>{const minutes=Number(e.target.value);if(Number.isFinite(minutes)&&minutes>=1&&minutes<=1440)setLoopTiming(old=>({...old,[target]:{...timing,minutes:Math.round(minutes)}}));}}/></label>}{timing.mode==="range"&&<small>Shortest to longest activity in this loop. Actual time varies by activity.</small>}</div></details>}{loop&&<details className="sc-loop-edit"><summary aria-label={"Edit "+loop.title} title="Edit loop name and color"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m4 16-1 5 5-1L20 8l-4-4zM14 6l4 4"/></svg></summary><div className="sc-loop-timing-options"><label>Loop name <input key={loop.id} defaultValue={loop.title} onBlur={e=>{const title=e.target.value.trim();if(title)setState(s=>({...s,loops:s.loops.map(l=>l.id===groupId?{...l,title}:l)}));else e.target.value=loop.title;}} onKeyDown={e=>{if(e.key==="Enter")e.currentTarget.blur();}}/></label><small>Loop color</small><div className="sc-loop-palette">{[...brandPalette,["Subject colors", [...new Set(Object.values(subjectColors))]] as [string,string[]]].map(([family,colors])=><div key={family}><small>{family}</small><div className="sc-loop-swatches">{colors.map((c,i)=><button type="button" key={c} style={{background:c}} title={family==="Subject colors"?Object.keys(subjectColors).find(k=>subjectColor(k)===c)??c:family+" "+(i+1)+" · "+c} aria-label={family+" "+(i+1)+" "+c} aria-pressed={loop.color?.toLowerCase()===c.toLowerCase()} onClick={()=>setState(s=>colorLoop(s,groupId,c))}/>)}</div></div>)}</div></div></details>}<button type="button" className="sc-loop-select" aria-label={"Use "+title+" as quick-add destination"} title="Select for desk quick add" aria-pressed={activeLoop===groupId} onClick={()=>setActiveLoop(groupId)}>{activeLoop===groupId?"✓":"○"}</button></div>
+   
    {rows.map(p=><div key={p.id}>{slot("before:"+p.id,valid,e=>dropLoop(e,groupId,p.id,studentId))}{loopCard(p,studentId)}</div>)}
    {slot("end:"+target,valid,e=>dropLoop(e,groupId,undefined,studentId))}
    {!rows.length&&dragging&&valid&&<p className="sc-empty">Drop activity here</p>}
@@ -316,8 +323,9 @@ export default function SchedulingPage(){
    {view==="Weekly Planner"&&shownStudents.map(s=>plannerWeek(s))}
    {view==="Term Agenda"&&<><label className="sc-agenda-tracking"><input type="checkbox" checked={trackingColumns} onChange={e=>setTrackingColumns(e.target.checked)}/> Show printable week columns</label><p className="sc-preview">Blank checkboxes for paper tracking; online completion is not recorded.</p>{shownStudents.map(s=>plannerWeek(s,true))}</>}
    {view==="Loop"&&<><h2 className="sr-only">Daily work &amp; loops</h2><p className="sc-preview">Daily work repeats each school day. Loops rotate independently of weekday placement.</p>
-    <form className="sc-loop-form" onSubmit={e=>{e.preventDefault();if(!loopName.trim())return;const loopId=id();setState(s=>addLoop(s,loopId,loopName,loopOwner||undefined,newLoopColor));setActiveLoop(loopId);setLoopName("");}}><input aria-label="New loop name" placeholder="e.g. Fine Arts" value={loopName} onChange={e=>setLoopName(e.target.value)}/><select aria-label="Loop students" value={loopOwner} onChange={e=>setLoopOwner(e.target.value)}><option value="">All students</option>{plan.students.map(s=><option key={s.id} value={s.id}>{s.displayName}</option>)}</select><select aria-label="New loop color" value={newLoopColor} onChange={e=>setNewLoopColor(e.target.value)}>{loopColors.map((c,i)=><option key={c} value={c}>{["Sage","Olive","Mist","Stone","Deep gray","Pale olive"][i]}</option>)}</select><button type="submit" disabled={!loopName.trim()}>Create loop</button></form>
-    {loopOrientation==="Student"?shownStudents.map(s=><section className="sc-agenda-group" key={s.id}><h3>{s.displayName}</h3><div className="sc-loop-grid sc-loop-student-grid">{loopGroup(dailyWorkId,"Daily work",s.id)}{state.loops.filter(l=>loopAllows(state,l.id,s.id)).map(l=>loopGroup(l.id,l.title,s.id))}</div></section>):[ {id:dailyWorkId,title:"Daily work"},...state.loops].map(l=><section className="sc-agenda-group" key={l.id}><h3>{l.title}</h3><div className="sc-loop-grid">{shownStudents.filter(s=>loopAllows(state,l.id,s.id)).map(s=>loopGroup(l.id,s.displayName,s.id))}</div></section>)}
+    {createLoopForm()}
+
+    {loopOrientation==="Student"?shownStudents.map(s=><section className="sc-agenda-group" key={s.id}><div className="sc-loop-student-heading"><h3>{s.displayName}</h3>{createLoopForm(s.id,s.displayName)}</div><div className="sc-loop-grid sc-loop-student-grid">{loopGroup(dailyWorkId,"Daily work",s.id)}{state.loops.filter(l=>loopAllows(state,l.id,s.id)).map(l=>loopGroup(l.id,l.title,s.id))}</div></section>):[ {id:dailyWorkId,title:"Daily work"},...state.loops].map(l=><section className="sc-agenda-group" key={l.id}><h3>{l.title}</h3><div className="sc-loop-grid">{shownStudents.filter(s=>loopAllows(state,l.id,s.id)).map(s=>loopGroup(l.id,s.displayName,s.id))}</div></section>)}
    </>}
   </section></div>
   {showTotals&&<div className="sc-modal-shade" onClick={()=>setShowTotals(false)}><section role="dialog" aria-modal="true" aria-label="Time Summary" className="sc-quick-look" onClick={e=>e.stopPropagation()}><div className="sc-view-heading"><h2>Time Summary</h2><button type="button" onClick={()=>setShowTotals(false)}>Close</button></div><p className="sc-preview">Weekday placements only · loop rotations are separate.</p>{weekTotals()}</section></div>}
