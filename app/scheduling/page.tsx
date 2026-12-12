@@ -102,7 +102,7 @@ export default function SchedulingPage(){
  const readyRow=(a:Activity,r:Row)=>["Ready","Choose recommendation"].includes(a.status)&&(state.intentions[intentKey(a.key,r.id)]?.minutes??r.minutes??0)>0;
  const loopDestinations=(key:string,r:Row)=>[{id:dailyWorkId,title:dailyTitle(studentForKey(key))},...state.loops].filter(l=>available(key,r,l.id));
  const deskAvailable=(key:string,r:Row)=>view==="Loop"?loopDestinations(key,r).length>0:available(key,r);
- const inDesk=visible.filter(a=>a.recommendations.length&&(showCompleted||selectedRows(a).some(r=>deskAvailable(intentKey(a.key,r.id),r))));
+ const inDesk=visible.filter(a=>a.recommendations.length&&(showCompleted||selectedRows(a).some(r=>editing==="day:"+intentKey(a.key,r.id)||deskAvailable(intentKey(a.key,r.id),r))));
  const deskSubjects=new Map<string,Map<string,Activity[]>>();
  for(const a of inDesk){const groups=deskSubjects.get(a.subject)??new Map<string,Activity[]>();const group=groups.get(a.identity)??[];group.push(a);groups.set(a.identity,group);deskSubjects.set(a.subject,groups);}
  const canDay=(studentId:string)=>{const item=drag.current;if(!item||item.kind==="loop")return false;if(item.kind==="group")return !!item.keys?.some(k=>studentForKey(k)===studentId);const key=item.kind==="activity"?item.id:state.weekday.find(p=>p.id===item.id)?.key;return !!key&&studentForKey(key)===studentId;};
@@ -364,7 +364,7 @@ export default function SchedulingPage(){
     return <article className="sc-activity" key={a.key}>
      {(a.method==="Choose one"&&!selected)&&<small>{a.studentName}</small>}
      {a.method==="Choose one"&&(!selected||open)&&<label className="sc-choice">Recommendation<select value={selected} onChange={e=>setChoices(c=>({...c,[a.key]:e.target.value}))}><option value="">Choose a recommendation…</option>{rows.map(r=><option key={r.id} value={r.id}>{r.gradeBand?"Grades "+r.gradeBand+" · ":""}{r.text}{a.recommendedIds.includes(r.id)?" · Recommended":""}</option>)}</select></label>}
-     {rows.filter(r=>(a.method!=="Choose one"||r.id===selected)&&(showCompleted||deskAvailable(intentKey(a.key,r.id),r))).map(r=>{
+     {rows.filter(r=>(a.method!=="Choose one"||r.id===selected)&&(showCompleted||editing==="day:"+intentKey(a.key,r.id)||deskAvailable(intentKey(a.key,r.id),r))).map(r=>{
       const key=intentKey(a.key,r.id),intent=state.intentions[key],minutes=intent?.minutes??r.minutes,weekly=intent?.weekly??r.weekly;
       const section=intent?.section??(r.period==="_"?"Afternoon":"Morning");
       const count=(view==="Loop"?state.entries:state.weekday).filter(p=>p.key===key).length;
