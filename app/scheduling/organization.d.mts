@@ -1,7 +1,7 @@
 export type Intent={minutes?:number;weekly?:number;section?:string};
 export type WeekdayPlacement={id:string;key:string;day:string;section:string};
 export type LoopEntry={id:string;key:string;loopId:string};
-export type ScheduleState={intentions:Record<string,Intent>;weekday:WeekdayPlacement[];loops:{id:string;title:string}[];entries:LoopEntry[]};
+export type ScheduleState={intentions:Record<string,Intent>;weekday:WeekdayPlacement[];loops:{id:string;title:string;studentId?:string;color?:string}[];entries:LoopEntry[]};
 export const dailyWorkId:string;
 export const weekdays:string[];
 export const sections:string[];
@@ -12,7 +12,7 @@ export function addWeekday(state:ScheduleState,id:string,key:string,day:string,s
 export function moveWeekday(state:ScheduleState,id:string,day:string,section:string):ScheduleState;
 export function removeWeekday(state:ScheduleState,id:string):ScheduleState;
 export function reorderWeekday(state:ScheduleState,id:string,delta:number):ScheduleState;
-export function addLoop(state:ScheduleState,id:string,title:string):ScheduleState;
+export function addLoop(state:ScheduleState,id:string,title:string,studentId?:string,color?:string):ScheduleState;
 export function addLoopEntry(state:ScheduleState,id:string,key:string,loopId:string):ScheduleState;
 export function removeLoopEntry(state:ScheduleState,id:string):ScheduleState;
 export function reorderLoop(state:ScheduleState,id:string,delta:number,studentId?:string):ScheduleState;
@@ -21,3 +21,6 @@ export function loopRows(state:ScheduleState,loopId:string):LoopEntry[];
 export function studentForKey(key:string):string|null;
 export function dropWeekday(state:ScheduleState,id:string,day:string,section:string,studentId:string,beforeId?:string):ScheduleState;
 export function moveLoopEntry(state:ScheduleState,id:string,loopId:string,beforeId?:string):ScheduleState;
+
+export function loopAllows(state:ScheduleState,loopId:string,studentId:string|null):boolean;
+export function colorLoop(state:ScheduleState,id:string,color:string):ScheduleState;
