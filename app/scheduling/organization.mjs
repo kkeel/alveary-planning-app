@@ -131,3 +131,7 @@ export function addConnectedLoopSession(state,sessionId,loopId,studentIds,candid
 export function disconnectLoopSession(state,sessionId){
  return {...state,entries:state.entries.map(e=>{if(e.sessionId!==sessionId)return e;const {sessionId:_,...entry}=e;return entry;})};
 }
+
+// Authored teacher attention is distinct from the member's optional override.
+export function recommendedGuidance(teacher){return ({"🅃":"Guided","⬔":"Partly Guided","☐":"Independent"})[teacher]??null;}
+export function effectiveGuidance(intent,teacher){return intent?.guidance??recommendedGuidance(teacher);}
