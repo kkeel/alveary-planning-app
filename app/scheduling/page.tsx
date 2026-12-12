@@ -338,6 +338,7 @@ export default function SchedulingPage(){
   <div ref={toolbarRef} className="sc-toolbar">
    <div className="sc-format-select"><details ref={formatMenuRef} className="sc-format-menu"><summary aria-label="Choose scheduling format"><FormatIcon value={view}/><span>{formats.find(f=>f.value===view)?.label}</span><span className="sc-chevron" aria-hidden="true"/></summary><div className="sc-format-options">{formats.map(f=><button key={f.value} type="button" aria-pressed={view===f.value} onClick={e=>{setEditing(null);setView(f.value);e.currentTarget.closest("details")?.removeAttribute("open");formatMenuRef.current?.querySelector("summary")?.focus();}}><FormatIcon value={f.value}/><span>{f.label}<small>{f.description}</small></span>{view===f.value&&<span aria-hidden="true">✓</span>}</button>)}</div></details></div>
    {view==="Loop"&&<div className="sc-tabs" role="group" aria-label="Loop organization">{(["Student","Loop"] as const).map(v=><button key={v} type="button" aria-pressed={loopOrientation===v} onClick={()=>setLoopOrientation(v)}>By {v.toLowerCase()}</button>)}</div>}
+   {view==="Loop"&&createLoopForm()}
    <button type="button" aria-expanded={showTotals} onClick={()=>setShowTotals(v=>!v)}>Time Summary</button>
    {!desk&&<button type="button" className="sc-show-desk" aria-expanded={false} onClick={()=>setDesk(true)}>Show Scheduling Desk{student?" · "+plan.students.find(s=>s.id===student)?.displayName:""}</button>}
   </div>
@@ -378,8 +379,7 @@ export default function SchedulingPage(){
    {view==="Daily"&&<><h2 className="sr-only">Daily rhythm</h2>{weekdays.map(dayBoard)}</>}
    {view==="Weekly Planner"&&shownStudents.map(s=>plannerWeek(s))}
    {view==="Term Agenda"&&<><label className="sc-agenda-tracking"><input type="checkbox" checked={trackingColumns} onChange={e=>setTrackingColumns(e.target.checked)}/> Show printable week columns</label><p className="sc-preview">Blank checkboxes for paper tracking; online completion is not recorded.</p>{shownStudents.map(s=>plannerWeek(s,true))}</>}
-   {view==="Loop"&&<><h2 className="sr-only">Daily work &amp; loops</h2><p className="sc-preview">Daily work repeats each school day. Loops rotate independently of weekday placement.</p>
-    {createLoopForm()}
+   {view==="Loop"&&<><h2 className="sr-only">Daily work &amp; loops</h2>
 
     {loopOrientation==="Student"?shownStudents.map(s=><section className="sc-agenda-group" key={s.id}><div className="sc-loop-student-heading"><h3>{s.displayName}</h3>{createLoopForm(s.id,s.displayName)}</div>{studentPanels(s.id)}</section>):[ {id:dailyWorkId,title:"Daily work"},...state.loops].map(l=><section className="sc-agenda-group" key={l.id}><h3>{l.title}</h3><div className="sc-loop-grid">{shownStudents.filter(s=>loopAllows(state,l.id,s.id)).map(s=>loopGroup(l.id,s.displayName,s.id))}</div></section>)}
    </>}
