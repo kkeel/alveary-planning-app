@@ -409,13 +409,10 @@
  .sc-weekly-sidebar-day .sc-planner-subtotal>span {position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal}
 }
 
-/* All six formats are peers. Wide toolbars expose direct switching. */
-.sc-format-tabs {display:flex;align-items:center;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:3px}
-.sc-page .sc-format-tabs button {display:flex;align-items:center;gap:5px;border-color:transparent;background:transparent;white-space:nowrap;padding:6px 8px}
-.sc-page .sc-format-tabs button:hover:not(:disabled),.sc-page .sc-format-menu summary:hover,.sc-page .sc-format-options button:hover:not(:disabled),.sc-page .sc-desk-tools .sc-filter select:hover {background-color:color-mix(in srgb,var(--ink) 7%,var(--surface));border-color:var(--line);color:var(--ink)}
-.sc-page .sc-format-tabs button[aria-pressed=true] {background:var(--sage);color:white;border-color:var(--sage)}
-.sc-format-tabs svg,.sc-format-menu svg {flex:none}
-.sc-format-select {display:none}
+/* Five peer formats share a single icon picker at all widths. */
+.sc-page .sc-format-options button:hover:not(:disabled),.sc-page .sc-desk-tools .sc-filter select:hover {background-color:color-mix(in srgb,var(--ink) 7%,var(--surface));border-color:var(--line);color:var(--ink)}
+.sc-format-menu svg {flex:none}
+.sc-format-select {display:flex}
 .sc-format-menu {position:relative}
 .sc-format-menu summary {display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;border:1px solid var(--line);background:var(--surface);padding:7px 10px;border-radius:4px;color:var(--ink);min-width:155px}
 .sc-format-menu summary::-webkit-details-marker {display:none}
@@ -427,11 +424,10 @@
 .sc-format-options button[aria-pressed=true] {color:var(--sage);font-weight:600}
 .sc-format-options small {font-weight:400}
 .sc-page .sc-desk-tools .sc-filter select {appearance:none;-webkit-appearance:none;padding-right:27px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m3 4 3 3 3-3' fill='none' stroke='%23596E5E' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}
-@container planning-workspace (max-width:1100px) {
- .sc-format-tabs {display:none}
- .sc-format-select {display:flex}
-}
-@container planning-workspace (min-width:1101px) and (max-width:1350px) {
- .sc-toolbar:has(.sc-tabs[aria-label="Loop organization"]) .sc-format-tabs {display:none}
- .sc-toolbar:has(.sc-tabs[aria-label="Loop organization"]) .sc-format-select {display:flex}
-}
+
+.sc-page .sc-format-menu summary {background:var(--sage);border-color:var(--sage);color:#fff;font-weight:500}
+.sc-page .sc-format-menu summary:hover {background:color-mix(in srgb,var(--sage) 88%,var(--ink));border-color:var(--sage);color:#fff}
+.sc-page .sc-format-menu summary:focus-visible {outline:2px solid var(--sage);outline-offset:3px}
+.sc-format-menu summary .sc-chevron {border-color:currentColor}
+.sc-page .sc-format-options button[aria-pressed=true] {background:var(--sage-light);color:var(--sage)}
+.sc-format-options button small {display:block;color:var(--muted)}
