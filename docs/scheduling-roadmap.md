@@ -223,3 +223,5 @@ By student layout supports independent panel order and width (half row default, 
 
 ### Responsive loop rows
 Supersedes manual width and position menu. By student stores temporary explicit row membership/order; defaults to pairs with an odd last panel filling its row. Drag panel grip into an existing row (maximum three), before/after a panel, or into a new-row drop zone. Rows automatically divide available width equally and stretch panels to matching heights; empty source rows disappear. Narrow workspaces stack panels without changing row membership. Activity placements remain separate. Browser QA: one/two/three transitions, reorder, full-row rejection, new row and equal heights; keyboard alternative to drag remains follow-up.
+
+Desk + Loop destination menu uses the existing fixed-position activity popover rather than inline disclosure, avoiding row growth and closing on selection, outside click, Escape, scrolling or resize. Browser QA: menu near desk edges and long destination lists.
