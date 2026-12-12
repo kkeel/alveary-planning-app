@@ -32,3 +32,8 @@ export declare function effectiveArrangement(
 export declare function arrangementRollup(
   values:readonly (ArrangementValue|null)[],
 ):ArrangementValue|"Varied"|null;
+
+export declare function normalizedArrangement(value:ArrangementValue|null|undefined):"Combined"|"Separate"|"Both";
+export declare function effectiveArrangementSummary(values:readonly (ArrangementValue|null)[]):"Combined"|"Separate"|"Varied";
+export declare function previewArrangementScope(records:readonly AssignmentArrangement[],shared:readonly SharedArrangement[],courseId:string,topicId:string|null,value:"Combined"|"Separate"):{assignmentArrangements:AssignmentArrangement[];sharedArrangements:SharedArrangement[]};
+export declare function studentArrangementToggle(records:readonly AssignmentArrangement[],shared:readonly SharedArrangement[],courseId:string,studentId:string,topicId:string|null):"Combined"|"Separate"|null;
