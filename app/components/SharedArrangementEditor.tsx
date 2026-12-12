@@ -37,19 +37,19 @@ export default function SharedArrangementEditor({
   }
   const combined=shown==="Combined"||shown==="Both";
   const label=shown==="Varied"?"Varied":combined?"Combined":"Separate";
-  const next=combined?"Separate":"Combined";
+  const currentDefault=topicId===null?courseDefault:sharedTopicArrangement(shared,courseId,topicId);
+  const next=(shown==="Varied"?currentDefault==="Combined":combined)?"Separate":"Combined";
   function toggle(){
     if(!choice){
       if(topicId===null)plan.addChoice(courseId);
       else plan.toggleListIdea(courseId,topicId);
     }
-    const inherited=courseDefault==="Combined"?"Combined":"Separate";
-    plan.setSharedArrangement(courseId,topicId,topicId!==null&&next===inherited?null:next);
+    plan.setSharedArrangement(courseId,topicId,next);
   }
   return <div className={"priority-control shared-arrangement-control has-priority"+(compact?" is-compact":"")} onClick={event=>event.stopPropagation()}>
     <button type="button" className="planning-icon-control priority-control-trigger" disabled={disabled||!plan.ready}
-      aria-label={"Arrangement: "+label+". Change default to "+next} title={label+" · Click for "+next+" (individual overrides retained)"}
-      aria-pressed={combined} onClick={toggle}>
+      aria-label={"Arrangement: "+label+". Change default to "+next} title={label+" · Click for "+next+" (topic and individual overrides retained)"}
+      aria-pressed={shown==="Varied"?"mixed":combined} onClick={toggle}>
       {shown==="Varied"?<Layers3 size={compact?17:19} aria-hidden="true"/>:<ArrangementSymbol value={combined?"Combined":"Separate"} size={compact?18:20}/>}
     </button>
   </div>;
