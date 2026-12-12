@@ -159,3 +159,7 @@ Owner approves stronger student/day group anchors. Weekly and Daily toolbar sele
 ## Owner clarification — consistent Loop heading treatment
 
 Following PR #282, hide the redundant visible Daily work & loops heading as well, retaining accessible h2 structure, explanatory guidance, loop creation controls and individual group headings. All three scheduling views now rely on the active toolbar tab and meaningful group headings. Presentation only; no scheduling logic or data changes. Browser verification pending.
+
+## Add activity hover refinement
+
+Owner dislikes the pale green filled Add activity hover. Use a subtle neutral ink/surface tint with dark text and no visible hover border, preserving an explicit keyboard focus outline. Applies to shared inline add controls across weekday, Quick Look and loop views. Presentation only; browser verification pending.
