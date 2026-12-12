@@ -200,3 +200,17 @@ Owner does not want mandatory per-rotation totals. Daily Work retains calculated
 ### Calm loop panels — browser feedback after PR #289
 
 Create all-student loops from the workspace top and individual loops from each student heading in By student. Daily Work occupies one grid cell like other loops, with a softly tinted whole panel, no colored title band, and calculated daily time in the heading. Loop headers retain a color band but move title/color editing into a pencil disclosure with visual swatches sourced from existing global sage/olive tokens and exact legacy subject palette. Optional timing remains a quiet + time or value disclosure; quick-add destination remains a small select indicator. All-student loop title/color edits apply to its shared definition; timing stays per student. No persistence or database changes. Browser QA: compact headers, popover clipping in By loop, title edits, color contrast, creation scope and quick-add destination visibility.
+
+### Approved Alveary brand palette (owner supplied)
+Use these exact colors for future brand styling and loop customization. Do not treat legacy UI-specific tints as automatically approved brand colors. Subject colors remain a separate existing palette.
+
+| Family | Hex values |
+| --- | --- |
+| Dark Green | `#596e5e`, `#7b8b7f`, `#9da89f`, `#bdc5bf` |
+| Light Green | `#adb58f`, `#bec5a6`, `#ced3bc`, `#dee1d2` |
+| Tan | `#babbac`, `#cecfbd`, `#e0e1d2`, `#e8e9e2` |
+| Cream | `#f4eed9`, `#f6f2e1`, `#faf7ed`, `#fbfbf9` |
+| Black | `#262b26`, `#3b413b`, `#505650`, `#666d66`, `#d2d6d2`, `#e5e8e5` |
+| Grey | `#f4f6fa` |
+
+Loop color chooser groups visual swatches by brand family and existing subject palette, with accessible labels. Default new loop colors cycle through six selected brand colors. This pass does not globally replace existing app tokens or approved hover treatments.
