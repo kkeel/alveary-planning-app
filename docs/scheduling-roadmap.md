@@ -163,3 +163,7 @@ Following PR #282, hide the redundant visible Daily work & loops heading as well
 ## Add activity hover refinement
 
 Owner dislikes the pale green filled Add activity hover. Use a subtle neutral ink/surface tint with dark text and no visible hover border, preserving an explicit keyboard focus outline. Applies to shared inline add controls across weekday, Quick Look and loop views. Presentation only; browser verification pending.
+
+## PR #284 browser correction — hover specificity
+
+The generic scheduling button hover selector outranked the inline Add activity override (element selector tie-break at equal class/pseudo-class specificity). Match the button element and :not(:disabled) in the targeted override, also explicitly neutralize keyboard-focus fill while retaining its outline. Use the same 7% ink/surface gray as the approved time strips. No global button styling or scheduling behavior changes. Browser verification pending.
