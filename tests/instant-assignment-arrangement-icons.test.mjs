@@ -8,28 +8,19 @@ const css=read("app/planning-icon-controls.css");
 const list=read("app/courses/CourseExplorer.tsx");
 const cloud=read("app/components/DemoPlanContext.tsx");
 
-test("the course, topic and student arrangement controls share one neutral placeholder",()=>{
-  assert.match(student,/export function ArrangementPlaceholderSymbol/);
-  assert.match(student,/<UserRound size=\{size\}/);
-  assert.match(student,/<UsersRound size=\{size\}/);
-  assert.match(shared,/ArrangementPlaceholderSymbol/);
-  assert.doesNotMatch(shared,/CircleDashed/);
-  assert.match(shared,/isUnset\?<ArrangementPlaceholderSymbol/);
-  assert.match(student,/isUnset\?<ArrangementPlaceholderSymbol/);
-  assert.match(shared,/Same as course/);
-  assert.match(student,/Same as plan/);
-});
-
-test("unset is a faint Separate-shaped invitation; Decide Later is not a required menu option",()=>{
-  assert.match(shared,/const isUnset=shown===null \|\| shown==="Later"/);
-  assert.match(student,/const isUnset=effective==="Later"/);
-  assert.doesNotMatch(shared,/\["Combined","Separate","Later"\]/);
-  assert.doesNotMatch(student,/\{value:"Later",label:"Decide later"/);
-  assert.match(student,/if \(value==="Later"\) return <ArrangementPlaceholderSymbol/,
-    "legacy Later reads as the unset invitation, never a new selection");
-  assert.match(css,/\.shared-arrangement-control\.is-unset/);
-  assert.match(css,/\.student-arrangement-control\.is-unset/);
-  assert.match(css,/opacity:\.66/);
+test("Shared and individual arrangements retain common icons and direct toggles",()=>{
+ assert.match(student,/<UserRound size=\{size\}/);
+ assert.match(student,/<UsersRound size=\{size\}/);
+ assert.match(shared,/ArrangementSymbol value=\{shown\}/);
+ assert.match(shared,/Layers3/);
+ assert.match(shared,/Leave as is \(Mixed\)/);
+ assert.match(shared,/Set all to \{value\}/);
+ assert.match(shared,/plan\.setArrangementScope/);
+ assert.match(student,/onClick=\{toggle\}/);
+ assert.match(student,/studentArrangementToggle/);
+ assert.doesNotMatch(student,/FloatingChoiceMenu/);
+ assert.doesNotMatch(shared,/is-unset/);
+ assert.doesNotMatch(student,/is-unset/);
 });
 test("a combined or nested student editor opens from an optimistic parent",()=>{
   assert.match(cloud,/const preview=previewTopicsForCourse\(catalog,courseId\)/);

@@ -1,21 +1,17 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
-import FloatingChoiceMenu from "./FloatingChoiceMenu";
-import { Check, UserRound, UsersRound } from "lucide-react";
+import { UserRound, UsersRound } from "lucide-react";
 import { useDemoPlan } from "./DemoPlanContext";
-import { courseArrangement, topicArrangementOverride, effectiveArrangement } from "./arrangement-inheritance.mjs";
+import { effectiveArrangement, normalizedArrangement, studentArrangementToggle } from "./arrangement-inheritance.mjs";
 
 type Arrangement = "Combined" | "Separate" | "Later";
-type Choice = "Combined" | "Separate" | "inherit" | "Both";
 
 /** Shared student arrangement symbols. */
 export function ArrangementPlaceholderSymbol({size=19}:{size?:number}) {
   return <UserRound size={size} strokeWidth={1.7} aria-hidden="true"/>;
 }
 export function ArrangementSymbol({value,size=19}:{value:Arrangement|"Both";size?:number}) {
-  if (value==="Later") return <ArrangementPlaceholderSymbol size={size}/>;
-  return value==="Separate"?<UserRound size={size} strokeWidth={1.8} aria-hidden="true"/>:<UsersRound size={size} strokeWidth={1.8} aria-hidden="true"/>;
+  return value==="Separate"||value==="Later"?<UserRound size={size} strokeWidth={1.8} aria-hidden="true"/>:<UsersRound size={size} strokeWidth={1.8} aria-hidden="true"/>;
 }
 
 export default function StudentArrangementControl({
@@ -25,76 +21,26 @@ export default function StudentArrangementControl({
   onChanged?:()=>void;
 }){
   const plan=useDemoPlan();
-  const [open,setOpen]=useState(false);
-  const triggerRef=useRef<HTMLButtonElement>(null);
-  const menuId=useId();
-  const base=courseArrangement(plan.assignmentArrangements,courseId,studentId,
-    plan.sharedArrangements) as Arrangement|"Both";
-  const topic=topicId ? topicArrangementOverride(
-    plan.assignmentArrangements,courseId,studentId,topicId) : "inherit";
-  const effective=effectiveArrangement(
-    plan.assignmentArrangements,courseId,studentId,topicId,
-    plan.sharedArrangements) as Arrangement|"Both";
+  const effective=normalizedArrangement(effectiveArrangement(
+    plan.assignmentArrangements,courseId,studentId,topicId,plan.sharedArrangements));
   const specific=plan.assignmentArrangements.find(item=>
-    item.courseId===courseId && item.studentId===studentId &&
-    item.topicId===topicId);
-  const selected:Choice=specific?.arrangement==="Later"
-    ? "inherit" : specific?.arrangement??"inherit";
-  const inherited=!specific || specific.arrangement==="Later";
-  // No member has to make this choice. Historical "Later" entries are
-  // presented as unset; clear/inherit removes them without a data migration.
-  // Combined and Separate retain their full-strength symbols.
-  const isUnset=effective==="Later";
-  const caption=isUnset?"Not chosen yet":
-    effective==="Both"?"Both (previous setting)":effective;
-  function choose(value:Choice){
-    if(value==="Both") return; // legacy read-only value
-    const withoutThis=plan.assignmentArrangements.filter(item=>!(
-      item.courseId===courseId && item.studentId===studentId && item.topicId===topicId));
-    const inheritedValue=effectiveArrangement(withoutThis,courseId,studentId,topicId,
-      plan.sharedArrangements);
-    // Selecting a value equal to the inherited effective choice restores
-    // inheritance instead of pinning a redundant student override.
+    item.courseId===courseId && item.studentId===studentId && item.topicId===topicId);
+  const inherited=!specific||specific.arrangement==="Later";
+  const caption=effective==="Both"?"Both (previous setting)":effective;
+  const next=effective==="Combined"?"Separate":"Combined";
+  function toggle(){
     plan.setAssignmentArrangement(courseId,studentId,topicId,
-      value==="inherit" || value===inheritedValue?null:value);
+      studentArrangementToggle(plan.assignmentArrangements,plan.sharedArrangements,courseId,studentId,topicId));
     onChanged?.();
-    setOpen(false);
-    triggerRef.current?.focus();
   }
-  const choices:{value:Choice;label:string;display:Arrangement|"Both"|null}[]=[
-    {value:"inherit",label:topicId?"Same as plan":"Same as everyone",display:base},
-    {value:"Combined",label:"Combined",display:"Combined"},
-    {value:"Separate",label:"Separate",display:"Separate"},
-    ...(selected==="Both"?[{value:"Both" as Choice,label:"Both (previous setting)",display:"Both" as const}]:[]),
-  ];
-  return <div
-      className={"student-arrangement-control"+(inherited?" is-inherited":"")+
-        (isUnset?" is-unset":"")}
+  return <div className={"student-arrangement-control"+(inherited?" is-inherited":"")}
       onClick={event=>event.stopPropagation()}>
-    <button type="button" ref={triggerRef} className="planning-icon-control student-arrangement-trigger"
-      disabled={!plan.ready} aria-expanded={open} aria-controls={menuId}
-      aria-label={studentName+": "+caption+" arrangement"+(inherited?" (same as course)":"")+". Change arrangement"}
-      title={studentName+" · "+caption+" arrangement"+(inherited?" (same as course)":"")}
-      onClick={()=>setOpen(v=>!v)}>
-      {isUnset?<ArrangementPlaceholderSymbol size={19}/>:
-        <ArrangementSymbol value={effective} size={19}/>}
+    <button type="button" className="planning-icon-control student-arrangement-trigger"
+      disabled={!plan.ready}
+      aria-label={studentName+": "+caption+" arrangement. Change to "+next}
+      title={studentName+" · "+caption+" arrangement · Change to "+next}
+      onClick={toggle}>
+      <ArrangementSymbol value={effective} size={19}/>
     </button>
-    <FloatingChoiceMenu open={open} triggerRef={triggerRef}
-      onDismiss={()=>setOpen(false)} id={menuId}
-      className="student-arrangement-popover" label={"Arrangement for "+studentName}>
-      <div className="priority-control-heading">{studentName}<span>Arrangement</span></div>
-      {choices.map(item=><button type="button" key={item.value}
-        className="priority-option" aria-pressed={selected===item.value}
-        disabled={item.value==="Both"}
-        onClick={()=>choose(item.value)}>
-        <span className="student-arrangement-choice-icon">
-          {item.value==="inherit" && isUnset?
-            <ArrangementPlaceholderSymbol size={19}/>:
-            item.display?<ArrangementSymbol value={item.display} size={19}/>:null}
-        </span>
-        <span>{item.label}</span>
-        {selected===item.value && <Check size={14} aria-hidden="true"/>}
-      </button>)}
-    </FloatingChoiceMenu>
   </div>;
 }

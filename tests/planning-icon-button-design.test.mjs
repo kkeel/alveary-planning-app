@@ -61,20 +61,17 @@ test("Selected subject colors and disclosure widths are preserved",()=>{
   assert.match(css,/--planning-icon-glyph:15px/);
 });
 
-test("Unset arrangement is visually faint Separate, and not stored as Separate",()=>{
-  const placeholder=student.slice(student.indexOf("export function ArrangementPlaceholderSymbol"),
-    student.indexOf("export function ArrangementSymbol"));
-  assert.match(placeholder,/<UserRound size=\{size\}/);
+test("Separate is the full-strength default and only Mixed needs a menu",()=>{
+  assert.match(student,/<UserRound size=\{size\}/);
   assert.match(student,/<UsersRound size=\{size\}/);
-  assert.match(css,/opacity:\.66/);
-  assert.match(student,/const isUnset=effective==="Later"/);
-  assert.match(shared,/const isUnset=shown===null \|\| shown==="Later"/);
+  assert.match(student,/normalizedArrangement\(effectiveArrangement/);
+  assert.match(shared,/effectiveArrangementSummary\(values\)/);
+  assert.match(shared,/open=\{open&&shown==="Varied"\}/);
   assert.match(shared,/\["Combined","Separate"\]/);
-  assert.doesNotMatch(shared,/\["Combined","Separate","Later"\]/);
-  assert.doesNotMatch(student,/\{value:"Later",label:"Decide later"/);
+  assert.doesNotMatch(shared,/is-unset/);
+  assert.doesNotMatch(student,/is-unset/);
   assert.match(inheritance,/const chosen = value => value === "Later" \? null : value/);
 });
-
 test("Labeled + All is content-width and More dots have an unboxed rest state",()=>{
   const list=read("app/courses/CourseExplorer.tsx");
   const desk=read("app/components/PlanningDesk.tsx");
