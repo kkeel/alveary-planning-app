@@ -596,3 +596,38 @@
 .sc-card-arrangement {display:inline-flex;align-items:center}
 .sc-page .sc-card-preferences button.sc-inline-pref {color:var(--sc-teaching-color)}
 .sc-card-preferences .sc-guided-symbol {background:var(--sc-teaching-color)}
+
+/* Scheduling polish after member browser QA */
+.sc-page input[type=checkbox]{accent-color:#596e5e}
+.sc-desk .sc-desk-line{flex-wrap:nowrap;align-items:center;gap:3px}
+.sc-desk .sc-desk-line .sc-summary{display:flex;flex:1 1 auto;min-width:0;align-items:center;gap:3px}
+.sc-desk .sc-student-intent{flex:1;min-width:0}
+.sc-desk .sc-desk-line>.sc-placement-count{white-space:nowrap;font-size:10px;color:#666d66}
+.sc-desk .sc-desk-line .sc-compact-quick{margin:0;flex:none}
+.sc-guidance-glyph{display:inline-flex;box-sizing:border-box;width:14px;height:14px;align-items:center;justify-content:center;border:1px solid currentColor;border-radius:1px;font-size:11px;line-height:1;vertical-align:middle;flex:none;color:inherit}
+.sc-guidance-glyph.is-guided{background:var(--sc-teaching-color,#596e5e);border-color:var(--sc-teaching-color,#596e5e);color:#fbfbf9;font-weight:600}
+.sc-guidance-glyph.is-partly{background:linear-gradient(135deg,currentColor 50%,transparent 50%)}
+.sc-guidance-glyph.is-unspecified{border-color:transparent}
+.sc-card-footer{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0}
+.sc-card-footer>.sc-inline-pref{margin:0;font-size:11px}
+.sc-card-preferences{margin-left:auto;flex-wrap:nowrap;gap:3px}
+.sc-card-preferences svg{display:block}
+.sc-page .sc-card-preferences button{display:inline-flex;align-items:center}
+.sc-tile-top strong{overflow-wrap:normal;word-break:normal}
+.sc-column-title{display:flex;flex-direction:column;align-items:center;gap:4px}
+.sc-popover{width:300px;max-width:calc(100vw - 16px)}
+.sc-day-counter .sc-day-chip{position:relative;height:34px;min-height:34px}
+.sc-page .sc-day-counter .sc-day-chip .sc-day-badge{position:absolute;top:1px;right:1px;min-width:12px;height:12px;line-height:12px;border-radius:9px;font-size:9px;background:#dee1d2;color:#262b26}
+.sc-school-day{display:grid;grid-template-columns:30px 1fr 90px;gap:8px;align-items:center}
+.sc-school-day button{display:flex;justify-content:center;align-items:center}
+.sc-page .sc-disable-day{color:#875d4f}
+.sc-settings-option{display:flex!important;align-items:center;gap:8px}
+.sc-settings-trigger{display:inline-flex;align-items:center;justify-content:center}
+.sc-confirm-overlay{position:fixed;inset:0;z-index:2000;background:#262b2666;display:flex;align-items:center;justify-content:center;padding:16px}
+.sc-confirm-dialog{background:#fbfbf9;border:1px solid #d2d6d2;border-radius:8px;padding:22px;width:400px;max-width:100%;box-shadow:0 12px 40px #262b2633}
+.sc-confirm-dialog h3{margin:0 0 10px;color:#262b26}
+.sc-confirm-dialog p{line-height:1.5;color:#505650}
+.sc-confirm-dialog>div{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.sc-page .sc-confirm-action{background:#596e5e;color:#fbfbf9;border-color:#596e5e}
+
+.sc-loop-action-menu{display:grid;gap:3px}.sc-page .sc-loop-action-menu>button{display:flex;align-items:center;justify-content:space-between;text-align:left;background:transparent;border-color:transparent;padding:7px 9px}.sc-page .sc-loop-action-menu>button:hover{background:#e5e8e5}.sc-loop-action-menu .sc-action-back{color:#596e5e;font-weight:600}
