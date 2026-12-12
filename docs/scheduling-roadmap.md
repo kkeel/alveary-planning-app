@@ -287,3 +287,6 @@ Fixed 220px weekly columns with inline magnifier Quick Look; desk names left ali
 
 ### Shared column and visibility polish after PR 297
 Weekly and Daily use a common five-column baseline derived from available board width, with a 180px readability floor; fewer columns expand, additional columns scroll. Quick Look uses magnifier in Daily as well as Weekly and planner views, with accessible names. Desk notes sit beside student names and truncate before controls. Schedule Days combines full day name and visibility action, with separate Enable/Disable; existing confirmation and placement semantics unchanged. Browser verification pending; phone/print layouts and arrangement reconciliation remain separate.
+
+### Stable column baseline correction after PR 298
+Browser comparison showed container-relative minimum shrank in split screen. Use fixed 235px CSS minimum for Weekly and Daily, approximating the tested full-width five-column layout; retain 1fr expansion when space permits and horizontal scrolling below minimum. This is a design baseline, not a guarantee of equal actual widths on every larger display. Browser verification pending.
