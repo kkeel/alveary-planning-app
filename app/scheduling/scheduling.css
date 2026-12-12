@@ -332,3 +332,14 @@
 .sc-student-week>h3 {font-family:var(--font-plantin),Georgia,serif;font-size:26px;line-height:1.25;font-weight:400;color:var(--ink);margin:0 0 12px;padding-left:10px;border-left:3px solid var(--sage)}
 .sc-student-week[id]>h3 {font-size:24px}
 .sc-student-week:last-child {margin-bottom:0}
+
+/* Scheduling controls: view-level toolbar and desk-local filters. */
+.sc-desk-heading {display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px}
+.sc-desk-heading h2 {margin:0;min-width:0}
+.sc-page button.sc-hide-desk,.sc-page button.sc-show-desk {background:transparent;border-color:transparent;color:var(--sage)}
+.sc-page button.sc-hide-desk {font-size:18px;line-height:1;padding:4px 7px;flex:none}
+.sc-page button.sc-show-desk {margin-left:auto;text-decoration:underline;text-underline-offset:3px}
+.sc-page button.sc-hide-desk:hover:not(:disabled),.sc-page button.sc-show-desk:hover:not(:disabled) {background:color-mix(in srgb,var(--ink) 7%,var(--surface));border-color:transparent;color:var(--ink)}
+.sc-desk-tools .sc-filter {margin:0 0 8px;gap:8px}
+.sc-desk-tools .sc-filter select {flex:1;min-width:0;max-width:100%}
+.sc-completed-toggle input[type="checkbox"] {accent-color:var(--sage)}
