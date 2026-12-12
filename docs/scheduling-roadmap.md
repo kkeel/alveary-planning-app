@@ -214,3 +214,6 @@ Use these exact colors for future brand styling and loop customization. Do not t
 | Grey | `#f4f6fa` |
 
 Loop color chooser groups visual swatches by brand family and existing subject palette, with accessible labels. Default new loop colors cycle through six selected brand colors. This pass does not globally replace existing app tokens or approved hover treatments.
+
+### Compact loop creation
+Owner prefers the same visible + Loop control at workspace top and individual student headings, with a small anchored form showing its scope, title field, preselected default color swatch, Cancel and Create loop. Expand the full approved brand and subject palette only on color click/Change. Reuse palette renderer for existing loop edit. Default color cycle remains unchanged; chosen color applies on creation. Escape and Cancel dismiss without creating a loop. Browser QA: popover positioning, title focus, default color, expanded palette, individual/all-student scope. No persistence or database changes.
