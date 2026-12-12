@@ -84,14 +84,13 @@ test("Student selection is a multi-column roster with priority shown only if ass
   assert.match(students,/plan-select-all/);
 });
 
-test("Arrangement toggles directly and preserves inheritance",()=>{
+test("Arrangement offers optional combined, separate and inheritance inline",()=>{
   assert.match(arrangement,/setAssignmentArrangement/);
-  assert.match(arrangement,/next===inheritedValue\?null:next/);
+  assert.match(arrangement,/Same as plan/);
   assert.match(arrangement,/Combined/);
   assert.match(arrangement,/Separate/);
   assert.doesNotMatch(arrangement,/label:"Decide later"/);
-  assert.doesNotMatch(arrangement,/FloatingChoiceMenu/);
-  assert.match(arrangement,/onClick=\{toggle\}/);
+  assert.match(arrangement,/FloatingChoiceMenu/);
   assert.match(floating,/onDismiss/);
   assert.doesNotMatch(students,/detailsStudentId/);
 });
@@ -134,12 +133,11 @@ test("Shared arrangement controls exist at every optional planning stage",()=>{
     assert.match(src,/SharedArrangementEditor/);
   }
   assert.match(sharedArrangement,/setSharedArrangement/);
-  assert.match(sharedArrangement,/next===inherited\?null:next/);
+  assert.match(sharedArrangement,/Same as course/);
   assert.match(sharedArrangement,/Combined/);
   assert.match(sharedArrangement,/Separate/);
   assert.doesNotMatch(sharedArrangement,/options.*"Later"/);
-  assert.doesNotMatch(sharedArrangement,/FloatingChoiceMenu/);
-  assert.match(sharedArrangement,/onClick=\{toggle\}/);
+  assert.match(sharedArrangement,/FloatingChoiceMenu/);
 });
 test("Only saved member choices populate the authenticated Think Tank",()=>{
   assert.match(desk,/browser bookmarks into delete requests/);
