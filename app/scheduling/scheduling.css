@@ -155,8 +155,8 @@
 .sc-drop-slot.sc-slot-ready {background:color-mix(in srgb,var(--sage) 5%,transparent)}
 .sc-drop-slot.sc-slot-active {background:var(--sage);outline:0}
 .sc-page .sc-add-inline {display:block;width:100%;padding:4px 3px;background:transparent;border:1px solid transparent;color:var(--sage);font-size:11px;text-align:center}
-.sc-page .sc-add-inline:hover {background:color-mix(in srgb,var(--ink) 5%,var(--surface));border-color:transparent;color:var(--ink)}
-.sc-page .sc-add-inline:focus-visible {outline:2px solid var(--sage);outline-offset:2px}
+.sc-page button.sc-add-inline:hover:not(:disabled),.sc-page button.sc-add-inline:focus-visible {background:color-mix(in srgb,var(--ink) 7%,var(--surface));border-color:transparent;color:var(--ink)}
+.sc-page button.sc-add-inline:focus-visible {outline:2px solid var(--sage);outline-offset:2px}
 .sc-dragging .sc-add-inline {visibility:hidden}
 .sc-weekday-heading {display:flex;justify-content:center;align-items:center;gap:5px}
 .sc-page .sc-look-button {padding:1px 4px;border:0;background:transparent;color:var(--sage);font-size:13px}
