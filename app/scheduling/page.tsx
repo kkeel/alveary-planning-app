@@ -7,7 +7,7 @@ import {weekdays,sections,dailyWorkId,studentForKey,dropWeekday,emptySchedule,in
 import {subjectColor,subjectColors} from "../courses/legacy-subject-colors.mjs";
 import {ArrangementSymbol} from "../components/StudentArrangementControl";
 import "./scheduling.css";
-const dayInitial=(day:string)=>day==="Thursday"?"R":day.slice(0,1);
+const dayInitial=(day:string)=>day==="Thursday"?"Th":day==="Saturday"?"Sa":day==="Sunday"?"Su":day.slice(0,1);
 
 type View="Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda";
 const formats:{value:View;label:string;description:string}[]=[
