@@ -10,8 +10,8 @@ const cloud=read("app/components/DemoPlanContext.tsx");
 
 test("the course, topic and student arrangement controls share one neutral placeholder",()=>{
   assert.match(student,/export function ArrangementPlaceholderSymbol/);
-  assert.match(student,/<circle cx="7" cy="12" r="5"\/>/);
-  assert.match(student,/<circle cx="18" cy="12" r="5"\/>/);
+  assert.match(student,/<UserRound size=\{size\}/);
+  assert.match(student,/<UsersRound size=\{size\}/);
   assert.match(shared,/ArrangementPlaceholderSymbol/);
   assert.doesNotMatch(shared,/CircleDashed/);
   assert.match(shared,/isUnset\?<ArrangementPlaceholderSymbol/);
