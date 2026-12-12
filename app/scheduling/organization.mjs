@@ -1,4 +1,5 @@
 export const weekdays=["Monday","Tuesday","Wednesday","Thursday","Friday"];
+export const allDays=[...weekdays,"Saturday","Sunday"];
 export const dailyWorkId="daily-work";
 export const sections=["Morning","Afternoon"];
 export const emptySchedule=()=>({intentions:{},weekday:[],loops:[],entries:[]});
@@ -7,11 +8,11 @@ export function changeIntent(state,key,patch){
  return {...state,intentions:{...state.intentions,[key]:{...state.intentions[key],...patch}}};
 }
 export function addWeekday(state,id,key,day,section){
- if(!weekdays.includes(day)||!sections.includes(section)||state.weekday.some(p=>p.id===id))return state;
+ if(!allDays.includes(day)||!sections.includes(section)||state.weekday.some(p=>p.id===id))return state;
  return {...state,weekday:[...state.weekday,{id,key,day,section}]};
 }
 export function moveWeekday(state,id,day,section){
- if(!weekdays.includes(day)||!sections.includes(section))return state;
+ if(!allDays.includes(day)||!sections.includes(section))return state;
  const p=state.weekday.find(p=>p.id===id);
  if(!p||p.day===day&&p.section===section)return state;
  return {...state,weekday:[...state.weekday.filter(p=>p.id!==id),{...p,day,section}]};
@@ -63,7 +64,7 @@ function insertBefore(rows,entry,beforeId){
 }
 export function dropWeekday(state,id,day,section,studentId,beforeId){
  const p=state.weekday.find(p=>p.id===id);
- if(!p||!weekdays.includes(day)||!sections.includes(section)||studentForKey(p.key)!==studentId||beforeId===id)return state;
+ if(!p||!allDays.includes(day)||!sections.includes(section)||studentForKey(p.key)!==studentId||beforeId===id)return state;
  const target=state.weekday.find(p=>p.id===beforeId);
  if(beforeId&&(!target||target.day!==day||target.section!==section||studentForKey(target.key)!==studentId))return state;
  return {...state,weekday:insertBefore(state.weekday,{...p,day,section},beforeId)};
@@ -102,3 +103,36 @@ export function moveLoopInstances(state,ids,loopId,beforeId){
 }
 
 export function toggleDailyWork(state,studentId,enabled){return {...state,hiddenDaily:[...(state.hiddenDaily??[]).filter(x=>x!==studentId),...(!enabled?[studentId]:[])],entries:enabled?state.entries:state.entries.filter(e=>e.loopId!==dailyWorkId||studentForKey(e.key)!==studentId)};}
+
+/** Intersection of resolved, selected recommendation candidates, never display titles.
+ * Ambiguous matches for any participant are excluded rather than guessed. */
+export function commonLoopOptions(state,loopId,studentIds,candidates){
+ const members=[...new Set(studentIds)];
+ if(members.length<2||members.some(s=>!loopAllows(state,loopId,s)))return [];
+ const groups=new Map();
+ for(const c of candidates){
+  if(!members.includes(c.studentId)||studentForKey(c.key)!==c.studentId||remainingLoopInstances(state,c.key,c.weekly)<=0)continue;
+  const signature=JSON.stringify([c.identity,c.recommendationId,c.minutes]);
+  const group=groups.get(signature)??new Map();
+  const list=group.get(c.studentId)??[];list.push(c);group.set(c.studentId,list);groups.set(signature,group);
+ }
+ return [...groups.values()].filter(g=>members.every(s=>g.get(s)?.length===1)).map(g=>members.map(s=>g.get(s)[0]));
+}
+/** One shared session, one occurrence for each participating student. All or nothing.
+ * The caller supplies the current resolved/selected candidate set, not a title match. */
+export function addConnectedLoopSession(state,sessionId,loopId,studentIds,candidates,keys){
+ if(!sessionId||loopId===dailyWorkId||state.entries.some(e=>e.sessionId===sessionId))return state;
+ const match=commonLoopOptions(state,loopId,studentIds,candidates).find(group=>group.length===keys.length&&group.every(c=>keys.includes(c.key)));
+ if(!match)return state;
+ const entries=match.map((c,i)=>({id:sessionId+":"+i,key:c.key,loopId,sessionId}));
+ if(entries.some(e=>state.entries.some(old=>old.id===e.id)))return state;
+ return {...state,entries:[...state.entries,...entries]};
+}
+/** Disconnect without deleting or regenerating any occurrence. */
+export function disconnectLoopSession(state,sessionId){
+ return {...state,entries:state.entries.map(e=>{if(e.sessionId!==sessionId)return e;const {sessionId:_,...entry}=e;return entry;})};
+}
+
+// Authored teacher attention is distinct from the member's optional override.
+export function recommendedGuidance(teacher){return ({"🅃":"Guided","⬔":"Partly Guided","☐":"Independent"})[teacher]??null;}
+export function effectiveGuidance(intent,teacher){return intent?.guidance??recommendedGuidance(teacher);}

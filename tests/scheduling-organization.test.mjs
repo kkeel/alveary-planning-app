@@ -86,3 +86,13 @@ assert.deepEqual(dayRows(compact,"Monday","Morning","hannah").map(e=>e.id),["las
 compact=dropWeekday(compact,"last","Monday","Morning","hannah");
 assert.deepEqual(dayRows(compact,"Monday","Morning","hannah").map(e=>e.id),["first","last"]);
 console.log("Compact view ordering regressions passed");
+
+// Guidance remains an optional override, independent of placement and authored data.
+const {recommendedGuidance,effectiveGuidance}=await import("../app/scheduling/organization.mjs");
+assert.equal(recommendedGuidance("🅃"),"Guided");
+assert.equal(recommendedGuidance("⬔"),"Partly Guided");
+assert.equal(recommendedGuidance("☐"),"Independent");
+assert.equal(recommendedGuidance("*"),null);
+assert.equal(effectiveGuidance(undefined,null),null);
+assert.equal(effectiveGuidance({guidance:"Independent"},"🅃"),"Independent");
+assert.equal(effectiveGuidance({guidance:null},"🅃"),"Guided");
