@@ -629,3 +629,5 @@
 .sc-confirm-dialog p{line-height:1.5;color:#505650}
 .sc-confirm-dialog>div{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 .sc-page .sc-confirm-action{background:#596e5e;color:#fbfbf9;border-color:#596e5e}
+
+.sc-loop-action-menu{display:grid;gap:3px}.sc-page .sc-loop-action-menu>button{display:flex;align-items:center;justify-content:space-between;text-align:left;background:transparent;border-color:transparent;padding:7px 9px}.sc-page .sc-loop-action-menu>button:hover{background:#e5e8e5}.sc-loop-action-menu .sc-action-back{color:#596e5e;font-weight:600}
