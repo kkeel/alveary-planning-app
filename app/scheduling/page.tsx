@@ -30,6 +30,7 @@ export default function SchedulingPage(){
  const [plannerDay,setPlannerDay]=useState(weekdays[0]);
  const [plannerNotes,setPlannerNotes]=useState<Record<string,string>>({});
  const [trackingColumns,setTrackingColumns]=useState(true);
+ const [weeklyNotesOpen,setWeeklyNotesOpen]=useState<string[]>([]);
  const [quickLook,setQuickLook]=useState<{day:string;studentId:string;mode?:"week"}|null>(null);
  const [closedSubjects,setClosedSubjects]=useState<string[]>([]);
  const [deskClosed,setDeskClosed]=useState<string[]>([]);
@@ -221,7 +222,12 @@ export default function SchedulingPage(){
   return <aside className="sc-planner-notes">{fields.map(field=>{const key=sid+":"+context+":"+field;return <label key={key}><span>{field}</span><textarea rows={4} value={plannerNotes[key]??""} onChange={e=>setPlannerNotes(old=>({...old,[key]:e.target.value}))}/></label>;})}</aside>;
  }
  function plannerWeek(s:typeof shownStudents[number],agenda=false){
-  return <section key={s.id} className="sc-student-week sc-planner-sheet"><h3>{s.displayName}</h3><p className="sc-planner-meta">{agenda?"Term ____":"Term ____ · Week ____"}</p><div className={"sc-planner-layout"+(agenda?" sc-agenda-layout":"")}><div className="sc-planner-days">{weekdays.map(d=><section key={d} className="sc-planner-day"><header><h4>{d}</h4><button type="button" className="sc-look-button" onClick={()=>setQuickLook({day:d,studentId:s.id})}>◫ Quick look</button></header><div>{plannerSection(d,"Morning",s.id,agenda)}{plannerSection(d,"Afternoon",s.id,agenda)}</div></section>)}</div>{!agenda&&plannerFields(s.id,"week-template",["Goals","Priorities","Notes"])}</div></section>;
+  const notesOpen=weeklyNotesOpen.includes(s.id);
+  return <section key={s.id} className="sc-student-week sc-planner-sheet"><h3>{s.displayName}</h3><p className="sc-planner-meta">{agenda?"Term ____":"Term ____ · Week ____"}</p><div className={"sc-planner-layout"+(agenda?" sc-agenda-layout":" sc-weekly-sidebar-layout")}><div className="sc-planner-days">
+   {!agenda&&<div className="sc-weekly-column-labels" aria-hidden="true"><span/><span>Morning lessons</span><span>Afternoon Work</span></div>}
+   {weekdays.map(d=><section key={d} className={"sc-planner-day"+(agenda?"":" sc-weekly-sidebar-day")}><header><h4>{d}</h4><button type="button" className="sc-look-button" onClick={()=>setQuickLook({day:d,studentId:s.id})}>◫ Quick look</button></header>{agenda?<div>{plannerSection(d,"Morning",s.id,true)}{plannerSection(d,"Afternoon",s.id,true)}</div>:<><div className="sc-weekly-morning">{plannerSection(d,"Morning",s.id)}</div><div className="sc-weekly-afternoon">{plannerSection(d,"Afternoon",s.id)}</div></>}</section>)}</div></div>
+   {!agenda&&<div className="sc-weekly-notes"><button type="button" className="sc-look-button" aria-expanded={notesOpen} onClick={()=>setWeeklyNotesOpen(v=>notesOpen?v.filter(x=>x!==s.id):[...v,s.id])}>{notesOpen?"−":"+"} Goals, priorities &amp; notes</button>{notesOpen&&plannerFields(s.id,"week-template",["Goals","Priorities","Notes"])}</div>}
+  </section>;
  }
  function dailyPlanner(){
   return <><div className="sc-view-heading sc-planner-day-select"><label>Day <select value={plannerDay} onChange={e=>setPlannerDay(e.target.value)}>{weekdays.map(d=><option key={d}>{d}</option>)}</select></label><p className="sc-preview">Arrange the day in order, without assigning clock times.</p></div><div className="sc-daily-planner-columns">{shownStudents.map(s=><section key={s.id} className="sc-planner-sheet"><h3>{s.displayName}</h3><button type="button" className="sc-look-button" onClick={()=>setQuickLook({day:plannerDay,studentId:s.id,mode:"week"})}>◫ Quick look at week</button>{plannerSection(plannerDay,"Morning",s.id)}{plannerSection(plannerDay,"Afternoon",s.id)}{plannerFields(s.id,plannerDay,["Top priorities","Today's goal","Notes"])}</section>)}</div></>;
