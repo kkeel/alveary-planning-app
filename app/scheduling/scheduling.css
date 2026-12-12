@@ -456,3 +456,31 @@
 .sc-loop-timing-options label {display:grid;gap:4px}
 .sc-loop-timing-options input,.sc-loop-timing-options select {width:100%;min-width:0;box-sizing:border-box}
 .sc-loop-zone:has(.sc-loop-timing[open]) {position:relative;z-index:5}
+
+/* Loop titles are visual anchors, not toolbars. */
+.sc-loop-student-grid>.sc-loop-daily {grid-column:auto}
+.sc-loop-grid .sc-loop-zone {padding:9px;min-height:110px}
+.sc-loop-zone .sc-view-heading {border-top:0;background:color-mix(in srgb,var(--sc-loop-color) 32%,var(--surface));padding:8px 9px;gap:5px;flex-wrap:nowrap;margin-bottom:10px}
+.sc-loop-zone .sc-view-heading h3 {overflow-wrap:anywhere}
+.sc-loop-zone.sc-loop-daily {background:color-mix(in srgb,var(--sage) 9%,var(--surface));border-color:color-mix(in srgb,var(--sage) 40%,var(--line))}
+.sc-loop-zone.sc-loop-daily .sc-view-heading {background:transparent;padding:3px 2px 7px}
+.sc-loop-heading-time {margin-left:auto;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc-loop-timing {margin-left:0}
+.sc-loop-edit {position:relative;flex:none}
+.sc-loop-edit summary,.sc-loop-timing summary {display:flex;align-items:center;justify-content:center;list-style:none;cursor:pointer;border:0;border-radius:3px;padding:5px;color:var(--muted);font-size:11px;white-space:nowrap}
+.sc-loop-edit summary::-webkit-details-marker {display:none}
+.sc-page button.sc-loop-select {border:0;background:transparent;color:var(--muted);font-size:14px;padding:3px 5px;flex:none}
+.sc-page button.sc-loop-select[aria-pressed=true] {color:var(--sage);font-weight:600}
+.sc-loop-edit summary:hover,.sc-loop-timing summary:hover,.sc-page button.sc-loop-select:hover:not(:disabled) {background:color-mix(in srgb,var(--ink) 7%,var(--surface));color:var(--ink)}
+.sc-loop-zone:has(.sc-loop-edit[open]) {position:relative;z-index:5}
+.sc-loop-swatches {display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.sc-page .sc-loop-swatches button {height:26px;width:100%;padding:0;border:1px solid var(--line);border-radius:3px}
+.sc-page .sc-loop-swatches button[aria-pressed=true] {outline:2px solid var(--ink);outline-offset:2px}
+.sc-loop-student-heading {display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.sc-loop-student-heading h3 {font-size:21px;color:var(--sage);margin:0}
+.sc-loop-create {margin-bottom:10px}
+.sc-loop-create summary {cursor:pointer;color:var(--sage);font-size:12px;list-style:none;padding:4px 0}
+.sc-loop-create summary::-webkit-details-marker {display:none}
+.sc-loop-create summary:hover {text-decoration:underline}
+.sc-loop-create .sc-loop-form {margin:6px 0 0}
+.sc-loop-student-heading .sc-loop-create {margin:0}
