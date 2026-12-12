@@ -654,3 +654,15 @@
 .sc-page .sc-loop-action-menu>button>span:last-child{margin-left:auto}
 
 .sc-floating-root .sc-inline-menu .sc-recommended-label{font-size:9px;font-weight:400;font-style:italic;white-space:nowrap;margin-left:auto;color:#666d66;flex:none}
+
+/* Shared five-column baseline; fewer lanes expand, narrow viewports scroll. */
+.sc-board-scroll{container-type:inline-size}
+.sc-board-scroll>.sc-board{--sc-column-min:max(180px,calc((100cqw - 24px)/5))}
+.sc-desk .sc-desk-name-note{display:flex;align-items:baseline;gap:4px;flex:1 1 auto;min-width:0;max-width:none;overflow:hidden}
+.sc-desk .sc-desk-name-note strong{flex:0 0 auto;max-width:100%;min-width:0}
+.sc-desk .sc-desk-name-note .sc-desk-note{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
+.sc-floating-root .sc-school-day{grid-template-columns:minmax(0,1fr) 86px;gap:6px}
+.sc-floating-root .sc-school-day .sc-day-visibility{justify-content:space-between;gap:6px;padding:6px 8px;min-width:0}
+.sc-day-visibility strong{font-size:12px;font-weight:600}
+.sc-day-visibility span{display:flex;align-items:center;gap:3px;font-size:11px;color:#596e5e;white-space:nowrap}
+.sc-day-visibility:disabled span{color:#666d66}
