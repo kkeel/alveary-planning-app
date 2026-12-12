@@ -1,6 +1,6 @@
 export type Intent={minutes?:number;weekly?:number;section?:string};
 export type WeekdayPlacement={id:string;key:string;day:string;section:string};
-export type LoopEntry={id:string;key:string;loopId:string};
+export type LoopEntry={id:string;key:string;loopId:string;sessionId?:string};
 export type ScheduleState={intentions:Record<string,Intent>;weekday:WeekdayPlacement[];loops:{id:string;title:string;studentId?:string;color?:string}[];entries:LoopEntry[];hiddenDaily?:string[]};
 export const dailyWorkId:string;
 export const weekdays:string[];
@@ -31,3 +31,8 @@ export function groupLoopInstances(rows:LoopEntry[],splitKeys?:string[]):LoopEnt
 export function moveLoopInstances(state:ScheduleState,ids:string[],loopId:string,beforeId?:string):ScheduleState;
 
 export function toggleDailyWork(state:ScheduleState,studentId:string,enabled:boolean):ScheduleState;
+
+export type ConnectedCandidate={studentId:string;key:string;identity:string;recommendationId:string;minutes:number;weekly:number|null};
+export function commonLoopOptions(state:ScheduleState,loopId:string,studentIds:string[],candidates:ConnectedCandidate[]):ConnectedCandidate[][];
+export function addConnectedLoopSession(state:ScheduleState,sessionId:string,loopId:string,studentIds:string[],candidates:ConnectedCandidate[],keys:string[]):ScheduleState;
+export function disconnectLoopSession(state:ScheduleState,sessionId:string):ScheduleState;
