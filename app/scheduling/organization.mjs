@@ -76,3 +76,27 @@ export function moveLoopEntry(state,id,loopId,beforeId){
  return {...state,entries:insertBefore(state.entries,{...p,loopId},beforeId)};
 }
 export function loopRows(state,loopId){return state.entries.filter(e=>e.loopId===loopId);}
+
+/** Allocate occurrences independently of weekday placements. Unknown frequencies permit one at a time. */
+export function remainingLoopInstances(state,key,target){
+ return target==null?Infinity:Math.max(0,Math.floor(target)-state.entries.filter(e=>e.key===key).length);
+}
+export function allocateLoopInstances(state,id,key,loopId,target,beforeId){
+ const remaining=remainingLoopInstances(state,key,target);
+ const count=loopId===dailyWorkId&&Number.isFinite(remaining)?remaining:Math.min(1,remaining);
+ if(!loopAllows(state,loopId,studentForKey(key)))return state;
+ if(!beforeId){const matches=state.entries.filter(e=>e.key===key&&e.loopId===loopId);const last=matches[matches.length-1];if(last){const peers=state.entries.filter(e=>e.loopId===loopId&&studentForKey(e.key)===studentForKey(key));beforeId=peers[peers.findIndex(e=>e.id===last.id)+1]?.id;}}
+ let next=state;
+ for(let i=0;i<count;i++){const entryId=i===0?id:id+":"+i;next=addLoopEntry(next,entryId,key,loopId);if(beforeId)next=moveLoopEntry(next,entryId,loopId,beforeId);}
+ return next;
+}
+/** Group adjacent identical occurrences only, preserving rotation sequence and individual IDs. */
+export function groupLoopInstances(rows){
+ const groups=[];
+ for(const row of rows){const last=groups[groups.length-1];if(last&&last[0].key===row.key&&last[0].loopId===row.loopId)last.push(row);else groups.push([row]);}
+ return groups;
+}
+export function moveLoopInstances(state,ids,loopId,beforeId){
+ if(ids.includes(beforeId))return state;
+ return ids.reduce((next,id)=>moveLoopEntry(next,id,loopId,beforeId),state);
+}
