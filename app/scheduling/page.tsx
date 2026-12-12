@@ -14,6 +14,14 @@ const id=()=>crypto.randomUUID();
 export default function SchedulingPage(){
  const {courses:catalog}=useCurriculum(),plan=useDemoPlan();
  const {activities,issues}=useMemo(()=>resolveActivities(catalog,plan),[catalog,plan]);
+ const pageRef=useRef<HTMLDivElement>(null);
+ const toolbarRef=useRef<HTMLDivElement>(null);
+ useEffect(()=>{
+  const page=pageRef.current,toolbar=toolbarRef.current,header=document.querySelector(".shell-topbar");
+  if(!page||!toolbar)return;
+  const measure=()=>{page.style.setProperty("--sc-shell-top",Math.ceil(header?.getBoundingClientRect().height??0)+"px");page.style.setProperty("--sc-toolbar-height",Math.ceil(toolbar.getBoundingClientRect().height)+"px");};
+  measure();const observer=new ResizeObserver(measure);observer.observe(toolbar);if(header)observer.observe(header);return()=>observer.disconnect();
+ },[]);
  const [view,setView]=useState<View>("Weekly"),[student,setStudent]=useState(""),[search,setSearch]=useState("");
  const [desk,setDesk]=useState(true),[choices,setChoices]=useState<Record<string,string>>({}),[state,setState]=useState(emptySchedule);
  const [loopName,setLoopName]=useState(""),[activeLoop,setActiveLoop]=useState(dailyWorkId);
@@ -208,11 +216,11 @@ export default function SchedulingPage(){
    {studentId&&<button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({loopId:groupId,studentId});}}>+ Add activity</button>}
   </section>;
  }
- return <div className={"sc-page"+(density==="Compact"?" sc-compact":"")+(dragging?" sc-dragging":"")}>
+ return <div ref={pageRef} className={"sc-page"+(density==="Compact"?" sc-compact":"")+(dragging?" sc-dragging":"")}>
   <h1>Scheduling</h1>
   <p className="lead">Create a rhythm that works for your family.</p>
   <p className="sc-preview">Practice workspace · Changes are temporary and reset when you leave or refresh.</p><p className="sc-preview sc-look-hint">Quick look: open a weekday in Weekly or a student in Daily to compare and edit without leaving your place.</p>
-  <div className="sc-toolbar">
+  <div ref={toolbarRef} className="sc-toolbar">
    <div className="sc-tabs" role="group" aria-label="Scheduling view">{(["Weekly","Daily","Loop"] as View[]).map(v=><button key={v} type="button" aria-pressed={view===v} onClick={()=>setView(v)}>{v}</button>)}</div>
    {view==="Loop"&&<div className="sc-tabs" role="group" aria-label="Loop organization">{(["Student","Loop"] as const).map(v=><button key={v} type="button" aria-pressed={loopOrientation===v} onClick={()=>setLoopOrientation(v)}>By {v.toLowerCase()}</button>)}</div>}
    <button type="button" onClick={()=>setDensity(v=>v==="Compact"?"Comfortable":"Compact")}>{density==="Compact"?"Comfortable":"Compact"} cards</button>
@@ -223,10 +231,10 @@ export default function SchedulingPage(){
   {issues.filter(i=>!student||i.studentId===student).map((i,n)=><p className="sc-preview" key={n}>{catalog.courses.find(c=>c.id===i.courseId)?.title??i.courseId}: {i.message}</p>)}
   <div className={"sc-layout"+(desk?"":" sc-no-desk")}>
   {desk&&<aside className="sc-desk" aria-label="Scheduling Desk">
-   <h2>Scheduling Desk</h2><input type="search" aria-label="Find activities" placeholder="Find an activity…" value={search} onChange={e=>setSearch(e.target.value)}/>
+   <div className="sc-desk-tools"><h2>Scheduling Desk</h2><input type="search" aria-label="Find activities" placeholder="Find an activity…" value={search} onChange={e=>setSearch(e.target.value)}/>
    <small>{inDesk.length} {showCompleted?"activities shown":"activities remaining"}</small>
+   <label className="sc-completed-toggle"><input type="checkbox" checked={showCompleted} onChange={e=>setShowCompleted(e.target.checked)}/> Show completed</label></div><div className="sc-desk-list">
    {!inDesk.length&&<p className="sc-empty">No remaining activities match this view. Show completed to review intentions.</p>}
-   <label className="sc-completed-toggle"><input type="checkbox" checked={showCompleted} onChange={e=>setShowCompleted(e.target.checked)}/> Show completed</label>
    {[...deskSubjects].map(([subject,groups])=><section key={subject} style={{"--sc-subject":subjectColor(subject)} as CSSProperties}><button type="button" className="sc-picker-subject" aria-expanded={!deskClosed.includes(subject)||!!search} onClick={()=>setDeskClosed(v=>v.includes(subject)?v.filter(x=>x!==subject):[...v,subject])}>{subject}<span>{deskClosed.includes(subject)&&!search?"+":"−"}</span></button>{(!deskClosed.includes(subject)||search)&&[...groups].map(([identity,group])=>{const keys=group.flatMap(a=>{const rr=selectedRows(a);return rr.length===1&&!(a.method==="Choose one"&&!choices[a.key])&&readyRow(a,rr[0])&&available(intentKey(a.key,rr[0].id),rr[0])?[intentKey(a.key,rr[0].id)]:[];});return <div className="sc-desk-group" key={identity}><div className="sc-shared-heading"><strong>{group[0].title}</strong>{view!=="Loop"&&keys.length>1&&<span className="sc-group-drag" draggable onDragStart={e=>startDrag(e,"group",identity,keys)} onDragEnd={endDrag} title="Drag to add one placement for each eligible student">⠿ All eligible ({keys.length})</span>}</div>{group.map(a=>{
     const open=expanded.includes(a.key),selected=choices[a.key]??"";
     const rows=rowsFor(a);
@@ -240,7 +248,7 @@ export default function SchedulingPage(){
       const complete=!available(key,r,view==="Loop"?activeLoop:undefined);
       const ready=readyRow(a,r)&&!complete;
       return <div key={r.id} className={"sc-recommendation"+(complete?" sc-completed":"")} style={{"--sc-subject":subjectColor(a.subject)} as CSSProperties} >
-       <div className="sc-desk-line"><div className="sc-summary" draggable={ready} onDragStart={e=>startDrag(e,"activity",key)} onDragEnd={endDrag}>{complete?<span className="sc-complete-mark" title="Placement target met" aria-label="Placement target met">✓</span>:ready?<span className="sc-grip" title="Drag activity" aria-hidden="true">⠿</span>:<span className="sc-grip" aria-hidden="true">·</span>}<span className="sc-student-intent"><strong title={a.studentName}>{a.studentName}</strong><span>{weekly??"—"}×{minutes??"—"}m{r.note?" · "+r.note:""}</span></span><small className={"sc-placement-count"+(complete?" sc-count-complete":"")} title={complete?"Placement target met":"Placed so far"}>{count}{view!=="Loop"&&weekly?"/"+weekly:""}</small></div><button className="sc-desk-detail" type="button" aria-label={"Edit intentions for "+a.studentName+" "+a.title} aria-expanded={open} onClick={()=>setExpanded(all=>open?all.filter(k=>k!==a.key):[...all,a.key])}>{open?"−":"+"}</button>
+       <div className="sc-desk-line"><div className="sc-summary" draggable={ready} onDragStart={e=>startDrag(e,"activity",key)} onDragEnd={endDrag}>{complete?<span className="sc-complete-mark" title="Placement target met" aria-label="Placement target met">✓</span>:ready?<span className="sc-grip" title="Drag activity" aria-hidden="true">⠿</span>:<span className="sc-grip" aria-hidden="true">·</span>}<span className="sc-student-intent"><strong title={a.studentName}>{a.studentName}</strong><span>{weekly??"—"}×{minutes??"—"}m</span></span><small className={"sc-placement-count"+(complete?" sc-count-complete":"")} title={complete?"Placement target met":"Placed so far"}>{count}{view!=="Loop"&&weekly?"/"+weekly:""}</small>{r.note&&<span className="sc-desk-note">{r.note}</span>}</div><button className="sc-desk-detail" type="button" aria-label={"Edit intentions for "+a.studentName+" "+a.title} aria-expanded={open} onClick={()=>setExpanded(all=>open?all.filter(k=>k!==a.key):[...all,a.key])}>{open?"−":"+"}</button>
        {ready&&<div className="sc-quick sc-compact-quick">{view==="Loop"?<button type="button" disabled={!activeLoop} onClick={()=>add(key,r)}>+ {activeLoop===dailyWorkId?"Daily":"Loop"}</button>:weekdays.map(d=><button type="button" key={d} title={"Add to "+d} aria-label={"Add "+a.title+" for "+a.studentName+" to "+d} onClick={()=>add(key,r,d)}>{d.slice(0,2)}</button>)}</div>}</div>
        {open&&<div className="sc-intention"><small>{r.text} {a.recommendedIds.includes(r.id)&&a.method==="Choose one"?" · Recommended for grade":""}</small><small>{a.arrangement}{a.arrangementUnset?" (default)":""} · {a.status}</small>
        <div className="sc-fields">{(["weekly","minutes"] as const).map(field=><label key={field}>{field==="weekly"?"Times/week":"Minutes"}<input type="number" min="1" max={field==="weekly"?99:1440} value={intent?.[field]??r[field]??""} onChange={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>0&&n<=(field==="weekly"?99:1440))setState(s=>changeIntent(s,key,{[field]:n}));}}/></label>)}</div>
@@ -251,7 +259,7 @@ export default function SchedulingPage(){
      {!rowsFor(a).length&&<small>{a.status}</small>}
     </article>;
    })}</div>;})}</section>)}
-  </aside>}
+  </div></aside>}
   <section className="sc-workspace">
    {view==="Weekly"&&<><h2>Weekly rhythm</h2>{shownStudents.map(studentWeek)}</>}
    {view==="Daily"&&<><h2>Daily rhythm</h2>{weekdays.map(dayBoard)}</>}
