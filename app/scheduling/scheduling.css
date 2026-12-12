@@ -657,7 +657,7 @@
 
 /* Shared five-column baseline; fewer lanes expand, narrow viewports scroll. */
 .sc-board-scroll{container-type:inline-size}
-.sc-board-scroll>.sc-board{--sc-column-min:max(180px,calc((100cqw - 24px)/5))}
+.sc-board-scroll>.sc-board{--sc-column-min:235px}
 .sc-desk .sc-desk-name-note{display:flex;align-items:baseline;gap:4px;flex:1 1 auto;min-width:0;max-width:none;overflow:hidden}
 .sc-desk .sc-desk-name-note strong{flex:0 0 auto;max-width:100%;min-width:0}
 .sc-desk .sc-desk-name-note .sc-desk-note{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
