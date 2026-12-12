@@ -24,3 +24,8 @@ export function moveLoopEntry(state:ScheduleState,id:string,loopId:string,before
 
 export function loopAllows(state:ScheduleState,loopId:string,studentId:string|null):boolean;
 export function colorLoop(state:ScheduleState,id:string,color:string):ScheduleState;
+
+export function remainingLoopInstances(state:ScheduleState,key:string,target:number|null|undefined):number;
+export function allocateLoopInstances(state:ScheduleState,id:string,key:string,loopId:string,target:number|null|undefined,beforeId?:string):ScheduleState;
+export function groupLoopInstances(rows:LoopEntry[]):LoopEntry[][];
+export function moveLoopInstances(state:ScheduleState,ids:string[],loopId:string,beforeId?:string):ScheduleState;
