@@ -263,7 +263,7 @@ export default function SchedulingPage(){
   <section className="sc-workspace">
    {view==="Weekly"&&<><h2 className="sr-only">Weekly rhythm</h2>{shownStudents.map(studentWeek)}</>}
    {view==="Daily"&&<><h2 className="sr-only">Daily rhythm</h2>{weekdays.map(dayBoard)}</>}
-   {view==="Loop"&&<><h2>Daily work &amp; loops</h2><p className="sc-preview">Daily work repeats each school day. Loops rotate independently of weekday placement.</p>
+   {view==="Loop"&&<><h2 className="sr-only">Daily work &amp; loops</h2><p className="sc-preview">Daily work repeats each school day. Loops rotate independently of weekday placement.</p>
     <form className="sc-loop-form" onSubmit={e=>{e.preventDefault();if(!loopName.trim())return;const loopId=id();setState(s=>addLoop(s,loopId,loopName));setActiveLoop(loopId);setLoopName("");}}><input aria-label="New loop name" placeholder="e.g. Fine Arts" value={loopName} onChange={e=>setLoopName(e.target.value)}/><button type="submit" disabled={!loopName.trim()}>Create loop</button></form>
     {loopOrientation==="Student"?shownStudents.map(s=><section className="sc-agenda-group" key={s.id}><h3>{s.displayName}</h3><div className="sc-loop-grid">{loopGroup(dailyWorkId,"Daily work",s.id)}{state.loops.map(l=>loopGroup(l.id,l.title,s.id))}</div></section>):[ {id:dailyWorkId,title:"Daily work"},...state.loops].map(l=><section className="sc-agenda-group" key={l.id}><h3>{l.title}</h3><div className="sc-loop-grid">{shownStudents.map(s=>loopGroup(l.id,s.displayName,s.id))}</div></section>)}
    </>}
