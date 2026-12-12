@@ -548,3 +548,9 @@
 .sc-loop-zone.sc-loop-header-color {background:var(--surface);border-color:var(--sc-loop-color)}
 .sc-loop-zone.sc-loop-header-color>.sc-view-heading {background:color-mix(in srgb,var(--sc-loop-color) 32%,var(--surface));margin:-9px -9px 10px;border-radius:4px 4px 0 0;border-bottom:1px solid var(--sc-loop-color);padding:9px 10px}
 .sc-loop-student-actions {display:flex;align-items:center;gap:8px}
+
+.sc-loop-edit .sc-loop-timing-options {width:250px;max-height: min(75vh,540px);overflow-y:auto;box-sizing:border-box}
+.sc-loop-edit .sc-loop-palette {max-height:min(30vh,240px)}
+.sc-loop-comparison-grid {align-items:stretch}
+.sc-loop-comparison-grid>.sc-loop-zone {display:flex;flex-direction:column}
+.sc-loop-comparison-grid>.sc-loop-zone>.sc-add-inline {margin-top:auto}
