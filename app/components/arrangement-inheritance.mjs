@@ -42,3 +42,31 @@ export function arrangementRollup(values) {
   const found=new Set(values.map(value=>value??"Later"));
   return found.size>1?"Varied":[...found][0];
 }
+
+/** UI-facing default; preserve legacy records and existing resolver contracts. */
+export function normalizedArrangement(value){
+  return value==="Combined"?"Combined":value==="Both"?"Both":"Separate";
+}
+export function effectiveArrangementSummary(values){
+  const result=arrangementRollup(values.map(normalizedArrangement));
+  return result==="Both"?"Varied":result??"Separate";
+}
+/** Pure scoped set-all preview. Topic actions preserve course-level choices;
+ * a shared topic override is necessary if an individual course default conflicts.
+ * Course actions clear descendants within this course, never another course. */
+export function previewArrangementScope(records,shared,courseId,topicId,value){
+  if(value!=="Combined"&&value!=="Separate")throw new Error("Invalid arrangement");
+  const assignments=records.filter(x=>x.courseId!==courseId||(topicId!==null&&x.topicId!==topicId));
+  const defaults=shared.filter(x=>x.courseId!==courseId||(topicId!==null&&x.topicId!==topicId));
+  const parent=normalizedArrangement(sharedCourseArrangement(defaults,courseId));
+  const conflict=topicId!==null&&assignments.some(x=>x.courseId===courseId&&x.topicId===null&&normalizedArrangement(x.arrangement)!==value&&x.arrangement!=="Later");
+  if((topicId===null&&value!=="Separate")||(topicId!==null&&(value!==parent||conflict)))defaults.push({courseId,topicId,arrangement:value});
+  return {assignmentArrangements:assignments,sharedArrangements:defaults};
+}
+export function studentArrangementToggle(records,shared,courseId,studentId,topicId){
+  const current=normalizedArrangement(effectiveArrangement(records,courseId,studentId,topicId,shared));
+  const next=current==="Combined"?"Separate":"Combined";
+  const remaining=records.filter(x=>!(x.courseId===courseId&&x.studentId===studentId&&x.topicId===topicId));
+  const inherited=normalizedArrangement(effectiveArrangement(remaining,courseId,studentId,topicId,shared));
+  return next===inherited?null:next;
+}
