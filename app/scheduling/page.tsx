@@ -8,6 +8,20 @@ import {subjectColor} from "../courses/legacy-subject-colors.mjs";
 import "./scheduling.css";
 
 type View="Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda"|"Daily Planner";
+const formats:{value:View;label:string;description:string}[]=[
+ {value:"Weekly",label:"Weekly",description:"Week by student"},
+ {value:"Daily",label:"Daily",description:"Students by day"},
+ {value:"Loop",label:"Loops",description:"Daily work and rotations"},
+ {value:"Weekly Planner",label:"Weekly Checklist",description:"Stacked weekday lists"},
+ {value:"Term Agenda",label:"Term Agenda",description:"Lists with term tracking columns"},
+ {value:"Daily Planner",label:"Daily Planner",description:"Individual day planning"}
+];
+function FormatIcon({value}:{value:View}){
+ return <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+ {value==="Weekly"?<>{[2,6.5,11,15.5,20].map(x=><rect key={x} x={x} y="6" width="2.5" height="15" rx=".5"/>)}<path d="M2 3h20"/></>:value==="Daily"?<>{[2,9,16].map(x=><g key={x}><rect x={x} y="7" width="6" height="14" rx="1"/><circle cx={x+3} cy="3.5" r="1.5"/></g>)}</>:value==="Loop"?<><path d="M5 5h14M5 10h10M5 15h10M5 20h10M18 10c6 2 6 8 0 10m0 0 1-4m-1 4 4-1"/></>:value==="Weekly Planner"?<>{[2,6.5,11,15.5,20].map(y=><g key={y}><rect x="2" y={y} width="20" height="3.2" rx=".5"/><path d={"M6 "+y+"v3.2 M17 "+y+"v3.2"}/></g>)}</>:value==="Term Agenda"?<>{[4,9,14,19].map(y=><g key={y}><path d={"M2 "+(y+1)+"h8"}/>{[13,17,21].map(x=><rect key={x} x={x} y={y} width="2.5" height="2.5" rx=".3"/>)}</g>)}</>:<><path d="M2 3h3M2 9h3M2 15h3M2 21h3M8 2v20M18 2v20M20 4h3M20 8h3M20 12h3"/><rect x="10" y="3" width="6" height="7" rx="1"/><rect x="10" y="13" width="6" height="8" rx="1"/></>}
+ </svg>;
+}
+
 type Row=Activity["recommendations"][number];
 const id=()=>crypto.randomUUID();
 
@@ -248,7 +262,8 @@ export default function SchedulingPage(){
   <p className="lead">Create a rhythm that works for your family.</p>
   <p className="sc-preview">Practice workspace · Changes are temporary and reset when you leave or refresh.</p><p className="sc-preview sc-look-hint">Quick look: open a weekday in Weekly or a student in Daily to compare and edit without leaving your place.</p>
   <div ref={toolbarRef} className="sc-toolbar">
-   <label className="sc-format-select">Format <select aria-label="Scheduling format" value={view} onChange={e=>{setEditing(null);setView(e.target.value as View);}}><optgroup label="Grids and loops"><option value="Weekly">Weekly Grid</option><option value="Daily">Daily Grid</option><option value="Loop">Loops</option></optgroup><optgroup label="Planner formats"><option>Weekly Planner</option><option>Term Agenda</option><option>Daily Planner</option></optgroup></select></label>
+   <div className="sc-format-tabs" role="group" aria-label="Scheduling format">{formats.map(f=><button key={f.value} type="button" title={f.description} aria-pressed={view===f.value} onClick={()=>{setEditing(null);setView(f.value);}}><FormatIcon value={f.value}/><span>{f.label}</span></button>)}</div>
+   <div className="sc-format-select"><details className="sc-format-menu"><summary aria-label="Choose scheduling format"><FormatIcon value={view}/><span>{formats.find(f=>f.value===view)?.label}</span><span className="sc-chevron" aria-hidden="true"/></summary><div className="sc-format-options">{formats.map(f=><button key={f.value} type="button" aria-pressed={view===f.value} onClick={e=>{setEditing(null);setView(f.value);e.currentTarget.closest("details")?.removeAttribute("open");}}><FormatIcon value={f.value}/><span>{f.label}<small>{f.description}</small></span>{view===f.value&&<span aria-hidden="true">✓</span>}</button>)}</div></details></div>
    {view==="Loop"&&<div className="sc-tabs" role="group" aria-label="Loop organization">{(["Student","Loop"] as const).map(v=><button key={v} type="button" aria-pressed={loopOrientation===v} onClick={()=>setLoopOrientation(v)}>By {v.toLowerCase()}</button>)}</div>}
    <button type="button" aria-expanded={showTotals} onClick={()=>setShowTotals(v=>!v)}>Time Summary</button>
    {!desk&&<button type="button" className="sc-show-desk" aria-expanded={false} onClick={()=>setDesk(true)}>Show Scheduling Desk{student?" · "+plan.students.find(s=>s.id===student)?.displayName:""}</button>}
