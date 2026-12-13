@@ -37,7 +37,7 @@ export type AssignmentArrangement = {
   arrangement: "Combined" | "Separate" | "Later" | "Both";
 };
 export type SharedArrangement = {
-  courseId: string; topicId: string | null;
+  courseId: string; topicId: string | null; crossCourse?:boolean;
   arrangement: "Combined" | "Separate" | "Later";
 };
 export type StudentPreference = {
@@ -130,7 +130,7 @@ type DemoPlanContextValue = {
     priority: SharedPriority["priority"] | null) => void;
   setAssignmentArrangement: (courseId: string, studentId: string,
     topicId: string | null, arrangement: "Combined" | "Separate" | "Later" | null) => void;
-  setArrangementScope: (courseId:string,topicId:string|null,arrangement:"Combined"|"Separate")=>Promise<boolean>;
+  setArrangementScope: (courseId:string,topicId:string|null,arrangement:"Combined"|"Separate",keepShared?:boolean)=>Promise<boolean>;
   setSharedArrangement: (courseId:string,topicId:string|null,
     arrangement:SharedArrangement["arrangement"]|null)=>void;
   saveGroup: (name: string, studentIds: string[], groupId?: string) => Promise<void>;
@@ -652,8 +652,8 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
       });
   }, [mutate]);
 
-  const setArrangementScope = useCallback(async (courseId:string,topicId:string|null,arrangement:"Combined"|"Separate")=>{
-    return (await mutate("set_arrangement_scope",{courseId,topicId,arrangement},current=>({...current,...previewSharedArrangementScope(current.assignmentArrangements,current.sharedArrangements,current.courses,courseId,topicId,arrangement)}),true))===true;
+  const setArrangementScope = useCallback(async (courseId:string,topicId:string|null,arrangement:"Combined"|"Separate",keepShared=true)=>{
+    return (await mutate("set_arrangement_scope",{courseId,topicId,arrangement,keepShared},current=>({...current,...previewSharedArrangementScope(current.assignmentArrangements,current.sharedArrangements,current.courses,courseId,topicId,arrangement,keepShared)}),true))===true;
   },[mutate]);
 
   const setSharedArrangement = useCallback((courseId:string,topicId:string|null,
