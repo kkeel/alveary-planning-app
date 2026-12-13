@@ -81,7 +81,7 @@ export function sharedArrangementTargets(courses,courseId,topicId){
 export function protectedSharedTopics(shared,courseId){
  return shared.filter(x=>x.courseId===courseId&&x.topicId!==null&&x.crossCourse===true&&x.arrangement==="Combined").map(x=>x.topicId);
 }
-export function previewSharedArrangementScope(records,shared,courses,courseId,topicId,value,keepShared=true){
+export function previewSharedArrangementScope(records,shared,courses,courseId,topicId,value,keepShared=true,crossCourse=true){
  if(topicId===null){
   const protectedIds=new Set(keepShared?protectedSharedTopics(shared,courseId):[]);
   const result=previewArrangementScope(records,shared,courseId,null,value);
@@ -89,7 +89,7 @@ export function previewSharedArrangementScope(records,shared,courses,courseId,to
   result.sharedArrangements.push(...shared.filter(x=>x.courseId===courseId&&protectedIds.has(x.topicId)));
   return result;
  }
- const targets=sharedArrangementTargets(courses,courseId,topicId);
+ const targets=crossCourse?sharedArrangementTargets(courses,courseId,topicId):[{courseId,topicId}];
  let result={assignmentArrangements:[...records],sharedArrangements:[...shared]};
  for(const target of targets){
   result=previewArrangementScope(result.assignmentArrangements,result.sharedArrangements,target.courseId,target.topicId,value);
@@ -99,4 +99,19 @@ export function previewSharedArrangementScope(records,shared,courses,courseId,to
   }
  }
  return result;
+}
+
+export function isExplicitSharedGroup(shared,courseId,topicId){
+ return topicId!==null&&shared.some(x=>x.courseId===courseId&&x.topicId===topicId&&x.crossCourse===true&&x.arrangement==="Combined");
+}
+/** Only participants of the explicit group contribute peer values to a topic rollup. */
+export function arrangementRollupTargets(courses,shared,courseId,topicId){
+ const local={courseId,topicId};
+ if(!isExplicitSharedGroup(shared,courseId,topicId))return [local];
+ return sharedArrangementTargets(courses,courseId,topicId).filter(x=>isExplicitSharedGroup(shared,x.courseId,x.topicId));
+}
+export function teachingGroupKey(courses,shared,records,courseId,topicId,studentId){
+ if(normalizedArrangement(effectiveArrangement(records,courseId,studentId,topicId,shared))!=="Combined")return JSON.stringify(["student",studentId,courseId,topicId]);
+ const edition=courses.find(c=>c.courseId===courseId)?.topics.find(t=>t.topicId===topicId&&t.included)?.topicEditionId;
+ return isExplicitSharedGroup(shared,courseId,topicId)&&edition?JSON.stringify(["shared",edition]):JSON.stringify(["course",courseId,topicId]);
 }
