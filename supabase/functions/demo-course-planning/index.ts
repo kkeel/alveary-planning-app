@@ -311,7 +311,7 @@ Deno.serve(async (req: Request) => {
       (p.action === "set_shared_arrangement" &&
         (assignmentArrangement === undefined || (p.topicId != null && !topicId))) ||
       (p.action === "set_arrangement_scope" &&
-        (!courseId || (p.topicId != null && !topicId) || (p.keepShared!==undefined && typeof p.keepShared!=="boolean") || (assignmentArrangement !== "Combined" && assignmentArrangement !== "Separate")))
+        (!courseId || (p.topicId != null && !topicId) || (p.keepShared!==undefined && typeof p.keepShared!=="boolean") || (p.crossCourse!==undefined && typeof p.crossCourse!=="boolean") || (assignmentArrangement !== "Combined" && assignmentArrangement !== "Separate")))
     ) return response(req, 400, { error: "invalid_request" });
 
     // Use the existing authenticated endpoint; never accept a workspace ID from the client.
@@ -418,6 +418,7 @@ Deno.serve(async (req: Request) => {
         p_workspace_id: workspaceId, p_school_year: year,
         p_course_id: courseId, p_topic_id: topicId, p_arrangement: assignmentArrangement,
         p_keep_shared: p.keepShared !== false,
+        p_cross_course: p.crossCourse !== false,
       });
       assertDatabase(error, "arrangement_scope_save_failed");
     }
