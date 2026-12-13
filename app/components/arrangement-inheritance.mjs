@@ -70,3 +70,17 @@ export function studentArrangementToggle(records,shared,courseId,studentId,topic
   const inherited=normalizedArrangement(effectiveArrangement(remaining,courseId,studentId,topicId,shared));
   return next===inherited?null:next;
 }
+
+/** Explicit shared set-all follows exact included topic editions, not titles.
+ * A course-wide action spreads only its included topics, never another whole course. */
+export function sharedArrangementTargets(courses,courseId,topicId){
+ const source=courses.find(c=>c.courseId===courseId);
+ const editions=new Set((source?.topics??[]).filter(t=>t.included&&(topicId===null||t.topicId===topicId)).map(t=>t.topicEditionId).filter(Boolean));
+ return [{courseId,topicId},...courses.filter(c=>c.courseId!==courseId).flatMap(c=>c.topics.filter(t=>t.included&&editions.has(t.topicEditionId)).map(t=>({courseId:c.courseId,topicId:t.topicId})))];
+}
+export function previewSharedArrangementScope(records,shared,courses,courseId,topicId,value){
+ let result={assignmentArrangements:[...records],sharedArrangements:[...shared]};
+ for(const target of sharedArrangementTargets(courses,courseId,topicId))
+  result=previewArrangementScope(result.assignmentArrangements,result.sharedArrangements,target.courseId,target.topicId,value);
+ return result;
+}
