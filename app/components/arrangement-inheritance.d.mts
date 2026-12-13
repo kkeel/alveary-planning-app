@@ -37,3 +37,7 @@ export declare function normalizedArrangement(value:ArrangementValue|null|undefi
 export declare function effectiveArrangementSummary(values:readonly (ArrangementValue|null)[]):"Combined"|"Separate"|"Varied";
 export declare function previewArrangementScope(records:readonly AssignmentArrangement[],shared:readonly SharedArrangement[],courseId:string,topicId:string|null,value:"Combined"|"Separate"):{assignmentArrangements:AssignmentArrangement[];sharedArrangements:SharedArrangement[]};
 export declare function studentArrangementToggle(records:readonly AssignmentArrangement[],shared:readonly SharedArrangement[],courseId:string,studentId:string,topicId:string|null):"Combined"|"Separate"|null;
+
+type TopicContextCourse={courseId:string;topics:readonly {topicId:string;topicEditionId:string;included:boolean}[]};
+export declare function sharedArrangementTargets(courses:readonly TopicContextCourse[],courseId:string,topicId:string|null):{courseId:string;topicId:string|null}[];
+export declare function previewSharedArrangementScope(records:readonly AssignmentArrangement[],shared:readonly SharedArrangement[],courses:readonly TopicContextCourse[],courseId:string,topicId:string|null,value:"Combined"|"Separate"):{assignmentArrangements:AssignmentArrangement[];sharedArrangements:SharedArrangement[]};
