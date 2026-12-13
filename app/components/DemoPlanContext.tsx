@@ -1,5 +1,5 @@
 "use client";
-import {previewArrangementScope} from "./arrangement-inheritance.mjs";
+import {previewSharedArrangementScope} from "./arrangement-inheritance.mjs";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {applyPreparation,syncPreparationStatus,acquiredBookStatus,validPreparationSnapshot,type BookPreparation,type PreparationCommand} from "../books/book-preparation.mjs";
@@ -653,7 +653,7 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
   }, [mutate]);
 
   const setArrangementScope = useCallback(async (courseId:string,topicId:string|null,arrangement:"Combined"|"Separate")=>{
-    return (await mutate("set_arrangement_scope",{courseId,topicId,arrangement},current=>({...current,...previewArrangementScope(current.assignmentArrangements,current.sharedArrangements,courseId,topicId,arrangement)}),true))===true;
+    return (await mutate("set_arrangement_scope",{courseId,topicId,arrangement},current=>({...current,...previewSharedArrangementScope(current.assignmentArrangements,current.sharedArrangements,current.courses,courseId,topicId,arrangement)}),true))===true;
   },[mutate]);
 
   const setSharedArrangement = useCallback((courseId:string,topicId:string|null,
