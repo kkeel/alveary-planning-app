@@ -130,7 +130,7 @@ type DemoPlanContextValue = {
     priority: SharedPriority["priority"] | null) => void;
   setAssignmentArrangement: (courseId: string, studentId: string,
     topicId: string | null, arrangement: "Combined" | "Separate" | "Later" | null) => void;
-  setArrangementScope: (courseId:string,topicId:string|null,arrangement:"Combined"|"Separate",keepShared?:boolean)=>Promise<boolean>;
+  setArrangementScope: (courseId:string,topicId:string|null,arrangement:"Combined"|"Separate",keepShared?:boolean,crossCourse?:boolean)=>Promise<boolean>;
   setSharedArrangement: (courseId:string,topicId:string|null,
     arrangement:SharedArrangement["arrangement"]|null)=>void;
   saveGroup: (name: string, studentIds: string[], groupId?: string) => Promise<void>;
@@ -652,8 +652,8 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
       });
   }, [mutate]);
 
-  const setArrangementScope = useCallback(async (courseId:string,topicId:string|null,arrangement:"Combined"|"Separate",keepShared=true)=>{
-    return (await mutate("set_arrangement_scope",{courseId,topicId,arrangement,keepShared},current=>({...current,...previewSharedArrangementScope(current.assignmentArrangements,current.sharedArrangements,current.courses,courseId,topicId,arrangement,keepShared)}),true))===true;
+  const setArrangementScope = useCallback(async (courseId:string,topicId:string|null,arrangement:"Combined"|"Separate",keepShared=true,crossCourse=true)=>{
+    return (await mutate("set_arrangement_scope",{courseId,topicId,arrangement,keepShared,crossCourse},current=>({...current,...previewSharedArrangementScope(current.assignmentArrangements,current.sharedArrangements,current.courses,courseId,topicId,arrangement,keepShared,crossCourse)}),true))===true;
   },[mutate]);
 
   const setSharedArrangement = useCallback((courseId:string,topicId:string|null,
