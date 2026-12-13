@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, BookOpen, ChevronDown, ChevronRight, Info, Pencil,
   SquareCheckBig, Lightbulb, NotebookPen, Maximize2, MoreHorizontal,
-  PanelRightClose, PanelRightOpen, X, Plus, UsersRound, Trash2, DollarSign, ListChecks,
+  PanelRightClose, PanelRightOpen, X, Plus, UserRoundPen, Trash2, DollarSign, ListChecks,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -365,7 +365,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
                           title={assigningId===idea.id?"Close students":"Add / edit students"}
                           aria-label={assigningId===idea.id?"Close students":"Add / edit students"}
                           aria-expanded={assigningId===idea.id}>
-                          <UsersRound size={17} aria-hidden="true"/>
+                          <UserRoundPen size={17} aria-hidden="true"/>
                           <span className="pd-sr-only">{assigningId===idea.id?"Close students":"Add / edit students"}</span>
                         </button>}
                         <button type="button" title={custom?"Delete custom course":"Remove idea"} aria-label={custom?"Delete custom course":"Remove idea"} onClick={() => {
