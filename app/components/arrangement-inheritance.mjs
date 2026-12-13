@@ -70,3 +70,33 @@ export function studentArrangementToggle(records,shared,courseId,studentId,topic
   const inherited=normalizedArrangement(effectiveArrangement(remaining,courseId,studentId,topicId,shared));
   return next===inherited?null:next;
 }
+
+/** Only a direct topic action crosses parent boundaries. */
+export function sharedArrangementTargets(courses,courseId,topicId){
+ if(topicId===null)return [{courseId,topicId}];
+ const source=courses.find(c=>c.courseId===courseId);
+ const edition=source?.topics.find(t=>t.included&&t.topicId===topicId)?.topicEditionId;
+ return [{courseId,topicId},...courses.filter(c=>c.courseId!==courseId).flatMap(c=>c.topics.filter(t=>t.included&&edition&&t.topicEditionId===edition).map(t=>({courseId:c.courseId,topicId:t.topicId})))];
+}
+export function protectedSharedTopics(shared,courseId){
+ return shared.filter(x=>x.courseId===courseId&&x.topicId!==null&&x.crossCourse===true&&x.arrangement==="Combined").map(x=>x.topicId);
+}
+export function previewSharedArrangementScope(records,shared,courses,courseId,topicId,value,keepShared=true){
+ if(topicId===null){
+  const protectedIds=new Set(keepShared?protectedSharedTopics(shared,courseId):[]);
+  const result=previewArrangementScope(records,shared,courseId,null,value);
+  result.assignmentArrangements.push(...records.filter(x=>x.courseId===courseId&&protectedIds.has(x.topicId)));
+  result.sharedArrangements.push(...shared.filter(x=>x.courseId===courseId&&protectedIds.has(x.topicId)));
+  return result;
+ }
+ const targets=sharedArrangementTargets(courses,courseId,topicId);
+ let result={assignmentArrangements:[...records],sharedArrangements:[...shared]};
+ for(const target of targets){
+  result=previewArrangementScope(result.assignmentArrangements,result.sharedArrangements,target.courseId,target.topicId,value);
+  if(value==="Combined"&&targets.length>1){
+   result.sharedArrangements=result.sharedArrangements.filter(x=>!(x.courseId===target.courseId&&x.topicId===target.topicId));
+   result.sharedArrangements.push({...target,arrangement:value,crossCourse:true});
+  }
+ }
+ return result;
+}
