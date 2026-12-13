@@ -55,7 +55,7 @@ test("Controls delegate inheritance and scoped writes to the tested transition h
  const studentControl=readFileSync(new URL("../app/components/StudentArrangementControl.tsx",import.meta.url),"utf8");
  assert.match(studentControl,/studentArrangementToggle\(plan.assignmentArrangements,plan.sharedArrangements/);
  const sharedControl=readFileSync(new URL("../app/components/SharedArrangementEditor.tsx",import.meta.url),"utf8");
- assert.match(sharedControl,/plan.setArrangementScope\(courseId,topicId,value,keepShared\)/);
+ assert.match(sharedControl,/plan.setArrangementScope\(courseId,topicId,value,keepShared,crossCourse\)/);
 });
 test("Legacy Decide Later is an unset, not an override that blocks later decisions",()=>{
  const shared=[{courseId:"history",topicId:null,arrangement:"Later"},
@@ -143,4 +143,26 @@ test("Course actions are local and explicitly combined topics survive unless mem
  const change=previewSharedArrangementScope([],group.sharedArrangements,courses,"a",null,"Separate",false);
  assert.equal(change.sharedArrangements.filter(x=>x.crossCourse).length,1);
  assert.equal(change.sharedArrangements[0].courseId,"b");
+});
+
+import {arrangementRollupTargets,teachingGroupKey} from "../app/components/arrangement-inheritance.mjs";
+test("Independent inherited course arrangements never contribute to each other's topic rollup",()=>{
+ const courses=[{courseId:"a",topics:[{topicId:"p",topicEditionId:"same",included:true}]},{courseId:"b",topics:[{topicId:"p",topicEditionId:"same",included:true}]}];
+ for(const a of ["Combined","Separate"])for(const b of ["Combined","Separate"]){
+  const shared=[{courseId:"a",topicId:null,arrangement:a},{courseId:"b",topicId:null,arrangement:b}];
+  assert.deepEqual(arrangementRollupTargets(courses,shared,"a","p"),[{courseId:"a",topicId:"p"}]);
+  assert.deepEqual(arrangementRollupTargets(courses,shared,"b","p"),[{courseId:"b",topicId:"p"}]);
+  assert.notEqual(teachingGroupKey(courses,shared,[],"a","p","AJ"),teachingGroupKey(courses,shared,[],"b","p","Troy"));
+ }
+ const local=previewSharedArrangementScope([],[],courses,"a","p","Combined",true,false);
+ assert.equal(local.sharedArrangements.length,1);
+ assert.equal(local.sharedArrangements[0].crossCourse,undefined);
+ const joined=previewSharedArrangementScope([],local.sharedArrangements,courses,"a","p","Combined",true,true);
+ assert.equal(arrangementRollupTargets(courses,joined.sharedArrangements,"a","p").length,2);
+ assert.equal(teachingGroupKey(courses,joined.sharedArrangements,[],"a","p","AJ"),teachingGroupKey(courses,joined.sharedArrangements,[],"b","p","Troy"));
+ const detached=previewSharedArrangementScope([],joined.sharedArrangements,courses,"a","p","Separate",true,false);
+ assert.equal(arrangementRollupTargets(courses,detached.sharedArrangements,"b","p").length,1);
+ assert.equal(detached.sharedArrangements.filter(x=>x.crossCourse).length,1);
+ const individual=[{courseId:"a",topicId:"p",studentId:"AJ",arrangement:"Separate"}];
+ assert.notEqual(teachingGroupKey(courses,joined.sharedArrangements,individual,"a","p","AJ"),teachingGroupKey(courses,joined.sharedArrangements,individual,"b","p","Troy"));
 });
