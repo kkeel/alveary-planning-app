@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import FloatingChoiceMenu from "./FloatingChoiceMenu";
-import { BookOpen, ChevronDown, ChevronRight, Info, Lightbulb, MoreHorizontal, Plus, RotateCcw, SquareCheckBig, UsersRound, Trash2, CircleMinus } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronRight, Info, Lightbulb, MoreHorizontal, Plus, RotateCcw, SquareCheckBig, UserRoundPen, Trash2, CircleMinus } from "lucide-react";
 import Link from "next/link";
 import { useDemoPlan, type SavedCourse } from "./DemoPlanContext";
 import { sortTopicsForCourse } from "../courses/topic-order.mjs";
@@ -12,7 +12,6 @@ import SharedTopicStudentEditor from "./SharedTopicStudentEditor";
 import SharedPriorityEditor from "./SharedPriorityEditor";
 import SharedArrangementEditor from "./SharedArrangementEditor";
 import { effectivePlanningPriority, priorityRollup } from "./shared-priority.mjs";
-import { effectiveArrangement } from "./arrangement-inheritance.mjs";
 import StudentPriorityDot from "./StudentPriorityDot";
 import PlacementSymbol from "./PlacementSymbol";
 import PlanningScheduleGradeMeta from "./PlanningScheduleGradeMeta";
@@ -180,16 +179,10 @@ export default function CourseTopicReview({
           const actual=effectivePlanningPriority(
             demo.sharedPriorities,demo.assignmentPriorities,
             parent.id,topic.id,student.id);
-          const arrangement=effectiveArrangement(
-            demo.assignmentArrangements,parent.id,student.id,topic.id,
-            demo.sharedArrangements);
           return <span key={student.id} className="pd-topic-student-name">
             {index>0 && <span className="pd-student-name-separator"> / </span>}
             {name}{displayPriority==="Varied" && <StudentPriorityDot
               studentName={name} priority={actual}/>}
-            {arrangement==="Combined" && <span className="myplan-combined-symbol"
-              role="img" aria-label={name+": Combined arrangement"}
-              title={name+": Combined arrangement"}><PlacementSymbol size={13}/></span>}
           </span>;
         })}
         {sharedUse && <TopicOtherUses topicEditionId={topic.editionId}
@@ -257,7 +250,7 @@ export default function CourseTopicReview({
             onTopicEditingChange?.(!editing);
             setTopicMenuId(null);
           }}>
-            <UsersRound size={17} aria-hidden="true"/>
+            <UserRoundPen size={17} aria-hidden="true"/>
             <span className="pd-sr-only">{editing?"Close students":"Edit students"}</span>
           </button>}
         {mode==="think" && demo.ready && savedChoice &&
@@ -273,7 +266,7 @@ export default function CourseTopicReview({
             }
             setTopicMenuId(null);
           }}>
-            <UsersRound size={17} aria-hidden="true"/>
+            <UserRoundPen size={17} aria-hidden="true"/>
             <span className="pd-sr-only">{planning?"Close students":"Add / edit students"}</span>
           </button>}
         {mode === "think" && !isOther && <button type="button"
