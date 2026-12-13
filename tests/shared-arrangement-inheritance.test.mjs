@@ -55,7 +55,7 @@ test("Controls delegate inheritance and scoped writes to the tested transition h
  const studentControl=readFileSync(new URL("../app/components/StudentArrangementControl.tsx",import.meta.url),"utf8");
  assert.match(studentControl,/studentArrangementToggle\(plan.assignmentArrangements,plan.sharedArrangements/);
  const sharedControl=readFileSync(new URL("../app/components/SharedArrangementEditor.tsx",import.meta.url),"utf8");
- assert.match(sharedControl,/plan.setArrangementScope\(courseId,topicId,value\)/);
+ assert.match(sharedControl,/plan.setArrangementScope\(courseId,topicId,value,keepShared\)/);
 });
 test("Legacy Decide Later is an unset, not an override that blocks later decisions",()=>{
  const shared=[{courseId:"history",topicId:null,arrangement:"Later"},
