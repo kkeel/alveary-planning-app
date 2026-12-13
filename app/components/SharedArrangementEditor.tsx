@@ -4,7 +4,7 @@ import { useId, useRef, useState } from "react";
 import { Layers3 } from "lucide-react";
 import { useDemoPlan } from "./DemoPlanContext";
 import { effectiveArrangement, effectiveArrangementSummary, sharedCourseArrangement,
-  sharedTopicArrangement, sharedTopicArrangementOverride } from "./arrangement-inheritance.mjs";
+  sharedTopicArrangement, sharedTopicArrangementOverride, sharedArrangementTargets } from "./arrangement-inheritance.mjs";
 import { isTopicAssigned } from "./topic-assignment.mjs";
 import { ArrangementSymbol } from "./StudentArrangementControl";
 import FloatingChoiceMenu from "./FloatingChoiceMenu";
@@ -26,13 +26,20 @@ export default function SharedArrangementEditor({
   const choice=plan.courses.find(course=>course.courseId===courseId);
   const topics=topicId!==null?[topicId]:choice?.topics.length
     ?choice.topics.filter(t=>t.included).map(t=>t.topicId):selectedTopicIds;
-  const values=topics.length?topics.flatMap(t=>{
+  const localValues=topics.length?topics.flatMap(t=>{
     const assigned=choice?plan.students.filter(student=>isTopicAssigned(choice,t,student.id)):[];
     return assigned.length?assigned.map(student=>effectiveArrangement(plan.assignmentArrangements,courseId,student.id,t,shared))
       :[sharedTopicArrangement(shared,courseId,t)];
   }):choice?.studentIds.length
     ?plan.students.filter(student=>choice.studentIds.includes(student.id)).map(student=>effectiveArrangement(plan.assignmentArrangements,courseId,student.id,null,shared))
     :[sharedCourseArrangement(shared,courseId)];
+  const peerValues=topicId===null?[]:sharedArrangementTargets(plan.courses,courseId,topicId).slice(1).flatMap(target=>{
+    const peer=plan.courses.find(c=>c.courseId===target.courseId);
+    const assigned=peer&&target.topicId!==null?plan.students.filter(student=>isTopicAssigned(peer,target.topicId!,student.id)):[];
+    return assigned.length?assigned.map(student=>effectiveArrangement(plan.assignmentArrangements,target.courseId,student.id,target.topicId,shared))
+      :[];
+  });
+  const values=[...localValues,...peerValues];
   const shown=effectiveArrangementSummary(values);
   const inherited=topicId!==null&&sharedTopicArrangementOverride(shared,courseId,topicId)==="inherit";
   const label=shown==="Varied"?"Mixed":shown;
