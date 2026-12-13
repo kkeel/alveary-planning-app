@@ -53,7 +53,7 @@ assert.ok(plan.includes("focusCourseId, focusRevision"),
 // My Plan adds student data, retains checkmarks, and provides normal course
 // grade/scheduling information, plus student names per planned topic.
 assert.ok(plan.includes("<SquareCheckBig") && topics.includes("<SquareCheckBig"));
-assert.ok(plan.includes("studentSummary(course,demo.students,demo.assignmentArrangements,demo.sharedArrangements)"));
+assert.ok(plan.includes("studentSummary(course,demo.students)"));
 assert.ok(plan.includes("<PlanningScheduleGradeMeta course={item} detailed/>"));
 assert.ok(!plan.includes("{open && item && <PlanningScheduleGradeMeta course={item}/>}")
 );
@@ -66,7 +66,7 @@ assert.ok(topics.includes("<PlanningScheduleGradeMeta course={topic} detailed/>"
 
 // Course + / +All becomes Edit Students in the toolbar; use exactly the same
 // persisted student checkboxes, groups, priorities and Done flow.
-assert.ok(plan.includes('<UsersRound size={17} aria-hidden="true"/>'));
+assert.ok(plan.includes('<UserRoundPen size={17} aria-hidden="true"/>'));
 assert.ok(plan.includes('Edit students'));
 assert.ok(plan.includes('className="floating-icon-menu"'));
 assert.ok(plan.includes("<FloatingChoiceMenu open={menuOpen}"));
@@ -104,3 +104,11 @@ assert.ok(css.includes(".pd-idea .pd-more:hover,"));
 assert.ok(css.includes(".pd-think-review .pd-topic-row .pd-topic-title-button:hover,"));
 assert.ok(!css.includes(".pd-think-review .pd-topic-row:hover"));
 console.log("My Plan / Think Tank parity: three modes, student edits, metadata, menus, neutral details: OK");
+
+// Keep shared curriculum provenance separate from teaching arrangement.
+assert.doesNotMatch(plan,/myplan-combined-symbol/);
+assert.match(plan,/pd-course-shared/);
+assert.doesNotMatch(topics,/myplan-combined-symbol/);
+assert.match(topics,/TopicOtherUses/);
+assert.match(topics,/<UserRoundPen size=\{17\}/);
+assert.match(desk,/<UserRoundPen size=\{17\}/);
