@@ -115,5 +115,19 @@ test("Scoped arrangement saving uses authenticated endpoint and one database tra
  assert.match(sql,/from public,anon,authenticated/);
  assert.match(sql,/custom_course_id/);
  assert.match(context,/mutate\("set_arrangement_scope"/);
- assert.match(context,/previewArrangementScope\(current\.assignmentArrangements,current\.sharedArrangements/);
+ assert.match(context,/previewSharedArrangementScope\(current\.assignmentArrangements,current\.sharedArrangements,current\.courses/);
+});
+
+import {sharedArrangementTargets,previewSharedArrangementScope} from "../app/components/arrangement-inheritance.mjs";
+test("Shared topic set-all follows exact edition across parents, not same title or excluded topic",()=>{
+ const topic=(topicId,topicEditionId,included=true)=>({topicId,topicEditionId,included});
+ const courses=[{courseId:"art7",topics:[topic("picture","p1"),topic("music","m1")]},{courseId:"art9",topics:[topic("picture","p1"),topic("music","m2")]},{courseId:"other",topics:[topic("picture","p2")]},{courseId:"excluded",topics:[topic("picture","p1",false)]}];
+ assert.deepEqual(sharedArrangementTargets(courses,"art7","picture"),[{courseId:"art7",topicId:"picture"},{courseId:"art9",topicId:"picture"}]);
+ const result=previewSharedArrangementScope([],[],courses,"art7","picture","Combined");
+ assert.equal(effectiveArrangement(result.assignmentArrangements,"art9","AJ","picture",result.sharedArrangements),"Combined");
+ assert.equal(normalizedArrangement(effectiveArrangement(result.assignmentArrangements,"art9","AJ","music",result.sharedArrangements)),"Separate");
+ assert.equal(normalizedArrangement(effectiveArrangement(result.assignmentArrangements,"other","AJ","picture",result.sharedArrangements)),"Separate");
+ const reset=previewSharedArrangementScope(result.assignmentArrangements,result.sharedArrangements,courses,"art9","picture","Separate");
+ assert.deepEqual(reset.sharedArrangements,[]);
+ assert.deepEqual(sharedArrangementTargets(courses,"art7",null),[{courseId:"art7",topicId:null},{courseId:"art9",topicId:"picture"}]);
 });
