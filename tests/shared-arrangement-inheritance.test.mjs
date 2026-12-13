@@ -129,5 +129,18 @@ test("Shared topic set-all follows exact edition across parents, not same title 
  assert.equal(normalizedArrangement(effectiveArrangement(result.assignmentArrangements,"other","AJ","picture",result.sharedArrangements)),"Separate");
  const reset=previewSharedArrangementScope(result.assignmentArrangements,result.sharedArrangements,courses,"art9","picture","Separate");
  assert.deepEqual(reset.sharedArrangements,[]);
- assert.deepEqual(sharedArrangementTargets(courses,"art7",null),[{courseId:"art7",topicId:null},{courseId:"art9",topicId:"picture"}]);
+ assert.deepEqual(sharedArrangementTargets(courses,"art7",null),[{courseId:"art7",topicId:null}]);
+});
+
+test("Course actions are local and explicitly combined topics survive unless member opts out",()=>{
+ const courses=[{courseId:"a",topics:[{topicId:"p",topicEditionId:"same",included:true}]},{courseId:"b",topics:[{topicId:"p",topicEditionId:"same",included:true}]}];
+ const local=previewSharedArrangementScope([],[],courses,"a",null,"Combined");
+ assert.equal(local.sharedArrangements.length,1);
+ const group=previewSharedArrangementScope(local.assignmentArrangements,local.sharedArrangements,courses,"a","p","Combined");
+ assert.equal(group.sharedArrangements.filter(x=>x.crossCourse).length,2);
+ const keep=previewSharedArrangementScope([],group.sharedArrangements,courses,"a",null,"Separate",true);
+ assert.equal(keep.sharedArrangements.filter(x=>x.crossCourse).length,2);
+ const change=previewSharedArrangementScope([],group.sharedArrangements,courses,"a",null,"Separate",false);
+ assert.equal(change.sharedArrangements.filter(x=>x.crossCourse).length,1);
+ assert.equal(change.sharedArrangements[0].courseId,"b");
 });
