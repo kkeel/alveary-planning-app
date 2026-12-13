@@ -71,16 +71,32 @@ export function studentArrangementToggle(records,shared,courseId,studentId,topic
   return next===inherited?null:next;
 }
 
-/** Explicit shared set-all follows exact included topic editions, not titles.
- * A course-wide action spreads only its included topics, never another whole course. */
+/** Only a direct topic action crosses parent boundaries. */
 export function sharedArrangementTargets(courses,courseId,topicId){
+ if(topicId===null)return [{courseId,topicId}];
  const source=courses.find(c=>c.courseId===courseId);
- const editions=new Set((source?.topics??[]).filter(t=>t.included&&(topicId===null||t.topicId===topicId)).map(t=>t.topicEditionId).filter(Boolean));
- return [{courseId,topicId},...courses.filter(c=>c.courseId!==courseId).flatMap(c=>c.topics.filter(t=>t.included&&editions.has(t.topicEditionId)).map(t=>({courseId:c.courseId,topicId:t.topicId})))];
+ const edition=source?.topics.find(t=>t.included&&t.topicId===topicId)?.topicEditionId;
+ return [{courseId,topicId},...courses.filter(c=>c.courseId!==courseId).flatMap(c=>c.topics.filter(t=>t.included&&edition&&t.topicEditionId===edition).map(t=>({courseId:c.courseId,topicId:t.topicId})))];
 }
-export function previewSharedArrangementScope(records,shared,courses,courseId,topicId,value){
+export function protectedSharedTopics(shared,courseId){
+ return shared.filter(x=>x.courseId===courseId&&x.topicId!==null&&x.crossCourse===true&&x.arrangement==="Combined").map(x=>x.topicId);
+}
+export function previewSharedArrangementScope(records,shared,courses,courseId,topicId,value,keepShared=true){
+ if(topicId===null){
+  const protectedIds=new Set(keepShared?protectedSharedTopics(shared,courseId):[]);
+  const result=previewArrangementScope(records,shared,courseId,null,value);
+  result.assignmentArrangements.push(...records.filter(x=>x.courseId===courseId&&protectedIds.has(x.topicId)));
+  result.sharedArrangements.push(...shared.filter(x=>x.courseId===courseId&&protectedIds.has(x.topicId)));
+  return result;
+ }
+ const targets=sharedArrangementTargets(courses,courseId,topicId);
  let result={assignmentArrangements:[...records],sharedArrangements:[...shared]};
- for(const target of sharedArrangementTargets(courses,courseId,topicId))
+ for(const target of targets){
   result=previewArrangementScope(result.assignmentArrangements,result.sharedArrangements,target.courseId,target.topicId,value);
+  if(value==="Combined"&&targets.length>1){
+   result.sharedArrangements=result.sharedArrangements.filter(x=>!(x.courseId===target.courseId&&x.topicId===target.topicId));
+   result.sharedArrangements.push({...target,arrangement:value,crossCourse:true});
+  }
+ }
  return result;
 }
