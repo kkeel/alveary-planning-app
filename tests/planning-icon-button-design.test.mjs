@@ -66,7 +66,7 @@ test("Separate is the full-strength default and only Mixed needs a menu",()=>{
   assert.match(student,/<UsersRound size=\{size\}/);
   assert.match(student,/normalizedArrangement\(effectiveArrangement/);
   assert.match(shared,/effectiveArrangementSummary\(values\)/);
-  assert.match(shared,/open=\{open&&\(shown==="Varied"\|\|needsChoice\)\}/);
+  assert.match(shared,/open=\{open&&\(shown==="Varied"\|\|needsChoice\|\|topicMenu\)\}/);
   assert.match(shared,/Keep shared arrangements/);
   assert.match(shared,/\["Combined","Separate"\]/);
   assert.doesNotMatch(shared,/is-unset/);
