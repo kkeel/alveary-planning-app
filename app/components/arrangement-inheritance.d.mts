@@ -47,3 +47,9 @@ export declare function protectedSharedTopics(shared:readonly SharedArrangement[
 export declare function isExplicitSharedGroup(shared:readonly SharedArrangement[],courseId:string,topicId:string|null):boolean;
 export declare function arrangementRollupTargets(courses:readonly TopicContextCourse[],shared:readonly SharedArrangement[],courseId:string,topicId:string|null):{courseId:string;topicId:string|null}[];
 export declare function teachingGroupKey(courses:readonly TopicContextCourse[],shared:readonly SharedArrangement[],records:readonly AssignmentArrangement[],courseId:string,topicId:string|null,studentId:string):string;
+
+type AssignedCourse=TopicContextCourse&{studentIds:readonly string[];overrides:readonly {studentId:string;topicId:string;assigned:boolean}[]};
+type NamedStudent={id:string;displayName:string};
+export declare function assignedArrangementStudents<T extends NamedStudent>(course:AssignedCourse|undefined,topicId:string|null,students:readonly T[]):T[];
+export declare function topicTeachingGroups<T extends NamedStudent>(courses:readonly AssignedCourse[],shared:readonly SharedArrangement[],records:readonly AssignmentArrangement[],students:readonly T[],courseId:string,topicId:string|null,includePeers?:boolean):{key:string;students:T[];combined:boolean}[];
+export declare function courseCombiningEligibility<T extends NamedStudent>(courses:readonly AssignedCourse[],students:readonly T[],courseId:string):{whole:T[];opportunities:{topicId:string;students:T[];localCount:number}[];canCombineCourse:boolean};

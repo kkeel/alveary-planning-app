@@ -115,3 +115,40 @@ export function teachingGroupKey(courses,shared,records,courseId,topicId,student
  const edition=courses.find(c=>c.courseId===courseId)?.topics.find(t=>t.topicId===topicId&&t.included)?.topicEditionId;
  return isExplicitSharedGroup(shared,courseId,topicId)&&edition?JSON.stringify(["shared",edition]):JSON.stringify(["course",courseId,topicId]);
 }
+
+/** Resolve actual assigned participants. Eligibility and teaching intent are distinct. */
+export function assignedArrangementStudents(course,topicId,students){
+ if(!course)return [];
+ return students.filter(s=>{
+  if(topicId===null)return course.studentIds.includes(s.id);
+  if(!course.topics.some(t=>t.included&&t.topicId===topicId))return false;
+  const override=course.overrides.find(o=>o.topicId===topicId&&o.studentId===s.id);
+  return override?override.assigned:course.studentIds.includes(s.id);
+ });
+}
+export function topicTeachingGroups(courses,shared,records,students,courseId,topicId,includePeers=true){
+ const targets=includePeers?sharedArrangementTargets(courses,courseId,topicId):[{courseId,topicId}];
+ const groups=new Map(), seen=new Set();
+ // Prefer the current context for duplicate assignments until duplicate-student synchronization is implemented.
+ for(const target of targets){
+  for(const student of assignedArrangementStudents(courses.find(c=>c.courseId===target.courseId),target.topicId,students)){
+   if(seen.has(student.id))continue;
+   seen.add(student.id);
+   const key=teachingGroupKey(courses,shared,records,target.courseId,target.topicId,student.id);
+   if(!groups.has(key))groups.set(key,{key,students:[]});
+   groups.get(key).students.push(student);
+  }
+ }
+ return [...groups.values()].map(g=>({...g,combined:g.students.length>1}));
+}
+export function courseCombiningEligibility(courses,students,courseId){
+ const course=courses.find(c=>c.courseId===courseId);
+ const whole=assignedArrangementStudents(course,null,students);
+ const opportunities=(course?.topics??[]).filter(t=>t.included).flatMap(t=>{
+  const local=assignedArrangementStudents(course,t.topicId,students);
+  if(!local.length)return [];
+  const ids=new Set(sharedArrangementTargets(courses,courseId,t.topicId).flatMap(target=>assignedArrangementStudents(courses.find(c=>c.courseId===target.courseId),target.topicId,students).map(s=>s.id)));
+  return ids.size>1?[{topicId:t.topicId,students:students.filter(s=>ids.has(s.id)),localCount:local.length}]:[];
+ });
+ return {whole,opportunities,canCombineCourse:whole.length>1&&(!(course?.topics.some(t=>t.included))||course.topics.filter(t=>t.included).every(t=>assignedArrangementStudents(course,t.topicId,students).length>1))};
+}

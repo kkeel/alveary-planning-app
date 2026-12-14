@@ -58,7 +58,7 @@ assert.ok(plan.includes("<PlanningScheduleGradeMeta course={item} detailed/>"));
 assert.ok(!plan.includes("{open && item && <PlanningScheduleGradeMeta course={item}/>}")
 );
 assert.ok(topics.includes("const assignedNames = mode === \"plan\" && savedChoice && !isRemoved"));
-assert.ok(topics.includes('assignedNames.map((name,index)=>')); 
+assert.ok(topics.includes('<TeachingGroupSummary groups={groups}')); 
 assert.ok(topics.includes('StudentPriorityDot'));
 assert.ok(!plan.includes('Customized priorities'), "Course metadata leaves priority differences to the icon");
 assert.ok(topics.includes("<PlanningScheduleGradeMeta course={topic} detailed/>"),

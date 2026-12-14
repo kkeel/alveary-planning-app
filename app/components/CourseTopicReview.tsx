@@ -13,6 +13,8 @@ import SharedPriorityEditor from "./SharedPriorityEditor";
 import SharedArrangementEditor from "./SharedArrangementEditor";
 import { effectivePlanningPriority, priorityRollup } from "./shared-priority.mjs";
 import StudentPriorityDot from "./StudentPriorityDot";
+import TeachingGroupSummary from "./TeachingGroupSummary";
+import {topicTeachingGroups} from "./arrangement-inheritance.mjs";
 import PlacementSymbol from "./PlacementSymbol";
 import PlanningScheduleGradeMeta from "./PlanningScheduleGradeMeta";
 import type { DetailMode } from "./DetailViewSwitch";
@@ -172,21 +174,15 @@ export default function CourseTopicReview({
         : null;
 
     const sharedUse=mode==="plan" && otherUses(sharingIndex,topic.editionId,parent.id).length>0;
+    const groups=mode==="plan"&&savedChoice&&!isRemoved?topicTeachingGroups(demo.courses,demo.sharedArrangements,demo.assignmentArrangements,demo.students,parent.id,topic.id):[];
     const topicTitle = <span className="pd-topic-title-text">{topic.title}
-      {(!!assignedNames.length || sharedUse) && <small className="pd-topic-assigned-meta">
-        {assignedNames.map((name,index)=>{
-          const student=topicStudents[index];
-          const actual=effectivePlanningPriority(
-            demo.sharedPriorities,demo.assignmentPriorities,
-            parent.id,topic.id,student.id);
-          return <span key={student.id} className="pd-topic-student-name">
-            {index>0 && <span className="pd-student-name-separator"> / </span>}
-            {name}{displayPriority==="Varied" && <StudentPriorityDot
-              studentName={name} priority={actual}/>}
-          </span>;
-        })}
-        {sharedUse && <TopicOtherUses topicEditionId={topic.editionId}
-          parentCourseId={parent.id} index={sharingIndex}/>}
+      {sharedUse&&<span className="pd-course-shared" title="Shared topic in another course" aria-label="Shared topic"> ↔</span>}
+      {(!!assignedNames.length || groups.length>0) && <small className="pd-topic-assigned-meta">
+        <TeachingGroupSummary groups={groups} renderStudent={student=>{
+          const local=topicStudents.some(s=>s.id===student.id);
+          const actual=effectivePlanningPriority(demo.sharedPriorities,demo.assignmentPriorities,parent.id,topic.id,student.id);
+          return <>{student.displayName}{local&&displayPriority==="Varied"&&<StudentPriorityDot studentName={student.displayName} priority={actual}/>}</>;
+        }}/>
       </small>}
     </span>;
     return <div className={"pd-topic-item" + (isRemoved ? " is-excluded" : "")} key={topic.editionId}>

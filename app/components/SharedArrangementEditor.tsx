@@ -7,6 +7,8 @@ import { effectiveArrangement, effectiveArrangementSummary, sharedCourseArrangem
   sharedTopicArrangement, sharedTopicArrangementOverride, sharedArrangementTargets, protectedSharedTopics, arrangementRollupTargets, isExplicitSharedGroup } from "./arrangement-inheritance.mjs";
 import { isTopicAssigned } from "./topic-assignment.mjs";
 import { ArrangementSymbol } from "./StudentArrangementControl";
+import TeachingGroupSummary from "./TeachingGroupSummary";
+import {topicTeachingGroups,courseCombiningEligibility} from "./arrangement-inheritance.mjs";
 import FloatingChoiceMenu from "./FloatingChoiceMenu";
 
 const options:("Combined"|"Separate")[]=["Combined","Separate"];
@@ -41,7 +43,7 @@ export default function SharedArrangementEditor({
       :[];
   });
   const values=[...localValues,...peerValues];
-  const shown=effectiveArrangementSummary(values);
+  const rawShown=effectiveArrangementSummary(values);
   const explicitGroup=isExplicitSharedGroup(shared,courseId,topicId);
   const localStudents=choice&&topicId!==null?plan.students.filter(student=>isTopicAssigned(choice,topicId,student.id)):[];
   const peerIds=new Set(sharedArrangementTargets(plan.courses,courseId,topicId).slice(1).flatMap(target=>{
@@ -56,13 +58,20 @@ export default function SharedArrangementEditor({
   }));
   const groupStudents=plan.students.filter(student=>groupIds.has(student.id));
   const hasPeers=allStudents.some(student=>!localIds.has(student.id));
+  const groups=topicTeachingGroups(plan.courses,shared,plan.assignmentArrangements,plan.students,courseId,topicId);
+  const eligibility=courseCombiningEligibility(plan.courses,plan.students,courseId);
+  const canCombine=topicId===null?eligibility.canCombineCourse:localStudents.length>1||(localStudents.length>0&&allStudents.length>1);
+  const noCombine=!canCombine;
+  const scopedGroups=topicTeachingGroups(plan.courses,shared,plan.assignmentArrangements,plan.students,courseId,topicId,explicitGroup);
+  const shown=topicId!==null?(scopedGroups.some(g=>g.combined)?(scopedGroups.length===1?"Combined":"Varied"):"Separate"):!canCombine&&rawShown==="Combined"?"Separate":rawShown;
   const topicMenu=topicId!==null&&(hasPeers||explicitGroup);
+  const eligibilityMenu=noCombine&&!topicMenu;
   const names=(students:typeof plan.students)=>students.map(student=>student.displayName).join(" / ");
   const localNames=names(localStudents)||"Students assigned here";
   const allNames=names(allStudents)||"Students studying this topic";
   const canCombineLocal=localStudents.length>1;
   const localCombined=effectiveArrangementSummary(localValues)==="Combined";
-  const localSeparate=effectiveArrangementSummary(localValues)==="Separate";
+  const localSeparate=!topicTeachingGroups(plan.courses,shared,plan.assignmentArrangements,plan.students,courseId,topicId,false).some(g=>g.combined);
   const allInGroup=allStudents.every(student=>groupIds.has(student.id));
   const currentShared=explicitGroup&&shown==="Combined"&&allInGroup;
   const inherited=topicId!==null&&sharedTopicArrangementOverride(shared,courseId,topicId)==="inherit";
@@ -80,24 +89,31 @@ export default function SharedArrangementEditor({
     triggerRef.current?.focus();
   }
   function choose(value:"Combined"|"Separate"){
-    if(needsChoice){setPending(value);setOpen(true);}else save(value);
+    if(value==="Combined"&&noCombine){setOpen(true);return;}
+    if(needsChoice){setPending(value);setOpen(true);}else save(value,true,false);
   }
   return <div className={"priority-control shared-arrangement-control has-priority"+
     (compact?" is-compact":"")+(inherited?" is-inherited":"")}
     onClick={event=>event.stopPropagation()}>
     <button ref={triggerRef} type="button" className="planning-icon-control priority-control-trigger"
-      disabled={disabled||!plan.ready} aria-expanded={shown==="Varied"||needsChoice||topicMenu?open:undefined} aria-controls={shown==="Varied"||needsChoice||topicMenu?id:undefined}
-      aria-label={"Arrangement: "+label+". "+(shown==="Varied"||topicMenu?"Choose arrangement":"Set all to "+(shown==="Combined"?"Separate":"Combined"))}
-      title={"Arrangement: "+label+" · "+(shown==="Varied"||topicMenu?"Choose arrangement":"Set all to "+(shown==="Combined"?"Separate":"Combined"))}
-      onClick={()=>shown==="Varied"||topicMenu?setOpen(v=>!v):choose(shown==="Combined"?"Separate":"Combined")}>
+      disabled={disabled||!plan.ready} aria-expanded={shown==="Varied"||needsChoice||topicMenu||eligibilityMenu?open:undefined} aria-controls={shown==="Varied"||needsChoice||topicMenu||eligibilityMenu?id:undefined}
+      aria-label={"Arrangement: "+label+". "+(shown==="Varied"||topicMenu||eligibilityMenu?"Choose arrangement":"Set all to "+(shown==="Combined"?"Separate":"Combined"))}
+      title={"Arrangement: "+label+" · "+(shown==="Varied"||topicMenu||eligibilityMenu?"Choose arrangement":"Set all to "+(shown==="Combined"?"Separate":"Combined"))}
+      onClick={()=>shown==="Varied"||topicMenu||eligibilityMenu?setOpen(v=>!v):choose(shown==="Combined"?"Separate":"Combined")}>
       {shown==="Varied"?<Layers3 size={compact?17:19} aria-hidden="true"/>:
         <ArrangementSymbol value={shown} size={compact?18:20}/>}
     </button>
-    <FloatingChoiceMenu open={open&&(shown==="Varied"||needsChoice||topicMenu)} triggerRef={triggerRef}
+    <FloatingChoiceMenu open={open&&(shown==="Varied"||needsChoice||topicMenu||eligibilityMenu)} triggerRef={triggerRef}
       onDismiss={dismiss} id={id}
-      className={topicMenu?"student-centered-arrangement-menu":""}
+      className={topicMenu||eligibilityMenu?"student-centered-arrangement-menu":""}
       label={topicId===null?"Course arrangement":"Topic arrangement"}>
-      {topicMenu?<>
+      {eligibilityMenu&&!pending?<>
+      <div className="priority-control-heading">How will you teach this {topicId===null?"course":"topic"}?</div>
+      <p className="arrangement-eligibility-note">{groups.length?"Teaching together requires at least two students studying the same material.":"Assign students first to choose how they will learn."}</p>
+      {topicId===null&&eligibility.opportunities.length>0&&<p className="arrangement-eligibility-note">Some individual topics can be taught together. Open their arrangement controls to review.</p>}
+      {rawShown!=="Separate"&&<button type="button" className="priority-option" onClick={()=>choose("Separate")}><ArrangementSymbol value="Separate" size={20}/><span>Teach separately</span></button>}
+      <button type="button" className="priority-option" onClick={dismiss}><span className="arrangement-option-copy"><strong>Keep current arrangement</strong><TeachingGroupSummary groups={groups}/></span></button>
+      </>:topicMenu?<>
       <div className="priority-control-heading">How will you teach this topic?</div>
       {canCombineLocal&&<button type="button" className="priority-option" aria-pressed={!explicitGroup&&localCombined} onClick={()=>save("Combined",true,false)}>
         <ArrangementSymbol value="Combined" size={20}/><span className="arrangement-option-copy"><strong>Teach together</strong><small>{localNames}</small></span>
@@ -114,7 +130,7 @@ export default function SharedArrangementEditor({
       {explicitGroup&&groupStudents.length>1&&<button type="button" className="priority-option" onClick={()=>save("Separate",true,true)}>
         <ArrangementSymbol value="Separate" size={20}/><span className="arrangement-option-copy"><strong>Teach everyone separately</strong><small>{allNames}</small></span>
       </button>}
-      <button type="button" className="priority-option arrangement-leave" onClick={()=>{dismiss();triggerRef.current?.focus();}}><span>Leave as is</span></button>
+      <button type="button" className="priority-option arrangement-leave" onClick={()=>{dismiss();triggerRef.current?.focus();}}><span className="arrangement-option-copy"><strong>Keep current arrangement</strong><TeachingGroupSummary groups={groups}/></span><Check size={14} aria-hidden="true"/></button>
       </>:pending?<><div className="priority-control-heading">Set course to {pending}</div>
       <p className="priority-control-note">{protectedIds.length===1?"One topic is":"Some topics are"} combined with another course.</p>
       <button type="button" className="priority-option" onClick={()=>save(pending,true)}><span>Keep shared arrangements</span></button>
@@ -122,7 +138,7 @@ export default function SharedArrangementEditor({
       <button type="button" className="priority-option" onClick={dismiss}><span>Cancel</span></button></>:<>
       <div className="priority-control-heading">Arrangement</div>
       <button type="button" className="priority-option" onClick={()=>{setOpen(false);triggerRef.current?.focus();}}>
-        <Layers3 size={19} aria-hidden="true"/><span>Leave as is (Mixed)</span>
+        <Layers3 size={19} aria-hidden="true"/><span className="arrangement-option-copy"><strong>Leave as is (Mixed)</strong>{topicId!==null&&<TeachingGroupSummary groups={groups}/>}</span>
       </button>
       {options.map(value=><button type="button" key={value}
         className="priority-option" onClick={()=>choose(value)}>
