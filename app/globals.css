@@ -673,3 +673,10 @@ body .priority-control-popover.floating-icon-menu button:focus-visible {
 .student-centered-arrangement-menu .arrangement-option-copy strong { font-weight:500; line-height:1.3; }
 .student-centered-arrangement-menu .arrangement-option-copy small { color:#738575; font-size:11px; font-weight:400; line-height:1.35; overflow-wrap:anywhere; }
 .student-centered-arrangement-menu .arrangement-leave { border-top:1px solid #e3e9df; margin-top:4px; padding-top:9px; border-radius:0; }
+
+.teaching-group-summary { display:inline; font-size:inherit; font-weight:400; }
+.teaching-group-part { display:inline; }
+.teaching-group-part svg { display:inline-block; vertical-align:-2px; margin-right:3px; color:#596e5e; }
+.teaching-group-separator { color:#738575; }
+.arrangement-option-copy .teaching-group-summary { font-size:11px; color:#596e5e; }
+.arrangement-eligibility-note { font-size:12px; line-height:1.45; color:#596e5e; margin:6px; }
