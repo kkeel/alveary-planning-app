@@ -166,3 +166,16 @@ test("Independent inherited course arrangements never contribute to each other's
  const individual=[{courseId:"a",topicId:"p",studentId:"AJ",arrangement:"Separate"}];
  assert.notEqual(teachingGroupKey(courses,joined.sharedArrangements,individual,"a","p","AJ"),teachingGroupKey(courses,joined.sharedArrangements,individual,"b","p","Troy"));
 });
+
+test("Shared topic menu names affected students and suppresses single-student local combine",()=>{
+ const menu=readFileSync(new URL("../app/components/SharedArrangementEditor.tsx",import.meta.url),"utf8");
+ assert.match(menu,/localStudents.length>1/);
+ assert.match(menu,/allStudents.length>1/);
+ assert.match(menu,/Teach together/);
+ assert.match(menu,/Teach separately/);
+ assert.match(menu,/\{localNames\}/);
+ assert.match(menu,/\{allNames\}/);
+ assert.match(menu,/save\("Combined",true,false\)/);
+ assert.match(menu,/save\("Combined",true,true\)/);
+ assert.match(menu,/explicitGroup&&groupStudents.length>1/);
+});
