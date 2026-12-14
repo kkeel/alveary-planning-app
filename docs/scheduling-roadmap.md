@@ -311,3 +311,6 @@ Course set-all stays local; only explicit topic actions spread across exact incl
 
 ### Scope-aware arrangement summaries (PR 305)
 Local topic rollups no longer include independent peer course arrangements. Only explicitly participating shared contexts contribute to shared group rollups. Contextual topic menu distinguishes local and cross-course combine/separate; teachingGroupKey distinguishes local course and explicit edition groups for future scheduling. Development migration 20261213022338 applied; Edge function deployment required for new scope argument. Arrangement regression suites added to prebuild. Database behavior and browser verification pending. Duplicate-student synchronization and new parent inheritance remain follow-ups.
+
+### Student-centered shared-topic menu (PR 306)
+PR 305 merged; development Edge function v28 deployed with keepShared and crossCourse arguments after browser testing exposed stale v27. Shared-topic menu now uses Teach together / Teach separately with actual deduplicated student names, hides local combine for fewer than two assigned students, shows current option check when applicable, and keeps separate-everyone action for explicit groups. Course protection and ordinary direct toggles unchanged. Build and browser verification pending; no new database migration or Edge deployment required for this UI PR.
