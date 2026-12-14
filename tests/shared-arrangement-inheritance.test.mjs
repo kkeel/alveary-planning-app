@@ -179,3 +179,17 @@ test("Shared topic menu names affected students and suppresses single-student lo
  assert.match(menu,/save\("Combined",true,true\)/);
  assert.match(menu,/explicitGroup&&groupStudents.length>1/);
 });
+
+import {topicTeachingGroups,courseCombiningEligibility} from "../app/components/arrangement-inheritance.mjs";
+test("Teaching groups reflect real participants and preserve intended singleton preference",()=>{
+ const students=["AJ","Troy","Hannah"].map(id=>({id,displayName:id}));
+ const courses=[{courseId:"a",studentIds:["AJ"],overrides:[],topics:[{topicId:"p",topicEditionId:"same",included:true}]},{courseId:"b",studentIds:["Troy","Hannah"],overrides:[],topics:[{topicId:"p",topicEditionId:"same",included:true}]}];
+ const joined=previewSharedArrangementScope([],[],courses,"a","p","Combined");
+ const records=[{courseId:"b",topicId:"p",studentId:"Hannah",arrangement:"Separate"}];
+ const groups=topicTeachingGroups(courses,joined.sharedArrangements,records,students,"a","p");
+ assert.deepEqual(groups.map(g=>[g.combined,g.students.map(s=>s.id)]),[[true,["AJ","Troy"]],[false,["Hannah"]]]);
+ assert.equal(courseCombiningEligibility(courses,students,"a").canCombineCourse,false);
+ assert.equal(courseCombiningEligibility(courses,students,"a").opportunities[0].students.length,3);
+ const alone=topicTeachingGroups([courses[0]],joined.sharedArrangements,[],students,"a","p");
+ assert.equal(alone[0].combined,false);
+});
