@@ -37,7 +37,17 @@ test("Arrangement menus present current students before a single roster shortcut
   const shortcut=shared.indexOf('className="priority-option arrangement-students"');
   const topic=shared.indexOf('className="priority-option arrangement-topic"');
   assert.ok(summary>=0 && summary<shortcut && shortcut<topic);
-  assert.equal(shared.match(/onEditStudents\(triggerRef.current\)/g)?.length,1);
+  assert.equal(shared.match(/setRoster\(true\)/g)?.length,1);
   assert.match(shared,/Add another student/);
   assert.ok(shared.includes('value={together?"Separate":"Combined"}'));
+});
+
+test("Student tasks replace the current screen and return to the opening arrangement",()=>{
+  const roster=read("app/components/StudentAssignmentEditor.tsx");
+  assert.equal(shared.match(/<FloatingChoiceMenu /g)?.length,1);
+  assert.ok(shared.includes("const menuVisible=showMenu||needsChoice||session"));
+  assert.ok(shared.includes("onBack={roster?back:"));
+  assert.equal(shared.match(/onClose=\{back\} onCancel=\{back\}/g)?.length,2);
+  assert.match(roster,/if \(addingStudent\) return [\s\S]*?Save student[\s\S]*?if \(groupEditing\) return/);
+  assert.match(roster,/if \(ok\) \{[\s\S]*?setAddingStudent\(false\)/);
 });

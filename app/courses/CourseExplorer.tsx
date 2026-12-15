@@ -333,7 +333,7 @@ function CourseRow({
             topicId={sourceChoice.topicId} selectedTopicIds={nested ? [] : selectedTopicIds}
             compact={nested} disabled={status.excluded} displayPriority={displayPriority}/>
           <SharedArrangementEditor courseId={sourceCourseId}
-            onEditStudents={()=>onStartPlan(sourceCourseId,sourceChoice.topicId)}
+            studentTitle={course.title}
             topicId={sourceChoice.topicId} selectedTopicIds={nested ? [] : selectedTopicIds}
             compact={nested} disabled={status.excluded}/>
           <button ref={assignmentButtonRef} type="button" className={"planning-icon-control cx-direct-plan-action" +

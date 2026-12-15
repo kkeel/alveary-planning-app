@@ -1,6 +1,8 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import StudentAssignmentEditor from "./StudentAssignmentEditor";
+import SharedTopicStudentEditor from "./SharedTopicStudentEditor";
+import { useLayoutEffect, useId, useRef, useState } from "react";
 import {useCurriculum} from "./CurriculumProvider";
 import { Check, ChevronRight, Layers3, UserRoundPen, UserRoundPlus, X } from "lucide-react";
 import { useDemoPlan } from "./DemoPlanContext";
@@ -16,14 +18,18 @@ const options:("Combined"|"Separate")[]=["Combined","Separate"];
 
 /** Uniform scopes toggle immediately. Mixed scopes require an explicit set-all choice. */
 export default function SharedArrangementEditor({
-  courseId,topicId=null,selectedTopicIds=[],compact=false,disabled=false,onEditStudents,
+  courseId,topicId=null,selectedTopicIds=[],compact=false,disabled=false,studentTitle,onStudentSession,onStudentAssigned,
 }:{
   courseId:string;topicId?:string|null;selectedTopicIds?:string[];
-  compact?:boolean;disabled?:boolean;onEditStudents?:(anchor:HTMLButtonElement)=>void;
+  compact?:boolean;disabled?:boolean;studentTitle?:string;
+  onStudentSession?:(active:boolean)=>void;
+  onStudentAssigned?:(sourceCourseId:string)=>void;
 }){
   const plan=useDemoPlan();
   const {courses:catalog}=useCurriculum();
   const [open,setOpen]=useState(false);
+  const [roster,setRoster]=useState(false);
+  const [session,setSession]=useState(false);
   const [pending,setPending]=useState<"Combined"|"Separate"|null>(null);
   const id=useId();
   const triggerRef=useRef<HTMLButtonElement>(null);
@@ -68,7 +74,8 @@ export default function SharedArrangementEditor({
   const shown=topicId!==null?(scopedGroups.some(g=>g.combined)?(scopedGroups.length===1?"Combined":"Varied"):"Separate"):!canCombine&&rawShown==="Combined"?"Separate":rawShown;
   const topicMenu=topicId!==null&&(hasPeers||explicitGroup);
   const eligibilityMenu=noCombine&&!topicMenu;
-  const opportunities=topicId===null ? eligibility.opportunities : [];
+  const opportunities=topicId===null ? eligibility.opportunities.filter(item=>
+    item.topicId!==courseId || item.students.length>item.localCount) : [];
   const courseMenu=opportunities.some(item=>item.students.length>item.localCount);
   const showMenu=shown==="Varied"||topicMenu||eligibilityMenu||courseMenu;
   const names=(students:typeof plan.students)=>students.map(student=>student.displayName).join(" / ");
@@ -83,7 +90,27 @@ export default function SharedArrangementEditor({
   const label=shown==="Varied"?"Mixed":shown;
   const protectedIds=topicId===null?protectedSharedTopics(shared,courseId):[];
   const needsChoice=protectedIds.length>0;
-  function dismiss(){setOpen(false);setPending(null);}
+  const edition=choice?.topics.find(t=>t.topicId===topicId && t.included)?.topicEditionId;
+  const readyForRoster=!!choice && (!topicId || !!edition);
+  // Keep the arrangement mounted even if saving a second assignment
+  // turns its normal trigger back into a one-click toggle.
+  const menuVisible=showMenu||needsChoice||session;
+  useLayoutEffect(()=>{
+    if(!open || !session) return;
+    const popup=document.getElementById(id);
+    if(!popup) return;
+    popup.scrollTop=0;
+    popup.querySelector<HTMLElement>(pending?"button":roster?"select, button":".arrangement-students")?.focus({preventScroll:true});
+  },[open,session,id,roster,readyForRoster,pending]);
+  function back(){setRoster(false);}
+  function backFromConfirmation(){setPending(null);}
+  function dismiss(){
+    if(session) onStudentSession?.(false);
+    setSession(false);
+    setRoster(false);
+    setOpen(false);
+    setPending(null);
+  }
   function save(value:"Combined"|"Separate",keepShared=true,crossCourse=true){
     if(!choice){
       if(topicId===null)plan.addChoice(courseId);
@@ -101,17 +128,29 @@ export default function SharedArrangementEditor({
     (compact?" is-compact":"")+(inherited?" is-inherited":"")}
     onClick={event=>event.stopPropagation()}>
     <button ref={triggerRef} type="button" className="planning-icon-control priority-control-trigger"
-      disabled={disabled||!plan.ready} aria-expanded={showMenu||needsChoice?open:undefined} aria-controls={showMenu||needsChoice?id:undefined}
+      disabled={disabled||!plan.ready} aria-expanded={menuVisible?open:undefined} aria-controls={menuVisible?id:undefined}
       aria-label={"Arrangement: "+label+". "+(showMenu?"Choose arrangement":"Set all to "+(shown==="Combined"?"Separate":"Combined"))}
       title={"Arrangement: "+label+" · "+(showMenu?"Choose arrangement":"Set all to "+(shown==="Combined"?"Separate":"Combined"))}
       onClick={()=>open?dismiss():showMenu?setOpen(true):choose(shown==="Combined"?"Separate":"Combined")}>
       {shown==="Varied"?<Layers3 size={compact?17:19} aria-hidden="true"/>:
         <ArrangementSymbol value={shown} size={compact?18:20}/>}
     </button>
-    <FloatingChoiceMenu open={open&&(showMenu||needsChoice)} triggerRef={triggerRef}
-      onDismiss={dismiss} id={id}
-      className={showMenu?"student-centered-arrangement-menu":""}
-      label={topicId===null?"Course arrangement":"Topic arrangement"}>
+    <FloatingChoiceMenu open={open&&menuVisible} triggerRef={triggerRef}
+      onDismiss={dismiss} onBack={roster?back:pending&&session?backFromConfirmation:undefined} id={id}
+      allowNestedMenus={!!studentTitle}
+      className={studentTitle?"student-editor-popup student-centered-arrangement-menu":"student-centered-arrangement-menu"}
+      label={roster?"Students: "+studentTitle:topicId===null?"Course arrangement":"Topic arrangement"}>
+      {roster ? <>
+        <div className="student-editor-popup-title">{studentTitle}</div>
+        {!choice || (topicId && !edition) ? <>
+          <p role="status">{plan.error || "Preparing student choices…"}</p>
+          <button type="button" className="priority-option" onClick={back}>Back</button>
+        </> : topicId && edition ?
+          <SharedTopicStudentEditor nestedScreen topicEditionId={edition} currentCourseId={courseId}
+            onAssigned={onStudentAssigned} onClose={back} onCancel={back}/> :
+          <StudentAssignmentEditor nestedScreen course={choice}
+            onAssigned={()=>onStudentAssigned?.(courseId)} onClose={back} onCancel={back}/>}
+      </> : <>
       {!pending && <>
         <div className="priority-control-heading">
           Current {topicId===null?"course":"topic"} arrangement
@@ -130,10 +169,12 @@ export default function SharedArrangementEditor({
               : <TeachingGroupSummary groups={groups}/>}
           </> : "No students assigned"}
         </div>
-        {onEditStudents ? <button type="button" className="priority-option arrangement-students"
+        {studentTitle ? <button type="button" className="priority-option arrangement-students"
           onClick={()=>{
-            dismiss();
-            if(triggerRef.current) onEditStudents(triggerRef.current);
+            if(!session) onStudentSession?.(true);
+            if(!choice) plan.prepareListPlan(courseId,topicId);
+            setSession(true);
+            setRoster(true);
           }}>
           {eligibilityMenu ? <UserRoundPlus size={18} aria-hidden="true"/> : <UserRoundPen size={18} aria-hidden="true"/>}
           <span>{!groups.length?"Assign students":eligibilityMenu?"Add another student":"Add / edit students"}</span>
@@ -162,7 +203,7 @@ export default function SharedArrangementEditor({
       <p className="priority-control-note">{protectedIds.length===1?"One topic is":"Some topics are"} combined with another course.</p>
       <button type="button" className="priority-option" onClick={()=>save(pending,true)}><span>Keep shared arrangements</span></button>
       <button type="button" className="priority-option" onClick={()=>save(pending,false)}><span>Change all topics in this course</span></button>
-      <button type="button" className="priority-option" onClick={dismiss}><span>Cancel</span></button></>:<>
+      <button type="button" className="priority-option" onClick={session?backFromConfirmation:dismiss}><span>Cancel</span></button></>:<>
       {options.map(value=><button type="button" key={value}
         className="priority-option" onClick={()=>choose(value)}>
         <ArrangementSymbol value={value} size={20}/>
@@ -194,6 +235,7 @@ export default function SharedArrangementEditor({
             </span>
           </button>;
         })}
+      </>}
       </>}
     </FloatingChoiceMenu>
   </div>;

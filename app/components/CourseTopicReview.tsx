@@ -72,6 +72,7 @@ export default function CourseTopicReview({
     setHiddenDetailedTopicIds([]);
   }, [detailMode]);
   const [editingTopicId, setEditingTopicId] = useState<string | null>(null);
+  const [arrangingTopic,setArrangingTopic]=useState<string|null>(null);
   const [planningTopicId, setPlanningTopicId] = useState<string | null>(null);
   const [planningOrigin, setPlanningOrigin] = useState<"selected"|"other"|null>(null);
   function finishPlanningTopic() {
@@ -104,11 +105,11 @@ export default function CourseTopicReview({
       topicHasAssignedStudent(savedChoice, topic.id, demo.students));
   const baseSections = thinkTankTopicSections(children,savedChoice,demo.students,excludedTopicIds);
   const sections = mode === "think"
-    ? pinTopicWhileEditing(children,baseSections,planningTopicId,planningOrigin)
+    ? pinTopicWhileEditing(children,baseSections,planningTopicId??arrangingTopic,arrangingTopic?"selected":planningOrigin)
     : baseSections;
   const included = mode === "think" ? sections.selected :
     children.filter(topic => !excluded(topic.id) &&
-      (assignedInThisCourse(topic) || editingTopicId === topic.id));
+      (assignedInThisCourse(topic) || editingTopicId === topic.id || arrangingTopic === topic.id));
   const other = mode === "think" ? sections.other : [];
   const removed = mode === "plan" ? children.filter(topic => excluded(topic.id)) : [];
   const totalIncluded = children.length - children.filter(topic=>excluded(topic.id)).length;
@@ -208,15 +209,10 @@ export default function CourseTopicReview({
             displayPriority={displayPriority} compact/>}
         {savedChoice && !isOther && !isRemoved && linkedTopic &&
           <SharedArrangementEditor courseId={parent.id} topicId={topic.id} compact
-            onEditStudents={()=>{
-              setTopicMenuId(null);
-              if(mode==="plan"){
-                setEditingTopicId(topic.id);
-                onTopicEditingChange?.(true);
-              } else {
-                setPlanningOrigin("selected");
-                setPlanningTopicId(topic.id);
-              }
+            studentTitle={topic.title} onStudentAssigned={onTopicAssigned}
+            onStudentSession={active=>{
+              setArrangingTopic(active?topic.id:null);
+              onTopicEditingChange?.(active);
             }}/>}
         {mode === "think" && isOther && !isRemoved && !assignedInThisCourse(topic) &&
           <button type="button" className="planning-icon-control pd-topic-icon pd-topic-save-idea"

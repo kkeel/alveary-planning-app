@@ -57,6 +57,7 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
   const [openId, setOpenId] = useState<string | null>(null);
   const [infoId, setInfoId] = useState<string | null>(null);
   const [hiddenDetailedCourseIds, setHiddenDetailedCourseIds] = useState<string[]>([]);
+  const [arrangingId,setArrangingId]=useState<string|null>(null);
   const [editingStudentsId, setEditingStudentsId] = useState<string | null>(null);
   const [editingTopicCourseId, setEditingTopicCourseId] = useState<string | null>(null);
   // The portable desk owns the switch in its fixed header. When that
@@ -75,7 +76,7 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
 
   // Changes autosave immediately. Keep a course with its last student removed
   // visible only while the editing form still needs a reachable Done button.
-  const planned = demo.courses.filter(c => c.stage === "planned" ||
+  const planned = demo.courses.filter(c => c.stage === "planned" || c.courseId===arrangingId ||
     (c.stage === "idea" && c.courseId === openId &&
       (editingStudentsId === c.courseId || editingTopicCourseId === c.courseId)));
   const sharedTopics = useMemo(() =>
@@ -245,7 +246,7 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
                   <SharedPriorityEditor courseId={course.courseId}
                     selectedTopicIds={selectedTopicIds} displayPriority={displayPriority}/>
                   <SharedArrangementEditor courseId={course.courseId}
-                    onEditStudents={anchor=>toggleStudentEdit(course.courseId,anchor)}
+                    studentTitle={title} onStudentSession={active=>setArrangingId(active?course.courseId:null)}
                     selectedTopicIds={selectedTopicIds}/>
                   <div className="pd-more-anchor">
                   <button type="button" className="planning-icon-control pd-more"

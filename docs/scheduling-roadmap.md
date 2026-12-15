@@ -334,3 +334,6 @@ PR 310 browser checklist accepted by user. Group creation, editing and deletion 
 Group creation and editing take over the student popup in place. Save, confirmed deletion, Cancel and Escape return to the roster. Existing optimistic group writes and assignment behavior remain intact. Course List, Think Tank and My Plan arrangement menus open their existing student editors. Course menus show eligible topics with student names and distinguish cross-course changes. Simple uniform arrangements without cross-course opportunities retain direct toggles. No schema or Edge function changes.
 
 Production build passed. Chromium component checks used sample data at 360 and 1200 pixels. Live account persistence and full desk navigation still need member testing. Next planned step is the combined Scheduling Desk.
+
+### Student and arrangement screens (PR 315)
+Use one anchored popover for arrangement, roster and new student or group screens. Keep the active course or topic available during assignment changes and return to the arrangement to finish teaching decisions. The new student is available for selection without automatically assigning them. Apply this navigation pattern to the combined Scheduling Desk.
