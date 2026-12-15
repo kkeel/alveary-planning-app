@@ -8,7 +8,7 @@ import { effectiveArrangement, effectiveArrangementSummary, sharedCourseArrangem
 import { isTopicAssigned } from "./topic-assignment.mjs";
 import { ArrangementSymbol } from "./StudentArrangementControl";
 import TeachingGroupSummary from "./TeachingGroupSummary";
-import {topicTeachingGroups,courseCombiningEligibility} from "./arrangement-inheritance.mjs";
+import {topicTeachingGroups,courseCombiningEligibility,courseTeachingGroups} from "./arrangement-inheritance.mjs";
 import FloatingChoiceMenu from "./FloatingChoiceMenu";
 
 const options:("Combined"|"Separate")[]=["Combined","Separate"];
@@ -58,7 +58,7 @@ export default function SharedArrangementEditor({
   }));
   const groupStudents=plan.students.filter(student=>groupIds.has(student.id));
   const hasPeers=allStudents.some(student=>!localIds.has(student.id));
-  const groups=topicTeachingGroups(plan.courses,shared,plan.assignmentArrangements,plan.students,courseId,topicId);
+  const groups=topicId===null?courseTeachingGroups(plan.courses,shared,plan.assignmentArrangements,plan.students,courseId):topicTeachingGroups(plan.courses,shared,plan.assignmentArrangements,plan.students,courseId,topicId);
   const eligibility=courseCombiningEligibility(plan.courses,plan.students,courseId);
   const canCombine=topicId===null?eligibility.canCombineCourse:localStudents.length>1||(localStudents.length>0&&allStudents.length>1);
   const noCombine=!canCombine;
@@ -109,8 +109,8 @@ export default function SharedArrangementEditor({
       label={topicId===null?"Course arrangement":"Topic arrangement"}>
       {eligibilityMenu&&!pending?<>
       <div className="priority-control-heading">How will you teach this {topicId===null?"course":"topic"}?</div>
-      <p className="arrangement-eligibility-note">{groups.length?"Teaching together requires at least two students studying the same material.":"Assign students first to choose how they will learn."}</p>
-      {topicId===null&&eligibility.opportunities.length>0&&<p className="arrangement-eligibility-note">Some individual topics can be taught together. Open their arrangement controls to review.</p>}
+      <p className="arrangement-eligibility-note">{groups.length?"Add another student to teach together.":"Assign students to get started."}</p>
+      {topicId===null&&eligibility.opportunities.length>0&&<p className="arrangement-eligibility-note">Some topics can be taught together.</p>}
       {rawShown!=="Separate"&&<button type="button" className="priority-option" onClick={()=>choose("Separate")}><ArrangementSymbol value="Separate" size={20}/><span>Teach separately</span></button>}
       <button type="button" className="priority-option" onClick={dismiss}><span className="arrangement-option-copy"><strong>Keep current arrangement</strong><TeachingGroupSummary groups={groups}/></span></button>
       </>:topicMenu?<>
@@ -138,7 +138,7 @@ export default function SharedArrangementEditor({
       <button type="button" className="priority-option" onClick={dismiss}><span>Cancel</span></button></>:<>
       <div className="priority-control-heading">Arrangement</div>
       <button type="button" className="priority-option" onClick={()=>{setOpen(false);triggerRef.current?.focus();}}>
-        <Layers3 size={19} aria-hidden="true"/><span className="arrangement-option-copy"><strong>Leave as is (Mixed)</strong>{topicId!==null&&<TeachingGroupSummary groups={groups}/>}</span>
+        <Layers3 size={19} aria-hidden="true"/><span className="arrangement-option-copy"><strong>Leave as is (Mixed)</strong><TeachingGroupSummary groups={groups}/></span>
       </button>
       {options.map(value=><button type="button" key={value}
         className="priority-option" onClick={()=>choose(value)}>
