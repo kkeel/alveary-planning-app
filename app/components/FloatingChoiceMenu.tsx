@@ -7,10 +7,10 @@ import { createPortal } from "react-dom";
  * The popup can never be clipped by the mini desk; it flips or scrolls within
  * the available viewport and stays anchored during scrolling and resize. */
 export default function FloatingChoiceMenu({
-  open, triggerRef, onDismiss, id, label, className="", children, fitContent=false,
+  open, triggerRef, onDismiss, id, label, className="", children, fitContent=false, allowNestedMenus=false,
 }:{
   open:boolean; triggerRef:RefObject<HTMLElement|null>; onDismiss:()=>void;
-  id:string; label:string; className?:string; children:ReactNode; fitContent?:boolean;
+  id:string; label:string; className?:string; children:ReactNode; fitContent?:boolean; allowNestedMenus?:boolean;
 }){
   const menuRef=useRef<HTMLDivElement>(null);
   useLayoutEffect(()=>{
@@ -60,11 +60,13 @@ export default function FloatingChoiceMenu({
   useEffect(()=>{
     if(!open) return;
     const outside=(event:PointerEvent)=>{
+      if(allowNestedMenus && (event.target as Element)?.closest?.(".floating-choice-menu")) return;
       if(!triggerRef.current?.contains(event.target as Node) &&
         !menuRef.current?.contains(event.target as Node)) onDismiss();
     };
     const escape=(event:KeyboardEvent)=>{
       if(event.key==="Escape"){
+        if(allowNestedMenus && Array.from(document.querySelectorAll(".floating-choice-menu")).some(menu=>menu!==menuRef.current))return;
         onDismiss();
         triggerRef.current?.focus();
       }
@@ -75,7 +77,7 @@ export default function FloatingChoiceMenu({
       document.removeEventListener("pointerdown",outside);
       document.removeEventListener("keydown",escape);
     };
-  },[open,onDismiss,triggerRef]);
+  },[open,onDismiss,triggerRef,allowNestedMenus]);
   return open && typeof document!=="undefined" ? createPortal(
     <div ref={menuRef} id={id}
       className={"priority-control-popover floating-choice-menu "+className}
