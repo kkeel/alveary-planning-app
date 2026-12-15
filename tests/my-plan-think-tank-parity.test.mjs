@@ -53,7 +53,7 @@ assert.ok(plan.includes("focusCourseId, focusRevision"),
 // My Plan adds student data, retains checkmarks, and provides normal course
 // grade/scheduling information, plus student names per planned topic.
 assert.ok(plan.includes("<SquareCheckBig") && topics.includes("<SquareCheckBig"));
-assert.ok(plan.includes("studentSummary(course,demo.students)"));
+assert.ok(plan.includes("studentSummary(course,demo)"));
 assert.ok(plan.includes("<PlanningScheduleGradeMeta course={item} detailed/>"));
 assert.ok(!plan.includes("{open && item && <PlanningScheduleGradeMeta course={item}/>}")
 );
@@ -112,3 +112,5 @@ assert.doesNotMatch(topics,/myplan-combined-symbol/);
 assert.match(topics,/TopicOtherUses/);
 assert.match(topics,/<UserRoundPen size=\{17\}/);
 assert.match(desk,/<UserRoundPen size=\{17\}/);
+
+assert.match(plan,/<TeachingGroupSummary groups=\{groups\}/);
