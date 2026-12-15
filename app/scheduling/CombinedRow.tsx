@@ -42,7 +42,7 @@ export default function CombinedRow({batch,state,setState,days,controls,children
      onClick={()=>{setSlot(section??"Morning");onOpen(!open);setOpen(!open);}}>{conflict?(acknowledged?"Days":"Review"):count+"/"+(weekly??"—")+" +"}</button>
   </div>
   <FloatingChoiceMenu open={open} triggerRef={trigger} onDismiss={close} id={id}
-    className="sc-combined-menu sc-page" label={"Schedule "+names}>
+    align="start" className="sc-combined-menu sc-page" label={"Schedule "+names}>
    <strong>{members[0].title}</strong>
    {conflict?<>
     <p className="sc-review-reason"><CalendarDays size={15} aria-hidden="true"/>{reason}</p>
@@ -75,7 +75,7 @@ export default function CombinedRow({batch,state,setState,days,controls,children
     <p>{names} · {minutes} min · {count}/{weekly??"—"} placed</p>
     <div className="sc-combined-sections">
      {["Morning","Afternoon"].map(value=><button key={value} className="priority-option" type="button"
-      aria-pressed={slot===value} onClick={()=>setSlot(value)}>{value}</button>)}
+      aria-pressed={slot===value} onClick={()=>setSlot(value)}>{value==="Morning"?<Sun size={14} aria-hidden="true"/>:<Sunset size={14} aria-hidden="true"/>}{value}</button>)}
     </div>
     <div className="sc-day-counters" style={{gridTemplateColumns:"repeat("+days.length+",minmax(0,1fr))"}}>
     {days.map(day=>{
