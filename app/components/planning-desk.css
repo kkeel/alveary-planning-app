@@ -1777,7 +1777,8 @@
     grid-template-columns:repeat(3,minmax(0,1fr));
   }
 }
-/* Keep the group form directly beneath + Group and before student choices. */
+/* Group editing replaces the assignment roster. */
+.student-editor-popup .pd-topic-context-editor:has(.plan-group-form) .pd-topic-context-switch { display:none; }
 .plan-editor .plan-group-form {
   margin:4px 0 11px;
 }

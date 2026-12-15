@@ -35,10 +35,10 @@ test("Same as inherited priority choices remove redundant overrides",()=>{
  assert.match(studentPriority,/plan\.setAssignmentPriority\(courseId,studentId,topicId,next\)/);
  assert.doesNotMatch(globals,/\.student-priority-control\.is-custom \.priority-control-trigger::after/);
 });
-test("Group editor appears immediately after shortcut tools and before student roster",()=>{
- const form=assignment.indexOf('groupEditing && <div className="plan-group-form"');
- const roster=assignment.indexOf('className="plan-student-list"');
- assert.ok(form>0 && form<roster);
+test("Group form replaces the assignment editor until saved or canceled",()=>{
+ assert.match(assignment,/if \(groupEditing\) return [\s\S]*?<form className="plan-group-form"[\s\S]*?<\/form>[\s\S]*?return <div className="plan-editor">/);
+ assert.match(assignment,/groupInput.current\?\.focus/);
+ assert.match(assignment,/groupButton.current\?\.focus/);
 });
 test("Course list supports two columns before three, with narrow one-column desk",()=>{
  assert.match(css,/@container student-editor \(min-width:470px\)/);

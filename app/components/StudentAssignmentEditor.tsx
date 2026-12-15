@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { UsersRound } from "lucide-react";
 import { useDemoPlan, type SavedCourse, type PlanningGroup } from "./DemoPlanContext";
 import { effectiveTopicCount, isTopicAssigned, shouldPromoteChoiceOnDone } from "./topic-assignment.mjs";
@@ -79,6 +79,21 @@ export default function StudentAssignmentEditor({
     }
     onClose?.();
   }
+  const groupInput = useRef<HTMLInputElement>(null);
+  const groupButton = useRef<HTMLButtonElement>(null);
+  const returning = useRef(false);
+  useLayoutEffect(() => {
+    if (groupEditing) {
+      returning.current = true;
+      const popup = groupInput.current?.closest(".student-editor-popup");
+      if (popup) popup.scrollTop = 0;
+      groupInput.current?.focus({preventScroll:true});
+    } else if (returning.current) {
+      returning.current = false;
+      groupButton.current?.focus({preventScroll:true});
+    }
+  }, [groupEditing]);
+
   function openGroup(group?: PlanningGroup) {
     setAddingStudent(false);
     setGroupEditing(true);
@@ -111,6 +126,51 @@ export default function StudentAssignmentEditor({
   if (topicId && !topicChoice) return <p className="plan-microcopy" role="status">
     This topic isn't included in the saved course. Restore it before assigning students.
   </p>;
+
+  if (groupEditing) return <div className="plan-editor">
+    <div className="plan-assign-head">
+      <strong><UsersRound size={14} aria-hidden="true"/> {editingGroupId ? "Edit group" : "New group"}</strong>
+    </div>
+    <form className="plan-group-form" onSubmit={event => { event.preventDefault(); saveGroup(); }}
+      onKeyDown={event => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          setGroupEditing(false);
+        }
+      }}>
+
+      <label htmlFor={fieldId+"-group-name"}>Group name</label>
+      <input ref={groupInput} id={fieldId+"-group-name"} value={groupName} maxLength={50}
+        onChange={event=>setGroupName(event.target.value)}
+        placeholder="e.g. Younger Students"/>
+      <div className="plan-individuals">
+        {demo.students.map(student=><label key={student.id}>
+          <input type="checkbox" checked={groupStudentIds.includes(student.id)}
+            onChange={event=>setGroupStudentIds(prev=>
+              event.target.checked ? [...prev,student.id] :
+                prev.filter(id=>id!==student.id))}/>
+          {student.displayName}
+        </label>)}
+      </div>
+      <div className="plan-group-form-actions">
+        <button type="submit"
+          disabled={!groupName.trim()||!demo.ready}>Save group</button>
+        <button type="button" onClick={()=>setGroupEditing(false)}>Cancel</button>
+        {editingGroupId && <button type="button" className="plan-group-delete"
+          onClick={()=>{
+            if(window.confirm("Delete this group shortcut? Existing course assignments remain unchanged.")){
+              void demo.deleteGroup(editingGroupId);
+              setHasSavedEdits(true);
+              setGroupEditing(false);
+            }
+          }}>Delete group</button>}
+      </div>
+      <p className="plan-microcopy">
+        Groups are shortcuts. Changing a group doesn't change saved assignments.
+      </p>
+    </form>
+  </div>;
 
   return <div className="plan-editor">
     <div className="plan-assign-head">
@@ -148,15 +208,14 @@ export default function StudentAssignmentEditor({
               title={group.id.startsWith("pending-group:")?"Saving group…":undefined}
               aria-label={"Edit " + group.name}>Edit</button>
           </div>)}
-          <button type="button" className="plan-group-create" aria-expanded={groupEditing}
-            onClick={() => groupEditing ? setGroupEditing(false) : openGroup()}>
-            {groupEditing ? "Cancel" : "+ Group"}
+          <button type="button" className="plan-group-create" ref={groupButton}
+            onClick={() => openGroup()}>
+            + Group
           </button>
           <button type="button" className="plan-add-student-action"
             aria-expanded={addingStudent}
             onClick={() => {
               setAddingStudent(value => !value);
-              setGroupEditing(false);
               setStudentError(null);
             }}>
             {addingStudent ? "Cancel" : "+ Student"}
@@ -185,38 +244,6 @@ export default function StudentAssignmentEditor({
       {studentError && <span role="alert" className="pd-inline-student-error">{studentError}</span>}
     </form>}
 
-
-        {groupEditing && <div className="plan-group-form">
-          <label htmlFor={fieldId+"-group-name"}>Group name</label>
-          <input id={fieldId+"-group-name"} value={groupName} maxLength={50}
-            onChange={event=>setGroupName(event.target.value)}
-            placeholder="e.g. Younger Students"/>
-          <div className="plan-individuals">
-            {demo.students.map(student=><label key={student.id}>
-              <input type="checkbox" checked={groupStudentIds.includes(student.id)}
-                onChange={event=>setGroupStudentIds(prev=>
-                  event.target.checked ? [...prev,student.id] :
-                    prev.filter(id=>id!==student.id))}/>
-              {student.displayName}
-            </label>)}
-          </div>
-          <div className="plan-group-form-actions">
-            <button type="button" onClick={saveGroup}
-              disabled={!groupName.trim()||!demo.ready}>Save group</button>
-            <button type="button" onClick={()=>setGroupEditing(false)}>Cancel</button>
-            {editingGroupId && <button type="button" className="plan-group-delete"
-              onClick={()=>{
-                if(window.confirm("Delete this group shortcut? Existing course assignments remain unchanged.")){
-                  void demo.deleteGroup(editingGroupId);
-                  setHasSavedEdits(true);
-                  setGroupEditing(false);
-                }
-              }}>Delete group</button>}
-          </div>
-          <p className="plan-microcopy">
-            Groups are shortcuts. Changing a group doesn't change saved assignments.
-          </p>
-        </div>}
 
         <div className="plan-student-list" aria-label="Assign individual students">
           {demo.students.map(student => {

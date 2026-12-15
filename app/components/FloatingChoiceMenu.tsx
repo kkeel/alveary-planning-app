@@ -18,10 +18,16 @@ export default function FloatingChoiceMenu({
     const menu=menuRef.current;
     const trigger=triggerRef.current;
     if(!menu||!trigger) return;
+    // Keep the student window in place as its contents change. Recompute
+    // placement only when the trigger moves or the viewport changes.
+    let lastAnchor = "";
     function place(){
       const anchor=trigger!.getBoundingClientRect();
       const vpWidth=window.innerWidth, vpHeight=window.innerHeight;
       const pad=8, gap=5;
+      const position = [anchor.top,anchor.bottom,anchor.right,vpWidth,vpHeight].join(",");
+      if (allowNestedMenus && lastAnchor === position) return;
+      lastAnchor = position;
       const width=Math.min(menu!.offsetWidth || 232,vpWidth-pad*2);
       // A capped popup cannot report its natural height from offsetHeight.
       // The filter layout uses an inner scroll area; measure its preferred
@@ -37,9 +43,10 @@ export default function FloatingChoiceMenu({
       const height=Math.min(desired,floating?usable:space,usable);
       const top=floating?Math.max(pad,Math.min(anchor.bottom+gap,vpHeight-pad-height)):flip ? anchor.top-gap-height:anchor.bottom+gap;
       const left=Math.max(pad,Math.min(vpWidth-pad-width,anchor.right-width));
+      const limit = allowNestedMenus ? vpHeight-pad-Math.max(pad,top) : height;
       Object.assign(menu!.style,{
         left:left+"px",top:Math.max(pad,top)+"px",
-        maxHeight:(fitContent?Math.max(0,height):Math.max(72,height))+"px",maxWidth:(vpWidth-pad*2)+"px",
+        maxHeight:(fitContent?Math.max(0,height):Math.max(72,limit))+"px",maxWidth:(vpWidth-pad*2)+"px",
         visibility:"visible",
       });
     }

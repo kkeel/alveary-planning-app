@@ -245,6 +245,7 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
                   <SharedPriorityEditor courseId={course.courseId}
                     selectedTopicIds={selectedTopicIds} displayPriority={displayPriority}/>
                   <SharedArrangementEditor courseId={course.courseId}
+                    onEditStudents={anchor=>toggleStudentEdit(course.courseId,anchor)}
                     selectedTopicIds={selectedTopicIds}/>
                   <div className="pd-more-anchor">
                   <button type="button" className="planning-icon-control pd-more"

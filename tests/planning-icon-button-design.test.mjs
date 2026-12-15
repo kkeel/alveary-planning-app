@@ -61,12 +61,15 @@ test("Selected subject colors and disclosure widths are preserved",()=>{
   assert.match(css,/--planning-icon-glyph:15px/);
 });
 
-test("Separate is the full-strength default and only Mixed needs a menu",()=>{
+test("Separate is the full-strength default and menus handle mixed or shared choices",()=>{
   assert.match(student,/<UserRound size=\{size\}/);
   assert.match(student,/<UsersRound size=\{size\}/);
   assert.match(student,/normalizedArrangement\(effectiveArrangement/);
   assert.match(shared,/effectiveArrangementSummary\(values\)/);
-  assert.match(shared,/open=\{open&&\(shown==="Varied"\|\|needsChoice\|\|topicMenu\|\|eligibilityMenu\)\}/);
+  assert.ok(shared.includes('open={open&&(showMenu||needsChoice)}'));
+  assert.ok(shared.includes('shown==="Varied"||topicMenu||eligibilityMenu||courseMenu'));
+  assert.ok(shared.includes('plan.setArrangementScope(courseId,item.topicId,'));
+  assert.ok(shared.includes('onEditStudents(triggerRef.current)'));
   assert.match(shared,/Keep shared arrangements/);
   assert.match(shared,/\["Combined","Separate"\]/);
   assert.doesNotMatch(shared,/is-unset/);
