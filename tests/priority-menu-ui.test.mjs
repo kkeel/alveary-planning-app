@@ -161,3 +161,15 @@ test("All planning student entry points reuse the portable editor without replac
  assert.match(students,/hasSavedEdits \? "Close" : "Cancel"/);
  assert.match(read("app/components/planning-desk.css"),/\.student-editor-popup \.plan-student-list \{ grid-template-columns:minmax\(0,1fr\)/);
 });
+
+test("Student group shortcuts update optimistically through the confirmed snapshot queue",()=>{
+ const context=read("app/components/DemoPlanContext.tsx");
+ assert.match(context,/pending-group:/);
+ assert.match(context,/studentGroups:\[\.\.\.current.studentGroups.filter/);
+ assert.match(context,/studentGroups:current.studentGroups.filter\(g=>g.id!==groupId\)/);
+ assert.match(context,/setSnapshot\(latestConfirmed.current\)/);
+ assert.match(students,/void demo.saveGroup\(/);
+ assert.doesNotMatch(students,/await demo.saveGroup\(/);
+ assert.match(students,/disabled=\{group.id.startsWith\("pending-group:"\)\}/);
+ assert.match(students,/demo.error&&<p role="alert"/);
+});

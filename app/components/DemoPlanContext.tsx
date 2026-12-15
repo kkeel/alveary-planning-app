@@ -738,11 +738,19 @@ export function DemoPlanProvider({ children }: { children: ReactNode }) {
     });
   },[mutate,snapshot.bookPreparation]);
 
-  const saveGroup = useCallback((name: string, studentIds: string[], groupId?: string) =>
-    mutate("upsert_group", { groupName: name, studentIds, ...(groupId ? { groupId } : {}) }).then(()=>undefined),
-  [mutate]);
-  const deleteGroup = useCallback((groupId: string) =>
-    mutate("delete_group", { groupId }).then(()=>undefined), [mutate]);
+  const saveGroup = useCallback((name: string, studentIds: string[], groupId?: string) => {
+    // New IDs are assigned by the server. Keep the optimistic shortcut usable
+    // for assigning students, but do not send its temporary ID as a saved ID.
+    if(groupId?.startsWith("pending-group:"))return Promise.resolve();
+    const id=groupId??"pending-group:"+crypto.randomUUID();
+    const group={id,name:name.trim(),studentIds:[...new Set(studentIds)]};
+    return mutate("upsert_group", { groupName: group.name, studentIds:group.studentIds, ...(groupId ? { groupId } : {}) },
+      current=>({...current,studentGroups:[...current.studentGroups.filter(g=>g.id!==id),group].sort((a,b)=>a.name.localeCompare(b.name))})).then(()=>undefined);
+  },[mutate]);
+  const deleteGroup = useCallback((groupId: string) => {
+    if(groupId.startsWith("pending-group:"))return Promise.resolve();
+    return mutate("delete_group", { groupId },current=>({...current,studentGroups:current.studentGroups.filter(g=>g.id!==groupId)})).then(()=>undefined);
+  },[mutate]);
 
   return <Context.Provider value={{
     ready, saving, refreshing, error, confirmedSinceLoad, courses: snapshot.courses, students: snapshot.students,

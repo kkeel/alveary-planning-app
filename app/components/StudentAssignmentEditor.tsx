@@ -86,13 +86,11 @@ export default function StudentAssignmentEditor({
     setGroupName(group?.name ?? "");
     setGroupStudentIds(group?.studentIds ?? []);
   }
-  async function saveGroup() {
-    if (!groupName.trim()) return;
-    await demo.saveGroup(groupName.trim(), groupStudentIds, editingGroupId ?? undefined);
-    if (!demo.error) {
-      setGroupEditing(false);
-      setHasSavedEdits(true);
-    }
+  function saveGroup() {
+    if (!groupName.trim() || !demo.ready) return;
+    void demo.saveGroup(groupName.trim(), groupStudentIds, editingGroupId ?? undefined);
+    setGroupEditing(false);
+    setHasSavedEdits(true);
   }
   async function submitStudent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -131,6 +129,7 @@ export default function StudentAssignmentEditor({
         </button>}
       </div>
     </div>
+    {demo.error&&<p role="alert" className="pd-inline-student-error">{demo.error}</p>}
     <div className="plan-assign-layout">
       <div className="plan-assign-main">
         <div className="plan-group-shortcuts" aria-label="Choose students and set priority">
@@ -145,6 +144,8 @@ export default function StudentAssignmentEditor({
             <button type="button" onClick={() => assign(group.studentIds)}
               disabled={!group.studentIds.length}>{group.name}</button>
             <button type="button" className="plan-group-edit" onClick={() => openGroup(group)}
+              disabled={group.id.startsWith("pending-group:")}
+              title={group.id.startsWith("pending-group:")?"Saving group…":undefined}
               aria-label={"Edit " + group.name}>Edit</button>
           </div>)}
           <button type="button" className="plan-group-create" aria-expanded={groupEditing}
@@ -200,8 +201,8 @@ export default function StudentAssignmentEditor({
             </label>)}
           </div>
           <div className="plan-group-form-actions">
-            <button type="button" onClick={()=>void saveGroup()}
-              disabled={!groupName.trim()||demo.saving}>Save group</button>
+            <button type="button" onClick={saveGroup}
+              disabled={!groupName.trim()||!demo.ready}>Save group</button>
             <button type="button" onClick={()=>setGroupEditing(false)}>Cancel</button>
             {editingGroupId && <button type="button" className="plan-group-delete"
               onClick={()=>{
