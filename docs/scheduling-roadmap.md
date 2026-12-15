@@ -363,3 +363,7 @@ Verified production build, scheduling tests and sample-data browser checks acros
 The pencil beside each title exposes priority, arrangement and roster actions, including the course selector where needed. A combined row has a grip when draggable. Use the time, section and guidance controls for everyone shown in that row. Expand names for individual changes. Changing preferred section affects future placements. Matching actual schedules share one Review choice with all participant names, retaining repeated placements. Review distinguishes different days, different times of day and missing placements.
 
 Activity actions use icons and show chevrons only for a further screen. Single removal remains immediate. Browser checks on sample data covered expanding controls, applying preferences to three students, weekday group drag, Move and resolving two schedule choices for three students.
+
+### Scheduling subject hover and activity picker
+
+Match Scheduling Desk and activity picker subject disclosure hover/focus to the existing Planning Desk subject palette. Close the shared activity picker after successful weekday or loop placement; keep it open for browsing, recommendation selection, or rejected placement. Preserve existing Daily Work allocation rules and inactive practice placements. Browser and deployed member verification pending.
