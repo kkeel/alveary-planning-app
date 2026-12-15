@@ -101,7 +101,9 @@ test("More menus remain one-row icons and My Plan shows only student-level topic
   assert.match(topic,/className="floating-icon-menu pd-topic-menu"/);
   for(const src of [desk,plan,topic]) assert.match(src,/pd-sr-only/);
   assert.doesNotMatch(plan,/showTopicCount|selectionTopicCount/);
-  assert.match(plan,/studentSummary\(course,demo\.students/);
+  assert.match(plan,/studentSummary\(course,demo\)/);
+  assert.match(plan,/<TeachingGroupSummary groups=\{groups\}/);
+  assert.match(plan,/topicsAssigned<includedCount/);
   assert.match(css,/@container student-editor \(min-width:670px\)/);
   assert.match(css,/repeat\(3,minmax\(0,1fr\)\)/);
 });
