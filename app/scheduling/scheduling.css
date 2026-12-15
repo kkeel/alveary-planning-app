@@ -686,7 +686,7 @@
 .sc-page .sc-together-line button {display:flex;gap:5px;align-items:center;padding:6px 4px;font-size:11px;background:transparent;color:#3b413b;border:0;min-height:34px}
 .sc-page .sc-together-line button:hover {background:#e8e9e2}
 .sc-together-line button:first-child {flex:1;text-align:left}
-.sc-together-line button span:first-of-type {flex:1;overflow-wrap:anywhere}
+.sc-together-line button .sc-group-names {flex:1;min-width:0}
 .sc-together-line svg,.sc-together-line button:last-child {flex:none}
 .priority-control-popover.sc-combined-menu {width:275px;padding:12px;color:#3b413b}
 .sc-combined-menu p {margin:6px 0;line-height:1.45}
@@ -714,7 +714,6 @@
 .sc-together-line button .sc-grip:first-of-type {flex:none}
 .sc-together-line button[draggable=true] {cursor:grab}
 .sc-together-line .sc-inline-pref {flex:none}
-.sc-together-line .sc-guidance-glyph {height:12px;width:12px}
 .sc-desk .sc-shared-heading .sc-plan-tools {gap:1px}
 .sc-plan-tools .sc-plan-disclosure[aria-expanded=true] {order:1}
 .sc-combined-menu .sc-review-reason,.sc-pattern span {display:flex;align-items:center;gap:6px}
@@ -862,3 +861,21 @@
 .sc-desk .sc-scheduling-row .sc-compact-quick {margin:0;align-self:center}
 .sc-desk .sc-together {margin-bottom:0}
 .sc-desk .sc-together-line {margin:2px 0}
+
+/* Identical optical sizing in individual and combined student rows. */
+.sc-page .sc-desk .sc-scheduling-row .sc-row-student,
+.sc-page .sc-desk .sc-scheduling-row .sc-group-names,
+.sc-page .sc-desk .sc-scheduling-row .sc-student-intent strong,
+.sc-page .sc-desk .sc-scheduling-row button.sc-row-time,
+.sc-page .sc-desk .sc-scheduling-row button.sc-row-placement:not(.sc-review-action) {
+ font-family:inherit;font-size:11px;font-weight:400;line-height:1.35;color:#3b413b;
+}
+.sc-page .sc-desk .sc-scheduling-row button.sc-row-period>svg,
+.sc-page .sc-desk .sc-scheduling-row button.sc-row-guidance>svg {
+ width:13px;height:13px;flex:0 0 13px;
+}
+.sc-page .sc-desk .sc-scheduling-row button.sc-row-guidance>.sc-guidance-glyph {
+ box-sizing:border-box;width:13px;height:13px;min-width:13px;max-width:13px;
+ min-height:13px;max-height:13px;flex:0 0 13px;aspect-ratio:1;
+ font-size:10px;line-height:1;
+}
