@@ -231,7 +231,7 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
                     onClick={event => toggleDetails(course.courseId,event.currentTarget)}>
                     <SquareCheckBig size={14} className="pd-plan-choice-mark" aria-hidden="true"/>
                     <span>{title}{custom && <small className="pd-topic-count-note"> · Custom</small>}
-                      {shared && <span className="pd-course-shared"
+                      {shared && <span className="pd-course-shared pd-course-shared-line"
                         title="A topic is also assigned in another planned course"
                         aria-label="Contains shared topics"> ↔ <span className="pd-shared-topics-label">Shared topics</span></span>}
                       <small className="myplan-summary">{studentSummary(course,demo)}</small>
