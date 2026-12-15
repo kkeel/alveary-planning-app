@@ -233,7 +233,7 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
                     <span>{title}{custom && <small className="pd-topic-count-note"> · Custom</small>}
                       {shared && <span className="pd-course-shared"
                         title="A topic is also assigned in another planned course"
-                        aria-label="Shared topic"> ↔</span>}
+                        aria-label="Contains shared topics"> ↔ <span className="pd-shared-topics-label">Shared topics</span></span>}
                       <small className="myplan-summary">{studentSummary(course,demo)}</small>
                     </span>
                   </button>
