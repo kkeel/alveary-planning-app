@@ -10,6 +10,8 @@ import StudentAssignmentEditor from "./StudentAssignmentEditor";
 import type { CSSProperties } from "react";
 import { subjectColor } from "../courses/legacy-subject-colors.mjs";
 import CourseTopicReview from "./CourseTopicReview";
+import TeachingGroupSummary from "./TeachingGroupSummary";
+import {courseTeachingGroups} from "./arrangement-inheritance.mjs";
 import SharedPriorityEditor from "./SharedPriorityEditor";
 import SharedArrangementEditor from "./SharedArrangementEditor";
 import FloatingChoiceMenu from "./FloatingChoiceMenu";
@@ -30,24 +32,15 @@ const compare = (lookup:ReturnType<typeof buildPlanningCourseLookup>, a: SavedCo
   return (x?.presentationSort ?? "").localeCompare(y?.presentationSort ?? "") ||
     a.courseId.localeCompare(b.courseId);
 };
-function studentSummary(course: SavedCourse,
-  people: ReturnType<typeof useDemoPlan>["students"]) {
-  // If a single topic has been assigned via an individual override, include
-  // that student even when no combined-course assignment exists.
-  const includedCount = course.topics.filter(topic => topic.included).length;
-  const assigned = people.filter(student => effectiveTopicCount(course, student.id) > 0);
-  if (!assigned.length) return "Students to be decided";
-  return assigned.map((student, index) => {
-    const topicsAssigned = effectiveTopicCount(course, student.id);
-    return <span className="myplan-student-summary" key={student.id}>
-      {index > 0 && <span className="myplan-student-separator"> / </span>}
-      {student.displayName}
-      {includedCount > 1 && topicsAssigned < includedCount &&
-        <span className="myplan-topic-count" title="Individual topic assignment">
-          {" · " + topicsAssigned + " of " + includedCount + " topics"}
-        </span>}
-    </span>;
-  });
+function studentSummary(course: SavedCourse, demo: ReturnType<typeof useDemoPlan>) {
+  const includedCount=course.topics.filter(t=>t.included).length;
+  const groups=courseTeachingGroups(demo.courses,demo.sharedArrangements,demo.assignmentArrangements,demo.students,course.courseId);
+  if(!groups.length)return "Students to be decided";
+  return <TeachingGroupSummary groups={groups} renderStudent={student=>{
+    const topicsAssigned=effectiveTopicCount(course,student.id);
+    return <>{student.displayName}{includedCount>1&&topicsAssigned<includedCount&&
+      <span className="myplan-topic-count" title="Individual topic assignment">{" · "+topicsAssigned+" of "+includedCount+" topics"}</span>}</>;
+  }}/>;
 }
 
 /** My Plan shares Think Tank's list, accordion, metadata and neutral disclosure
@@ -205,7 +198,7 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
           {!collapsed && <div className="pd-subject-items pd-think-course-list">
             {courses.map(course => {
               const item: CatalogCourse | undefined = lookup.get(course.courseId);
-              if(demo.pendingCustomCourseIds.includes(course.courseId))return <div className="pd-idea myplan-row" key={course.courseId} aria-busy="true"><div className="pd-idea-heading"><span className="pd-idea-review"><SquareCheckBig size={14}/><span>{item?.title ?? "Custom course"}<small className="pd-topic-count-note"> · Custom · Saving…</small><small className="myplan-summary">{studentSummary(course,demo.students)}</small></span></span></div></div>;
+              if(demo.pendingCustomCourseIds.includes(course.courseId))return <div className="pd-idea myplan-row" key={course.courseId} aria-busy="true"><div className="pd-idea-heading"><span className="pd-idea-review"><SquareCheckBig size={14}/><span>{item?.title ?? "Custom course"}<small className="pd-topic-count-note"> · Custom · Saving…</small><small className="myplan-summary">{studentSummary(course,demo)}</small></span></span></div></div>;
               const custom = Boolean(customId(course.courseId));
               const hasTopics = item?.type === "Combined Course";
               const hasDetails=Boolean(item && hasCourseDetails(item));
@@ -238,12 +231,10 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
                     onClick={event => toggleDetails(course.courseId,event.currentTarget)}>
                     <SquareCheckBig size={14} className="pd-plan-choice-mark" aria-hidden="true"/>
                     <span>{title}{custom && <small className="pd-topic-count-note"> · Custom</small>}
-                      <small className="myplan-summary">
-                        {studentSummary(course,demo.students)}
-                        {shared && <span className="pd-course-shared"
-                          title="A topic is also assigned in another planned course"
-                          aria-label="Shared topic"> ↔</span>}
-                      </small>
+                      {shared && <span className="pd-course-shared"
+                        title="A topic is also assigned in another planned course"
+                        aria-label="Shared topic"> ↔</span>}
+                      <small className="myplan-summary">{studentSummary(course,demo)}</small>
                     </span>
                   </button>
                   <button type="button" className="planning-icon-control pd-row-tool pd-mini-info-action"
