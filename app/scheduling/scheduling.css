@@ -669,12 +669,20 @@
 
 /* My Plan controls share the existing subject hierarchy and popup styles. */
 .sc-plan-tools,.sc-together-line,.sc-combined-day {display:flex;align-items:center;gap:4px}
-.sc-plan-tools {padding:0 2px 4px}
+.sc-desk .sc-shared-heading {align-items:center;gap:3px;padding:4px 0 0}
+.sc-desk .sc-shared-heading>strong {white-space:normal;overflow-wrap:anywhere}
+.sc-desk .sc-shared-heading:has(select) {flex-wrap:wrap}
+.sc-desk .sc-shared-heading:has(select)>strong {flex-basis:100%}
+.sc-plan-tools {flex:none;gap:0}
+.sc-plan-tools:has(select) {flex:1;min-width:0}
+.sc-plan-tools .planning-icon-control :is(svg,img) {width:14px;height:14px}
+.sc-plan-tools .priority-control {flex:none}
+.sc-desk .sc-shared-heading .sc-group-drag {font-size:10px;padding:2px;border:0}
 .sc-plan-tools>span,.sc-plan-tools>select {flex:1;min-width:0;font-size:11px;color:#505650;overflow-wrap:anywhere}
 .sc-plan-tools>select {padding:4px}
-.sc-page .sc-plan-tools button.planning-icon-control {display:grid;place-items:center;width:28px;height:28px;padding:2px;border:0;background:transparent;color:#596e5e}
+.sc-page .sc-plan-tools button.planning-icon-control {display:grid;place-items:center;width:24px;height:24px;padding:2px;border:0;background:transparent;color:#596e5e}
 .sc-page .sc-plan-tools button.planning-icon-control:hover {background:#e8e9e2}
-.sc-together {margin:3px 0 6px;border-radius:5px;background:color-mix(in srgb,var(--sc-subject) 9%,#fbfbf9)}
+.sc-together {margin:0 0 3px}
 .sc-page .sc-together-line button {display:flex;gap:5px;align-items:center;padding:6px 4px;font-size:11px;background:transparent;color:#3b413b;border:0;min-height:34px}
 .sc-page .sc-together-line button:hover {background:#e8e9e2}
 .sc-together-line button:first-child {flex:1;text-align:left}
@@ -689,3 +697,11 @@
 .sc-combined-menu button:focus-visible {outline:2px solid #596e5e}
 .sc-combined-sections {display:flex;gap:4px}
 .sc-combined-menu .sc-combined-sections button[aria-pressed=true] {background:#596e5e;color:#fbfbf9}
+
+.sc-review-strip {display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;margin:5px 0;color:#3b413b}
+.sc-page .sc-review-strip button,.sc-page .sc-together-line button.sc-review-action {
+ border:1px solid #babbac;background:#f4eed9;color:#3b413b;padding:4px 7px;font-weight:600;min-height:26px
+}
+.sc-page .sc-review-strip button:hover,.sc-page .sc-together-line button.sc-review-action:hover {background:#e0e1d2}
+.sc-popover .sc-tile-actions .sc-action-back,.sc-popover .sc-tile-actions button:nth-child(3) {grid-column:1/-1;text-align:left}
+.sc-popover .sc-tile-actions button[aria-label="Move later"] {grid-column:auto}

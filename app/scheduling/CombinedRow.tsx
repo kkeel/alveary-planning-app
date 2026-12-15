@@ -4,9 +4,9 @@ import FloatingChoiceMenu from "../components/FloatingChoiceMenu";
 import {alignDays,placementPattern,type Batch} from "./desk-groups.mjs";
 import {addWeekday,removeWeekday,type ScheduleState} from "./organization.mjs";
 
-export default function CombinedRow({batch,state,setState,days,children,start,end,onOpen}:{
+export default function CombinedRow({batch,state,setState,days,children,start,end,onOpen,onKeep,acknowledged}:{
  batch:Batch;state:ScheduleState;setState:Dispatch<SetStateAction<ScheduleState>>;days:string[];
- onOpen:(open:boolean)=>void;children:ReactNode;start:(event:DragEvent)=>void;end:()=>void;
+ onKeep:()=>void;acknowledged:boolean;onOpen:(open:boolean)=>void;children:ReactNode;start:(event:DragEvent)=>void;end:()=>void;
 }){
  const {members,keys,weekly,minutes,section,unlimited}=batch;
  const [open,setOpen]=useState(false);
@@ -32,18 +32,18 @@ export default function CombinedRow({batch,state,setState,days,children,start,en
   <div className="sc-together-line">
    <button type="button" draggable={ready} onDragStart={start} onDragEnd={end}
      aria-expanded={expanded} title="Show individual scheduling controls" onClick={()=>setExpanded(v=>!v)}>
-    <UsersRound size={16} aria-label="Combined"/><span>{names}</span>
+    <UsersRound size={12} aria-label="Combined"/><span>{names}</span>
     <span>{weekly??"—"}×{minutes}m</span><span aria-hidden="true">{expanded?"▴":"▾"}</span>
    </button>
-   <button type="button" ref={trigger} aria-expanded={open} aria-controls={id}
+   <button type="button" ref={trigger} className={conflict&&!acknowledged?"sc-review-action":""} aria-expanded={open} aria-controls={id}
      aria-label={(conflict?"Review different days for ":"Schedule together for ")+names}
-     onClick={()=>{setSlot(section??"Morning");onOpen(!open);setOpen(!open);}}>{conflict?"Review":count+"/"+(weekly??"—")+" +"}</button>
+     onClick={()=>{setSlot(section??"Morning");onOpen(!open);setOpen(!open);}}>{conflict?(acknowledged?"Days":"Review"):count+"/"+(weekly??"—")+" +"}</button>
   </div>
   <FloatingChoiceMenu open={open} triggerRef={trigger} onDismiss={close} id={id}
     className="sc-combined-menu" label={"Schedule "+names}>
    <strong>{members[0].title}</strong>
    {conflict?<>
-    <p>Days differ. Choose whose days and sections to use for everyone in this group. This replaces their other placements for this activity.</p>
+    <p>Choose a schedule for everyone. This replaces other days for this activity.</p>
     {keys.map((key,i)=><button key={key} className="priority-option" type="button"
       disabled={!patterns[i].length||(!unlimited&&patterns[i].length>(weekly??0))}
       onClick={()=>{
@@ -51,7 +51,7 @@ export default function CombinedRow({batch,state,setState,days,children,start,en
        setState(s=>{let n=0;return alignDays(s,keys,key,()=>ids[n++]);});
        close();
       }}>{members[i].studentName} · {patterns[i].join(", ")||"Unscheduled"}</button>)}
-    <button className="priority-option" type="button" onClick={close}>Keep different days</button>
+    <button className="priority-option" type="button" onClick={()=>{onKeep();close();}}>Keep different days</button>
    </>:<>
     <p>{names} · {minutes} min · {count}/{weekly??"—"} placed</p>
     <div className="sc-combined-sections">
