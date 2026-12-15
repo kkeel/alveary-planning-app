@@ -372,6 +372,10 @@ Match Scheduling Desk and activity picker subject disclosure hover/focus to the 
 
 Use flat subject disclosures with leading chevrons and trailing counts in the scheduling desk and narrower activity picker, subject-tinted combined student hover, and edge-to-edge day total headers. Combined weekday quick add uses the horizontal day chips with repeated occurrence controls and morning/afternoon selection. In the weekday activity picker, show compatible combined participants and add the selected occurrence for all, reusing an already matching occurrence and rejecting the whole addition if a missing participant is at their target. Use existing desk compatibility rules, with an unambiguous matching recommendation permitted for unresolved peers. Do not alter incompatible groups or existing schedules. Loop picker remains individual pending connected-loop UI integration; multi-recommendation bundles remain a follow-up. Build and browser verification pending.
 
+### Quick-add visual polish
+
+Use the combined student icon and names without redundant wording in the activity picker. Use the dark brand green destination strip and the established sun/sunset icons for weekday periods. Align combined quick-add popovers to the trigger's left edge, matching individual quick-add positioning, with viewport clamping and the existing vertical collision handling. Match widths at 300px. Existing scheduling behavior is unchanged. Browser verification pending.
+
 ### Shared scheduling row controls
 
 Combined and individual weekday desk rows use the same five-column grid: student identity, frequency/duration, period, guidance and placement. The count and plus form one accessible quick-add trigger, with subject-specific hover/focus/open states. Completed weekday rows retain the adjustment trigger when displayed; combined Review/Days remains available for divergent placements. Loop rows retain their separate allocation control and existing behavior. Browser and build verification pending.

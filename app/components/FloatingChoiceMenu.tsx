@@ -7,10 +7,10 @@ import { createPortal } from "react-dom";
  * The popup can never be clipped by the mini desk; it flips or scrolls within
  * the available viewport and stays anchored during scrolling and resize. */
 export default function FloatingChoiceMenu({
-  open, triggerRef, onDismiss, onBack, id, label, className="", children, fitContent=false, allowNestedMenus=false,
+  open, triggerRef, onDismiss, onBack, id, label, className="", children, fitContent=false, allowNestedMenus=false, align="end",
 }:{
   open:boolean; triggerRef:RefObject<HTMLElement|null>; onDismiss:()=>void; onBack?:()=>void;
-  id:string; label:string; className?:string; children:ReactNode; fitContent?:boolean; allowNestedMenus?:boolean;
+  id:string; label:string; className?:string; children:ReactNode; fitContent?:boolean; allowNestedMenus?:boolean; align?:"start"|"end";
 }){
   const menuRef=useRef<HTMLDivElement>(null);
   useLayoutEffect(()=>{
@@ -42,7 +42,7 @@ export default function FloatingChoiceMenu({
       const floating=fitContent&&space<Math.min(desired,220);
       const height=Math.min(desired,floating?usable:space,usable);
       const top=floating?Math.max(pad,Math.min(anchor.bottom+gap,vpHeight-pad-height)):flip ? anchor.top-gap-height:anchor.bottom+gap;
-      const left=Math.max(pad,Math.min(vpWidth-pad-width,anchor.right-width));
+      const left=Math.max(pad,Math.min(vpWidth-pad-width,align==="start"?anchor.left:anchor.right-width));
       const limit = allowNestedMenus ? vpHeight-pad-Math.max(pad,top) : height;
       Object.assign(menu!.style,{
         left:left+"px",top:Math.max(pad,top)+"px",
@@ -63,7 +63,7 @@ export default function FloatingChoiceMenu({
       window.removeEventListener("resize",place);
       observer?.disconnect();
     };
-  },[open,triggerRef,fitContent,className]);
+  },[open,triggerRef,fitContent,className,align]);
   useEffect(()=>{
     if(!open) return;
     const outside=(event:PointerEvent)=>{

@@ -810,6 +810,13 @@
 .sc-combined-menu .sc-day-chip {width:100%}
 .sc-combined-menu .sc-combined-sections button {flex:1}
 
+/* Scheduling destination and quick-add period cues use the existing brand greens. */
+.sc-picker-destination {display:flex;align-items:center;gap:8px;background:#596e5e;color:#fbfbf9;border-color:#596e5e}
+.sc-picker-destination svg,.sc-quick-period svg {flex:none}
+.sc-inline-menu .sc-quick-period {display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.sc-combined-menu .sc-combined-sections button {display:flex;align-items:center;justify-content:center;gap:6px}
+.priority-control-popover.sc-combined-menu {width:min(300px,calc(100vw - 16px))}
+
 /* Shared student-row tracks keep combined and individual scheduling controls aligned. */
 .sc-desk .sc-scheduling-row {
  display:grid;grid-template-columns:minmax(0,1fr) 46px 20px 20px 43px;
