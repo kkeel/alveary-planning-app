@@ -414,8 +414,10 @@ export default function SchedulingPage(){
   // Use the same compatibility rules as the desk, independent of student filter.
   // Do not silently choose a different recommendation for another student.
   if(picker?.loopId)return null;
+  const peers=allGroups.get(a.identity)??[a];
   const picks={...choices,[a.key]:r.id};
-  const batch=deskBatches(allGroups.get(a.identity)??[a],plan,picks,state).find(b=>b.members.some(m=>m.key===a.key));
+  for(const peer of peers){if(peer.key!==a.key&&peer.method==="Choose one"&&!picks[peer.key]&&peer.recommendations.some(row=>row.id===r.id)&&(peer.recommendations.length===1||(peer.recommendedIds.length===1&&peer.recommendedIds[0]===r.id)))picks[peer.key]=r.id;}
+  const batch=deskBatches(peers,plan,picks,state).find(b=>b.members.some(m=>m.key===a.key));
   return batch&&batch.members.length>1?batch:null;
  }
  function addPickerActivity(a:Activity,r:Row){
@@ -440,7 +442,8 @@ export default function SchedulingPage(){
   }
   if(next===practice){setPickerNotice("Unable to add this activity. Please try another activity.");return;}
   setState(next);
-  if(a.method==="Choose one")setChoices(c=>({...c,[a.key]:r.id}));
+  const chosenMembers=batch?.members??[a];
+  setChoices(c=>{const nextChoices={...c};for(const member of chosenMembers)if(member.method==="Choose one")nextChoices[member.key]=r.id;return nextChoices;});
   setPicker(null);
  }
  function pickerRows(a:Activity){
