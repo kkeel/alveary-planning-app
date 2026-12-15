@@ -96,3 +96,27 @@ assert.equal(recommendedGuidance("*"),null);
 assert.equal(effectiveGuidance(undefined,null),null);
 assert.equal(effectiveGuidance({guidance:"Independent"},"🅃"),"Independent");
 assert.equal(effectiveGuidance({guidance:null},"🅃"),"Guided");
+
+import {placeAssignment} from "../app/scheduling/card-assignment.mjs";
+{
+ const source={id:"original",day:"Monday",section:"Afternoon",key:"original"};
+ const target={key:JSON.stringify(["art","hannah"]),studentId:"hannah",status:"Ready",
+  method:"Use all",recommendations:[{id:"art-row",weekly:1,minutes:30}]};
+ const assign=(draft,card=source,activity=target)=>placeAssignment(draft,{},activity,card,"art-row","new");
+ const draft=emptySchedule();
+ const next=assign(draft);
+ assert.deepEqual(next.state.weekday,[{...source,id:"new",key:intentKey(target.key,"art-row")}]);
+ assert.equal(draft.weekday.length,0);
+ assert.equal(assign(next.state).state,next.state);
+ const over=assign(next.state,{...source,day:"Tuesday"});
+ assert.equal(over.state,next.state);
+ assert.match(over.reason,/target/);
+ const choose={...target,method:"Choose one",recommendations:[{...target.recommendations[0],gradeBand:"7-9"}],recommendedIds:[]};
+ assert.match(assign(draft,source,choose).reason,/recommendation/);
+ assert.equal(assign(draft,source,{...choose,recommendedIds:["art-row"]}).choices[target.key],"art-row");
+ assert.match(assign(draft,{loopId:"private"}).reason,/loop/);
+ const daily=assign(draft,{loopId:dailyWorkId});
+ assert.equal(daily.state.entries.length,1);
+ assert.equal(assign(daily.state,{loopId:dailyWorkId}).state,daily.state);
+ console.log("Card assignment defaults, duplicates, limits, grade and loop eligibility passed");
+}

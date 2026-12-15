@@ -34,7 +34,7 @@ export default function DeskPlanTools({activities,pin}:{activities:Activity[];pi
  return <div className="sc-plan-tools" role="group" aria-label={"My Plan for "+title}>
   {contexts.size>1?<select aria-label={"Parent course for "+title} value={courseId} onChange={e=>setSelected(e.target.value)}>
     {[...contexts.keys()].map(id=><option key={id} value={id}>{parentName(id)}</option>)}
-  </select>:<span>{topicId?parentName(courseId):"My Plan"}</span>}
+  </select>:null}
   <SharedPriorityEditor key={"priority"+courseId} compact courseId={courseId} topicId={topicId}
     selectedTopicIds={topicId?[]:included} displayPriority={priority}/>
   <SharedArrangementEditor key={"arrange"+courseId} compact courseId={courseId} topicId={topicId}
@@ -42,7 +42,7 @@ export default function DeskPlanTools({activities,pin}:{activities:Activity[];pi
   <button type="button" className="planning-icon-control" ref={anchor} disabled={!plan.ready}
     aria-expanded={editing} title="Add / edit students" aria-label={"Add / edit students for "+title}
     onClick={()=>{if(editing)close();else{pin(true);setEditing(true);}}}>
-    <UserRoundPen size={17} aria-hidden="true"/>
+    <UserRoundPen size={14} aria-hidden="true"/>
   </button>
   {editing&&<StudentEditorPopup anchor={anchor.current} title={title} onDismiss={close}>
     {topic?<SharedTopicStudentEditor topicEditionId={topic.topicEditionId} currentCourseId={courseId} onClose={close} onCancel={close}/>

@@ -12,7 +12,7 @@ import { effectivePlanningPriority, priorityRollup } from "./shared-priority.mjs
 
 export default function StudentAssignmentEditor({
   course, topicId, onAssigned, onClose, onCancel, nestedScreen,
-}: { course: SavedCourse; topicId?: string; onAssigned?: () => void;
+}: { course: SavedCourse; topicId?: string; onAssigned?: (added:string[]) => void;
   onClose?: () => void; onCancel?: () => void; nestedScreen?: boolean }) {
   const demo = useDemoPlan();
   const fieldId = useId();
@@ -64,7 +64,7 @@ export default function StudentAssignmentEditor({
       demo.assignTopic(course.courseId, topicId, studentId, checked);
     }
     else demo.assignStudents(course.courseId, ids, checked);
-    if (checked) onAssigned?.();
+    if (checked) onAssigned?.(ids.filter(id=>!assigned.has(id)));
   }
   function assign(ids: string[]) {
     setStudentAssignments(ids, true);

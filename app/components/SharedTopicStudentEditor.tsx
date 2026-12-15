@@ -20,7 +20,7 @@ export default function SharedTopicStudentEditor({
   topicEditionId: string;
   currentCourseId: string;
   nestedScreen?: boolean;
-  onAssigned?: (courseId: string) => void;
+  onAssigned?: (courseId: string, added:string[]) => void;
   onClose?: (courseId: string) => void;
   onCancel?: () => void;
 }) {
@@ -59,7 +59,7 @@ export default function SharedTopicStudentEditor({
     </div>}
     <StudentAssignmentEditor nestedScreen={nestedScreen} key={active.courseId}
       course={selectedCourse} topicId={active.topicId}
-      onAssigned={() => onAssigned?.(active.courseId)}
+      onAssigned={added => onAssigned?.(active.courseId,added)}
       onClose={() => onClose?.(active.courseId)}
       onCancel={onCancel}/>
   </div>;

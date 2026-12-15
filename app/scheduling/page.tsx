@@ -8,6 +8,10 @@ import {subjectColor,subjectColors} from "../courses/legacy-subject-colors.mjs";
 import {ArrangementSymbol} from "../components/StudentArrangementControl";
 import {createPortal} from "react-dom";
 import {Settings,Eye,EyeOff,Search,ArrowUp,ArrowDown,ArrowRightLeft,Sun,Sunset} from "lucide-react";
+import StudentAssignmentEditor from "../components/StudentAssignmentEditor";
+import SharedTopicStudentEditor from "../components/SharedTopicStudentEditor";
+import {placeAssignment} from "./card-assignment.mjs";
+import {TriangleAlert} from "lucide-react";
 import DeskPlanTools from "./DeskPlanTools";
 import CombinedRow from "./CombinedRow";
 import {deskBatches,placementPattern} from "./desk-groups.mjs";
@@ -70,8 +74,16 @@ export default function SchedulingPage(){
  const [confirmation,setConfirmation]=useState<{title:string;message:string;action:string;apply:()=>void}|null>(null);
  const [settingsPage,setSettingsPage]=useState<"menu"|"days"|"cards">("menu");
  const [cardDetails,setCardDetails]=useState({guidance:false,arrangement:false});
+ type Card=WeekdayPlacement|LoopEntry;
+ type Source={card:Card;activity:Activity;rowId:string};
+ const [roster,setRoster]=useState<Source|null>(null);
+ const [requests,setRequests]=useState<(Source&{studentId:string;id:string})[]>([]);
+ type Notice={identity:string;studentId:string;reason:string;loop:boolean;title:string};
+ const [notices,setNotices]=useState<Notice[]>([]);
+ const [accepted,setAccepted]=useState<Set<string>>(new Set());
+ const [reviewOnly,setReviewOnly]=useState(false);
  const [editing,setEditing]=useState<string|null>(null);
- const [loopMenuStage,setLoopMenuStage]=useState<"main"|"move"|"remove"|"destination">("main");
+ const [loopMenuStage,setLoopMenuStage]=useState<"students"|"main"|"move"|"remove"|"destination">("main");
  const [loopMoveAmount,setLoopMoveAmount]=useState<"one"|"all">("all");
  const [showTotals,setShowTotals]=useState(false);
  
@@ -101,11 +113,45 @@ export default function SchedulingPage(){
  const [loopOrientation,setLoopOrientation]=useState<"Student"|"Loop">("Student");
  const [dropTarget,setDropTarget]=useState("");
  const [menuPosition,setMenuPosition]=useState({top:0,left:0,width:220,color:""});
+ const cardAnchor=useRef<HTMLButtonElement|null>(null);
+ useEffect(()=>{
+  if(!editing||!cardAnchor.current)return;
+  const frame=requestAnimationFrame(()=>menuRef.current?.querySelector<HTMLElement>("button,select")?.focus({preventScroll:true}));
+  return ()=>cancelAnimationFrame(frame);
+ },[editing,loopMenuStage]);
  const menuRef=useRef<HTMLDivElement|null>(null);
- useEffect(()=>{if(!editing)return;const close=(e:PointerEvent)=>{if(!menuRef.current?.contains(e.target as Node)&&!(e.target as Element)?.closest?.(".sc-more"))setEditing(null);};const key=(e:KeyboardEvent)=>{if(e.key==="Escape")setEditing(null);};const scroll=(e:Event)=>{if(e.target instanceof Node&&menuRef.current?.contains(e.target))return;setEditing(null);};document.addEventListener("pointerdown",close);document.addEventListener("keydown",key);window.addEventListener("resize",scroll);window.addEventListener("scroll",scroll,true);return()=>{document.removeEventListener("pointerdown",close);document.removeEventListener("keydown",key);window.removeEventListener("resize",scroll);window.removeEventListener("scroll",scroll,true);};},[editing]);
+ useEffect(()=>{if(!editing)return;const close=(e:PointerEvent)=>{if(roster&&(e.target as Element)?.closest?.(".floating-choice-menu"))return;if(!menuRef.current?.contains(e.target as Node)&&!(e.target as Element)?.closest?.(".sc-more"))setEditing(null);};const key=(e:KeyboardEvent)=>{
+   if(e.key!=="Escape"||document.querySelector(".floating-choice-menu:not(.sc-card-roster)"))return;
+   if(roster){setRoster(null);setLoopMenuStage("main");}
+   else if(loopMenuStage!=="main")setLoopMenuStage("main");
+   else setEditing(null);
+  };const scroll=(e:Event)=>{
+   if(roster)return;
+   if(cardAnchor.current?.isConnected&&e.type==="scroll"){
+    const rect=cardAnchor.current.getBoundingClientRect();
+    if(rect.top>=0&&rect.bottom<=window.innerHeight&&Math.abs(Math.max(8,Math.min(window.innerWidth-menuPosition.width-8,rect.left))-menuPosition.left)<1&&Math.abs(Math.max(8,Math.min(window.innerHeight-360,rect.bottom+4))-menuPosition.top)<1)return;
+   }if(e.target instanceof Node&&menuRef.current?.contains(e.target))return;setEditing(null);};document.addEventListener("pointerdown",close);document.addEventListener("keydown",key);window.addEventListener("resize",scroll);window.addEventListener("scroll",scroll,true);return()=>{document.removeEventListener("pointerdown",close);document.removeEventListener("keydown",key);window.removeEventListener("resize",scroll);window.removeEventListener("scroll",scroll,true);};},[editing,roster,loopMenuStage,menuPosition]);
  const drag=useRef<{kind:"weekday"|"loop"|"activity"|"group";id:string;keys?:string[]}|null>(null);
  const [dragging,setDragging]=useState(false);
 
+ useEffect(()=>{if(!editing)setRoster(null);},[editing]);
+ useEffect(()=>{
+  if(!requests.length)return;
+  let next=practice,picks=choices;
+  const alerts:Notice[]=[];
+  for(const req of requests){
+   const {identity,title}=req.activity;
+   const target=activities.find(a=>a.identity===identity&&a.studentId===req.studentId);
+   const result=placeAssignment(next,picks,target,req.card,req.rowId,req.id);
+   next=result.state;
+   picks=result.choices;
+   if(result.reason)alerts.push({identity,title,studentId:req.studentId,reason:result.reason,loop:"loopId" in req.card});
+  }
+  setState(next);
+  setChoices(picks);
+  setNotices(old=>old.filter(n=>!requests.some(r=>r.studentId===n.studentId&&r.activity.identity===n.identity)).concat(alerts));
+  setRequests([]);
+ },[requests,activities,practice,choices]);
  const shownStudents=plan.students.filter(s=>!student||s.id===student);
  const visible=activities.filter(a=>!student||a.studentId===student);
  const rowsFor=(a:Activity):Row[]=>a.recommendations;
@@ -127,8 +173,25 @@ export default function SchedulingPage(){
  const deskAvailable=(key:string,r:Row)=>view==="Loop"?loopDestinations(key,r).length>0:available(key,r);
  const remaining=(a:Activity)=>showCompleted||!a.recommendations.length||selectedRows(a).some(r=>
   editing==="day:"+intentKey(a.key,r.id)||deskAvailable(intentKey(a.key,r.id),r));
+ const signature=(keys:string[])=>JSON.stringify(keys.map(k=>[k,placementPattern(state.weekday,k)]));
+ const differs=(keys:string[])=>keys.length>1&&new Set(keys.map(k=>JSON.stringify(placementPattern(state.weekday,k)))).size>1;
+ const reviewIds=new Set(notices.map(n=>n.identity));
+ let hasDayConflict=false;
+ const allGroups=new Map<string,Activity[]>();
+ for(const a of activities){
+  const list=allGroups.get(a.identity)??[];
+  list.push(a);
+  allGroups.set(a.identity,list);
+ }
+ for(const [identity,list] of allGroups){
+  if(list.length>1&&deskBatches(list,plan,choices,state).some(b=>differs(b.keys)&&!accepted.has(signature(b.keys)))){
+   hasDayConflict=true;
+   reviewIds.add(identity);
+  }
+ }
  const byActivity=new Map<string,Activity[]>();
  for(const a of visible){
+  if(reviewOnly&&!reviewIds.has(a.identity))continue;
   const group=byActivity.get(a.identity)??[];
   group.push(a);
   byActivity.set(a.identity,group);
@@ -140,8 +203,8 @@ export default function SchedulingPage(){
   const locked=pinned?.[0].identity===identity?pinned:null;
   const resolved=deskBatches(group,plan,choices,state);
   const batches=resolved.filter(batch=>
-   batch.members.some(remaining)||activeBatch===batch.members[0].key||
-   (view!=="Loop"&&batch.keys.length>1&&new Set(batch.keys.map(k=>JSON.stringify(placementPattern(state.weekday,k)))).size>1));
+   reviewIds.has(identity)||batch.members.some(remaining)||activeBatch===batch.members[0].key||
+   (view!=="Loop"&&differs(batch.keys)&&!accepted.has(signature(batch.keys))));
   if(!locked&&!batches.length)continue;
   const subject=(locked??group)[0].subject;
   const groups=deskSubjects.get(subject)??new Map<string,Activity[]>();
@@ -177,7 +240,10 @@ export default function SchedulingPage(){
   document.addEventListener("pointerdown",dismiss);document.addEventListener("keydown",escape);
   return()=>{document.removeEventListener("pointerdown",dismiss);document.removeEventListener("keydown",escape);};
  },[creatingLoop]);
- function showMenu(e:MouseEvent<HTMLButtonElement>,id:string){document.querySelectorAll<HTMLDetailsElement>(".sc-page details[open]").forEach(d=>d.open=false);if(editing===id){setEditing(null);return;}setLoopMenuStage("main");setLoopMoveAmount("all");const r=e.currentTarget.getBoundingClientRect(),width=Math.min(id==="settings"||id.startsWith("day:")?300:220,window.innerWidth-16);const color=getComputedStyle(e.currentTarget).getPropertyValue("--sc-subject").trim();setMenuPosition({left:Math.max(8,Math.min(window.innerWidth-width-8,r.left)),top:Math.max(8,Math.min(window.innerHeight-100,r.bottom+4)),width,color});setEditing(id);}
+ function showMenu(e:MouseEvent<HTMLButtonElement>,id:string){
+  setRoster(null);
+  cardAnchor.current=e.currentTarget.closest(".sc-tile-top")?e.currentTarget:null;
+  document.querySelectorAll<HTMLDetailsElement>(".sc-page details[open]").forEach(d=>d.open=false);if(editing===id){setEditing(null);return;}setLoopMenuStage("main");setLoopMoveAmount("all");const r=e.currentTarget.getBoundingClientRect(),width=Math.min(id==="settings"||id.startsWith("day:")?300:e.currentTarget.closest(".sc-tile-top")?260:220,window.innerWidth-16);const color=getComputedStyle(e.currentTarget).getPropertyValue("--sc-subject").trim();setMenuPosition({left:Math.max(8,Math.min(window.innerWidth-width-8,r.left)),top:Math.max(8,Math.min(window.innerHeight-(cardAnchor.current?360:100),r.bottom+4)),width,color});setEditing(id);}
  function menu(children:ReactNode){return createPortal(<div className="sc-page sc-floating-root"><div ref={menuRef} className="sc-popover" style={{top:menuPosition.top,left:menuPosition.left,width:menuPosition.width,maxHeight:"calc(100dvh - "+(menuPosition.top+8)+"px)",...(menuPosition.color?{"--sc-subject":menuPosition.color}:{})} as CSSProperties}>{children}</div></div>,document.body);}
 
  function slot(target:string,valid:boolean,onDrop:(e:DragEvent)=>void){return <div aria-hidden="true" className={"sc-drop-slot"+(dragging&&valid?" sc-slot-ready":"")+(dropTarget===target&&valid?" sc-slot-active":"")} onDragOver={e=>{if(!panelDrag)targetOver(e,target,valid);}} onDragLeave={()=>setDropTarget(v=>v===target?"":v)} onDrop={onDrop}/>;}
@@ -208,17 +274,52 @@ export default function SchedulingPage(){
   return <div className="sc-card-preferences">{cardDetails.guidance&&cardGuidance(key,scope)}{cardDetails.arrangement&&<span className="sc-card-arrangement" title={"Arrangement preference in My Plan: "+found.a.arrangement} aria-label={"Arrangement preference: "+found.a.arrangement}>{found.a.arrangement==="Review"?"Review":<ArrangementSymbol value={found.a.arrangement==="Combined"?"Combined":"Separate"} size={16}/>}</span>}</div>;
  }
  function durationMenu(key:string){return menu(<div className="sc-inline-menu"><label>Minutes per lesson<input type="number" min={1} max={1440} value={duration(key)} onChange={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>=1&&n<=1440)setState(s=>changeIntent(s,key,{minutes:n}));}}/></label><small>Applies throughout the recurring schedule.</small><button type="button" onClick={()=>{setState(s=>changeIntent(s,key,{minutes:undefined}));setEditing(null);}}>Use recommended time ({lookup.get(key)?.r.minutes??"—"}m)</button><button type="button" onClick={()=>setEditing(null)}>Done</button></div>);}
+ function editStudents(card:Card){
+  const source=lookup.get(card.key);
+  if(!source)return null;
+  return <button type="button" onClick={()=>{
+   setRoster({card,activity:source.a,rowId:source.r.id});
+   setLoopMenuStage("students");
+  }}>Add / edit students <span aria-hidden="true">›</span></button>;
+ }
+ function rosterScreen(source:Source){
+  const {activity,card}=source;
+  const context=activity.contexts[0];
+  const course=plan.courses.find(c=>c.courseId===context.courseId);
+  const topic=course?.topics.find(t=>t.topicId===context.topicId&&context.topicId!==context.courseId);
+  function back(){
+   setRoster(null);setLoopMenuStage("main");
+   if(!lookup.has(card.key))setEditing(null);
+  }
+  function added(ids:string[]){
+   const batch=ids.map(studentId=>({...source,studentId,id:id()}));
+   setRequests(old=>old.concat(batch));
+  }
+  return createPortal(<div ref={menuRef} className="priority-control-popover floating-choice-menu student-editor-popup sc-card-roster"
+    role="group" aria-label={"Students: "+activity.title}
+    style={{position:"fixed",top:menuPosition.top,left:menuPosition.left,width:menuPosition.width,maxHeight:"calc(100dvh - "+(menuPosition.top+8)+"px)",overflowY:"auto",zIndex:10019}}>
+    <div className="student-editor-popup-title">{activity.title} · {"day" in card?card.day+" "+card.section:"Loop"}</div>
+    {course&&topic?<SharedTopicStudentEditor nestedScreen topicEditionId={topic.topicEditionId} currentCourseId={course.courseId}
+      onAssigned={(_,ids)=>added(ids)} onClose={back} onCancel={back}/>:
+      course?<StudentAssignmentEditor nestedScreen course={course} onAssigned={added} onClose={back} onCancel={back}/>:
+      <button type="button" onClick={()=>setEditing(null)}>Close</button>}
+  </div>,document.body);
+ }
  function weekdayCard(p:WeekdayPlacement,studentId:string,scope="main"){
   const open=editing===scope+":"+p.id;
   return <article className={"sc-tile"+(dropTarget===scope+":w:"+p.id?" sc-card-target":"")} style={tint(p.key)} key={p.id} draggable={!open} onDragStart={e=>startDrag(e,"weekday",p.id)} onDragEnd={endDrag} onDragOver={e=>targetOver(e,scope+":w:"+p.id,canDay(studentId))} onDrop={e=>dropDay(e,p.day,p.section,studentId,p.id)}>
    <div className="sc-tile-top"><span className="sc-grip" title="Drag to move" aria-hidden="true">⠿</span><strong>{titleFor(p.key)}</strong><button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,scope+":"+p.id)}>⋯</button><button className="sc-remove" type="button" aria-label={"Remove "+titleFor(p.key)} onClick={()=>{setState(s=>removeWeekday(s,p.id));setEditing(null);}}>×</button></div>
    <div className="sc-card-footer"><button type="button" className="sc-more sc-inline-pref" onClick={e=>showMenu(e,"card-time:"+scope+":"+p.id)} aria-label="Edit activity duration">{duration(p.key)} min</button>{cardPreferences(p.key,scope+":"+p.id)}</div>{editing==="card-time:"+scope+":"+p.id&&durationMenu(p.key)}
-   {open&&menu(<div className="sc-tile-actions">
+   {open&&!roster&&menu(loopMenuStage==="main"?<div className="sc-loop-action-menu">
+    {editStudents(p)}
+    <button type="button" onClick={()=>setLoopMenuStage("move")}>Move <span aria-hidden="true">›</span></button>
+    <button type="button" onClick={()=>{setState(s=>removeWeekday(s,p.id));setEditing(null);}}>Remove</button>
+   </div>:<div className="sc-tile-actions">
+    <button className="sc-action-back" type="button" onClick={()=>setLoopMenuStage("main")}>‹ Move</button>
     <select aria-label={"Day for "+titleFor(p.key)} value={p.day} onChange={e=>{const d=e.target.value;setState(s=>moveWeekday(s,p.id,d,p.section));setEditing(null);}}>{weekdays.map(d=><option key={d}>{d}</option>)}</select>
     <button type="button" onClick={()=>{setState(s=>moveWeekday(s,p.id,p.day,p.section==="Morning"?"Afternoon":"Morning"));setEditing(null);}}>Move to {p.section==="Morning"?"afternoon":"morning"}</button>
     <button type="button" aria-label="Move earlier" onClick={()=>setState(s=>reorderWeekday(s,p.id,-1))}>↑</button>
     <button type="button" aria-label="Move later" onClick={()=>setState(s=>reorderWeekday(s,p.id,1))}>↓</button>
-    <button type="button" onClick={()=>{setState(s=>removeWeekday(s,p.id));setEditing(null);}}>Remove</button>
    </div>)}
   </article>;
  }
@@ -228,8 +329,9 @@ export default function SchedulingPage(){
   return <article className={"sc-tile"+(dropTarget==="l:"+p.id?" sc-card-target":"")} key={p.id} draggable={!open} onDragStart={e=>startDrag(e,"loop",p.id,ids)} onDragEnd={endDrag} onDragOver={e=>targetOver(e,"l:"+p.id,canLoop(studentId,p.loopId))} onDrop={e=>dropLoop(e,p.loopId,p.id,studentId)}>
   <div className="sc-tile-top"><span className="sc-grip" title="Drag to move" aria-hidden="true">⠿</span>{p.loopId!==dailyWorkId&&<div className="sc-loop-checks">{group.map((entry,j)=>{const k=entry.id;return <input key={k} type="checkbox" aria-label={titleFor(p.key)+" "+"instance "+(j+1)+" complete"} checked={!!loopChecks[k]} onChange={e=>setLoopChecks(old=>({...old,[k]:e.target.checked}))}/>;})}</div>}<strong><button type="button" className="sc-more sc-inline-pref sc-loop-minutes" aria-label="Edit activity duration" onClick={e=>showMenu(e,"loop-time:"+p.id)}>{duration(p.key)}m</button> {titleFor(p.key)}</strong>{p.loopId===dailyWorkId&&<div className="sc-loop-checks">{group.map((entry,j)=>{const k=entry.id;return <input key={k} type="checkbox" aria-label={titleFor(p.key)+" "+"instance "+(j+1)+" complete"} checked={!!loopChecks[k]} onChange={e=>setLoopChecks(old=>({...old,[k]:e.target.checked}))}/>;})}</div>}<button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,p.id)}>⋯</button><button className="sc-remove" type="button" aria-label={"Remove "+titleFor(p.key)} onClick={e=>{if(ids.length===1){setState(s=>removeLoopEntry(s,p.id));setEditing(null);}else if(open){setLoopMenuStage("remove");}else{showMenu(e,p.id);setLoopMenuStage("remove");}}}>×</button></div>
   {cardPreferences(p.key,"loop:"+p.id)}{editing==="loop-time:"+p.id&&durationMenu(p.key)}
-  {open&&menu(<div className="sc-loop-action-menu">
+  {open&&!roster&&menu(<div className="sc-loop-action-menu">
    {loopMenuStage==="main"?<>
+    {editStudents(p)}
     {(group.length>1||(splitGroups[panelKey(p.loopId,studentForKey(p.key))]??[]).includes(p.key))&&<button type="button" onClick={()=>{const k=panelKey(p.loopId,studentForKey(p.key));setSplitGroups(v=>({...v,[k]:group.length>1?[...new Set([...(v[k]??[]),p.key])]:(v[k]??[]).filter(x=>x!==p.key)}));setEditing(null);}}>{group.length>1?"Separate":"Combine"}</button>}
     <button type="button" onClick={()=>setLoopMenuStage("move")}>Move <span aria-hidden="true">›</span></button>
     <button type="button" onClick={()=>{if(ids.length===1){setState(s=>removeLoopEntry(s,p.id));setEditing(null);}else setLoopMenuStage("remove");}}>Remove <span aria-hidden="true">›</span></button>
@@ -424,22 +526,44 @@ export default function SchedulingPage(){
    <button type="button" className="sc-more sc-settings-trigger" aria-label="Schedule settings" aria-expanded={editing==="settings"} onClick={e=>{setSettingsPage("menu");showMenu(e,"settings");}}><Settings size={18}/></button>
    {editing==="settings"&&menu(<div className="sc-inline-menu">{settingsPage==="menu"?<><strong>Settings</strong><button type="button" onClick={()=>setSettingsPage("days")}>Schedule Days</button><button type="button" onClick={()=>setSettingsPage("cards")}>Card Details</button></>:<><button type="button" onClick={()=>setSettingsPage("menu")}>‹ Settings</button>{settingsPage==="days"?<><strong>Schedule Days</strong><small>Hide days without changing your schedule. Disable a day to remove it from your school week.</small><div className="sc-school-days">{allDays.map(d=>{const enabled=enabledDays.includes(d),visible=enabled&&!hiddenDays.includes(d),count=state.weekday.filter(p=>p.day===d).length;return <div className="sc-school-day" key={d}><button className="sc-day-visibility" type="button" title={visible?"Hide "+d:"Show "+d} aria-label={visible?"Hide "+d:"Show "+d} disabled={!enabled||(visible&&weekdays.length===1)} onClick={()=>{setHiddenDays(v=>visible?[...v,d]:v.filter(x=>x!==d));setQuickLook(null);}}><strong>{d}</strong><span>{visible?<Eye size={15}/>:<EyeOff size={15}/>} {enabled?(visible?"Hide":"Show"):"Disabled"}</span></button><button type="button" className={enabled?"sc-disable-day":""} disabled={enabled&&schoolDays.length===1} onClick={()=>{if(!enabled){setEnabledDays(v=>[...v,d]);setHiddenDays(v=>v.filter(x=>x!==d));return;}setConfirmation({title:"Disable "+d+"?",message:count?count+" scheduled activities will return to the Scheduling Desk. Your course choices will not change.":"This day will no longer be available for scheduling.",action:"Disable "+d,apply:()=>{setState(s=>({...s,weekday:s.weekday.filter(p=>p.day!==d)}));setEnabledDays(v=>v.filter(x=>x!==d));setHiddenDays(v=>{const next=v.filter(x=>x!==d);const remaining=schoolDays.filter(x=>x!==d);return remaining.every(x=>next.includes(x))?next.filter(x=>x!==remaining[0]):next;});setQuickLook(null);}});}}>{enabled?"Disable":"Enable"}</button></div>;})}</div></>:<><strong>Card Details</strong><label className="sc-settings-option"><input type="checkbox" checked={cardDetails.guidance} onChange={e=>{const guidance=e.target.checked;setCardDetails(v=>({...v,guidance}));}}/>{guidanceGlyph("Guided")} Guidance</label><label className="sc-settings-option"><input type="checkbox" checked={cardDetails.arrangement} onChange={e=>{const arrangement=e.target.checked;setCardDetails(v=>({...v,arrangement}));}}/><ArrangementSymbol value="Combined" size={17}/> Arrangement</label></>}</>}</div>)}
    <button type="button" aria-expanded={showTotals} onClick={()=>setShowTotals(v=>!v)}>Time Summary</button>
+  {(reviewIds.size>0||reviewOnly)&&<div className="sc-review-strip" role="status">
+   <TriangleAlert size={15} aria-hidden="true"/>
+   <button type="button" aria-pressed={reviewOnly} onClick={()=>{
+    if(!reviewOnly){
+     setDesk(true);setStudent("");setDeskClosed([]);
+     if(view==="Loop"&&hasDayConflict)setView("Weekly");
+     requestAnimationFrame(()=>{
+      const list=document.querySelector(".sc-desk-list");
+      list?.scrollTo(0,0);
+      list?.scrollIntoView({block:"nearest"});
+     });
+    }
+    setReviewOnly(!reviewOnly);
+   }}>{reviewOnly?"Show all activities":"Review activities ("+reviewIds.size+")"}</button>
+   {reviewOnly&&!reviewIds.size&&<span>All caught up</span>}
+  </div>}
    {!desk&&<button type="button" className="sc-show-desk" aria-expanded={false} onClick={()=>setDesk(true)}>Show Scheduling Desk{student?" · "+plan.students.find(s=>s.id===student)?.displayName:""}</button>}
   </div>
   {issues.filter(i=>!student||i.studentId===student).map((i,n)=><p className="sc-preview" key={n}>{catalog.courses.find(c=>c.id===i.courseId)?.title??i.courseId}: {i.message}</p>)}
+  {editing&&roster&&rosterScreen(roster)}
+  {notices.map(n=><div className="sc-review-strip" key={n.identity+n.studentId}>
+   <span>{n.title} · {plan.students.find(s=>s.id===n.studentId)?.displayName} · {n.reason}</span>
+   <button type="button" onClick={()=>setNotices(old=>old.filter(x=>x!==n))}>Dismiss</button>
+  </div>)}
   {plan.error&&<p role="alert">{plan.error}</p>}
   {held>0&&<p className="sc-preview" role="status">{held} practice placement{held===1?" is":"s are"} set aside. Restoring the assignment during this visit brings matching placements back.</p>}
   <div className={"sc-layout"+(desk?"":" sc-no-desk")}>
   {desk&&<aside className="sc-desk" aria-label="Scheduling Desk">
    <div className="sc-desk-tools"><div className="sc-desk-heading"><h2>Scheduling Desk</h2><button type="button" className="sc-hide-desk" aria-label="Hide Scheduling Desk" title="Hide Scheduling Desk" aria-expanded={true} onClick={()=>setDesk(false)}>×</button></div>
-   <label className="sc-filter">Student <select value={student} onChange={e=>setStudent(e.target.value)}><option value="">All students</option>{plan.students.map(s=><option key={s.id} value={s.id}>{s.displayName} · Grade {s.gradeLevel??"not set"}</option>)}</select></label>
+   <label className="sc-filter">Student <select value={student} onChange={e=>{setReviewOnly(false);setStudent(e.target.value);}}><option value="">All students</option>{plan.students.map(s=><option key={s.id} value={s.id}>{s.displayName} · Grade {s.gradeLevel??"not set"}</option>)}</select></label>
    <label className="sc-completed-toggle"><input type="checkbox" checked={showCompleted} onChange={e=>setShowCompleted(e.target.checked)}/> Show completed</label></div><div className="sc-desk-list">
-   {!deskSubjects.size&&<p className="sc-empty">No remaining activities match this view. Show completed to review intentions.</p>}
+   {!deskSubjects.size&&!reviewOnly&&<p className="sc-empty">No remaining activities match this view. Show completed to review intentions.</p>}
    {[...deskSubjects].map(([subject,groups])=><section key={subject} style={{"--sc-subject":subjectColor(subject)} as CSSProperties}><button type="button" className="sc-picker-subject" aria-expanded={!deskClosed.includes(subject)} onClick={()=>setDeskClosed(v=>v.includes(subject)?v.filter(x=>x!==subject):[...v,subject])}>{subject}<span>{deskClosed.includes(subject)?"+":"−"}</span></button>{(!deskClosed.includes(subject))&&[...groups].map(([identity,group])=>{
     const sources=pinned?.[0].identity===identity?pinned:byActivity.get(identity)!;
     const batches=batchesById.get(identity)!;
-    const keys=group.flatMap(a=>{const rr=selectedRows(a);return rr.length===1&&!(a.method==="Choose one"&&!choices[a.key])&&readyRow(a,rr[0])&&available(intentKey(a.key,rr[0].id),rr[0])?[intentKey(a.key,rr[0].id)]:[];});return <div className={"sc-desk-group"+(dragging&&drag.current?.kind==="group"&&drag.current.id===identity?" sc-group-dragging":"")} key={identity}><div className="sc-shared-heading"><strong title={sources[0].title}>{sources[0].title}</strong>{view!=="Loop"&&keys.length>1&&batches.length>1&&<span className="sc-group-drag" draggable onDragStart={e=>startDrag(e,"group",identity,keys)} onDragEnd={endDrag} title="Drag to add one placement for each eligible student">⠿ All ({keys.length})</span>}</div>
+    const keys=group.flatMap(a=>{const rr=selectedRows(a);return rr.length===1&&!(a.method==="Choose one"&&!choices[a.key])&&readyRow(a,rr[0])&&available(intentKey(a.key,rr[0].id),rr[0])?[intentKey(a.key,rr[0].id)]:[];});return <div className={"sc-desk-group"+(dragging&&drag.current?.kind==="group"&&drag.current.id===identity?" sc-group-dragging":"")} key={identity}><div className="sc-shared-heading"><strong title={sources[0].title}>{sources[0].title}</strong>
     <DeskPlanTools activities={sources} pin={active=>setPinned(active?sources:null)}/>
+    {view!=="Loop"&&keys.length>1&&batches.length>1&&<span className="sc-group-drag" draggable onDragStart={e=>startDrag(e,"group",identity,keys)} onDragEnd={endDrag} title="Drag to add one placement for each eligible student">⠿ All ({keys.length})</span>}</div>
     {batches.map(batch=>{
      const individual=batch.members.map(a=>{
     const selected=choices[a.key]??"";
@@ -447,7 +571,7 @@ export default function SchedulingPage(){
     return <article className="sc-activity" key={a.key}>
      {(a.method==="Choose one"&&!selected)&&<small>{a.studentName}</small>}
      {a.method==="Choose one"&&!selected&&<label className="sc-choice">Recommendation<select value={selected} onChange={e=>setChoices(c=>({...c,[a.key]:e.target.value}))}><option value="">Choose a recommendation…</option>{rows.map(r=><option key={r.id} value={r.id}>{r.gradeBand?"Grades "+r.gradeBand+" · ":""}{r.text}{a.recommendedIds.includes(r.id)?" · Recommended":""}</option>)}</select></label>}
-     {rows.filter(r=>(a.method!=="Choose one"||r.id===selected)&&(showCompleted||batch.members.length>1||editing==="day:"+intentKey(a.key,r.id)||deskAvailable(intentKey(a.key,r.id),r))).map(r=>{
+     {rows.filter(r=>(a.method!=="Choose one"||r.id===selected)&&(showCompleted||reviewOnly||batch.members.length>1||editing==="day:"+intentKey(a.key,r.id)||deskAvailable(intentKey(a.key,r.id),r))).map(r=>{
       const key=intentKey(a.key,r.id),intent=state.intentions[key],minutes=intent?.minutes??r.minutes,weekly=intent?.weekly??r.weekly;
       const section=intent?.section??(r.period==="_"?"Afternoon":"Morning");
       const count=(view==="Loop"?state.entries:state.weekday).filter(p=>p.key===key).length;
@@ -470,7 +594,8 @@ export default function SchedulingPage(){
      });
      if(view==="Loop"||batch.members.length===1)return individual;
      const first=batch.members[0].key;
-     return <CombinedRow key={first} batch={batch} state={state} setState={setState}
+     const pattern=signature(batch.keys);
+     return <CombinedRow acknowledged={accepted.has(pattern)} onKeep={()=>setAccepted(old=>new Set(old).add(pattern))} key={first} batch={batch} state={state} setState={setState}
        onOpen={open=>setActiveBatch(open?first:"")} days={weekdays}
        start={e=>startDrag(e,"group",identity,batch.keys)} end={endDrag}>{individual}</CombinedRow>;
     })}</div>;})}</section>)}

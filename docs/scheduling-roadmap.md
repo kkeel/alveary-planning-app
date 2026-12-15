@@ -347,3 +347,13 @@ In All students, compatible Combined participants share one weekday desk row. El
 Assignments, priorities and arrangements save to My Plan. Placements, recommendation choices and timing edits remain practice data. Inactive placements are excluded from totals and held for reinstatement during the visit. Loop allocation remains individual. Multi-recommendation activity bundling and persistent shared schedule sessions remain follow-ups.
 
 Verification included production build, grouping and alignment tests, loop regressions, and Chromium sample-data tests at 360 and 1100 pixels. Verify authenticated persistence, real shared topic choices and drag-and-drop on the deployed preview.
+
+### Compact desk and activity editing (PR 318)
+
+Keep the subject as the strongest highlight. Put smaller priority, arrangement and student actions next to the activity title. Keep the parent selector for activities from multiple courses. Combined students share an unshaded line with a 12px group symbol.
+
+Use the activity ellipsis in Weekly, Daily, Checklist, Agenda and Loops to edit students, move or remove. The student screen uses the standard roster with group and new student screens. Assigning from a weekday card places newly assigned students on that day in the same section when the recommendation fits. Existing matching placements are reused. Other days remain untouched. Assigning from a loop uses its existing allocation rules and respects student-specific destinations. Assignments save to My Plan. Occurrences remain practice data.
+
+The toolbar counts unresolved combined weekday differences across all students, plus exceptions from card assignment. Review opens the desk and shows affected activities including completed work. Keep different days acknowledges that particular group and placement pattern for the visit. Assignment exception notices can be dismissed after review.
+
+Verified production build, scheduling tests and sample-data browser checks across five formats. Verify live shared-topic contexts, long names and authenticated saves after deployment.
