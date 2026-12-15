@@ -20,6 +20,7 @@ import { selectionTopicCount } from "./planning-topic-sections.mjs";
 import { toggleThinkCourse } from "./think-tank-accordion.mjs";
 import { pendingIdeaCount, topicIsThinkTankIdea } from "../courses/list-row-status.mjs";
 import StudentAssignmentEditor from "./StudentAssignmentEditor";
+import StudentEditorPopup from "./StudentEditorPopup";
 import CourseInfoDisclosure from "./CourseInfoDisclosure";
 import PlanningScheduleGradeMeta, {hasCourseDetails} from "./PlanningScheduleGradeMeta";
 import DetailViewSwitch from "./DetailViewSwitch";
@@ -408,7 +409,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
                           In My Plan
                         </span>}
                         {assigningId === idea.id && cloud.courses.some(c => c.courseId === idea.id) &&
-                          <div className="pd-assign-in-place">
+                          <StudentEditorPopup anchor={moreButtons.current.get(idea.id)??null} title={idea.title} onDismiss={()=>{setAssigningId(null);setJustPlannedId(null);}}>
                             <StudentAssignmentEditor
                               course={cloud.courses.find(c => c.courseId === idea.id)!}
                               onAssigned={() => {
@@ -425,7 +426,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
                                 focusMyPlan(idea.id);
                               }}
                             />
-                          </div>}
+                          </StudentEditorPopup>}
                         {!custom && <CourseTopicReview parent={idea} mode="think" detailMode={desk.thinkDetails === "detailed" && !infoOpen ? "topics" : desk.thinkDetails}
                           savedChoice={savedChoice}
                           excludedTopicIds={excludedTopicIds}
