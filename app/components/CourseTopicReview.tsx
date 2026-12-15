@@ -9,6 +9,7 @@ import { sortTopicsForCourse } from "../courses/topic-order.mjs";
 import { isTopicAssigned, topicHasAssignedStudent } from "./topic-assignment.mjs";
 import { thinkTankTopicSections, pinTopicWhileEditing } from "./planning-topic-sections.mjs";
 import SharedTopicStudentEditor from "./SharedTopicStudentEditor";
+import StudentEditorPopup from "./StudentEditorPopup";
 import SharedPriorityEditor from "./SharedPriorityEditor";
 import SharedArrangementEditor from "./SharedArrangementEditor";
 import { effectivePlanningPriority, priorityRollup } from "./shared-priority.mjs";
@@ -295,7 +296,7 @@ export default function CourseTopicReview({
         </div>}
       </div>}
       {editing && mode === "plan" && savedChoice && !isRemoved &&
-        <div className="pd-topic-edit-section">
+        <StudentEditorPopup anchor={topicMenuButtons.current.get(topic.id)??null} title={topic.title} onDismiss={()=>{setEditingTopicId(null);onTopicEditingChange?.(false);}}>
           <SharedTopicStudentEditor topicEditionId={topic.editionId}
             currentCourseId={parent.id}
             onClose={sourceCourseId => {
@@ -307,8 +308,8 @@ export default function CourseTopicReview({
               setEditingTopicId(null);
               onTopicEditingChange?.(false);
             }}/>
-        </div>}
-      {planning && linkedTopic && savedChoice && <div className="pd-topic-plan-inline">
+        </StudentEditorPopup>}
+      {planning && linkedTopic && savedChoice && <StudentEditorPopup anchor={topicMenuButtons.current.get(topic.id)??null} title={topic.title} onDismiss={()=>{finishPlanningTopic();onTopicCancel?.();}}>
         <SharedTopicStudentEditor topicEditionId={topic.editionId}
           currentCourseId={parent.id}
           onAssigned={sourceCourseId => onTopicAssigned?.(sourceCourseId)}
@@ -316,7 +317,7 @@ export default function CourseTopicReview({
           onClose={sourceCourseId => {
             finishPlanningTopic(); onTopicDone?.(sourceCourseId);
           }}/>
-      </div>}
+      </StudentEditorPopup>}
     </div>;
   }
 
