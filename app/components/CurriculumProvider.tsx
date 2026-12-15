@@ -1,4 +1,5 @@
 "use client";
+import { ConnectingScreen } from "./ConnectingScreen";
 import {createContext,useContext,useEffect,useState,type ReactNode} from "react";
 import type courseFixture from "../../tests/fixtures/catalog-preview.json";
 import type bookFixture from "../../tests/fixtures/catalog-resources-preview.json";
@@ -29,6 +30,10 @@ export function CurriculumProvider({children}:{children:ReactNode}){
   }
   void load();return()=>{active=false;controller.abort();};
  },[attempt]);
- if(!value)return <div className="alveary-connecting-content" role="status"><h1>{error?"Curriculum temporarily unavailable":"Loading the curriculum"}</h1><p>{error?"Your saved plan is unchanged. Please try again.":"Getting the current school-year courses and books ready."}</p>{error&&<button type="button" onClick={()=>{setError(false);setAttempt(n=>n+1);}}>Try again</button>}</div>;
+ if(!value)return <ConnectingScreen
+   title={error ? "Curriculum temporarily unavailable" : "Loading the curriculum"}
+   message={error ? "Your saved plan is unchanged. Please try again." : "Getting the current school-year courses and books ready."}
+   onRetry={error ? () => { setError(false); setAttempt(n => n + 1); } : undefined}
+ />;
  return <Context.Provider value={value}>{children}</Context.Provider>;
 }
