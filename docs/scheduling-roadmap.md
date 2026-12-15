@@ -379,3 +379,7 @@ Use the combined student icon and names without redundant wording in the activit
 ### Shared scheduling row controls
 
 Combined and individual weekday desk rows use the same five-column grid: student identity, frequency/duration, period, guidance and placement. The count and plus form one accessible quick-add trigger, with subject-specific hover/focus/open states. Completed weekday rows retain the adjustment trigger when displayed; combined Review/Days remains available for divergent placements. Loop rows retain their separate allocation control and existing behavior. Browser and build verification pending.
+
+### Scheduling row optical sizing
+
+Remove the legacy combined-button span flex rule so only student names expand. Normalize combined and individual student text and placement/time typography to 11px, with 13px period icons and fixed 13px square guidance glyphs. CSS-only change; verify visually on deployed schedule desk.
