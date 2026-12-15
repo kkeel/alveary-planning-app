@@ -2042,3 +2042,5 @@
 .pd-think-review .pd-single-topic-sharing:empty { display:none; }
 .pd-think-review .pd-single-topic-sharing:not(:has(.pd-topic-sharing)) { display:none; }
 .pd-think-course-list > .pd-idea > .pd-review.pd-think-review:not(:has(.pd-course-inline-details,.pd-assign-in-place,.pd-topic-review,.pd-plan-added,.pd-topic-sharing)) { display:none; }
+
+.pd-course-shared .pd-shared-topics-label { font-size:0.8em; font-weight:400; }
