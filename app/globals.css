@@ -666,7 +666,10 @@ body .priority-control-popover.floating-icon-menu button:focus-visible {
 }
 
 /* Shared-topic arrangement choices describe the students affected, not database scope. */
-.priority-control-popover.student-centered-arrangement-menu { width:260px; }
+/* Keep the same frame when moving from arrangements to the student roster. */
+.priority-control-popover.floating-choice-menu:is(.student-centered-arrangement-menu, .student-editor-popup) {
+  width:260px; padding:8px;
+}
 .student-centered-arrangement-menu .priority-control-heading { margin-bottom:3px; }
 .student-centered-arrangement-menu .priority-option { align-items:center; gap:9px; padding:8px 7px; }
 .student-centered-arrangement-menu .arrangement-option-copy { display:flex; flex-direction:column; gap:2px; min-width:0; flex:1; }
