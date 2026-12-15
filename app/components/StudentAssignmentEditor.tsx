@@ -129,6 +129,7 @@ export default function StudentAssignmentEditor({
         </button>}
       </div>
     </div>
+    {demo.error&&<p role="alert" className="pd-inline-student-error">{demo.error}</p>}
     <div className="plan-assign-layout">
       <div className="plan-assign-main">
         <div className="plan-group-shortcuts" aria-label="Choose students and set priority">
