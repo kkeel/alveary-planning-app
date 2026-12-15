@@ -66,10 +66,10 @@ test("Separate is the full-strength default and menus handle mixed or shared cho
   assert.match(student,/<UsersRound size=\{size\}/);
   assert.match(student,/normalizedArrangement\(effectiveArrangement/);
   assert.match(shared,/effectiveArrangementSummary\(values\)/);
-  assert.ok(shared.includes('open={open&&(showMenu||needsChoice)}'));
+  assert.ok(shared.includes('open={open&&menuVisible}'));
   assert.ok(shared.includes('shown==="Varied"||topicMenu||eligibilityMenu||courseMenu'));
   assert.ok(shared.includes('plan.setArrangementScope(courseId,item.topicId,'));
-  assert.ok(shared.includes('onEditStudents(triggerRef.current)'));
+  assert.ok(shared.includes('setRoster(true)'));
   assert.match(shared,/Keep shared arrangements/);
   assert.match(shared,/\["Combined","Separate"\]/);
   assert.doesNotMatch(shared,/is-unset/);

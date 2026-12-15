@@ -15,10 +15,11 @@ import {useCurriculum} from "./CurriculumProvider";
  * parent course and its child topic; no cross-parent writes or bulk syncing.
  */
 export default function SharedTopicStudentEditor({
-  topicEditionId, currentCourseId, onAssigned, onClose, onCancel,
+  topicEditionId, currentCourseId, nestedScreen, onAssigned, onClose, onCancel,
 }: {
   topicEditionId: string;
   currentCourseId: string;
+  nestedScreen?: boolean;
   onAssigned?: (courseId: string) => void;
   onClose?: (courseId: string) => void;
   onCancel?: () => void;
@@ -56,7 +57,7 @@ export default function SharedTopicStudentEditor({
       </select>
 
     </div>}
-    <StudentAssignmentEditor key={active.courseId}
+    <StudentAssignmentEditor nestedScreen={nestedScreen} key={active.courseId}
       course={selectedCourse} topicId={active.topicId}
       onAssigned={() => onAssigned?.(active.courseId)}
       onClose={() => onClose?.(active.courseId)}

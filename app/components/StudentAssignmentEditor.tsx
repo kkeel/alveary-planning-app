@@ -11,9 +11,9 @@ import StudentArrangementControl from "./StudentArrangementControl";
 import { effectivePlanningPriority, priorityRollup } from "./shared-priority.mjs";
 
 export default function StudentAssignmentEditor({
-  course, topicId, onAssigned, onClose, onCancel,
+  course, topicId, onAssigned, onClose, onCancel, nestedScreen,
 }: { course: SavedCourse; topicId?: string; onAssigned?: () => void;
-  onClose?: () => void; onCancel?: () => void }) {
+  onClose?: () => void; onCancel?: () => void; nestedScreen?: boolean }) {
   const demo = useDemoPlan();
   const fieldId = useId();
   // One editor and one student UI for both scopes. The clicked parent is always
@@ -81,18 +81,22 @@ export default function StudentAssignmentEditor({
   }
   const groupInput = useRef<HTMLInputElement>(null);
   const groupButton = useRef<HTMLButtonElement>(null);
-  const returning = useRef(false);
+  const studentInput = useRef<HTMLInputElement>(null);
+  const studentButton = useRef<HTMLButtonElement>(null);
+  const returning = useRef<"student"|"group"|null>(null);
   useLayoutEffect(() => {
-    if (groupEditing) {
-      returning.current = true;
-      const popup = groupInput.current?.closest(".student-editor-popup");
+    if (groupEditing || addingStudent) {
+      returning.current = groupEditing ? "group" : "student";
+      const input = groupEditing ? groupInput.current : studentInput.current;
+      const popup = input?.closest(".student-editor-popup");
       if (popup) popup.scrollTop = 0;
-      groupInput.current?.focus({preventScroll:true});
+      input?.focus({preventScroll:true});
     } else if (returning.current) {
-      returning.current = false;
-      groupButton.current?.focus({preventScroll:true});
+      if (returning.current==="group") groupButton.current?.focus({preventScroll:true});
+      else studentButton.current?.focus({preventScroll:true});
+      returning.current = null;
     }
-  }, [groupEditing]);
+  }, [groupEditing,addingStudent]);
 
   function openGroup(group?: PlanningGroup) {
     setAddingStudent(false);
@@ -126,6 +130,45 @@ export default function StudentAssignmentEditor({
   if (topicId && !topicChoice) return <p className="plan-microcopy" role="status">
     This topic isn't included in the saved course. Restore it before assigning students.
   </p>;
+
+  function cancelStudent() {
+    if (studentSaving) return;
+    setStudentName("");
+    setStudentGrade("");
+    setStudentError(null);
+    setAddingStudent(false);
+  }
+
+  if (addingStudent) return <div className="plan-editor" onKeyDown={event=>{
+    if(event.key==="Escape"){
+      event.preventDefault();
+      event.stopPropagation();
+      cancelStudent();
+    }
+  }}>
+    <div className="plan-assign-head">
+      <strong>New student</strong>
+      <button type="button" className="pd-cancel-action" disabled={studentSaving}
+        onClick={cancelStudent}>Cancel</button>
+    </div>
+    <form className="pd-student-inline-form" onSubmit={event => void submitStudent(event)}>
+      <label htmlFor={fieldId+"-student"}>Name or nickname</label>
+      <input ref={studentInput} disabled={studentSaving} id={fieldId+"-student"} value={studentName} maxLength={60} required
+        placeholder="Student's name" onChange={event => setStudentName(event.target.value)}/>
+      <label htmlFor={fieldId+"-grade"}>Grade for 2027–28</label>
+      <select disabled={studentSaving} id={fieldId+"-grade"} value={studentGrade}
+        onChange={event => setStudentGrade(event.target.value)}>
+        <option value="">Decide later</option>
+        <option value="0">Kindergarten</option>
+        {Array.from({length:12},(_,index) => index+1).map(grade =>
+          <option key={grade} value={grade}>Grade {grade}</option>)}
+      </select>
+      <button type="submit" disabled={studentSaving || !studentName.trim()}>
+        {studentSaving ? "Adding…" : "Save student"}
+      </button>
+      {studentError && <span role="alert" className="pd-inline-student-error">{studentError}</span>}
+    </form>
+  </div>;
 
   if (groupEditing) return <div className="plan-editor">
     <div className="plan-assign-head">
@@ -178,10 +221,10 @@ export default function StudentAssignmentEditor({
       <div className="pd-assignment-quick-actions">
         {(onCancel || onClose) && <button type="button" className="pd-cancel-action"
           onClick={() => (onCancel ?? onClose)?.()}
-          title={hasSavedEdits
+          title={nestedScreen ? "Back to arrangement" : hasSavedEdits
             ? "Close editing; earlier changes are already saved"
             : "Cancel editing without changing this assignment"}>
-          {hasSavedEdits ? "Close" : "Cancel"}
+          {nestedScreen ? "Back" : hasSavedEdits ? "Close" : "Cancel"}
         </button>}
         {onClose && <button type="button" className="pd-done-action"
           onClick={finishEditing} title="Finish student editing and save this selection to My Plan">
@@ -213,12 +256,8 @@ export default function StudentAssignmentEditor({
             + Group
           </button>
           <button type="button" className="plan-add-student-action"
-            aria-expanded={addingStudent}
-            onClick={() => {
-              setAddingStudent(value => !value);
-              setStudentError(null);
-            }}>
-            {addingStudent ? "Cancel" : "+ Student"}
+            ref={studentButton} onClick={() => setAddingStudent(true)}>
+            + Student
           </button>
           <SharedPriorityEditor courseId={course.courseId} topicId={topicId ?? null}
             selectedTopicIds={topicId ? [] : course.topics.filter(t => t.included).map(t => t.topicId)}
@@ -226,25 +265,6 @@ export default function StudentAssignmentEditor({
           <SharedArrangementEditor courseId={course.courseId} topicId={topicId ?? null}
             selectedTopicIds={topicId ? [] : course.topics.filter(t => t.included).map(t=>t.topicId)}/>
         </div>
-    {addingStudent && <form className="pd-student-inline-form" onSubmit={event => void submitStudent(event)}>
-      <label htmlFor={fieldId+"-student"}>Name or nickname</label>
-      <input id={fieldId+"-student"} value={studentName} maxLength={60} required
-        placeholder="Student's name" onChange={event => setStudentName(event.target.value)}/>
-      <label htmlFor={fieldId+"-grade"}>Grade for 2027–28</label>
-      <select id={fieldId+"-grade"} value={studentGrade}
-        onChange={event => setStudentGrade(event.target.value)}>
-        <option value="">Decide later</option>
-        <option value="0">Kindergarten</option>
-        {Array.from({length:12},(_,index) => index+1).map(grade =>
-          <option key={grade} value={grade}>Grade {grade}</option>)}
-      </select>
-      <button type="submit" disabled={studentSaving || !studentName.trim()}>
-        {studentSaving ? "Adding…" : "Save student"}
-      </button>
-      {studentError && <span role="alert" className="pd-inline-student-error">{studentError}</span>}
-    </form>}
-
-
         <div className="plan-student-list" aria-label="Assign individual students">
           {demo.students.map(student => {
             const isAssigned=assigned.has(student.id);

@@ -37,7 +37,7 @@ test("Same as inherited priority choices remove redundant overrides",()=>{
 });
 test("Group form replaces the assignment editor until saved or canceled",()=>{
  assert.match(assignment,/if \(groupEditing\) return [\s\S]*?<form className="plan-group-form"[\s\S]*?<\/form>[\s\S]*?return <div className="plan-editor">/);
- assert.match(assignment,/groupInput.current\?\.focus/);
+ assert.match(assignment,/input\?\.focus/);
  assert.match(assignment,/groupButton.current\?\.focus/);
 });
 test("Course list supports two columns before three, with narrow one-column desk",()=>{

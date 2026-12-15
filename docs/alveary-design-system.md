@@ -289,3 +289,9 @@ When the mini book ledger is the direct child of the desk body, remove the commo
 
 ### Sticky overview return and menu surfaces
 Portaled organization/display menus use an explicit opaque approved surface because book-scoped tokens do not inherit through the portal. While the expanded overview is scrolled behind its sticky heading, show the compact summary and downward chevron; a click returns the desk scroller to the overview without changing the saved collapse preference. Clicking a deliberately collapsed heading expands it and returns to the top. The ledger begins with 10px of spacing that scrolls with its content, not with the sticky toolbar.
+
+### One popover with multiple screens
+
+For related planning tasks, keep the same anchored window and replace its contents as the member moves through each step. Save or Done returns one level with updated data. Back, Cancel and Escape return one level without submitting the active draft. Preserve autosaved choices. A failed form submission keeps the draft and error visible. Return keyboard focus to the previous control. Direct entry opens at the requested screen, so closing a directly opened roster never introduces an arrangement screen.
+
+For example, open Arrangement, choose Assign students, then choose + Student. Save student returns to the roster for assignment. Done returns to the updated arrangement, even if the new assignments change which teaching options are available.

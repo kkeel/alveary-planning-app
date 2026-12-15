@@ -86,7 +86,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
   useEffect(() => {
     if (!drawerOpen) return;
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setDrawerOpen(false);
+      if (event.key === "Escape" && !document.querySelector(".student-editor-popup")) setDrawerOpen(false);
     }
     document.addEventListener("keydown", onKey);
     const oldOverflow = document.body.style.overflow;
@@ -333,10 +333,9 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
                         {savedChoice && <SharedPriorityEditor courseId={idea.id}
                           selectedTopicIds={selectedTopicIds}/>}
                         {savedChoice && <SharedArrangementEditor courseId={idea.id}
-                          onEditStudents={anchor=>{
-                            openThinkForAssignment(idea.id,anchor);
-                            setAssigningId(idea.id);
-                          }}
+                          studentTitle={idea.title}
+                          onStudentSession={active=>setJustPlannedId(active?idea.id:null)}
+                          onStudentAssigned={focusMyPlan}
                           selectedTopicIds={selectedTopicIds}/>}
 
                         <div className="pd-more-anchor">
@@ -439,6 +438,7 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
                               cloud.setTopic(idea.id,topicId,include);
                             else desk.toggleCourseTopic(idea.id,topicId,courseTopics.map(t=>t.id));
                           }}
+                          onTopicEditingChange={active=>setJustPlannedId(active?idea.id:null)}
                           onTopicAssigned={sourceCourseId => {
                             // Editing a shared edition through another parent must
                             // focus THAT course, never the course used to open it.

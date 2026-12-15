@@ -1778,7 +1778,7 @@
   }
 }
 /* Group editing replaces the assignment roster. */
-.student-editor-popup .pd-topic-context-editor:has(.plan-group-form) .pd-topic-context-switch { display:none; }
+.student-editor-popup .pd-topic-context-editor:has(.plan-group-form, .pd-student-inline-form) .pd-topic-context-switch { display:none; }
 .plan-editor .plan-group-form {
   margin:4px 0 11px;
 }
