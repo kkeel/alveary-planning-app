@@ -19,6 +19,7 @@ import PlanningDesk from "../components/PlanningDesk";
 import DetailViewSwitch, { type DetailMode } from "../components/DetailViewSwitch";
 import { useListPosition } from "../components/useListPosition";
 import StudentAssignmentEditor from "../components/StudentAssignmentEditor";
+import StudentEditorPopup from "../components/StudentEditorPopup";
 import SharedTopicStudentEditor from "../components/SharedTopicStudentEditor";
 import SharedPriorityEditor from "../components/SharedPriorityEditor";
 import SharedArrangementEditor from "../components/SharedArrangementEditor";
@@ -194,6 +195,7 @@ function CourseRow({
   const isExpanded = visibleMode !== "compact";
   const showFullDetails = visibleMode === "detailed";
   const disclosureRef = useRef<HTMLButtonElement>(null);
+  const assignmentButtonRef=useRef<HTMLButtonElement>(null);
   const beforeToggleTop = useRef<number | null>(null);
   const detailsId = useId(); // unique for each occurrence, not the shared curriculum ID
   const isCombined = course.type === "Combined Course";
@@ -333,7 +335,7 @@ function CourseRow({
           <SharedArrangementEditor courseId={sourceCourseId}
             topicId={sourceChoice.topicId} selectedTopicIds={nested ? [] : selectedTopicIds}
             compact={nested} disabled={status.excluded}/>
-          <button type="button" className={"planning-icon-control cx-direct-plan-action" +
+          <button ref={assignmentButtonRef} type="button" className={"planning-icon-control cx-direct-plan-action" +
             (status.planActive ? " is-selected" : "") +
             (status.planTone !== "none" ? " is-tone-" + status.planTone : "") +
             (activePlanEditor ? " is-open" : "")}
@@ -361,8 +363,7 @@ function CourseRow({
         </>}
       </div>
     </div>
-    {mode === "plan" && activePlanEditor && <div className="cx-inline-assign" role="region"
-      aria-label={"Assign students for " + course.title}>
+    {mode === "plan" && activePlanEditor && <StudentEditorPopup anchor={assignmentButtonRef.current} title={course.title} onDismiss={onEndPlan}>
       {!canOpenListStudentEditor(parentChoice, course.type, nested) ?
         <p role="status" className="cx-assign-loading">
         Saving the parent course before opening student choices…
@@ -376,7 +377,7 @@ function CourseRow({
             onClose={onEndPlan} onCancel={onEndPlan}/> :
           <StudentAssignmentEditor course={parentChoice}
             onClose={onEndPlan} onCancel={onEndPlan}/>}
-    </div>}
+    </StudentEditorPopup>}
     {canExpand && (showFullDetails || (isExpanded && children.length > 0)) && <div className="cx-course-details" id={detailsId}>
       {showFullDetails && !isCombined && <div className="cx-course-meta">
         {course.schedules.length > 0 && <div className="cx-schedule-list">
