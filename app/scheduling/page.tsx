@@ -308,13 +308,25 @@ export default function SchedulingPage(){
  function intentMenus(key:string,keys:string[],a:Activity,r:Row){
   if(!editing||!["section:","guidance:","time:"].some(prefix=>editing===prefix+key))return null;
   const intent=state.intentions[keys[0]],recommended=recommendedGuidance(r.teacher);
+  const suggestedSection=r.period==="*"?"Morning":r.period==="_"?"Afternoon":null;
+  const selectedSection=intent?.section??suggestedSection??"Morning";
   const guidance=commonGuidance(keys);
   const scope=keys.length>1?" · "+keys.length+" students":"";
   function update(patch:Intent){
    setState(s=>keys.reduce((draft,k)=>changeIntent(draft,k,patch),s));
   }
   return <>
-       {editing==="section:"+key&&menu(<div className="sc-inline-menu"><strong>Preferred section{scope}</strong>{sections.map(section=><button type="button" key={section} onClick={()=>{update({section});setEditing(null);}}>{section==="Morning"?<Sun size={14}/>:<Sunset size={14}/>} {section}</button>)}<small>Applies to new placements.</small></div>)}
+   {editing==="section:"+key&&menu(<div className="sc-inline-menu">
+    <strong>Preferred section{scope}</strong>
+    {sections.map(section=><button type="button" key={section}
+      aria-pressed={section===selectedSection}
+      onClick={()=>{update({section});setEditing(null);}}>
+      {section==="Morning"?<Sun size={14} aria-hidden="true"/>:<Sunset size={14} aria-hidden="true"/>}
+      <span>{section}</span>
+      {section===suggestedSection&&<small className="sc-recommended-label">*Recommended</small>}
+    </button>)}
+    <small>{r.period==="*or_"?"Either time works. ":""}Applies to new placements.</small>
+   </div>)}
        {editing==="guidance:"+key&&menu(<div className="sc-inline-menu"><strong>Guidance{scope}</strong>{(["Guided","Partly Guided","Independent"] as Guidance[]).map(g=><button type="button" key={g} aria-pressed={g===guidance} onClick={()=>{update({guidance:g===recommended?null:g});setEditing(null);}}>{guidanceGlyph(g)} <span>{g}</span>{g===recommended&&<small className="sc-recommended-label">*Recommended</small>}</button>)}{!recommended&&<button type="button" onClick={()=>{update({guidance:null});setEditing(null);}}>Clear choice</button>}</div>)}
        {editing==="time:"+key&&menu(<div className="sc-inline-menu"><strong>Time allotment{scope}</strong><div className="sc-time-fields">{(["weekly","minutes"] as const).map(field=><label key={field}>{field==="weekly"?"Times/week":"Minutes"}<input type="number" min="1" max={field==="weekly"?99:1440} defaultValue={intent?.[field]??r[field]??""} onBlur={e=>{e.target.value=String(intent?.[field]??r[field]??"");}} onChange={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>0&&n<=(field==="weekly"?99:1440))update({[field]:n});}}/></label>)}</div><small>{r.text}</small><button type="button" onClick={()=>{update({weekly:undefined,minutes:undefined});setEditing(null);}}>Use recommendation</button>{keys.length===1&&a.method==="Choose one"&&<button type="button" disabled={[...state.weekday,...state.entries].some(p=>p.key===key)} onClick={()=>{setChoices(c=>({...c,[a.key]:""}));setEditing(null);}}>Change recommendation</button>}</div>)}
   </>;
