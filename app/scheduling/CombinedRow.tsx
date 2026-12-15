@@ -31,7 +31,7 @@ export default function CombinedRow({batch,state,setState,days,controls,children
  return <div className="sc-together">
   <div className="sc-together-line">
    <button type="button" draggable={ready} onDragStart={start} onDragEnd={end}
-     aria-expanded={expanded} title="Show individual scheduling controls" onClick={()=>setExpanded(v=>!v)}>
+     className="sc-combined-student-trigger" aria-expanded={expanded} title="Show individual scheduling controls" onClick={()=>setExpanded(v=>!v)}>
     {ready&&<span className="sc-grip" title="Drag group" aria-hidden="true">⠿</span>}
     <UsersRound size={12} aria-label="Combined"/><span className="sc-group-names">{names}</span>
     <ChevronDown aria-hidden="true" size={11} style={{transform:expanded?"rotate(180deg)":undefined}}/>
@@ -42,7 +42,7 @@ export default function CombinedRow({batch,state,setState,days,controls,children
      onClick={()=>{setSlot(section??"Morning");onOpen(!open);setOpen(!open);}}>{conflict?(acknowledged?"Days":"Review"):count+"/"+(weekly??"—")+" +"}</button>
   </div>
   <FloatingChoiceMenu open={open} triggerRef={trigger} onDismiss={close} id={id}
-    className="sc-combined-menu" label={"Schedule "+names}>
+    className="sc-combined-menu sc-page" label={"Schedule "+names}>
    <strong>{members[0].title}</strong>
    {conflict?<>
     <p className="sc-review-reason"><CalendarDays size={15} aria-hidden="true"/>{reason}</p>
@@ -77,13 +77,16 @@ export default function CombinedRow({batch,state,setState,days,controls,children
      {["Morning","Afternoon"].map(value=><button key={value} className="priority-option" type="button"
       aria-pressed={slot===value} onClick={()=>setSlot(value)}>{value}</button>)}
     </div>
+    <div className="sc-day-counters" style={{gridTemplateColumns:"repeat("+days.length+",minmax(0,1fr))"}}>
     {days.map(day=>{
      const n=groups[0].pattern.filter(p=>p===day+" · "+slot).length;
-     return <div className="sc-combined-day" key={day}><span>{day}</span>
-      <button type="button" disabled={!n} aria-label={"Remove one on "+day} onClick={()=>adjust(day,false)}>−</button>
-      {n}<button type="button" disabled={!ready} aria-label={"Add everyone on "+day} onClick={()=>adjust(day,true)}>+</button>
+     const label=day==="Thursday"?"Th":day==="Saturday"?"Sa":day==="Sunday"?"Su":day.slice(0,1);
+     return <div className={"sc-day-counter"+(n?" has-placements":"")} key={day}>
+      <button type="button" className="sc-day-chip" aria-pressed={n>0} disabled={!n&&!ready} onClick={()=>{if(!n)adjust(day,true);}} aria-label={day+(n?" — "+n+" scheduled":" — add everyone")}>{label}{n>1&&<small className="sc-day-badge">{n}</small>}</button>
+      <div className="sc-day-adjust">{n>0&&<><button type="button" aria-label={"Remove one on "+day} onClick={()=>adjust(day,false)}>−</button><button type="button" disabled={!ready} aria-label={"Add everyone on "+day} onClick={()=>adjust(day,true)}>+</button></>}</div>
      </div>;
     })}
+    </div>
     <button className="priority-option" type="button" onClick={close}>Done</button>
    </>}
   </FloatingChoiceMenu>
