@@ -757,3 +757,14 @@
 /* Keep Quick Look button dimensions and heading alignment unchanged. */
 .sc-look-button > svg.lucide-search {width:10px;height:10px;margin:2px}
 .sc-totals td button > svg.lucide-search {width:10px;height:10px;margin:1px}
+
+/* Match Planning Desk subject disclosure hover and keyboard focus, rather than the generic green button hover. */
+.sc-page button.sc-picker-subject:hover:not(:disabled),
+.sc-page button.sc-picker-subject:focus-visible {
+  background:color-mix(in srgb,var(--sc-subject,#6c866e) 23%,white);
+  color:color-mix(in srgb,var(--sc-subject,#6c866e) 75%,#25372c);
+  border-color:var(--sc-subject,#6c866e);
+  text-decoration:none;
+}
+.sc-page button.sc-picker-subject:hover:not(:disabled)>span,
+.sc-page button.sc-picker-subject:focus-visible>span {color:inherit}

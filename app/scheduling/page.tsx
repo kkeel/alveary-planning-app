@@ -415,10 +415,13 @@ export default function SchedulingPage(){
   const key=intentKey(a.key,r.id),minutes=duration(key);
   if(minutes<=0)return;
   const newId=id();
-  setPickerNotice("Added "+a.title);
+  const next=picker.loopId
+   ?allocateLoopInstances(practice,newId,key,picker.loopId,practice.intentions[key]?.weekly??r.weekly)
+   :picker.day&&picker.section?addWeekday(practice,newId,key,picker.day,picker.section):practice;
+  if(next===practice){setPickerNotice("Unable to add this activity. Please try another activity.");return;}
+  setState(next);
   if(a.method==="Choose one")setChoices(c=>({...c,[a.key]:r.id}));
-  if(picker.loopId){const loopId=picker.loopId;setState(s=>allocateLoopInstances(s,newId,key,loopId,s.intentions[key]?.weekly??r.weekly));}
-  else if(picker.day&&picker.section){const d=picker.day,section=picker.section;setState(s=>addWeekday(s,newId,key,d,section));}
+  setPicker(null);
  }
  function pickerRows(a:Activity){
   const selected=choices[a.key];
