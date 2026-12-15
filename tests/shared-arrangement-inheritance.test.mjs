@@ -193,3 +193,15 @@ test("Teaching groups reflect real participants and preserve intended singleton 
  const alone=topicTeachingGroups([courses[0]],joined.sharedArrangements,[],students,"a","p");
  assert.equal(alone[0].combined,false);
 });
+
+import {courseTeachingGroups} from "../app/components/arrangement-inheritance.mjs";
+test("Course summary groups standalone and consistently combined courses, retaining partial assignments",()=>{
+ const students=["AJ","Troy","Hannah"].map(id=>({id,displayName:id}));
+ const a={courseId:"a",studentIds:students.map(s=>s.id),topics:[],overrides:[]};
+ const shared=[{courseId:"a",topicId:null,arrangement:"Combined"}];
+ assert.deepEqual(courseTeachingGroups([a],shared,[],students,"a").map(g=>[g.combined,g.students.length]),[[true,3]]);
+ const records=[{courseId:"a",topicId:null,studentId:"Hannah",arrangement:"Separate"}];
+ assert.deepEqual(courseTeachingGroups([a],shared,records,students,"a").map(g=>[g.combined,g.students.length]),[[true,2],[false,1]]);
+ const b={...a,topics:[{topicId:"p",topicEditionId:"p",included:true},{topicId:"q",topicEditionId:"q",included:true}],overrides:[{topicId:"q",studentId:"Hannah",assigned:false}]};
+ assert.deepEqual(courseTeachingGroups([b],shared,[],students,"a").map(g=>[g.combined,g.students.length]),[[true,2],[false,1]]);
+});
