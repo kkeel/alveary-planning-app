@@ -360,6 +360,6 @@ Verified production build, scheduling tests and sample-data browser checks acros
 
 ### Scheduling desk controls and review (PR 319)
 
-The title ellipsis exposes priority, arrangement and roster actions, including the course selector where needed. A combined row has a grip when draggable. Use the time, section and guidance controls for everyone shown in that row. Expand names for individual changes. Changing preferred section affects future placements. Matching actual schedules share one Review choice with all participant names, retaining repeated placements. Review distinguishes different days, different times of day and missing placements.
+The pencil beside each title exposes priority, arrangement and roster actions, including the course selector where needed. A combined row has a grip when draggable. Use the time, section and guidance controls for everyone shown in that row. Expand names for individual changes. Changing preferred section affects future placements. Matching actual schedules share one Review choice with all participant names, retaining repeated placements. Review distinguishes different days, different times of day and missing placements.
 
 Activity actions use icons and show chevrons only for a further screen. Single removal remains immediate. Browser checks on sample data covered expanding controls, applying preferences to three students, weekday group drag, Move and resolving two schedule choices for three students.

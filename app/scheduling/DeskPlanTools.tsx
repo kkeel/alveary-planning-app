@@ -1,5 +1,5 @@
 import {useRef,useState} from "react";
-import {Ellipsis,UserRoundPen,X} from "lucide-react";
+import {Pencil,UserRoundPen,X} from "lucide-react";
 import {useDemoPlan} from "../components/DemoPlanContext";
 import {useCurriculum} from "../components/CurriculumProvider";
 import {coursePriorityRollup,topicPriorityRollup} from "../components/shared-priority.mjs";
@@ -34,10 +34,10 @@ export default function DeskPlanTools({activities,pin}:{activities:Activity[];pi
  function close(){setEditing(false);pin(false);anchor.current?.focus({preventScroll:true});}
  return <div className="sc-plan-tools" role="group" aria-label={"My Plan for "+title}>
   <button type="button" className="planning-icon-control sc-plan-disclosure"
-    aria-expanded={expanded} aria-label={"Planning options for "+title}
-    title={expanded?"Close planning options":"Priority, arrangement and students"}
+    aria-expanded={expanded} aria-label={(expanded?"Close planning options for ":"Edit planning options for ")+title}
+    title={expanded?"Close planning options":"Edit priority, arrangement and students"}
     onClick={()=>setExpanded(!expanded)}>
-    {expanded?<X size={14}/>:<Ellipsis size={15}/>}
+    {expanded?<X size={14}/>:<Pencil size={15}/>}
   </button>
   {expanded&&<>
   {contexts.size>1?<select aria-label={"Parent course for "+title} value={courseId} onChange={e=>setSelected(e.target.value)}>
