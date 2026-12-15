@@ -768,3 +768,44 @@
 }
 .sc-page button.sc-picker-subject:hover:not(:disabled)>span,
 .sc-page button.sc-picker-subject:focus-visible>span {color:inherit}
+
+/* One subject disclosure language across planning, scheduling and activity selection. */
+.sc-page .sc-desk button.sc-picker-subject,
+.sc-page .sc-picker-list button.sc-picker-subject {
+  display:flex;align-items:center;justify-content:flex-start;gap:8px;
+  border:0;border-radius:0;box-shadow:inset 3px 0 0 color-mix(in srgb,var(--sc-subject) 60%,white);
+  background:color-mix(in srgb,var(--sc-subject) 10%,white);
+  color:#465b47;font-size:12px;font-weight:600;padding:11px 12px;
+  margin:8px 0 4px;text-align:left;
+}
+.sc-picker-subject strong {flex:1;min-width:0;font-weight:600}
+.sc-picker-subject>span {font-size:11px;color:#869687;font-weight:400}
+.sc-page .sc-desk button.sc-picker-subject:hover:not(:disabled),
+.sc-page .sc-picker-list button.sc-picker-subject:hover:not(:disabled),
+.sc-page .sc-desk button.sc-picker-subject:focus-visible,
+.sc-page .sc-picker-list button.sc-picker-subject:focus-visible {
+ background:color-mix(in srgb,var(--sc-subject) 23%,white);
+ color:color-mix(in srgb,var(--sc-subject) 75%,#25372c);
+}
+.sc-page button.sc-combined-student-trigger {outline:1px solid transparent;border-radius:4px}
+.sc-page .sc-together-line button.sc-combined-student-trigger:hover:not(:disabled),
+.sc-page .sc-together-line button.sc-combined-student-trigger:focus-visible {
+ background:color-mix(in srgb,var(--sc-subject,var(--sage)) 13%,var(--surface));
+ outline-color:color-mix(in srgb,var(--sc-subject,var(--sage)) 45%,var(--line));
+}
+/* Let the total form the top of the day column, not a floating inset bar. */
+.sc-day-zone>.sc-section-total {margin:-7px -7px 5px;padding:8px 10px;border-radius:3px 3px 0 0;border-bottom:1px solid var(--line)}
+.sc-compact .sc-day-zone>.sc-section-total {margin:-4px -4px 5px}
+.sc-compare-cell .sc-day-zone>.sc-section-total {margin:-3px -3px 5px}
+.sc-page .sc-picker {width:min(340px,100%);padding:15px;box-sizing:border-box;border-radius:4px}
+.sc-picker-destination {border:0;border-radius:0;margin:0 -15px 12px;padding:9px 15px;border-block:1px solid var(--line)}
+.sc-picker-list {margin:8px 0;max-height:55vh;scrollbar-gutter:stable}
+.sc-picker-notice:empty {display:none}
+.sc-picker-option>span {display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.sc-picker-option .sc-picker-combined {display:flex;align-items:center;gap:4px;color:#596e5e;font-size:10px}
+.sc-picker-combined svg {flex:none}
+.sc-picker-option>small {font-size:11px}
+.priority-control-popover.sc-combined-menu {width:min(315px,calc(100vw - 24px))}
+.sc-combined-menu .sc-day-counters {margin-top:4px}
+.sc-combined-menu .sc-day-chip {width:100%}
+.sc-combined-menu .sc-combined-sections button {flex:1}
