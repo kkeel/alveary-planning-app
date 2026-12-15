@@ -729,3 +729,27 @@
 .sc-card-actions>button>svg:last-child:not(:first-child) {margin-left:auto}
 .sc-card-actions>button:focus-visible {outline:2px solid #596e5e}
 .sc-page .sc-tile-actions button {display:flex;align-items:center;gap:6px;justify-content:flex-start}
+
+/* Let the pencil follow the last line of the title. Keep the full hit area. */
+.sc-desk .sc-shared-heading:has(.sc-plan-disclosure[aria-expanded=false]) {
+  display:block;
+  position:relative;
+  padding-right:22px;
+  line-height:24px;
+}
+.sc-desk .sc-shared-heading:has(.sc-plan-disclosure[aria-expanded=false]) > strong {
+  vertical-align:middle;
+}
+.sc-desk .sc-plan-tools:has(.sc-plan-disclosure[aria-expanded=false]) {
+  display:inline-flex;
+  vertical-align:middle;
+  margin:0 -22px 0 -2px;
+}
+.sc-plan-disclosure[aria-expanded=false] svg {color:#7b8b7f}
+.sc-plan-disclosure[aria-expanded=false]:is(:hover,:focus-visible) svg {color:#3b413b}
+.sc-desk .sc-shared-heading:has(.sc-plan-disclosure[aria-expanded=false]) .sc-group-drag {
+  position:absolute;
+  right:0;
+  top:4px;
+}
+.sc-desk .sc-shared-heading:has(.sc-plan-disclosure[aria-expanded=false]):has(.sc-group-drag) {padding-right:72px}
