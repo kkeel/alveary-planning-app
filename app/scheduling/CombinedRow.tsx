@@ -29,15 +29,15 @@ export default function CombinedRow({batch,state,setState,days,controls,children
   },s));
  }
  return <div className="sc-together">
-  <div className="sc-together-line">
+  <div className="sc-together-line sc-scheduling-row">
    <button type="button" draggable={ready} onDragStart={start} onDragEnd={end}
-     className="sc-combined-student-trigger" aria-expanded={expanded} title="Show individual scheduling controls" onClick={()=>setExpanded(v=>!v)}>
+     className="sc-combined-student-trigger sc-row-student" aria-expanded={expanded} title="Show individual scheduling controls" onClick={()=>setExpanded(v=>!v)}>
     {ready&&<span className="sc-grip" title="Drag group" aria-hidden="true">⠿</span>}
     <UsersRound size={12} aria-label="Combined"/><span className="sc-group-names">{names}</span>
     <ChevronDown aria-hidden="true" size={11} style={{transform:expanded?"rotate(180deg)":undefined}}/>
    </button>
    {controls}
-   <button type="button" ref={trigger} className={conflict&&!acknowledged?"sc-review-action":""} aria-expanded={open} aria-controls={id}
+   <button type="button" ref={trigger} className={"sc-inline-pref sc-row-placement"+(conflict&&!acknowledged?" sc-review-action":"")} aria-expanded={open} aria-controls={id}
      aria-label={(conflict?"Review different days for ":"Schedule together for ")+names}
      onClick={()=>{setSlot(section??"Morning");onOpen(!open);setOpen(!open);}}>{conflict?(acknowledged?"Days":"Review"):count+"/"+(weekly??"—")+" +"}</button>
   </div>
