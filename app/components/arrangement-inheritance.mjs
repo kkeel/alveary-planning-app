@@ -152,3 +152,21 @@ export function courseCombiningEligibility(courses,students,courseId){
  });
  return {whole,opportunities,canCombineCourse:whole.length>1&&(!(course?.topics.some(t=>t.included))||course.topics.filter(t=>t.included).every(t=>assignedArrangementStudents(course,t.topicId,students).length>1))};
 }
+
+/** At course level, only group students who learn together throughout the
+ * same assigned topic set. Partial or differing arrangements remain distinct. */
+export function courseTeachingGroups(courses,shared,records,students,courseId){
+ const course=courses.find(c=>c.courseId===courseId);
+ if(!course)return [];
+ const topics=course.topics.filter(t=>t.included).map(t=>t.topicId);
+ const groups=new Map();
+ for(const student of students){
+  const assigned=topics.length?topics.filter(t=>assignedArrangementStudents(course,t,[student]).length):course.studentIds.includes(student.id)?[null]:[];
+  if(!assigned.length)continue;
+  const together=assigned.every(t=>normalizedArrangement(effectiveArrangement(records,courseId,student.id,t,shared))==="Combined");
+  const key=together?JSON.stringify(assigned.map(t=>teachingGroupKey(courses,shared,records,courseId,t,student.id))):JSON.stringify(["student",student.id]);
+  if(!groups.has(key))groups.set(key,{key,students:[]});
+  groups.get(key).students.push(student);
+ }
+ return [...groups.values()].map(g=>({...g,combined:g.students.length>1}));
+}
