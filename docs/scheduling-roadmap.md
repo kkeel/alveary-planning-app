@@ -329,3 +329,8 @@ Reuse StudentAssignmentEditor and SharedTopicStudentEditor inside anchored Stude
 
 ### Optimistic student group shortcuts (PR 311)
 PR 310 browser checklist accepted by user. Group creation, editing and deletion now project immediately through the existing serialized confirmed-snapshot mutation queue; group form closes immediately and failed writes restore confirmed data with visible error feedback. Newly created shortcuts can assign students immediately, but their Edit button waits for the server-generated ID (no temporary ID sent to the server). Existing confirmation for deleting a shortcut retained; assignments unchanged. No backend changes. Next PR 312 connects arrangement/student editors and course topic opportunity controls. Browser/build verification pending.
+
+### Connected student and arrangement editors (PR 312)
+Group creation and editing take over the student popup in place. Save, confirmed deletion, Cancel and Escape return to the roster. Existing optimistic group writes and assignment behavior remain intact. Course List, Think Tank and My Plan arrangement menus open their existing student editors. Course menus show eligible topics with student names and distinguish cross-course changes. Simple uniform arrangements without cross-course opportunities retain direct toggles. No schema or Edge function changes.
+
+Production build passed. Chromium component checks used sample data at 360 and 1200 pixels. Live account persistence and full desk navigation still need member testing. Next planned step is the combined Scheduling Desk.

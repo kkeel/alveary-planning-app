@@ -333,6 +333,10 @@ export default function PlanningDesk({ variant = "portable" }: { variant?: "port
                         {savedChoice && <SharedPriorityEditor courseId={idea.id}
                           selectedTopicIds={selectedTopicIds}/>}
                         {savedChoice && <SharedArrangementEditor courseId={idea.id}
+                          onEditStudents={anchor=>{
+                            openThinkForAssignment(idea.id,anchor);
+                            setAssigningId(idea.id);
+                          }}
                           selectedTopicIds={selectedTopicIds}/>}
 
                         <div className="pd-more-anchor">

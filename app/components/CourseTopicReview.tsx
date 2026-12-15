@@ -207,7 +207,17 @@ export default function CourseTopicReview({
           <SharedPriorityEditor courseId={parent.id} topicId={topic.id}
             displayPriority={displayPriority} compact/>}
         {savedChoice && !isOther && !isRemoved && linkedTopic &&
-          <SharedArrangementEditor courseId={parent.id} topicId={topic.id} compact/>}
+          <SharedArrangementEditor courseId={parent.id} topicId={topic.id} compact
+            onEditStudents={()=>{
+              setTopicMenuId(null);
+              if(mode==="plan"){
+                setEditingTopicId(topic.id);
+                onTopicEditingChange?.(true);
+              } else {
+                setPlanningOrigin("selected");
+                setPlanningTopicId(topic.id);
+              }
+            }}/>}
         {mode === "think" && isOther && !isRemoved && !assignedInThisCourse(topic) &&
           <button type="button" className="planning-icon-control pd-topic-icon pd-topic-save-idea"
             title="Add this topic to Think Tank"

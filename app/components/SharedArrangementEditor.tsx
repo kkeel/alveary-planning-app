@@ -1,7 +1,8 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { Check, Layers3 } from "lucide-react";
+import {useCurriculum} from "./CurriculumProvider";
+import { Check, Layers3, UserRoundPen } from "lucide-react";
 import { useDemoPlan } from "./DemoPlanContext";
 import { effectiveArrangement, effectiveArrangementSummary, sharedCourseArrangement,
   sharedTopicArrangement, sharedTopicArrangementOverride, sharedArrangementTargets, protectedSharedTopics, arrangementRollupTargets, isExplicitSharedGroup } from "./arrangement-inheritance.mjs";
@@ -15,12 +16,13 @@ const options:("Combined"|"Separate")[]=["Combined","Separate"];
 
 /** Uniform scopes toggle immediately. Mixed scopes require an explicit set-all choice. */
 export default function SharedArrangementEditor({
-  courseId,topicId=null,selectedTopicIds=[],compact=false,disabled=false,
+  courseId,topicId=null,selectedTopicIds=[],compact=false,disabled=false,onEditStudents,
 }:{
   courseId:string;topicId?:string|null;selectedTopicIds?:string[];
-  compact?:boolean;disabled?:boolean;
+  compact?:boolean;disabled?:boolean;onEditStudents?:(anchor:HTMLButtonElement)=>void;
 }){
   const plan=useDemoPlan();
+  const {courses:catalog}=useCurriculum();
   const [open,setOpen]=useState(false);
   const [pending,setPending]=useState<"Combined"|"Separate"|null>(null);
   const id=useId();
@@ -66,6 +68,9 @@ export default function SharedArrangementEditor({
   const shown=topicId!==null?(scopedGroups.some(g=>g.combined)?(scopedGroups.length===1?"Combined":"Varied"):"Separate"):!canCombine&&rawShown==="Combined"?"Separate":rawShown;
   const topicMenu=topicId!==null&&(hasPeers||explicitGroup);
   const eligibilityMenu=noCombine&&!topicMenu;
+  const opportunities=topicId===null ? eligibility.opportunities : [];
+  const courseMenu=opportunities.some(item=>item.students.length>item.localCount);
+  const showMenu=shown==="Varied"||topicMenu||eligibilityMenu||courseMenu;
   const names=(students:typeof plan.students)=>students.map(student=>student.displayName).join(" / ");
   const localNames=names(localStudents)||"Students assigned here";
   const allNames=names(allStudents)||"Students studying this topic";
@@ -96,21 +101,21 @@ export default function SharedArrangementEditor({
     (compact?" is-compact":"")+(inherited?" is-inherited":"")}
     onClick={event=>event.stopPropagation()}>
     <button ref={triggerRef} type="button" className="planning-icon-control priority-control-trigger"
-      disabled={disabled||!plan.ready} aria-expanded={shown==="Varied"||needsChoice||topicMenu||eligibilityMenu?open:undefined} aria-controls={shown==="Varied"||needsChoice||topicMenu||eligibilityMenu?id:undefined}
-      aria-label={"Arrangement: "+label+". "+(shown==="Varied"||topicMenu||eligibilityMenu?"Choose arrangement":"Set all to "+(shown==="Combined"?"Separate":"Combined"))}
-      title={"Arrangement: "+label+" · "+(shown==="Varied"||topicMenu||eligibilityMenu?"Choose arrangement":"Set all to "+(shown==="Combined"?"Separate":"Combined"))}
-      onClick={()=>shown==="Varied"||topicMenu||eligibilityMenu?setOpen(v=>!v):choose(shown==="Combined"?"Separate":"Combined")}>
+      disabled={disabled||!plan.ready} aria-expanded={showMenu||needsChoice?open:undefined} aria-controls={showMenu||needsChoice?id:undefined}
+      aria-label={"Arrangement: "+label+". "+(showMenu?"Choose arrangement":"Set all to "+(shown==="Combined"?"Separate":"Combined"))}
+      title={"Arrangement: "+label+" · "+(showMenu?"Choose arrangement":"Set all to "+(shown==="Combined"?"Separate":"Combined"))}
+      onClick={()=>open?dismiss():showMenu?setOpen(true):choose(shown==="Combined"?"Separate":"Combined")}>
       {shown==="Varied"?<Layers3 size={compact?17:19} aria-hidden="true"/>:
         <ArrangementSymbol value={shown} size={compact?18:20}/>}
     </button>
-    <FloatingChoiceMenu open={open&&(shown==="Varied"||needsChoice||topicMenu||eligibilityMenu)} triggerRef={triggerRef}
+    <FloatingChoiceMenu open={open&&(showMenu||needsChoice)} triggerRef={triggerRef}
       onDismiss={dismiss} id={id}
-      className={topicMenu||eligibilityMenu?"student-centered-arrangement-menu":""}
+      className={showMenu?"student-centered-arrangement-menu":""}
       label={topicId===null?"Course arrangement":"Topic arrangement"}>
       {eligibilityMenu&&!pending?<>
       <div className="priority-control-heading">How will you teach this {topicId===null?"course":"topic"}?</div>
       <p className="arrangement-eligibility-note">{groups.length?"Add another student to teach together.":"Assign students to get started."}</p>
-      {topicId===null&&eligibility.opportunities.length>0&&<p className="arrangement-eligibility-note">Some topics can be taught together.</p>}
+
       {rawShown!=="Separate"&&<button type="button" className="priority-option" onClick={()=>choose("Separate")}><ArrangementSymbol value="Separate" size={20}/><span>Teach separately</span></button>}
       <button type="button" className="priority-option" onClick={dismiss}><span className="arrangement-option-copy"><strong>Keep current arrangement</strong><TeachingGroupSummary groups={groups}/></span></button>
       </>:topicMenu?<>
@@ -138,7 +143,7 @@ export default function SharedArrangementEditor({
       <button type="button" className="priority-option" onClick={dismiss}><span>Cancel</span></button></>:<>
       <div className="priority-control-heading">Arrangement</div>
       <button type="button" className="priority-option" onClick={()=>{setOpen(false);triggerRef.current?.focus();}}>
-        <Layers3 size={19} aria-hidden="true"/><span className="arrangement-option-copy"><strong>Leave as is (Mixed)</strong><TeachingGroupSummary groups={groups}/></span>
+        <Layers3 size={19} aria-hidden="true"/><span className="arrangement-option-copy"><strong>{shown==="Varied"?"Leave as is (Mixed)":"Keep current arrangement"}</strong><TeachingGroupSummary groups={groups}/></span>
       </button>
       {options.map(value=><button type="button" key={value}
         className="priority-option" onClick={()=>choose(value)}>
@@ -146,6 +151,36 @@ export default function SharedArrangementEditor({
         <span>Set all to {value}</span>
       </button>)}
       </>}
+      {!pending && opportunities.length>0 && <>
+        <div className="priority-control-heading">Teach a topic together</div>
+        {opportunities.map(item=>{
+          const title=catalog.courses.find(entry=>entry.id===item.topicId)?.title;
+          if(!title) return null;
+          const across=item.students.length>item.localCount;
+          const current=topicTeachingGroups(plan.courses,shared,plan.assignmentArrangements,
+            plan.students,courseId,item.topicId,across);
+          const together=current.length===1 && current[0].combined;
+          return <button type="button" key={item.topicId} className="priority-option"
+            aria-pressed={together} onClick={()=>{
+              void plan.setArrangementScope(courseId,item.topicId,together?"Separate":"Combined",true,across);
+              dismiss();
+              triggerRef.current?.focus({preventScroll:true});
+            }}>
+            <ArrangementSymbol value={together?"Separate":"Combined"} size={20}/>
+            <span className="arrangement-option-copy"><strong>{title}</strong>
+              <small>{names(item.students)}</small>
+              <small>{together?"Teach separately":"Teach together"}{across?" across courses":""}</small>
+            </span>
+          </button>;
+        })}
+      </>}
+      {!pending && onEditStudents && <button type="button" className="priority-option arrangement-leave"
+        onClick={()=>{
+          dismiss();
+          if(triggerRef.current) onEditStudents(triggerRef.current);
+        }}>
+        <UserRoundPen size={17} aria-hidden="true"/>Add / edit students
+      </button>}
     </FloatingChoiceMenu>
   </div>;
 }
