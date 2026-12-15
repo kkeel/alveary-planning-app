@@ -66,3 +66,14 @@ assert.deepEqual(placementPattern(aligned.weekday,left),placementPattern(aligned
 assert.deepEqual(aligned.weekday.map(p=>p.id),["1","2","3","5","6"]);
 assert.equal(beforeAlignment.weekday[3].day,"Tuesday");
 console.log("Combined desk grouping, mixed classes and explicit placement alignment passed");
+
+import {reviewOptions} from "../app/scheduling/desk-groups.mjs";
+const reviewRows=[placement("Troy","a","Monday"),placement("AJ","b","Monday"),
+ {...placement("Hannah","c","Monday"),section:"Afternoon"}];
+const review=reviewOptions(reviewRows,["Troy","AJ","Hannah"]);
+assert.equal(review.reason,"Different times of day");
+assert.deepEqual(review.groups.map(g=>g.keys),[["Troy","AJ"],["Hannah"]]);
+assert.equal(reviewOptions(reviewRows,["AJ","unplaced"]).reason,"Missing placements");
+assert.equal(reviewOptions(beforeAlignment.weekday,[left,right]).reason,"Different days");
+assert.equal(reviewOptions(aligned.weekday,[left,right]).groups.length,1);
+assert.equal(reviewOptions(aligned.weekday,[left,right]).groups[0].pattern.length,2);

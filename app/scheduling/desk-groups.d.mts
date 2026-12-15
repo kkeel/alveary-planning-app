@@ -5,3 +5,4 @@ export type Batch={members:Activity[];keys:string[];minutes?:number;weekly?:numb
 export function deskBatches(activities:Activity[],plan:Pick<DemoPlanSnapshot,"courses"|"sharedArrangements"|"assignmentArrangements">,choices:Record<string,string>,state:ScheduleState):Batch[];
 export function placementPattern(rows:WeekdayPlacement[],key:string):string[];
 export function alignDays(state:ScheduleState,keys:string[],source:string,newId:()=>string):ScheduleState;
+export function reviewOptions(rows:WeekdayPlacement[],keys:string[]):{groups:{key:string;keys:string[];pattern:string[]}[];reason:string};

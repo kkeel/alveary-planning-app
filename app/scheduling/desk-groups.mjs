@@ -50,3 +50,19 @@ export function alignDays(state,keys,source,newId){
  }
  return {...state,weekday};
 }
+
+// Equal day/section multisets are the same option, regardless of card order.
+export function reviewOptions(rows,keys){
+ const options=new Map();
+ for(const key of keys){
+  const pattern=placementPattern(rows,key);
+  const signature=JSON.stringify(pattern);
+  if(!options.has(signature))options.set(signature,{key,keys:[],pattern});
+  options.get(signature).keys.push(key);
+ }
+ const groups=[...options.values()];
+ const scheduled=groups.filter(group=>group.pattern.length);
+ const days=new Set(scheduled.map(group=>JSON.stringify(group.pattern.map(slot=>slot.split(" · ")[0]))));
+ const reason=scheduled.length<groups.length?"Missing placements":days.size===1?"Different times of day":"Different days";
+ return {groups,reason};
+}
