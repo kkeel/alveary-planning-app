@@ -136,7 +136,7 @@ test("Shared arrangement controls exist at every optional planning stage",()=>{
     assert.match(src,/SharedArrangementEditor/);
   }
   assert.match(sharedArrangement,/setArrangementScope/);
-  assert.match(sharedArrangement,/Leave as is \(Mixed\)/);
+  assert.match(sharedArrangement,/Keep current arrangement and close/);
   assert.match(sharedArrangement,/Set all to \{value\}/);
   assert.match(sharedArrangement,/Combined/);
   assert.match(sharedArrangement,/Separate/);

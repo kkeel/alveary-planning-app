@@ -13,7 +13,7 @@ test("Shared and individual arrangements retain common icons and direct toggles"
  assert.match(student,/<UsersRound size=\{size\}/);
  assert.match(shared,/ArrangementSymbol value=\{shown\}/);
  assert.match(shared,/Layers3/);
- assert.match(shared,/Leave as is \(Mixed\)/);
+ assert.match(shared,/Keep current arrangement and close/);
  assert.match(shared,/Set all to \{value\}/);
  assert.match(shared,/plan\.setArrangementScope/);
  assert.match(student,/onClick=\{toggle\}/);
@@ -30,4 +30,14 @@ test("a combined or nested student editor opens from an optimistic parent",()=>{
   assert.match(list,/canOpenListStudentEditor\(parentChoice, course\.type, nested\)/);
   assert.match(list,/SharedTopicStudentEditor/);
   assert.match(list,/StudentAssignmentEditor/);
+});
+
+test("Arrangement menus present current students before a single roster shortcut and topic actions",()=>{
+  const summary=shared.indexOf('className="arrangement-current"');
+  const shortcut=shared.indexOf('className="priority-option arrangement-students"');
+  const topic=shared.indexOf('className="priority-option arrangement-topic"');
+  assert.ok(summary>=0 && summary<shortcut && shortcut<topic);
+  assert.equal(shared.match(/onEditStudents\(triggerRef.current\)/g)?.length,1);
+  assert.match(shared,/Add another student/);
+  assert.ok(shared.includes('value={together?"Separate":"Combined"}'));
 });
