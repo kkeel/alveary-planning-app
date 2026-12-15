@@ -53,3 +53,5 @@ type NamedStudent={id:string;displayName:string};
 export declare function assignedArrangementStudents<T extends NamedStudent>(course:AssignedCourse|undefined,topicId:string|null,students:readonly T[]):T[];
 export declare function topicTeachingGroups<T extends NamedStudent>(courses:readonly AssignedCourse[],shared:readonly SharedArrangement[],records:readonly AssignmentArrangement[],students:readonly T[],courseId:string,topicId:string|null,includePeers?:boolean):{key:string;students:T[];combined:boolean}[];
 export declare function courseCombiningEligibility<T extends NamedStudent>(courses:readonly AssignedCourse[],students:readonly T[],courseId:string):{whole:T[];opportunities:{topicId:string;students:T[];localCount:number}[];canCombineCourse:boolean};
+
+export declare function courseTeachingGroups<T extends NamedStudent>(courses:readonly AssignedCourse[],shared:readonly SharedArrangement[],records:readonly AssignmentArrangement[],students:readonly T[],courseId:string):{key:string;students:T[];combined:boolean}[];
