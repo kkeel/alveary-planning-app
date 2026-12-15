@@ -7,7 +7,7 @@ import {weekdays as defaultWeekdays,allDays,sections,dailyWorkId,studentForKey,d
 import {subjectColor,subjectColors} from "../courses/legacy-subject-colors.mjs";
 import {ArrangementSymbol} from "../components/StudentArrangementControl";
 import {createPortal} from "react-dom";
-import {Settings,Eye,EyeOff,Search,ArrowUp,ArrowDown,ArrowRightLeft,Sun,Sunset} from "lucide-react";
+import {Settings,Eye,EyeOff,Search,ArrowUp,ArrowDown,ArrowRightLeft,Sun,Sunset,ChevronDown,UsersRound} from "lucide-react";
 import StudentAssignmentEditor from "../components/StudentAssignmentEditor";
 import SharedTopicStudentEditor from "../components/SharedTopicStudentEditor";
 import {placeAssignment} from "./card-assignment.mjs";
@@ -410,14 +410,34 @@ export default function SchedulingPage(){
   </div>;
  }
  function weekTotals(){return <div className="sc-totals-scroll"><table className="sc-totals"><caption>Time Summary · morning and afternoon per student</caption><thead><tr><th scope="col">Student</th>{weekdays.map(d=><th scope="col" key={d}>{d.slice(0,3)}</th>)}</tr></thead><tbody>{shownStudents.map(s=><tr key={s.id}><th scope="row">{s.displayName}</th>{weekdays.map(d=>{const morning=dayRows(state,d,"Morning",s.id).reduce((n,p)=>n+duration(p.key),0),afternoon=dayRows(state,d,"Afternoon",s.id).reduce((n,p)=>n+duration(p.key),0);return <td key={d}><button type="button" title="Quick look at this day" onClick={()=>{setShowTotals(false);setQuickLook({day:d,studentId:s.id});}}><Search size={12} aria-hidden="true"/><span className="sc-overview-section"><small>Morning</small><strong>{timeLabel(morning)}</strong></span><span className="sc-overview-section"><small>Afternoon</small><strong>{timeLabel(afternoon)}</strong></span></button></td>;})}</tr>)}</tbody></table></div>;}
+ function pickerBatch(a:Activity,r:Row){
+  // Use the same compatibility rules as the desk, independent of student filter.
+  // Do not silently choose a different recommendation for another student.
+  if(picker?.loopId)return null;
+  const picks={...choices,[a.key]:r.id};
+  const batch=deskBatches(allGroups.get(a.identity)??[a],plan,picks,state).find(b=>b.members.some(m=>m.key===a.key));
+  return batch&&batch.members.length>1?batch:null;
+ }
  function addPickerActivity(a:Activity,r:Row){
   if(!picker||a.studentId!==picker.studentId||!pickerRows(a).some(x=>x.id===r.id))return;
   const key=intentKey(a.key,r.id),minutes=duration(key);
   if(minutes<=0)return;
   const newId=id();
-  const next=picker.loopId
-   ?allocateLoopInstances(practice,newId,key,picker.loopId,practice.intentions[key]?.weekly??r.weekly)
-   :picker.day&&picker.section?addWeekday(practice,newId,key,picker.day,picker.section):practice;
+  const batch=pickerBatch(a,r);
+  let next=practice;
+  if(picker.loopId)next=allocateLoopInstances(practice,newId,key,picker.loopId,practice.intentions[key]?.weekly??r.weekly);
+  else if(picker.day&&picker.section){
+   const day=picker.day,section=picker.section;
+   if(batch){
+    const occurrence=(k:string)=>practice.weekday.filter(p=>p.key===k&&p.day===day&&p.section===section).length;
+    const desired=occurrence(key)+1;
+    const missing=batch.keys.filter(k=>occurrence(k)<desired);
+    if(missing.some(k=>{const found=lookup.get(k);return !found||!available(k,found.r);})){
+     setPickerNotice("A combined student has reached the placement target. Review their scheduled days in the desk first.");return;
+    }
+    next=missing.reduce((draft,k)=>addWeekday(draft,id(),k,day,section),practice);
+   }else next=addWeekday(practice,newId,key,day,section);
+  }
   if(next===practice){setPickerNotice("Unable to add this activity. Please try another activity.");return;}
   setState(next);
   if(a.method==="Choose one")setChoices(c=>({...c,[a.key]:r.id}));
@@ -449,7 +469,7 @@ export default function SchedulingPage(){
    <div className="sc-view-heading"><h2>Add to {person}</h2><button type="button" aria-label="Close activity picker" onClick={()=>setPicker(null)}>×</button></div>
    <div className="sc-picker-destination">{destination}</div>
    <input autoFocus type="search" placeholder="Find an activity…" aria-label="Search activities to add" value={pickerSearch} onChange={e=>setPickerSearch(e.target.value)}/>
-   <div role="status" className="sc-picker-notice">{pickerNotice}</div><div className="sc-picker-list">{grouped.map(([subject,items],index)=>{const tier=daily?(subject.startsWith("Recommended")?"Recommended daily":"Other activities"):"";const newTier=daily&&(index===0||!grouped[index-1][0].startsWith(tier));const closed=closedSubjects.includes(subject)&&!pickerSearch;return <section key={subject} style={{"--sc-subject":subjectColor(items[0].a.subject)} as CSSProperties}>{newTier&&<div className={"sc-picker-tier"+(tier==="Recommended daily"?" sc-tier-recommended":"")}><h3>{tier==="Recommended daily"?"Recommended daily work":"Other activities"}</h3><small>{tier==="Recommended daily"?"Alveary recommends these five or more times a week.":"Available if you prefer to include them in your daily rhythm."}</small></div>}<button type="button" className="sc-picker-subject" aria-expanded={!closed} onClick={()=>setClosedSubjects(v=>v.includes(subject)?v.filter(x=>x!==subject):[...v,subject])}>{daily?items[0].a.subject:subject}<span>{closed?"+":"−"}</span></button>{!closed&&items.map(({a,rows})=>{const r=rows.find(r=>r.id===pickerChoices[a.key])??rows.find(r=>a.recommendedIds.includes(r.id))??rows[0];const key=intentKey(a.key,r.id),target=targetFor(key,r),count=(picker.loopId?state.entries:state.weekday).filter(p=>p.key===key).length;return <div className="sc-picker-entry" key={a.key+":"+rows[0].id}><button type="button" className="sc-picker-option" onClick={()=>addPickerActivity(a,r)}><span><strong>{a.title}</strong>{r.note&&<small>{r.note}</small>}</span><small>{duration(key)}m · {count+"/"+(target??"—")}</small></button>{rows.length>1&&<select aria-label={"Recommendation for "+a.title} value={r.id} onChange={e=>setPickerChoices(v=>({...v,[a.key]:e.target.value}))}>{rows.map(x=><option key={x.id} value={x.id}>{x.gradeBand?"Grades "+x.gradeBand:""} · {x.minutes}m{x.id&&a.recommendedIds.includes(x.id)?" · Recommended":""}</option>)}</select>}</div>;})}</section>;})}{!options.length&&<p>No remaining matching activities.</p>}</div>
+   <div role="status" className="sc-picker-notice">{pickerNotice}</div><div className="sc-picker-list">{grouped.map(([subject,items],index)=>{const tier=daily?(subject.startsWith("Recommended")?"Recommended daily":"Other activities"):"";const newTier=daily&&(index===0||!grouped[index-1][0].startsWith(tier));const closed=closedSubjects.includes(subject)&&!pickerSearch;return <section key={subject} style={{"--sc-subject":subjectColor(items[0].a.subject)} as CSSProperties}>{newTier&&<div className={"sc-picker-tier"+(tier==="Recommended daily"?" sc-tier-recommended":"")}><h3>{tier==="Recommended daily"?"Recommended daily work":"Other activities"}</h3><small>{tier==="Recommended daily"?"Alveary recommends these five or more times a week.":"Available if you prefer to include them in your daily rhythm."}</small></div>}<button type="button" className="sc-picker-subject" aria-expanded={!closed} onClick={()=>setClosedSubjects(v=>v.includes(subject)?v.filter(x=>x!==subject):[...v,subject])}><ChevronDown size={13} aria-hidden="true" style={{transform:closed?"rotate(-90deg)":undefined}}/><strong>{daily?items[0].a.subject:subject}</strong><span>{items.length}</span></button>{!closed&&items.map(({a,rows})=>{const r=rows.find(r=>r.id===pickerChoices[a.key])??rows.find(r=>a.recommendedIds.includes(r.id))??rows[0];const key=intentKey(a.key,r.id),target=targetFor(key,r),count=(picker.loopId?state.entries:state.weekday).filter(p=>p.key===key).length;const batch=pickerBatch(a,r);return <div className="sc-picker-entry" key={a.key+":"+rows[0].id}><button type="button" className="sc-picker-option" onClick={()=>addPickerActivity(a,r)}><span><strong>{a.title}</strong>{batch&&<small className="sc-picker-combined"><UsersRound size={12} aria-hidden="true"/> {batch.members.map(m=>m.studentName).join(", ")} · Combined</small>}{r.note&&<small>{r.note}</small>}</span><small>{duration(key)}m · {count+"/"+(target??"—")}</small></button>{rows.length>1&&<select aria-label={"Recommendation for "+a.title} value={r.id} onChange={e=>setPickerChoices(v=>({...v,[a.key]:e.target.value}))}>{rows.map(x=><option key={x.id} value={x.id}>{x.gradeBand?"Grades "+x.gradeBand:""} · {x.minutes}m{x.id&&a.recommendedIds.includes(x.id)?" · Recommended":""}</option>)}</select>}</div>;})}</section>;})}{!options.length&&<p>No remaining matching activities.</p>}</div>
    <button type="button" onClick={()=>setPicker(null)}>Done</button>
   </section></div>;
  }
@@ -606,7 +626,7 @@ export default function SchedulingPage(){
    <label className="sc-filter">Student <select value={student} onChange={e=>{setReviewOnly(false);setStudent(e.target.value);}}><option value="">All students</option>{plan.students.map(s=><option key={s.id} value={s.id}>{s.displayName} · Grade {s.gradeLevel??"not set"}</option>)}</select></label>
    <label className="sc-completed-toggle"><input type="checkbox" checked={showCompleted} onChange={e=>setShowCompleted(e.target.checked)}/> Show completed</label></div><div className="sc-desk-list">
    {!deskSubjects.size&&!reviewOnly&&<p className="sc-empty">No remaining activities match this view. Show completed to review intentions.</p>}
-   {[...deskSubjects].map(([subject,groups])=><section key={subject} style={{"--sc-subject":subjectColor(subject)} as CSSProperties}><button type="button" className="sc-picker-subject" aria-expanded={!deskClosed.includes(subject)} onClick={()=>setDeskClosed(v=>v.includes(subject)?v.filter(x=>x!==subject):[...v,subject])}>{subject}<span>{deskClosed.includes(subject)?"+":"−"}</span></button>{(!deskClosed.includes(subject))&&[...groups].map(([identity,group])=>{
+   {[...deskSubjects].map(([subject,groups])=><section key={subject} style={{"--sc-subject":subjectColor(subject)} as CSSProperties}><button type="button" className="sc-picker-subject" aria-expanded={!deskClosed.includes(subject)} onClick={()=>setDeskClosed(v=>v.includes(subject)?v.filter(x=>x!==subject):[...v,subject])}><ChevronDown size={13} aria-hidden="true" style={{transform:deskClosed.includes(subject)?"rotate(-90deg)":undefined}}/><strong>{subject}</strong><span>{groups.size}</span></button>{(!deskClosed.includes(subject))&&[...groups].map(([identity,group])=>{
     const sources=pinned?.[0].identity===identity?pinned:byActivity.get(identity)!;
     const batches=batchesById.get(identity)!;
     const keys=group.flatMap(a=>{const rr=selectedRows(a);return rr.length===1&&!(a.method==="Choose one"&&!choices[a.key])&&readyRow(a,rr[0])&&available(intentKey(a.key,rr[0].id),rr[0])?[intentKey(a.key,rr[0].id)]:[];});return <div className={"sc-desk-group"+(dragging&&drag.current?.kind==="group"&&drag.current.id===identity?" sc-group-dragging":"")} key={identity}><div className="sc-shared-heading"><strong title={sources[0].title}>{sources[0].title}</strong>
