@@ -7,6 +7,7 @@ import { useCustomCourseEditor } from "./CustomCourseEditor";
 import { useDemoPlan, type SavedCourse } from "./DemoPlanContext";
 import { usePlanningDesk } from "./PlanningDeskContext";
 import StudentAssignmentEditor from "./StudentAssignmentEditor";
+import StudentEditorPopup from "./StudentEditorPopup";
 import type { CSSProperties } from "react";
 import { subjectColor } from "../courses/legacy-subject-colors.mjs";
 import CourseTopicReview from "./CourseTopicReview";
@@ -296,7 +297,7 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
                      <PlanningScheduleGradeMeta course={item} detailed/>
                      <CourseInfoDisclosure course={item}/>
                    </div>}
-                   {editing && <div className="pd-assign-in-place myplan-assign-in-place">
+                   {editing && <StudentEditorPopup anchor={moreButtons.current.get(course.courseId)??null} title={title} onDismiss={()=>setEditingStudentsId(null)}>
                     <StudentAssignmentEditor course={course}
                       onClose={() => {
                         setEditingStudentsId(null);
@@ -306,7 +307,7 @@ export default function MyPlanPanel({ focusCourseId = null, focusRevision = 0, o
                         setEditingStudentsId(null);
                         if (course.stage === "idea") setOpenId(null);
                       }}/>
-                  </div>}
+                  </StudentEditorPopup>}
                   {item && !custom && <CourseTopicReview parent={item} savedChoice={course} mode="plan" detailMode={desk.planDetails === "detailed" && !infoOpen ? "topics" : desk.planDetails}
                     onToggleTopic={(topicId,included) =>
                       demo.setTopic(course.courseId,topicId,included)}

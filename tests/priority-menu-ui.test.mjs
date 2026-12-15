@@ -149,3 +149,15 @@ test("Only saved member choices populate the authenticated Think Tank",()=>{
   assert.match(desk,/cloud\.courses\s*\.filter\(choice=>pendingIdeaCount/);
   assert.match(course,/signedIn \? \[\] : desk\.thinkTankIds/);
 });
+
+test("All planning student entry points reuse the portable editor without replacing assignment behavior",()=>{
+ const popup=read("app/components/StudentEditorPopup.tsx");
+ for(const src of [course,desk,plan,topic]) assert.match(src,/<StudentEditorPopup anchor=/);
+ assert.match(popup,/FloatingChoiceMenu/);
+ assert.match(popup,/allowNestedMenus/);
+ assert.match(floating,/allowNestedMenus\?10019:10020/);
+ assert.match(students,/setHasSavedEdits\(true\)/);
+ assert.match(students,/shouldPromoteChoiceOnDone/);
+ assert.match(students,/hasSavedEdits \? "Close" : "Cancel"/);
+ assert.match(read("app/components/planning-desk.css"),/\.student-editor-popup \.plan-student-list \{ grid-template-columns:minmax\(0,1fr\)/);
+});

@@ -56,7 +56,7 @@ export default function SharedTopicStudentEditor({
       </select>
 
     </div>}
-    <StudentAssignmentEditor
+    <StudentAssignmentEditor key={active.courseId}
       course={selectedCourse} topicId={active.topicId}
       onAssigned={() => onAssigned?.(active.courseId)}
       onClose={() => onClose?.(active.courseId)}

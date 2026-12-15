@@ -323,3 +323,6 @@ User verified topic summaries; course summaries still used older slash-only rend
 
 ### Quiet course summaries (follow-up to PR 308)
 Keep course headings consistent with Course List: no shared-topics label or arrow at course level. Topic reuse arrows remain visible in expanded topic rows. Future course arrangement overview will surface actual combining opportunities based on assigned student eligibility, not merely curriculum reuse. Course student group summaries and title-aligned selection marks remain unchanged. No data changes.
+
+### Portable student editor (PR 310)
+Reuse StudentAssignmentEditor and SharedTopicStudentEditor inside anchored StudentEditorPopup on Course List, Think Tank, My Plan and topic rows (including mini desk). Compact single-column roster, viewport-aware floating placement, nested priority and arrangement menus remain above parent editor. Existing autosave, Close/Cancel, Done promotion, shared course context selection and group actions retained. No backend changes. Browser verification needed for scroll/anchor behavior, source promotion, nested menus, narrow screens and focus. Mobile bottom sheet and connected arrangement-to-student navigation remain later refinements; next PR adds interactive topic opportunities and Add / edit students shortcut.
