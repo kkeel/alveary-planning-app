@@ -60,7 +60,7 @@ export default function FloatingChoiceMenu({
   useEffect(()=>{
     if(!open) return;
     const outside=(event:PointerEvent)=>{
-      if(allowNestedMenus && (event.target as Element)?.closest?.(".floating-choice-menu")) return;
+      if(allowNestedMenus && (event.target as Element)?.closest?.(".floating-choice-menu:not(.student-editor-popup)")) return;
       if(!triggerRef.current?.contains(event.target as Node) &&
         !menuRef.current?.contains(event.target as Node)) onDismiss();
     };
@@ -82,7 +82,7 @@ export default function FloatingChoiceMenu({
     <div ref={menuRef} id={id}
       className={"priority-control-popover floating-choice-menu "+className}
       role="group" aria-label={label}
-      style={{position:"fixed",zIndex:10020,visibility:"hidden",
+      style={{position:"fixed",zIndex:allowNestedMenus?10019:10020,visibility:"hidden",
         right:"auto",bottom:"auto",top:0,left:0,
         maxHeight:"calc(100vh - 16px)",overflowY:fitContent?"hidden":"auto",overscrollBehavior:"contain"}}
       onClick={event=>event.stopPropagation()}>
