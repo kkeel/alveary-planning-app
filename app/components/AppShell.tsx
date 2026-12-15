@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { requestOverview } from "./overview-preferences-client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { AlvearyMark, ConnectingScreen } from "./ConnectingScreen";
 import {CurriculumProvider} from "./CurriculumProvider";
 import {MemberResourceProvider} from "../books/MemberResourceProvider";
 import AuthStatusBar from "./AuthStatusBar";
@@ -56,19 +57,6 @@ const alvearyReturnUrl = process.env.NEXT_PUBLIC_ALVEARY_DASHBOARD_URL || "https
 const alvearyReturnLabel = "Member dashboard";
 const assetsBase = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const iconUrl = (name: string) => `${assetsBase}/brand/navigation/${name}.svg`;
-
-function AlvearyMark() {
-  return (
-    <img
-      className="alveary-mark"
-      src={`${assetsBase}/brand/logos/alveary-mark.png`}
-      width={34}
-      height={34}
-      alt=""
-      aria-hidden="true"
-    />
-  );
-}
 
 function AppShellInner({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -143,14 +131,10 @@ function AppShellInner({ children }: { children: ReactNode }) {
   // Public catalogs stay accessible to ordinary visitors. Once a member session
   // is recognized, show a stable loading surface until its private plan is ready.
   if (checking) {
-    return <div className="alveary-connecting" role="status" aria-live="polite">
-      <div className="alveary-connecting-content">
-        <AlvearyMark />
-        <div className="alveary-connecting-line" aria-hidden="true"><span /></div>
-        <h1>{signedIn ? "Loading your planner" : "Connecting to Alveary"}</h1>
-        <p>{signedIn ? "Getting your plan ready." : "Checking your school-year planning access."}</p>
-      </div>
-    </div>;
+    return <ConnectingScreen
+      title={signedIn ? "Loading your planner" : "Connecting to Alveary"}
+      message={signedIn ? "Getting your plan ready." : "Checking your school-year planning access."}
+    />;
   }
 
   return (

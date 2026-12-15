@@ -417,7 +417,9 @@ p { line-height: 1.65; }
 .demo-students-form input, .demo-students-form select { background: #fff; width: 100%; min-width: 0; border: 1px solid #cdd3c9; border-radius: 4px; padding: 10px 12px; color: var(--ink); font-size: 14px; margin-bottom: 10px; }
 .demo-students-form input:focus-visible, .demo-students-form select:focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; }
 .demo-students-form-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.alveary-connecting-content button,
 .demo-students-primary { background: var(--sage); color: white; border: 1px solid var(--sage); border-radius: 4px; padding: 11px 18px; font-weight: 600; font-size: 13px; }
+.alveary-connecting-content button:hover,
 .demo-students-primary:hover { background: #435848; }
 .demo-students-primary:disabled, .demo-students-cancel:disabled, .demo-student-actions button:disabled { opacity: 0.6; cursor: not-allowed; }
 .demo-students-error, .demo-students-success { font-size: 13px; line-height: 1.5; margin-top: 15px; }
