@@ -107,7 +107,8 @@ console.log("My Plan / Think Tank parity: three modes, student edits, metadata, 
 
 // Keep shared curriculum provenance separate from teaching arrangement.
 assert.doesNotMatch(plan,/myplan-combined-symbol/);
-assert.match(plan,/pd-course-shared/);
+assert.doesNotMatch(plan,/pd-course-shared-line/);
+assert.match(topics,/pd-course-shared/);
 assert.doesNotMatch(topics,/myplan-combined-symbol/);
 assert.match(topics,/TopicOtherUses/);
 assert.match(topics,/<UserRoundPen size=\{17\}/);
