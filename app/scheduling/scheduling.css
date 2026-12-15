@@ -753,3 +753,7 @@
   top:4px;
 }
 .sc-desk .sc-shared-heading:has(.sc-plan-disclosure[aria-expanded=false]):has(.sc-group-drag) {padding-right:72px}
+
+/* Keep Quick Look button dimensions and heading alignment unchanged. */
+.sc-look-button > svg.lucide-search {width:10px;height:10px;margin:2px}
+.sc-totals td button > svg.lucide-search {width:10px;height:10px;margin:1px}
