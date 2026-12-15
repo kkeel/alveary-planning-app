@@ -320,3 +320,6 @@ Derive viable topic groups from actual assignments, explicit shared flags and gr
 
 ### Course summary parity (PR 308, small follow-up to 307)
 User verified topic summaries; course summaries still used older slash-only rendering. Reuse TeachingGroupSummary on course rows and course menu preview, including standalone courses. Group only students with identical assigned topic sets and Combined preferences throughout; preserve partial-topic counts. Move course sharing arrow to title and reduce inline group icon to 11px. Shorten interim eligibility copy. Portable student editor now next PR, followed by connected Add / edit students shortcut and interactive course topic opportunities. No database changes; build/browser verification pending.
+
+### Quiet course summaries (follow-up to PR 308)
+Keep course headings consistent with Course List: no shared-topics label or arrow at course level. Topic reuse arrows remain visible in expanded topic rows. Future course arrangement overview will surface actual combining opportunities based on assigned student eligibility, not merely curriculum reuse. Course student group summaries and title-aligned selection marks remain unchanged. No data changes.
