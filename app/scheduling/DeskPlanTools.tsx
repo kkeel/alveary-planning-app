@@ -37,7 +37,7 @@ export default function DeskPlanTools({activities,pin}:{activities:Activity[];pi
     aria-expanded={expanded} aria-label={(expanded?"Close planning options for ":"Edit planning options for ")+title}
     title={expanded?"Close planning options":"Edit priority, arrangement and students"}
     onClick={()=>setExpanded(!expanded)}>
-    {expanded?<X size={14}/>:<Pencil size={15}/>}
+    {expanded?<X size={14}/>:<Pencil size={10} style={{width:10,height:10}}/>}
   </button>
   {expanded&&<>
   {contexts.size>1?<select aria-label={"Parent course for "+title} value={courseId} onChange={e=>setSelected(e.target.value)}>
