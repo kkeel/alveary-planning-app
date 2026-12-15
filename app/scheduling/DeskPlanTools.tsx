@@ -1,5 +1,5 @@
 import {useRef,useState} from "react";
-import {UserRoundPen} from "lucide-react";
+import {Pencil,UserRoundPen,X} from "lucide-react";
 import {useDemoPlan} from "../components/DemoPlanContext";
 import {useCurriculum} from "../components/CurriculumProvider";
 import {coursePriorityRollup,topicPriorityRollup} from "../components/shared-priority.mjs";
@@ -15,6 +15,7 @@ export default function DeskPlanTools({activities,pin}:{activities:Activity[];pi
  const plan=useDemoPlan();
  const {courses:catalog}=useCurriculum();
  const [selected,setSelected]=useState("");
+ const [expanded,setExpanded]=useState(false);
  const [editing,setEditing]=useState(false);
  const anchor=useRef<HTMLButtonElement>(null);
  const contexts=new Map(activities.flatMap(a=>a.contexts.map(c=>[c.courseId,c] as const)));
@@ -32,6 +33,13 @@ export default function DeskPlanTools({activities,pin}:{activities:Activity[];pi
   :coursePriorityRollup(plan.sharedPriorities,plan.assignmentPriorities,course,plan.students,included);
  function close(){setEditing(false);pin(false);anchor.current?.focus({preventScroll:true});}
  return <div className="sc-plan-tools" role="group" aria-label={"My Plan for "+title}>
+  <button type="button" className="planning-icon-control sc-plan-disclosure"
+    aria-expanded={expanded} aria-label={(expanded?"Close planning options for ":"Edit planning options for ")+title}
+    title={expanded?"Close planning options":"Edit priority, arrangement and students"}
+    onClick={()=>setExpanded(!expanded)}>
+    {expanded?<X size={14}/>:<Pencil size={15}/>}
+  </button>
+  {expanded&&<>
   {contexts.size>1?<select aria-label={"Parent course for "+title} value={courseId} onChange={e=>setSelected(e.target.value)}>
     {[...contexts.keys()].map(id=><option key={id} value={id}>{parentName(id)}</option>)}
   </select>:null}
@@ -48,5 +56,6 @@ export default function DeskPlanTools({activities,pin}:{activities:Activity[];pi
     {topic?<SharedTopicStudentEditor topicEditionId={topic.topicEditionId} currentCourseId={courseId} onClose={close} onCancel={close}/>
       :<StudentAssignmentEditor course={course} onClose={close} onCancel={close}/>}
   </StudentEditorPopup>}
+  </>}
  </div>;
 }

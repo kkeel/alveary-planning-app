@@ -357,3 +357,9 @@ Use the activity ellipsis in Weekly, Daily, Checklist, Agenda and Loops to edit 
 The toolbar counts unresolved combined weekday differences across all students, plus exceptions from card assignment. Review opens the desk and shows affected activities including completed work. Keep different days acknowledges that particular group and placement pattern for the visit. Assignment exception notices can be dismissed after review.
 
 Verified production build, scheduling tests and sample-data browser checks across five formats. Verify live shared-topic contexts, long names and authenticated saves after deployment.
+
+### Scheduling desk controls and review (PR 319)
+
+The pencil beside each title exposes priority, arrangement and roster actions, including the course selector where needed. A combined row has a grip when draggable. Use the time, section and guidance controls for everyone shown in that row. Expand names for individual changes. Changing preferred section affects future placements. Matching actual schedules share one Review choice with all participant names, retaining repeated placements. Review distinguishes different days, different times of day and missing placements.
+
+Activity actions use icons and show chevrons only for a further screen. Single removal remains immediate. Browser checks on sample data covered expanding controls, applying preferences to three students, weekday group drag, Move and resolving two schedule choices for three students.

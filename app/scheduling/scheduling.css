@@ -705,3 +705,27 @@
 .sc-page .sc-review-strip button:hover,.sc-page .sc-together-line button.sc-review-action:hover {background:#e0e1d2}
 .sc-popover .sc-tile-actions .sc-action-back,.sc-popover .sc-tile-actions button:nth-child(3) {grid-column:1/-1;text-align:left}
 .sc-popover .sc-tile-actions button[aria-label="Move later"] {grid-column:auto}
+
+/* Keep the combined controls on the same baseline as individual intentions. */
+.sc-together-line {gap:1px}
+.sc-page .sc-together-line button {gap:3px;min-height:28px;padding:3px;white-space:nowrap}
+.sc-page .sc-together-line button:first-child {min-width:0;white-space:normal}
+.sc-together-line button .sc-group-names {flex:1;min-width:0;overflow-wrap:anywhere}
+.sc-together-line button .sc-grip:first-of-type {flex:none}
+.sc-together-line button[draggable=true] {cursor:grab}
+.sc-together-line .sc-inline-pref {flex:none}
+.sc-together-line .sc-guidance-glyph {height:12px;width:12px}
+.sc-desk .sc-shared-heading .sc-plan-tools {gap:1px}
+.sc-plan-tools .sc-plan-disclosure[aria-expanded=true] {order:1}
+.sc-combined-menu .sc-review-reason,.sc-pattern span {display:flex;align-items:center;gap:6px}
+.sc-combined-menu .sc-review-reason {color:#505650;margin:7px 0 10px}
+.sc-pattern-list {display:grid;gap:5px;margin-bottom:6px}
+.sc-pattern-list>span {font-size:11px;color:#505650}
+.sc-pattern-list .priority-option.sc-pattern {display:grid;gap:3px;border:1px solid #d2d6d2;padding:8px;text-align:left}
+.sc-pattern small {padding-left:21px;color:#505650;font-size:11px;overflow-wrap:anywhere}
+.sc-pattern-list .sc-pattern:disabled {opacity:1;background:#e8e9e2;color:#505650}
+.sc-page .sc-card-actions>button {min-height:36px;gap:9px;border:1px solid #e5e8e5;background:#fbfbf9;color:#3b413b}
+.sc-card-actions>button>svg {flex:none;color:#596e5e}
+.sc-card-actions>button>svg:last-child:not(:first-child) {margin-left:auto}
+.sc-card-actions>button:focus-visible {outline:2px solid #596e5e}
+.sc-page .sc-tile-actions button {display:flex;align-items:center;gap:6px;justify-content:flex-start}

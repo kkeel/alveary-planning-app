@@ -1,12 +1,12 @@
 import {useId,useRef,useState,type Dispatch,type SetStateAction,type ReactNode,type DragEvent} from "react";
-import {UsersRound} from "lucide-react";
+import {UsersRound,Sun,Sunset,CalendarOff,CalendarDays,Split,ChevronDown} from "lucide-react";
 import FloatingChoiceMenu from "../components/FloatingChoiceMenu";
-import {alignDays,placementPattern,type Batch} from "./desk-groups.mjs";
+import {alignDays,reviewOptions,type Batch} from "./desk-groups.mjs";
 import {addWeekday,removeWeekday,type ScheduleState} from "./organization.mjs";
 
-export default function CombinedRow({batch,state,setState,days,children,start,end,onOpen,onKeep,acknowledged}:{
+export default function CombinedRow({batch,state,setState,days,controls,children,start,end,onOpen,onKeep,acknowledged}:{
  batch:Batch;state:ScheduleState;setState:Dispatch<SetStateAction<ScheduleState>>;days:string[];
- onKeep:()=>void;acknowledged:boolean;onOpen:(open:boolean)=>void;children:ReactNode;start:(event:DragEvent)=>void;end:()=>void;
+ onKeep:()=>void;acknowledged:boolean;onOpen:(open:boolean)=>void;controls:ReactNode;children:ReactNode;start:(event:DragEvent)=>void;end:()=>void;
 }){
  const {members,keys,weekly,minutes,section,unlimited}=batch;
  const [open,setOpen]=useState(false);
@@ -14,9 +14,9 @@ export default function CombinedRow({batch,state,setState,days,children,start,en
  const [expanded,setExpanded]=useState(false);
  const trigger=useRef<HTMLButtonElement>(null);
  const id=useId();
- const patterns=keys.map(key=>placementPattern(state.weekday,key));
- const conflict=new Set(patterns.map(p=>JSON.stringify(p))).size>1;
- const count=patterns[0].length;
+ const {groups,reason}=reviewOptions(state.weekday,keys);
+ const conflict=groups.length>1;
+ const count=groups[0].pattern.length;
  const ready=!conflict&&(unlimited||count<(weekly??0));
  const names=members.map(a=>a.studentName).join(", ");
  function close(){onOpen(false);setOpen(false);trigger.current?.focus({preventScroll:true});}
@@ -32,9 +32,11 @@ export default function CombinedRow({batch,state,setState,days,children,start,en
   <div className="sc-together-line">
    <button type="button" draggable={ready} onDragStart={start} onDragEnd={end}
      aria-expanded={expanded} title="Show individual scheduling controls" onClick={()=>setExpanded(v=>!v)}>
-    <UsersRound size={12} aria-label="Combined"/><span>{names}</span>
-    <span>{weekly??"—"}×{minutes}m</span><span aria-hidden="true">{expanded?"▴":"▾"}</span>
+    {ready&&<span className="sc-grip" title="Drag group" aria-hidden="true">⠿</span>}
+    <UsersRound size={12} aria-label="Combined"/><span className="sc-group-names">{names}</span>
+    <ChevronDown aria-hidden="true" size={11} style={{transform:expanded?"rotate(180deg)":undefined}}/>
    </button>
+   {controls}
    <button type="button" ref={trigger} className={conflict&&!acknowledged?"sc-review-action":""} aria-expanded={open} aria-controls={id}
      aria-label={(conflict?"Review different days for ":"Schedule together for ")+names}
      onClick={()=>{setSlot(section??"Morning");onOpen(!open);setOpen(!open);}}>{conflict?(acknowledged?"Days":"Review"):count+"/"+(weekly??"—")+" +"}</button>
@@ -43,15 +45,32 @@ export default function CombinedRow({batch,state,setState,days,children,start,en
     className="sc-combined-menu" label={"Schedule "+names}>
    <strong>{members[0].title}</strong>
    {conflict?<>
-    <p>Choose a schedule for everyone. This replaces other days for this activity.</p>
-    {keys.map((key,i)=><button key={key} className="priority-option" type="button"
-      disabled={!patterns[i].length||(!unlimited&&patterns[i].length>(weekly??0))}
-      onClick={()=>{
-       const ids=keys.flatMap(()=>patterns[i].map(()=>crypto.randomUUID()));
-       setState(s=>{let n=0;return alignDays(s,keys,key,()=>ids[n++]);});
-       close();
-      }}>{members[i].studentName} · {patterns[i].join(", ")||"Unscheduled"}</button>)}
-    <button className="priority-option" type="button" onClick={()=>{onKeep();close();}}>Keep different days</button>
+    <p className="sc-review-reason"><CalendarDays size={15} aria-hidden="true"/>{reason}</p>
+    <div className="sc-pattern-list">
+     <span>Use one schedule for everyone</span>
+     {groups.map(group=>{
+      const slots=[...new Set(group.pattern)];
+      return <button key={group.key} className="priority-option sc-pattern" type="button"
+       disabled={!slots.length||(!unlimited&&group.pattern.length>(weekly??0))}
+       onClick={()=>{
+        const ids=keys.flatMap(()=>group.pattern.map(()=>crypto.randomUUID()));
+        setState(s=>{let n=0;return alignDays(s,keys,group.key,()=>ids[n++]);});
+        close();
+       }}>
+       {!slots.length&&<span><CalendarOff size={15} aria-hidden="true"/>Unscheduled</span>}
+       {slots.map(slot=>{
+        const [day,period]=slot.split(" · ");
+        const total=group.pattern.filter(value=>value===slot).length;
+        const Icon=period==="Morning"?Sun:Sunset;
+        return <span key={slot}><Icon size={15} aria-hidden="true"/>{day} {period.toLowerCase()}{total>1?" ×"+total:""}</span>;
+       })}
+       <small>{group.keys.map(k=>members[keys.indexOf(k)].studentName).join(", ")}</small>
+      </button>;
+     })}
+    </div>
+    <button className="priority-option" type="button" onClick={()=>{onKeep();close();}}>
+     <Split size={15} aria-hidden="true"/>Keep separate schedules
+    </button>
    </>:<>
     <p>{names} · {minutes} min · {count}/{weekly??"—"} placed</p>
     <div className="sc-combined-sections">
@@ -59,7 +78,7 @@ export default function CombinedRow({batch,state,setState,days,children,start,en
       aria-pressed={slot===value} onClick={()=>setSlot(value)}>{value}</button>)}
     </div>
     {days.map(day=>{
-     const n=patterns[0].filter(p=>p===day+" · "+slot).length;
+     const n=groups[0].pattern.filter(p=>p===day+" · "+slot).length;
      return <div className="sc-combined-day" key={day}><span>{day}</span>
       <button type="button" disabled={!n} aria-label={"Remove one on "+day} onClick={()=>adjust(day,false)}>−</button>
       {n}<button type="button" disabled={!ready} aria-label={"Add everyone on "+day} onClick={()=>adjust(day,true)}>+</button>
