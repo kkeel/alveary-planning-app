@@ -2043,10 +2043,7 @@
 .pd-think-review .pd-single-topic-sharing:not(:has(.pd-topic-sharing)) { display:none; }
 .pd-think-course-list > .pd-idea > .pd-review.pd-think-review:not(:has(.pd-course-inline-details,.pd-assign-in-place,.pd-topic-review,.pd-plan-added,.pd-topic-sharing)) { display:none; }
 
-.pd-course-shared .pd-shared-topics-label { font-size:0.8em; font-weight:400; }
 
-/* Keep the course-level reuse label together on a dedicated metadata line. */
-.myplan-row .pd-course-shared.pd-course-shared-line { display:block; margin:2px 0 0; padding:0; line-height:1.25; white-space:nowrap; }
 
 /* Selection marks align with the first title line, never the metadata block. */
 .myplan-row .pd-idea-review > .pd-plan-choice-mark { align-self:flex-start; margin-top:2px; }
