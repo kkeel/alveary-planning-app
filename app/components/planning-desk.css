@@ -2051,11 +2051,11 @@
 .pd-topic-row .pd-topic-name > .pd-topic-selection-mark { align-self:flex-start; margin-top:2px; }
 
 /* Portable student editor: same controls in a compact single-column surface. */
-.priority-control-popover.student-editor-popup { width:340px; padding:12px; }
 .student-editor-popup-title { font-size:12px; line-height:1.4; color:#596e5e; font-weight:600; padding:0 0 7px; border-bottom:1px solid #e1e8df; }
 .student-editor-popup .plan-editor { margin:0; padding:0; border:0; }
 .student-editor-popup .plan-assign-head { margin:7px 0 9px; }
 .student-editor-popup .plan-student-list { grid-template-columns:minmax(0,1fr); }
 .student-editor-popup .plan-group-shortcuts { gap:5px; }
+.student-editor-popup .plan-editor .plan-group-shortcuts > button { padding-inline:6px; }
 .student-editor-popup .pd-topic-context-switch { margin:8px 0; padding:7px; }
 .student-editor-popup .pd-topic-context-editor { margin:0; padding:0; border:0; }
