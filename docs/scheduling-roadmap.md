@@ -367,3 +367,7 @@ Activity actions use icons and show chevrons only for a further screen. Single r
 ### Scheduling subject hover and activity picker
 
 Match Scheduling Desk and activity picker subject disclosure hover/focus to the existing Planning Desk subject palette. Close the shared activity picker after successful weekday or loop placement; keep it open for browsing, recommendation selection, or rejected placement. Preserve existing Daily Work allocation rules and inactive practice placements. Browser and deployed member verification pending.
+
+### Scheduling desk consistency and combined activity selection
+
+Use flat subject disclosures with leading chevrons and trailing counts in the scheduling desk and narrower activity picker, subject-tinted combined student hover, and edge-to-edge day total headers. Combined weekday quick add uses the horizontal day chips with repeated occurrence controls and morning/afternoon selection. In the weekday activity picker, show compatible combined participants and add the selected occurrence for all, reusing an already matching occurrence and rejecting the whole addition if a missing participant is at their target. Use existing desk compatibility rules, with an unambiguous matching recommendation permitted for unresolved peers. Do not alter incompatible groups or existing schedules. Loop picker remains individual pending connected-loop UI integration; multi-recommendation bundles remain a follow-up. Build and browser verification pending.
