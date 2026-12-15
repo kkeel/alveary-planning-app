@@ -337,3 +337,13 @@ Production build passed. Chromium component checks used sample data at 360 and 1
 
 ### Student and arrangement screens (PR 315)
 Use one anchored popover for arrangement, roster and new student or group screens. Keep the active course or topic available during assignment changes and return to the arrangement to finish teaching decisions. The new student is available for selection without automatically assigning them. Apply this navigation pattern to the combined Scheduling Desk.
+
+### Connected Scheduling Desk (PR 317)
+
+The desk uses My Plan's student, priority and arrangement editors. When several courses supply one activity, choose the parent before editing. Editing a shared preference affects the entire selected scope even when the desk filters to one student. The current editor stays available while the last assignment is being removed.
+
+In All students, compatible Combined participants share one weekday desk row. Eligibility requires matching teaching group, edition, selected recommendation, frequency, duration and preferred section. Separate students and incompatible or unresolved recommendations retain individual rows. Explicit cross-course sharing is required to combine different parents. Expand the names to edit individual intentions. The count button schedules the group by day and section. Each student's placement and time total remain separate. Different placement patterns show Review. Members can leave those days alone or explicitly copy one participant's pattern to the group. Separating preserves placements.
+
+Assignments, priorities and arrangements save to My Plan. Placements, recommendation choices and timing edits remain practice data. Inactive placements are excluded from totals and held for reinstatement during the visit. Loop allocation remains individual. Multi-recommendation activity bundling and persistent shared schedule sessions remain follow-ups.
+
+Verification included production build, grouping and alignment tests, loop regressions, and Chromium sample-data tests at 360 and 1100 pixels. Verify authenticated persistence, real shared topic choices and drag-and-drop on the deployed preview.

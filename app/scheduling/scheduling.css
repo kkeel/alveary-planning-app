@@ -666,3 +666,26 @@
 .sc-day-visibility strong{font-size:12px;font-weight:600}
 .sc-day-visibility span{display:flex;align-items:center;gap:3px;font-size:11px;color:#596e5e;white-space:nowrap}
 .sc-day-visibility:disabled span{color:#666d66}
+
+/* My Plan controls share the existing subject hierarchy and popup styles. */
+.sc-plan-tools,.sc-together-line,.sc-combined-day {display:flex;align-items:center;gap:4px}
+.sc-plan-tools {padding:0 2px 4px}
+.sc-plan-tools>span,.sc-plan-tools>select {flex:1;min-width:0;font-size:11px;color:#505650;overflow-wrap:anywhere}
+.sc-plan-tools>select {padding:4px}
+.sc-page .sc-plan-tools button.planning-icon-control {display:grid;place-items:center;width:28px;height:28px;padding:2px;border:0;background:transparent;color:#596e5e}
+.sc-page .sc-plan-tools button.planning-icon-control:hover {background:#e8e9e2}
+.sc-together {margin:3px 0 6px;border-radius:5px;background:color-mix(in srgb,var(--sc-subject) 9%,#fbfbf9)}
+.sc-page .sc-together-line button {display:flex;gap:5px;align-items:center;padding:6px 4px;font-size:11px;background:transparent;color:#3b413b;border:0;min-height:34px}
+.sc-page .sc-together-line button:hover {background:#e8e9e2}
+.sc-together-line button:first-child {flex:1;text-align:left}
+.sc-together-line button span:first-of-type {flex:1;overflow-wrap:anywhere}
+.sc-together-line svg,.sc-together-line button:last-child {flex:none}
+.priority-control-popover.sc-combined-menu {width:275px;padding:12px;color:#3b413b}
+.sc-combined-menu p {margin:6px 0;line-height:1.45}
+.sc-combined-day {padding:3px 0;gap:10px}
+.sc-combined-day span {flex:1}
+.sc-combined-day button {width:30px;height:28px;background:#fbfbf9;border:1px solid #bdc5bf;border-radius:4px;color:#3b413b;cursor:pointer}
+.sc-combined-menu button:disabled {opacity:.45;cursor:default}
+.sc-combined-menu button:focus-visible {outline:2px solid #596e5e}
+.sc-combined-sections {display:flex;gap:4px}
+.sc-combined-menu .sc-combined-sections button[aria-pressed=true] {background:#596e5e;color:#fbfbf9}

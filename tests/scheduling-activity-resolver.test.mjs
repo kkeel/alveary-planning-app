@@ -33,3 +33,36 @@ assert.equal(custom.activities[0].status,"Ready");
 const retired=resolveActivities(catalog,{...plan,courses:[saved("parent",[{...topic,topicEditionId:"retired"}])]});
 assert.equal(retired.activities[0].status,"Missing edition");
 console.log("Scheduling activity resolver tests passed");
+
+import {deskBatches,alignDays,placementPattern} from "../app/scheduling/desk-groups.mjs";
+import {emptySchedule,intentKey} from "../app/scheduling/organization.mjs";
+const paired={...plan,courses:[saved("parent",[topic]),saved("other",[topic],["t"])],
+ sharedArrangements:["parent","other"].map(courseId=>({courseId,topicId:"picture",arrangement:"Combined",crossCourse:true}))};
+const participants=resolveActivities(catalog,paired).activities;
+const choices=Object.fromEntries(participants.map(a=>[a.key,a.recommendations[0].id]));
+const draft=emptySchedule();
+const batches=deskBatches(participants,paired,choices,draft);
+assert.equal(batches.length,1);
+assert.equal(batches[0].members.length,2);
+assert.equal(deskBatches(participants,paired,{},draft).length,2,"wait for recommendation selection");
+const local={...paired,sharedArrangements:paired.sharedArrangements.map(x=>({...x,crossCourse:false}))};
+assert.equal(deskBatches(participants,local,choices,draft).length,2,"local choices cannot merge across parents");
+const [left,right]=batches[0].keys;
+assert.equal(left,intentKey(participants[0].key,choices[participants[0].key]));
+for(const patch of [{section:"Afternoon"},{minutes:30},{weekly:3}]){
+ assert.equal(deskBatches(participants,paired,choices,{...draft,intentions:{[left]:patch}}).length,2);
+}
+const third={id:"third",displayName:"Third",gradeLevel:7};
+const mixed={...paired,students:[...paired.students,third],courses:[saved("parent",[topic],["s","third"]),paired.courses[1]],
+ assignmentArrangements:[{courseId:"parent",studentId:"third",topicId:"picture",arrangement:"Separate"}]};
+const mixedActivities=resolveActivities(catalog,mixed).activities;
+const mixedChoices=Object.fromEntries(mixedActivities.map(a=>[a.key,a.recommendations[0].id]));
+assert.deepEqual(deskBatches(mixedActivities,mixed,mixedChoices,draft).map(b=>b.members.length),[2,1]);
+const placement=(key,id,day)=>({key,id,day,section:"Morning"});
+const beforeAlignment={...draft,weekday:[placement(left,"1","Monday"),placement(left,"2","Monday"),
+ placement(right,"3","Monday"),placement(right,"4","Tuesday"),placement("other","5","Friday")]};
+const aligned=alignDays(beforeAlignment,[left,right],left,()=>"6");
+assert.deepEqual(placementPattern(aligned.weekday,left),placementPattern(aligned.weekday,right));
+assert.deepEqual(aligned.weekday.map(p=>p.id),["1","2","3","5","6"]);
+assert.equal(beforeAlignment.weekday[3].day,"Tuesday");
+console.log("Combined desk grouping, mixed classes and explicit placement alignment passed");
