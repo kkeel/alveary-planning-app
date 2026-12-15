@@ -148,8 +148,10 @@ export default function StudentAssignmentEditor({
   }}>
     <div className="plan-assign-head">
       <strong>New student</strong>
-      <button type="button" className="pd-cancel-action" disabled={studentSaving}
-        onClick={cancelStudent}>Cancel</button>
+      <div className="pd-assignment-quick-actions">
+        <button type="button" className="pd-cancel-action" disabled={studentSaving}
+          onClick={cancelStudent}>Cancel</button>
+      </div>
     </div>
     <form className="pd-student-inline-form" onSubmit={event => void submitStudent(event)}>
       <label htmlFor={fieldId+"-student"}>Name or nickname</label>
