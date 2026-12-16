@@ -1,5 +1,4 @@
 import type {ReactNode,CSSProperties} from "react";
-import {UsersRound} from "lucide-react";
 import {resolveDailyAlignment} from "./daily-alignment.mjs";
 import {dailyLayout,contiguousRuns} from "./daily-layout.mjs";
 import type {DailySpacing} from "./daily-spacing.mjs";
@@ -8,7 +7,7 @@ import type {Batch} from "./desk-groups.mjs";
 
 type Student={id:string;displayName:string};
 type Props={
- day:string;students:Student[];rows:WeekdayPlacement[];batches:Batch[];spacing?:DailySpacing[];
+ mode?:"compact"|"expanded";day:string;students:Student[];rows:WeekdayPlacement[];batches:Batch[];spacing?:DailySpacing[];
  duration:(key:string)=>number;timeLabel:(minutes:number)=>string;
  heading:(student:Student)=>ReactNode;
  card:(placement:WeekdayPlacement,studentId:string,sharedNames?:string[])=>ReactNode;
@@ -25,7 +24,7 @@ export default function DailyBoard(props:Props){
  const names=(ids:string[])=>students.filter(s=>ids.includes(s.id)).map(s=>s.displayName);
  function period(section:string){
   const aligned=resolveDailyAlignment({rows,studentIds,batches,day,section,duration,spacing});
-  const layout=dailyLayout(aligned);
+  const layout=dailyLayout(aligned,props.mode);
   if(!layout)return <>
    <div className="sc-daily-layout-note" role="status">{aligned.conflict?"Combined lesson order needs review. Individual sequences are shown unchanged.":"Some lesson times are unknown. Individual sequences are shown until timing is available."}</div>
    {students.map(s=>fallback(section,s.id))}
@@ -80,7 +79,7 @@ export default function DailyBoard(props:Props){
    </div>)}
   </div>;
  }
- return <div className="sc-board-scroll"><div className="sc-board sc-family-day sc-smart-day" style={{gridTemplateColumns:"repeat("+Math.max(1,students.length)+",minmax(var(--sc-column-min),1fr))",minWidth:"calc("+Math.max(1,students.length)+" * var(--sc-column-min) + "+Math.max(0,students.length-1)*6+"px)"}}>
+ return <div className="sc-board-scroll"><div className={"sc-board sc-family-day sc-smart-day sc-density-"+(props.mode??"compact")} style={{gridTemplateColumns:"repeat("+Math.max(1,students.length)+",minmax(var(--sc-column-min),1fr))",minWidth:"calc("+Math.max(1,students.length)+" * var(--sc-column-min) + "+Math.max(0,students.length-1)*6+"px)"}}>
   {students.map(heading)}
   {period("Morning")}
   <div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>
