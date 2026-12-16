@@ -32,6 +32,13 @@ export function moveDailyOccurrence(state,{ids,day,section,beforeId,studentIds,b
  const keys=batches.find(b=>b.keys.includes(source.key))?.keys??[source.key];
  const matched=combinedOccurrenceIds(next.weekday,keys,source.id);
  if(matched.length!==ids.length||matched.some(id=>!ids.includes(id)))return unchanged("This move would change which repeated lessons are combined.");
+ // Do not swap or absorb any other occurrence at the destination either.
+ for(const p of state.weekday.filter(p=>p.day===day&&p.section===section&&!ids.includes(p.id))){
+  const k=batches.find(b=>b.keys.includes(p.key))?.keys??[p.key];
+  const prior=combinedOccurrenceIds(state.weekday,k,p.id).filter(id=>!ids.includes(id));
+  const later=combinedOccurrenceIds(next.weekday,k,p.id);
+  if(prior.length!==later.length||later.some(id=>!prior.includes(id)))return unchanged("This move would change which repeated lessons are combined.");
+ }
  const after=project(next.weekday,day,section);
  if(after.conflict)return unchanged("This move would create conflicting combined lesson orders.");
  if(source.day!==day||source.section!==section){
