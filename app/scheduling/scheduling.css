@@ -956,3 +956,14 @@
 .sc-page .sc-tile .sc-card-footer {gap:3px;min-height:18px;line-height:1.2}
 .sc-page .sc-tile .sc-card-footer>.sc-inline-pref {padding:1px 3px;line-height:1.2;min-height:18px}
 .sc-page .sc-day-zone .sc-tile {padding-top:4px;padding-bottom:4px}
+
+/* Student display order is a view preference, not an assignment action. */
+.sc-week-student-heading {display:flex;align-items:center;gap:5px;margin:0 0 12px;padding-left:6px;border-left:3px solid var(--sage)}
+.sc-week-student-heading h3 {font-family:var(--font-plantin),Georgia,serif;font-size:26px;line-height:1.25;font-weight:400;color:var(--ink);margin:0}
+.sc-page button.sc-student-order-grip,.sc-student-order-list .sc-student-order-grip {display:inline-flex;align-items:center;justify-content:center;width:20px;height:24px;padding:0;border:1px solid transparent;border-radius:3px;background:transparent;color:var(--sage);cursor:grab;flex:none;font-size:13px}
+.sc-page button.sc-student-order-grip:hover,.sc-page button.sc-student-order-grip:focus-visible {background:var(--sage-light);border-color:var(--line)}
+.sc-student-order-target,.sc-student-order-row.is-target {outline:1px dashed var(--sage);outline-offset:-1px;background:var(--sage-light)}
+.sc-student-order-list {display:grid;gap:4px}
+.sc-student-order-row {display:grid;grid-template-columns:20px minmax(0,1fr) 28px 28px;gap:4px;align-items:center;padding:3px;border:1px solid var(--line);border-radius:4px}
+.sc-page .sc-student-order-row button {display:grid;place-items:center;padding:3px;min-height:26px}
+.sc-student-order-row button:disabled {opacity:.35}
