@@ -1,7 +1,7 @@
 import type {ReactNode,CSSProperties} from "react";
 import {resolveDailyAlignment} from "./daily-alignment.mjs";
 import {dailyLayout,contiguousRuns} from "./daily-layout.mjs";
-import type {DailySpacing} from "./daily-spacing.mjs";
+import type {DailySpacing,OpenSpaceSource} from "./daily-spacing.mjs";
 import type {WeekdayPlacement} from "./organization.mjs";
 import type {Batch} from "./desk-groups.mjs";
 
@@ -15,6 +15,8 @@ type Props={
  add:(section:string,studentId:string)=>ReactNode;
  dropSlot:(section:string,studentId:string,beforeId?:string)=>ReactNode;
  gapDrop:(section:string,studentId:string,beforeId:string)=>ReactNode;
+ gapControl:(source:OpenSpaceSource)=>ReactNode;
+ spacingControls:(section:string,studentId:string,unresolved:DailySpacing[])=>ReactNode;
  tint:(key:string)=>CSSProperties;
 };
 export default function DailyBoard(props:Props){
@@ -42,10 +44,10 @@ export default function DailyBoard(props:Props){
     for(const a of lane.activities){
      if(a.start===null||a.end===null)continue;
      for(const g of lane.intentionalGaps.filter(g=>g.beforePlacementId===a.placementId)){
-      blocks.push(<div key={g.id} className="sc-daily-gap is-intentional" style={gridStyle(i,i+1,end,end+g.minutes)}>{g.minutes}m reserved</div>);
+      blocks.push(<div key={g.id} className="sc-daily-gap is-intentional" style={gridStyle(i,i+1,end,end+g.minutes)}>{props.gapControl(g)}</div>);
       end+=g.minutes;
      }
-     if(a.start>end)blocks.push(<div key={"gap:"+a.placementId} className="sc-daily-gap" style={gridStyle(i,i+1,end,a.start)}><span>{a.start-end}m open</span>{gapDrop(section,lane.studentId,a.placementId)}</div>);
+     if(a.start>end)blocks.push(<div key={"gap:"+a.placementId} className="sc-daily-gap" style={gridStyle(i,i+1,end,a.start)}>{gapDrop(section,lane.studentId,a.placementId)}{props.gapControl({day,section,studentId:lane.studentId,beforePlacementId:a.placementId,minutes:a.start-end})}</div>);
      end=a.end;
     }
     for(const g of lane.intentionalGaps.filter(g=>g.beforePlacementId===null)){
@@ -74,7 +76,7 @@ export default function DailyBoard(props:Props){
     return cards;
    })}
    {aligned.lanes.map((lane,i)=><div key={"add:"+lane.studentId} className="sc-daily-add" style={{gridColumn:i+1,gridRow:finalRow}}>
-    {lane.unresolvedSpacing.length>0&&<small role="status">Open space needs repositioning</small>}
+    {props.spacingControls(section,lane.studentId,lane.unresolvedSpacing)}
     {dropSlot(section,lane.studentId)}{add(section,lane.studentId)}
    </div>)}
   </div>;
