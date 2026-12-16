@@ -998,3 +998,6 @@
 .sc-daily-gap {position:relative}
 .sc-daily-gap .sc-drop-slot {position:absolute;inset:0;width:auto;height:auto;min-height:0}
 .sc-daily-gap>span {position:relative;z-index:1;pointer-events:none}
+
+.sc-daily-run-slots {display:grid;gap:6px;flex:0 0 5px;min-width:0}
+.sc-daily-run-slots>div {min-width:0}
