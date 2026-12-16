@@ -307,9 +307,9 @@ export default function SchedulingPage(){
  function slot(target:string,valid:boolean,onDrop:(e:DragEvent)=>void){return <div aria-hidden="true" className={"sc-drop-slot"+(dragging&&valid?" sc-slot-ready":"")+(dropTarget===target&&valid?" sc-slot-active":"")} onDragOver={e=>{if(!panelDrag)targetOver(e,target,valid);}} onDragLeave={()=>setDropTarget(v=>v===target?"":v)} onDrop={onDrop}/>;}
  function moveSharedDaily(ids:string[],day:string,section:string,beforeId?:string){
   const batches=[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,state));
-  const result=moveDailyOccurrence(practice,{ids,day,section,beforeId,studentIds:orderedStudents.map(s=>s.id),batches,duration});
+  const result=moveDailyOccurrence(state,{ids,day,section,beforeId,studentIds:orderedStudents.map(s=>s.id),batches,duration});
   setDailyMoveNotice(result.reason??"");
-  if(result.state!==practice)setState(result.state);
+  if(result.state!==state)setState(s=>({...s,weekday:[...result.state.weekday,...s.weekday.filter(p=>!lookup.has(p.key))]}));
  }
  function reorderSharedDaily(p:WeekdayPlacement,delta:number){
   const ids=occurrenceIds(p),batches=[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,state));
@@ -444,8 +444,8 @@ export default function SchedulingPage(){
     <button type="button" onClick={()=>{removeCard(p);setEditing(null);}}><Trash2 size={16} aria-hidden="true"/>{together?"Remove together":"Remove"}</button>
    </div>:<div className="sc-tile-actions">
     <button className="sc-action-back" type="button" onClick={()=>setLoopMenuStage("main")}>‹ Move</button>{together&&<small>{sharedNames?"Moves apply to the combined students.":"Day and period changes apply to the combined students."}</small>}
-    <select aria-label={"Day for "+titleFor(p.key)} value={p.day} onChange={e=>{const d=e.target.value;moveCard(p,d,p.section);setEditing(null);}}>{weekdays.map(d=><option key={d}>{d}</option>)}</select>
-    <button type="button" onClick={()=>{moveCard(p,p.day,p.section==="Morning"?"Afternoon":"Morning");setEditing(null);}}>{p.section==="Morning"?<Sunset size={15}/>:<Sun size={15}/>} Move to {p.section==="Morning"?"afternoon":"morning"}</button>
+    <select aria-label={"Day for "+titleFor(p.key)} value={p.day} onChange={e=>{const d=e.target.value;sharedNames?moveSharedDaily(occurrenceIds(p),d,p.section):moveCard(p,d,p.section);setEditing(null);}}>{weekdays.map(d=><option key={d}>{d}</option>)}</select>
+    <button type="button" onClick={()=>{const section=p.section==="Morning"?"Afternoon":"Morning";sharedNames?moveSharedDaily(occurrenceIds(p),p.day,section):moveCard(p,p.day,section);setEditing(null);}}>{p.section==="Morning"?<Sunset size={15}/>:<Sun size={15}/>} Move to {p.section==="Morning"?"afternoon":"morning"}</button>
     <button type="button" aria-label="Move earlier" onClick={()=>sharedNames?reorderSharedDaily(p,-1):setState(s=>reorderWeekday(s,p.id,-1))}><ArrowUp size={14}/> Earlier</button>
     <button type="button" aria-label="Move later" onClick={()=>sharedNames?reorderSharedDaily(p,1):setState(s=>reorderWeekday(s,p.id,1))}><ArrowDown size={14}/> Later</button>
    </div>)}
@@ -585,7 +585,6 @@ export default function SchedulingPage(){
  function dayBoard(d:string){
   const batches=[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,state));
   return <section key={d} id={"sc-day-"+d} className="sc-student-week"><h3>{d}</h3>
-   {dailyMoveNotice&&<div role="status" className="sc-daily-layout-note">{dailyMoveNotice}<button type="button" onClick={()=>setDailyMoveNotice("")}>Dismiss</button></div>}
    <DailyBoard mode={dailyDensity} day={d} students={shownStudents} rows={state.weekday} batches={batches} spacing={state.dailySpacing}
     duration={duration} timeLabel={timeLabel} tint={tint}
     heading={s=>columnHeading(s.displayName,d,s.id,<button type="button" className="sc-look-button" title="Edit this student’s week" aria-label={"Quick look at "+s.displayName+"’s week"} onClick={()=>setQuickLook({day:d,studentId:s.id,mode:"week"})}><Search size={14} aria-hidden="true"/></button>)}
@@ -762,7 +761,7 @@ export default function SchedulingPage(){
   </div></aside>}
   <section className="sc-workspace">
    {view==="Weekly"&&<><h2 className="sr-only">Weekly rhythm</h2>{shownStudents.map(studentWeek)}</>}
-   {view==="Daily"&&<><h2 className="sr-only">Daily rhythm</h2>{weekdays.map(dayBoard)}</>}
+   {view==="Daily"&&<><h2 className="sr-only">Daily rhythm</h2>{dailyMoveNotice&&<div role="status" className="sc-daily-layout-note">{dailyMoveNotice} <button type="button" onClick={()=>setDailyMoveNotice("")}>Dismiss</button></div>}{weekdays.map(dayBoard)}</>}
    {view==="Weekly Planner"&&shownStudents.map(s=>plannerWeek(s))}
    {view==="Term Agenda"&&<><label className="sc-agenda-tracking"><input type="checkbox" checked={trackingColumns} onChange={e=>setTrackingColumns(e.target.checked)}/> Show printable week columns</label><p className="sc-preview">Blank checkboxes for paper tracking; online completion is not recorded.</p>{shownStudents.map(s=>plannerWeek(s,true))}</>}
    {view==="Loop"&&<><h2 className="sr-only">Daily work &amp; loops</h2>
