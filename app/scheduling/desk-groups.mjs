@@ -66,3 +66,13 @@ export function reviewOptions(rows,keys){
  const reason=scheduled.length<groups.length?"Missing placements":days.size===1?"Different times of day":"Different days";
  return {groups,reason};
 }
+
+// Match only the same occurrence within the original day and section. Repeated
+// lessons are matched by ordinal; missing peers are never fabricated or moved.
+export function combinedOccurrenceIds(rows,keys,id){
+ const source=rows.find(p=>p.id===id);
+ if(!source||!keys.includes(source.key))return [id];
+ const matching=key=>rows.filter(p=>p.key===key&&p.day===source.day&&p.section===source.section);
+ const ordinal=matching(source.key).findIndex(p=>p.id===id);
+ return [id,...keys.filter(k=>k!==source.key).flatMap(k=>{const peer=matching(k)[ordinal];return peer?[peer.id]:[];})];
+}

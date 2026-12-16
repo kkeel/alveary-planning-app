@@ -5,6 +5,7 @@ import {useDemoPlan} from "../components/DemoPlanContext";
 import {resolveActivities,type Activity} from "./activity-resolver.mjs";
 import {weekdays as defaultWeekdays,allDays,sections,dailyWorkId,studentForKey,dropWeekday,emptySchedule,intentKey,changeIntent,recommendedGuidance,effectiveGuidance,type Guidance,addWeekday,moveWeekday,removeWeekday,reorderWeekday,addLoop,loopAllows,toggleDailyWork,colorLoop,allocateLoopInstances,remainingLoopInstances,groupLoopInstances,moveLoopInstances,removeLoopEntry,dayRows,loopRows,type WeekdayPlacement,type LoopEntry,type Intent} from "./organization.mjs";
 import {subjectColor,subjectColors} from "../courses/legacy-subject-colors.mjs";
+import CardArrangement from "./CardArrangement";
 import {ArrangementSymbol} from "../components/StudentArrangementControl";
 import {createPortal} from "react-dom";
 import {Settings,Eye,EyeOff,Search,ArrowUp,ArrowDown,ArrowRightLeft,Sun,Sunset,ChevronDown,UsersRound} from "lucide-react";
@@ -15,7 +16,7 @@ import {TriangleAlert,ChevronRight,UserRoundPen,Trash2,Layers} from "lucide-reac
 import DeskPlanTools from "./DeskPlanTools";
 import CombinedRow from "./CombinedRow";
 import WeekdayQuickAdd from "./WeekdayQuickAdd";
-import {deskBatches,placementPattern,type Batch} from "./desk-groups.mjs";
+import {deskBatches,placementPattern,combinedOccurrenceIds,type Batch} from "./desk-groups.mjs";
 import "./scheduling.css";
 
 type View="Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda";
@@ -189,6 +190,21 @@ export default function SchedulingPage(){
    reviewIds.add(identity);
   }
  }
+ // Resolve against all students, not just those currently visible on the board.
+ function cardKeys(key:string){
+  const found=lookup.get(key);if(!found)return [key];
+  return deskBatches(allGroups.get(found.a.identity)??[found.a],plan,choices,state).find(b=>b.keys.includes(key))?.keys??[key];
+ }
+ function updateCardIntent(keys:string[],patch:Intent){
+  setState(s=>keys.reduce((next,k)=>changeIntent(next,k,patch),s));
+ }
+ function occurrenceIds(p:WeekdayPlacement){return combinedOccurrenceIds(state.weekday,cardKeys(p.key),p.id);}
+ function moveCard(p:WeekdayPlacement,day:string,section:string){
+  const ids=occurrenceIds(p);setState(s=>ids.reduce((next,k)=>moveWeekday(next,k,day,section),s));
+ }
+ function removeCard(p:WeekdayPlacement){
+  const ids=occurrenceIds(p);setState(s=>ids.reduce((next,k)=>removeWeekday(next,k),s));
+ }
  const byActivity=new Map<string,Activity[]>();
  for(const a of visible){
   if(reviewOnly&&!reviewIds.has(a.identity))continue;
@@ -250,7 +266,11 @@ export default function SchedulingPage(){
  function dropDay(e:DragEvent,d:string,section:string,studentId:string,beforeId?:string){
   const item=drag.current;if(!item||!canDay(studentId))return;
   e.preventDefault();e.stopPropagation();
-  if(item.kind==="weekday")setState(s=>dropWeekday(s,item.id,d,section,studentId,beforeId));
+  if(item.kind==="weekday"){
+   const p=state.weekday.find(p=>p.id===item.id);
+   const peers=p&&(p.day!==d||p.section!==section)?occurrenceIds(p).filter(k=>k!==p.id):[];
+   setState(s=>{const next=dropWeekday(s,item.id,d,section,studentId,beforeId);return next===s?s:peers.reduce((draft,k)=>moveWeekday(draft,k,d,section),next);});
+  }
   else if(item.kind==="group"){const items=(item.keys??[]).map(key=>({key,id:id()}));setState(s=>items.reduce((next,x)=>{const row=lookup.get(x.key)?.r;if(!row)return next;const limit=next.intentions[x.key]?.weekly??row.weekly;if(limit!=null&&!(row.weeklyPlus&&next.intentions[x.key]?.weekly==null)&&next.weekday.filter(p=>p.key===x.key).length>=limit)return next;return addWeekday(next,x.id,x.key,d,section);},s));}
   else if(studentForKey(item.id)===studentId){const newId=id();setState(s=>{const next=addWeekday(s,newId,item.id,d,section);return dropWeekday(next,newId,d,section,studentId,beforeId);});}
   endDrag();
@@ -266,14 +286,14 @@ export default function SchedulingPage(){
  function guidanceGlyph(value:Guidance|null){return <span className={"sc-guidance-glyph"+(value==="Guided"?" is-guided":value==="Partly Guided"?" is-partly":value==="Independent"?"":" is-unspecified")}>{value==="Guided"?"T":value===null?"·":""}</span>;}
  function cardGuidance(key:string,scope:string){
   const found=lookup.get(key);if(!found)return null;
-  const value=effectiveGuidance(state.intentions[key],found.r.teacher),menuId="card-guide:"+scope;
-  return <><button type="button" className="sc-more sc-inline-pref" title={value??"Choose guidance"} aria-label={"Guidance: "+(value??"Not specified")} aria-expanded={editing===menuId} onClick={e=>showMenu(e,menuId)}>{guidanceGlyph(value)}</button>{editing===menuId&&menu(<div className="sc-inline-menu"><strong>Guidance</strong>{(["Guided","Partly Guided","Independent"] as Guidance[]).map(g=><button key={g} type="button" aria-pressed={g===value} onClick={()=>{setState(s=>changeIntent(s,key,{guidance:g===recommendedGuidance(found.r.teacher)?null:g}));setEditing(null);}}>{guidanceGlyph(g)} <span>{g}</span>{g===recommendedGuidance(found.r.teacher)&&<small className="sc-recommended-label">*Recommended</small>}</button>)}{!recommendedGuidance(found.r.teacher)&&<button type="button" onClick={()=>{setState(s=>changeIntent(s,key,{guidance:null}));setEditing(null);}}>Clear choice</button>}<small>Applies to this activity throughout the recurring schedule.</small></div>)}</>;
+  const keys=cardKeys(key),value=commonGuidance(keys),menuId="card-guide:"+scope;
+  return <><button type="button" className="sc-more sc-inline-pref" title={value??"Choose guidance"} aria-label={"Guidance: "+(value??"Not specified")} aria-expanded={editing===menuId} onClick={e=>showMenu(e,menuId)}>{value==="Mixed"?<Layers size={13}/>:guidanceGlyph(value)}</button>{editing===menuId&&menu(<div className="sc-inline-menu"><strong>Guidance{keys.length>1?" · "+keys.length+" students":""}</strong>{(["Guided","Partly Guided","Independent"] as Guidance[]).map(g=><button key={g} type="button" aria-pressed={g===value} onClick={()=>{updateCardIntent(keys,{guidance:g===recommendedGuidance(found.r.teacher)?null:g});setEditing(null);}}>{guidanceGlyph(g)} <span>{g}</span>{g===recommendedGuidance(found.r.teacher)&&<small className="sc-recommended-label">*Recommended</small>}</button>)}{!recommendedGuidance(found.r.teacher)&&<button type="button" onClick={()=>{updateCardIntent(keys,{guidance:null});setEditing(null);}}>Clear choice</button>}<small>Applies to this activity throughout the recurring schedule.</small></div>)}</>;
  }
  function cardPreferences(key:string,scope:string){
   const found=lookup.get(key);if(!found||(!cardDetails.guidance&&!cardDetails.arrangement))return null;
-  return <div className="sc-card-preferences">{cardDetails.guidance&&cardGuidance(key,scope)}{cardDetails.arrangement&&<span className="sc-card-arrangement" title={"Arrangement preference in My Plan: "+found.a.arrangement} aria-label={"Arrangement preference: "+found.a.arrangement}>{found.a.arrangement==="Review"?"Review":<ArrangementSymbol value={found.a.arrangement==="Combined"?"Combined":"Separate"} size={16}/>}</span>}</div>;
+  return <div className="sc-card-preferences">{cardDetails.guidance&&cardGuidance(key,scope)}{cardDetails.arrangement&&<CardArrangement activity={found.a}/> }</div>;
  }
- function durationMenu(key:string){return menu(<div className="sc-inline-menu"><label>Minutes per lesson<input type="number" min={1} max={1440} value={duration(key)} onChange={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>=1&&n<=1440)setState(s=>changeIntent(s,key,{minutes:n}));}}/></label><small>Applies throughout the recurring schedule.</small><button type="button" onClick={()=>{setState(s=>changeIntent(s,key,{minutes:undefined}));setEditing(null);}}>Use recommended time ({lookup.get(key)?.r.minutes??"—"}m)</button><button type="button" onClick={()=>setEditing(null)}>Done</button></div>);}
+ function durationMenu(key:string){const keys=cardKeys(key);return menu(<div className="sc-inline-menu"><label>Minutes per lesson<input type="number" min={1} max={1440} value={duration(key)} onChange={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>=1&&n<=1440)updateCardIntent(keys,{minutes:n});}}/></label><small>Applies throughout the recurring schedule{keys.length>1?" for "+keys.length+" students":""}.</small><button type="button" onClick={()=>{updateCardIntent(keys,{minutes:undefined});setEditing(null);}}>Use recommended time ({lookup.get(key)?.r.minutes??"—"}m)</button><button type="button" onClick={()=>setEditing(null)}>Done</button></div>);}
  function editStudents(card:Card){
   const source=lookup.get(card.key);
   if(!source)return null;
@@ -352,17 +372,18 @@ export default function SchedulingPage(){
  }
  function weekdayCard(p:WeekdayPlacement,studentId:string,scope="main"){
   const open=editing===scope+":"+p.id;
+  const together=occurrenceIds(p).length>1;
   return <article className={"sc-tile"+(dropTarget===scope+":w:"+p.id?" sc-card-target":"")} style={tint(p.key)} key={p.id} draggable={!open} onDragStart={e=>startDrag(e,"weekday",p.id)} onDragEnd={endDrag} onDragOver={e=>targetOver(e,scope+":w:"+p.id,canDay(studentId))} onDrop={e=>dropDay(e,p.day,p.section,studentId,p.id)}>
-   <div className="sc-tile-top"><span className="sc-grip" title="Drag to move" aria-hidden="true">⠿</span><strong>{titleFor(p.key)}</strong><button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,scope+":"+p.id)}>⋯</button><button className="sc-remove" type="button" aria-label={"Remove "+titleFor(p.key)} onClick={()=>{setState(s=>removeWeekday(s,p.id));setEditing(null);}}>×</button></div>
+   <div className="sc-tile-top"><span className="sc-grip" title="Drag to move" aria-hidden="true">⠿</span><strong>{titleFor(p.key)}</strong><button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,scope+":"+p.id)}>⋯</button><button className="sc-remove" type="button" aria-label={"Remove "+titleFor(p.key)+(together?" for combined students":"")} title={together?"Remove for combined students":"Remove activity"} onClick={()=>{removeCard(p);setEditing(null);}}>×</button></div>
    <div className="sc-card-footer"><button type="button" className="sc-more sc-inline-pref" onClick={e=>showMenu(e,"card-time:"+scope+":"+p.id)} aria-label="Edit activity duration">{duration(p.key)} min</button>{cardPreferences(p.key,scope+":"+p.id)}</div>{editing==="card-time:"+scope+":"+p.id&&durationMenu(p.key)}
    {open&&!roster&&menu(loopMenuStage==="main"?<div className="sc-loop-action-menu sc-card-actions">
     {editStudents(p)}
     <button type="button" onClick={()=>setLoopMenuStage("move")}><ArrowRightLeft size={16} aria-hidden="true"/>Move <ChevronRight size={15} aria-hidden="true"/></button>
-    <button type="button" onClick={()=>{setState(s=>removeWeekday(s,p.id));setEditing(null);}}><Trash2 size={16} aria-hidden="true"/>Remove</button>
+    <button type="button" onClick={()=>{removeCard(p);setEditing(null);}}><Trash2 size={16} aria-hidden="true"/>{together?"Remove together":"Remove"}</button>
    </div>:<div className="sc-tile-actions">
-    <button className="sc-action-back" type="button" onClick={()=>setLoopMenuStage("main")}>‹ Move</button>
-    <select aria-label={"Day for "+titleFor(p.key)} value={p.day} onChange={e=>{const d=e.target.value;setState(s=>moveWeekday(s,p.id,d,p.section));setEditing(null);}}>{weekdays.map(d=><option key={d}>{d}</option>)}</select>
-    <button type="button" onClick={()=>{setState(s=>moveWeekday(s,p.id,p.day,p.section==="Morning"?"Afternoon":"Morning"));setEditing(null);}}>{p.section==="Morning"?<Sunset size={15}/>:<Sun size={15}/>} Move to {p.section==="Morning"?"afternoon":"morning"}</button>
+    <button className="sc-action-back" type="button" onClick={()=>setLoopMenuStage("main")}>‹ Move</button>{together&&<small>Day and period changes apply to the combined students.</small>}
+    <select aria-label={"Day for "+titleFor(p.key)} value={p.day} onChange={e=>{const d=e.target.value;moveCard(p,d,p.section);setEditing(null);}}>{weekdays.map(d=><option key={d}>{d}</option>)}</select>
+    <button type="button" onClick={()=>{moveCard(p,p.day,p.section==="Morning"?"Afternoon":"Morning");setEditing(null);}}>{p.section==="Morning"?<Sunset size={15}/>:<Sun size={15}/>} Move to {p.section==="Morning"?"afternoon":"morning"}</button>
     <button type="button" aria-label="Move earlier" onClick={()=>setState(s=>reorderWeekday(s,p.id,-1))}><ArrowUp size={14}/> Earlier</button>
     <button type="button" aria-label="Move later" onClick={()=>setState(s=>reorderWeekday(s,p.id,1))}><ArrowDown size={14}/> Later</button>
    </div>)}
