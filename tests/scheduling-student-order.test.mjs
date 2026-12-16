@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {orderStudents,moveStudent} from "../app/scheduling/student-order.mjs";
+const students=[{id:"a"},{id:"b"},{id:"c"}];
+assert.deepEqual(orderStudents(students,[]),students);
+assert.deepEqual(orderStudents(students,["c","a","b"]).map(s=>s.id),["c","a","b"]);
+assert.deepEqual(orderStudents(students,["c","deleted","c"]).map(s=>s.id),["c","a","b"]);
+assert.deepEqual(orderStudents([...students,{id:"d"}],["c","a","b"]).map(s=>s.id),["c","a","b","d"]);
+assert.deepEqual(moveStudent(["a","b","c"],"a","c"),["b","c","a"]);
+assert.deepEqual(moveStudent(["a","b","c"],"c","a"),["c","a","b"]);
+assert.deepEqual(moveStudent(["a","b","c"],"a","missing"),["a","b","c"]);
+assert.deepEqual(students.map(s=>s.id),["a","b","c"]);
+console.log("Scheduling student display order passed");
