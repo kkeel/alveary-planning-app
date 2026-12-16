@@ -7,3 +7,5 @@ export function removeSpacing(gaps:DailySpacing[],id:string):DailySpacing[];
 export function splitSpacing(gaps:DailySpacing[],rows:WeekdayPlacement[],id:string,newId:string,minutes:number,beforePlacementId:string|null):DailySpacing[];
 export function partitionSpacing(gaps:DailySpacing[],rows:WeekdayPlacement[],studentId:string,day:string,section:string):{active:DailySpacing[];unresolved:DailySpacing[]};
 export function resetSpacing(gaps:DailySpacing[],studentId:string,day:string,section:string):DailySpacing[];
+export type OpenSpaceSource=Omit<DailySpacing,"id">&{id?:string};
+export function positionOpenSpace(gaps:DailySpacing[],rows:WeekdayPlacement[],source:OpenSpaceSource,target:string|null,minutes:number,newId:string):DailySpacing[];

@@ -1000,3 +1000,13 @@
 
 .sc-daily-run-slots {display:grid;gap:6px;flex:0 0 5px;min-width:0}
 .sc-daily-run-slots>div {min-width:0}
+
+/* Open time is editable without turning it into a curriculum activity. */
+.sc-page .sc-gap-label {position:relative;z-index:2;border:0;background:transparent;color:var(--muted);font:inherit;padding:0 4px;line-height:1.2;cursor:grab;max-width:100%;border-radius:3px}
+.sc-page .sc-gap-label:hover,.sc-page .sc-gap-label:focus-visible {background:var(--sage-light);color:var(--ink)}
+.sc-daily-gap:has(.sc-slot-ready) .sc-gap-label {pointer-events:none}
+.sc-page .sc-gap-add {display:block;margin:0 auto;padding:2px 5px;font-size:10px;border:0;background:transparent;color:var(--muted)}
+.sc-page .sc-gap-add:hover {color:var(--sage);background:var(--sage-light)}
+.sc-gap-editor {width:min(360px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px;display:grid;gap:12px;box-shadow:0 8px 28px #0002}
+.sc-gap-editor label {display:grid;gap:4px;font-size:12px}
+.sc-gap-editor select,.sc-gap-editor input {width:100%;min-width:0}
