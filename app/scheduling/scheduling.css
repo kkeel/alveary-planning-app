@@ -990,7 +990,11 @@
 .sc-page .sc-view-switch button[aria-pressed=true],.sc-page .sc-view-switch button[aria-pressed=true]:hover {background:#fff;color:#355a3d;box-shadow:0 1px 3px #334b3317}
 .sc-page .sc-view-switch button[aria-pressed=false]:hover {background:#e7eee3;color:#355a3d}
 .sc-page .sc-view-switch button:focus-visible {outline:2px solid #557961;outline-offset:2px}
-.sc-density-compact .sc-daily-cell .sc-tile {flex:0 0 auto}
+/* Compact cards fill their existing alignment tracks without adding duration-based height. */
+.sc-density-compact .sc-daily-cell .sc-tile {flex:1}
 .sc-density-compact .sc-daily-cell .sc-card-footer {margin-top:0}
 .sc-density-compact .sc-daily-gap {font-size:10px;line-height:1.2;min-height:14px}
-.sc-density-compact .sc-daily-gap .sc-drop-slot {min-height:0}
+/* The drop surface covers the gap without consuming space in its label layout. */
+.sc-daily-gap {position:relative}
+.sc-daily-gap .sc-drop-slot {position:absolute;inset:0;width:auto;height:auto;min-height:0}
+.sc-daily-gap>span {position:relative;z-index:1;pointer-events:none}
