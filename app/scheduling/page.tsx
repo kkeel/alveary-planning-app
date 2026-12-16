@@ -19,6 +19,8 @@ import WeekdayQuickAdd from "./WeekdayQuickAdd";
 import {deskBatches,placementPattern,combinedOccurrenceIds,type Batch} from "./desk-groups.mjs";
 import {orderStudents,moveStudent} from "./student-order.mjs";
 import DailyBoard from "./DailyBoard";
+import {moveDailyOccurrence} from "./daily-movement.mjs";
+import {resolveDailyAlignment} from "./daily-alignment.mjs";
 import {AlignJustify,ListTree} from "lucide-react";
 import "./scheduling.css";
 
@@ -154,6 +156,7 @@ export default function SchedulingPage(){
    }if(e.target instanceof Node&&menuRef.current?.contains(e.target))return;setEditing(null);};document.addEventListener("pointerdown",close);document.addEventListener("keydown",key);window.addEventListener("resize",scroll);window.addEventListener("scroll",scroll,true);return()=>{document.removeEventListener("pointerdown",close);document.removeEventListener("keydown",key);window.removeEventListener("resize",scroll);window.removeEventListener("scroll",scroll,true);};},[editing,roster,loopMenuStage,menuPosition]);
  const drag=useRef<{kind:"weekday"|"loop"|"activity"|"group";id:string;keys?:string[]}|null>(null);
  const [dragging,setDragging]=useState(false);
+ const [dailyMoveNotice,setDailyMoveNotice]=useState("");
 
  useEffect(()=>{if(!editing)setRoster(null);},[editing]);
  useEffect(()=>{
@@ -267,7 +270,7 @@ export default function SchedulingPage(){
   deskSubjects.set(subject,groups);
   batchesById.set(identity,batches);
  }
- const canDay=(studentId:string)=>{const item=drag.current;if(!item||item.kind==="loop")return false;if(item.kind==="group")return !!item.keys?.some(k=>studentForKey(k)===studentId);const key=item.kind==="activity"?item.id:state.weekday.find(p=>p.id===item.id)?.key;return !!key&&studentForKey(key)===studentId;};
+ const canDay=(studentId:string)=>{const item=drag.current;if(!item||item.kind==="loop")return false;if(item.kind==="group")return !!item.keys?.some(k=>studentForKey(k)===studentId);if(item.kind==="weekday"&&item.keys?.length)return item.keys.some(id=>studentForKey(state.weekday.find(p=>p.id===id)?.key??"")===studentId);const key=item.kind==="activity"?item.id:state.weekday.find(p=>p.id===item.id)?.key;return !!key&&studentForKey(key)===studentId;};
  const canLoop=(studentId?:string,loopId=dailyWorkId)=>{const item=drag.current;if(!item||item.kind==="weekday"||item.kind==="group")return false;const key=item.kind==="activity"?item.id:state.entries.find(p=>p.id===item.id)?.key;return !!key&&loopAllows(state,loopId,studentForKey(key))&&(!studentId||studentForKey(key)===studentId)&&(item.kind==="loop"||!!lookup.get(key)&&available(key,lookup.get(key)!.r,loopId));};
  const allowed=(key:string)=>!student||lookup.get(key)?.a.studentId===student;
  const duration=(key:string)=>state.intentions[key]?.minutes??lookup.get(key)?.r.minutes??0;
@@ -280,7 +283,7 @@ export default function SchedulingPage(){
   else if(d)setState(s=>addWeekday(s,newId,key,d,section));
  };
  function startDrag(e:DragEvent,kind:"weekday"|"loop"|"activity"|"group",id:string,keys?:string[]){
-  drag.current={kind,id,keys};setEditing(null);setDragging(true);e.dataTransfer.effectAllowed=(kind==="activity"||kind==="group")?"copy":"move";e.dataTransfer.setData("text/plain",id);
+  drag.current={kind,id,keys};setDailyMoveNotice("");setEditing(null);setDragging(true);e.dataTransfer.effectAllowed=(kind==="activity"||kind==="group")?"copy":"move";e.dataTransfer.setData("text/plain",id);
  }
  function endDrag(){drag.current=null;setDragging(false);setDropTarget("");}
  function targetOver(e:DragEvent,target:string,valid:boolean){if(!valid){e.stopPropagation();e.dataTransfer.dropEffect="none";setDropTarget("");return;}e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect=drag.current?.kind==="activity"||drag.current?.kind==="group"?"copy":"move";setDropTarget(target);}
@@ -302,10 +305,30 @@ export default function SchedulingPage(){
  function menu(children:ReactNode){return createPortal(<div className="sc-page sc-floating-root"><div ref={menuRef} className="sc-popover" style={{top:menuPosition.top,left:menuPosition.left,width:menuPosition.width,maxHeight:"calc(100dvh - "+(menuPosition.top+8)+"px)",...(menuPosition.color?{"--sc-subject":menuPosition.color}:{})} as CSSProperties}>{children}</div></div>,document.body);}
 
  function slot(target:string,valid:boolean,onDrop:(e:DragEvent)=>void){return <div aria-hidden="true" className={"sc-drop-slot"+(dragging&&valid?" sc-slot-ready":"")+(dropTarget===target&&valid?" sc-slot-active":"")} onDragOver={e=>{if(!panelDrag)targetOver(e,target,valid);}} onDragLeave={()=>setDropTarget(v=>v===target?"":v)} onDrop={onDrop}/>;}
+ function moveSharedDaily(ids:string[],day:string,section:string,beforeId?:string){
+  const batches=[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,state));
+  const result=moveDailyOccurrence(state,{ids,day,section,beforeId,studentIds:orderedStudents.map(s=>s.id),batches,duration});
+  setDailyMoveNotice(result.reason??"");
+  if(result.state!==state)setState(s=>({...s,weekday:[...result.state.weekday,...s.weekday.filter(p=>!lookup.has(p.key))]}));
+ }
+ function reorderSharedDaily(p:WeekdayPlacement,delta:number){
+  const ids=occurrenceIds(p),batches=[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,state));
+  const aligned=resolveDailyAlignment({rows:state.weekday,studentIds:orderedStudents.map(s=>s.id),batches,day:p.day,section:p.section,duration,spacing:state.dailySpacing});
+  const node=aligned.nodes.find(n=>n.placementIds.includes(p.id));
+  if(!node||node.start===null||aligned.conflict)return;
+  const boundaries=[...new Set(aligned.nodes.filter(n=>!n.placementIds.some(id=>ids.includes(id))&&n.studentIds.some(s=>node.studentIds.includes(s))&&n.start!==null).map(n=>n.start!))].sort((a,b)=>a-b);
+  const earlier=boundaries.filter(t=>t<node.start!);
+  const later=boundaries.filter(t=>t>=node.start!);
+  if(delta<0&&!earlier.length||delta>0&&!later.length)return;
+  const time=delta<0?earlier[earlier.length-1]:later[1];
+  const target=aligned.nodes.find(n=>n.start===time&&!n.placementIds.some(id=>ids.includes(id)));
+  moveSharedDaily(ids,p.day,p.section,target?.placementIds[0]);
+ }
  function dropDay(e:DragEvent,d:string,section:string,studentId:string,beforeId?:string){
   const item=drag.current;if(!item||!canDay(studentId))return;
   e.preventDefault();e.stopPropagation();
-  if(item.kind==="weekday"){
+  if(item.kind==="weekday"&&item.keys?.length){moveSharedDaily(item.keys,d,section,beforeId);}
+  else if(item.kind==="weekday"){
    const p=state.weekday.find(p=>p.id===item.id);
    const peers=p&&(p.day!==d||p.section!==section)?occurrenceIds(p).filter(k=>k!==p.id):[];
    setState(s=>{const next=dropWeekday(s,item.id,d,section,studentId,beforeId);return next===s?s:peers.reduce((draft,k)=>moveWeekday(draft,k,d,section),next);});
@@ -412,19 +435,19 @@ export default function SchedulingPage(){
  function weekdayCard(p:WeekdayPlacement,studentId:string,scope="main",sharedNames?:string[]){
   const open=editing===scope+":"+p.id;
   const together=occurrenceIds(p).length>1;
-  return <article className={"sc-tile"+(dropTarget===scope+":w:"+p.id?" sc-card-target":"")} style={tint(p.key)} key={p.id} draggable={!open&&!sharedNames} onDragStart={e=>{if(sharedNames){e.preventDefault();return;}startDrag(e,"weekday",p.id);}} onDragEnd={endDrag} onDragOver={e=>targetOver(e,scope+":w:"+p.id,canDay(studentId))} onDrop={e=>dropDay(e,p.day,p.section,studentId,p.id)}>
-   <div className="sc-tile-top">{!sharedNames&&<span className="sc-grip" title="Drag to move" aria-hidden="true">⠿</span>}<strong>{titleFor(p.key)}</strong><button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,scope+":"+p.id)}>⋯</button><button className="sc-remove" type="button" aria-label={"Remove "+titleFor(p.key)+(together?" for combined students":"")} title={together?"Remove for combined students":"Remove activity"} onClick={()=>{removeCard(p);setEditing(null);}}>×</button></div>
+  return <article className={"sc-tile"+(dropTarget===scope+":w:"+p.id?" sc-card-target":"")} style={tint(p.key)} key={p.id} draggable={!open} onDragStart={e=>startDrag(e,"weekday",p.id,sharedNames?occurrenceIds(p):undefined)} onDragEnd={endDrag} onDragOver={e=>targetOver(e,scope+":w:"+p.id,canDay(studentId))} onDrop={e=>dropDay(e,p.day,p.section,studentId,p.id)}>
+   <div className="sc-tile-top"><span className="sc-grip" title={sharedNames?"Drag to move together":"Drag to move"} aria-hidden="true">⠿</span><strong>{titleFor(p.key)}</strong><button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,scope+":"+p.id)}>⋯</button><button className="sc-remove" type="button" aria-label={"Remove "+titleFor(p.key)+(together?" for combined students":"")} title={together?"Remove for combined students":"Remove activity"} onClick={()=>{removeCard(p);setEditing(null);}}>×</button></div>
    <div className="sc-card-footer"><button type="button" className="sc-more sc-inline-pref" onClick={e=>showMenu(e,"card-time:"+scope+":"+p.id)} aria-label="Edit activity duration">{duration(p.key)} min</button>{sharedNames&&<span className="sc-daily-shared-names" title={sharedNames.join(", ")}>· {sharedNames.join(", ")}</span>}{cardPreferences(p.key,scope+":"+p.id)}</div>{editing==="card-time:"+scope+":"+p.id&&durationMenu(p.key)}
    {open&&!roster&&menu(loopMenuStage==="main"?<div className="sc-loop-action-menu sc-card-actions">
     {editStudents(p)}
     <button type="button" onClick={()=>setLoopMenuStage("move")}><ArrowRightLeft size={16} aria-hidden="true"/>Move <ChevronRight size={15} aria-hidden="true"/></button>
     <button type="button" onClick={()=>{removeCard(p);setEditing(null);}}><Trash2 size={16} aria-hidden="true"/>{together?"Remove together":"Remove"}</button>
    </div>:<div className="sc-tile-actions">
-    <button className="sc-action-back" type="button" onClick={()=>setLoopMenuStage("main")}>‹ Move</button>{together&&<small>Day and period changes apply to the combined students.</small>}
-    <select aria-label={"Day for "+titleFor(p.key)} value={p.day} onChange={e=>{const d=e.target.value;moveCard(p,d,p.section);setEditing(null);}}>{weekdays.map(d=><option key={d}>{d}</option>)}</select>
-    <button type="button" onClick={()=>{moveCard(p,p.day,p.section==="Morning"?"Afternoon":"Morning");setEditing(null);}}>{p.section==="Morning"?<Sunset size={15}/>:<Sun size={15}/>} Move to {p.section==="Morning"?"afternoon":"morning"}</button>
-    <button type="button" disabled={!!sharedNames} aria-label="Move earlier" onClick={()=>setState(s=>reorderWeekday(s,p.id,-1))}><ArrowUp size={14}/> Earlier</button>
-    <button type="button" disabled={!!sharedNames} aria-label="Move later" onClick={()=>setState(s=>reorderWeekday(s,p.id,1))}><ArrowDown size={14}/> Later</button>
+    <button className="sc-action-back" type="button" onClick={()=>setLoopMenuStage("main")}>‹ Move</button>{together&&<small>{sharedNames?"Moves apply to the combined students.":"Day and period changes apply to the combined students."}</small>}
+    <select aria-label={"Day for "+titleFor(p.key)} value={p.day} onChange={e=>{const d=e.target.value;sharedNames?moveSharedDaily(occurrenceIds(p),d,p.section):moveCard(p,d,p.section);setEditing(null);}}>{weekdays.map(d=><option key={d}>{d}</option>)}</select>
+    <button type="button" onClick={()=>{const section=p.section==="Morning"?"Afternoon":"Morning";sharedNames?moveSharedDaily(occurrenceIds(p),p.day,section):moveCard(p,p.day,section);setEditing(null);}}>{p.section==="Morning"?<Sunset size={15}/>:<Sun size={15}/>} Move to {p.section==="Morning"?"afternoon":"morning"}</button>
+    <button type="button" aria-label="Move earlier" onClick={()=>sharedNames?reorderSharedDaily(p,-1):setState(s=>reorderWeekday(s,p.id,-1))}><ArrowUp size={14}/> Earlier</button>
+    <button type="button" aria-label="Move later" onClick={()=>sharedNames?reorderSharedDaily(p,1):setState(s=>reorderWeekday(s,p.id,1))}><ArrowDown size={14}/> Later</button>
    </div>)}
   </article>;
  }
@@ -738,7 +761,7 @@ export default function SchedulingPage(){
   </div></aside>}
   <section className="sc-workspace">
    {view==="Weekly"&&<><h2 className="sr-only">Weekly rhythm</h2>{shownStudents.map(studentWeek)}</>}
-   {view==="Daily"&&<><h2 className="sr-only">Daily rhythm</h2>{weekdays.map(dayBoard)}</>}
+   {view==="Daily"&&<><h2 className="sr-only">Daily rhythm</h2>{dailyMoveNotice&&<div role="status" className="sc-daily-layout-note">{dailyMoveNotice} <button type="button" onClick={()=>setDailyMoveNotice("")}>Dismiss</button></div>}{weekdays.map(dayBoard)}</>}
    {view==="Weekly Planner"&&shownStudents.map(s=>plannerWeek(s))}
    {view==="Term Agenda"&&<><label className="sc-agenda-tracking"><input type="checkbox" checked={trackingColumns} onChange={e=>setTrackingColumns(e.target.checked)}/> Show printable week columns</label><p className="sc-preview">Blank checkboxes for paper tracking; online completion is not recorded.</p>{shownStudents.map(s=>plannerWeek(s,true))}</>}
    {view==="Loop"&&<><h2 className="sr-only">Daily work &amp; loops</h2>
