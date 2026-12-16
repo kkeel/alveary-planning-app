@@ -27,3 +27,25 @@ for(const shared of [false,true]){
  assert.equal(dailyLayout(isolated(20,shared),"compact").tracks[0],dailyLayout(isolated(60,shared),"compact").tracks[0]);
  assert.ok(dailyLayout(isolated(60,shared),"expanded").tracks[0]>dailyLayout(isolated(20,shared),"expanded").tracks[0]);
 }
+
+
+// A modest stretch from a 10-minute lesson plus 20 minutes of open time
+// can influence a later 30-minute shared card, but only within the cap.
+const node=(start,end,shared=false)=>({start,end,minutes:end-start,shared,unknown:false});
+const example={conflict:null,nodes:[node(0,30),node(0,10),node(30,60,true)],lanes:[
+ {elapsedMinutes:60,activities:[{placementId:"short",start:0,end:10},{placementId:"shared",start:30,end:60}],intentionalGaps:[]}
+]};
+const e=dailyLayout(example,"expanded");
+assert.deepEqual(e.boundaries,[0,10,30,60]);
+assert.ok(e.tracks[2]>68);
+assert.ok(e.tracks[2]<=Math.ceil(67.5*1.15));
+assert.ok(Math.abs(e.tracks[0]+e.tracks[1]-e.tracks[2])<=4);
+assert.deepEqual(dailyLayout(example,"compact").tracks,[48,18,48]);
+// Three short lessons cause a large local exception. Do not propagate it.
+const extreme={conflict:null,nodes:[node(0,30),node(0,10),node(10,20),node(20,30),node(30,60,true)],lanes:[]};
+const x=dailyLayout(extreme,"expanded");
+assert.ok(x.tracks.slice(0,3).reduce((a,b)=>a+b,0)>150);
+assert.equal(x.tracks[3],68);
+// Compact is not harmonized; shared and individual minimum heights remain unchanged.
+assert.deepEqual(dailyLayout(extreme,"compact").tracks,[48,48,48,48]);
+console.log("Expanded bounded equal-duration harmonization passed");
