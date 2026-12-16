@@ -10,7 +10,10 @@ const r=resolveDailyAlignment({rows,studentIds:["t","a","h"],batches:[{keys:[key
 const layout=dailyLayout(r);
 assert.deepEqual(layout.boundaries,[0,10,80,90,135]);
 assert.ok(layout.tracks[0]>=48);
-assert.ok(layout.tracks[1]>layout.tracks[2]);
+const expanded=dailyLayout(r,"expanded");
+assert.deepEqual(expanded.boundaries,layout.boundaries);
+assert.ok(expanded.tracks[1]>expanded.tracks[2]);
+assert.ok(expanded.tracks.reduce((a,b)=>a+b,0)>layout.tracks.reduce((a,b)=>a+b,0));
 assert.ok(layout.tracks[3]>=48);
 assert.deepEqual(contiguousRuns(["t","a","h"],["t","h"]),[{start:0,end:1},{start:2,end:3}]);
 assert.deepEqual(contiguousRuns(["t","h","a"],["t","h"]),[{start:0,end:2}]);
@@ -18,3 +21,9 @@ assert.equal(dailyLayout({...r,conflict:{nodeIds:[],placementIds:[],blockedNodeI
 assert.equal(dailyLayout({...r,nodes:[{...r.nodes[0],unknown:true}]}),null);
 assert.deepEqual(dailyLayout({nodes:[],lanes:[],conflict:null}),{boundaries:[0],tracks:[]});
 console.log("Daily layout: shared tracks, relative sizing, minimum card heights and nonadjacent groups passed");
+
+const isolated=(minutes,shared)=>({conflict:null,lanes:[],nodes:[{start:0,end:minutes,minutes,shared,unknown:false}]});
+for(const shared of [false,true]){
+ assert.equal(dailyLayout(isolated(20,shared),"compact").tracks[0],dailyLayout(isolated(60,shared),"compact").tracks[0]);
+ assert.ok(dailyLayout(isolated(60,shared),"expanded").tracks[0]>dailyLayout(isolated(20,shared),"expanded").tracks[0]);
+}

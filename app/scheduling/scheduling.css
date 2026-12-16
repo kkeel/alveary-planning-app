@@ -975,8 +975,7 @@
 .sc-daily-cell .sc-tile {flex:1;display:flex;flex-direction:column;margin:0;padding:4px 6px;min-width:0}
 .sc-daily-cell .sc-card-footer {margin-top:auto}
 .sc-daily-cell.is-shared .sc-tile {border-left-width:3px}
-.sc-daily-cell.is-shared .sc-tile-top>svg {flex:none;color:var(--sc-subject,var(--sage));margin-top:2px}
-.sc-daily-shared-names {font-size:10px;color:var(--muted);padding-left:16px;overflow-wrap:anywhere}
+.sc-daily-shared-names {font-size:10px;color:var(--muted);min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sc-daily-gap {z-index:1;display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:0;margin:2px 7px;border:1px dashed var(--line);border-radius:4px;color:var(--muted);font-size:10px;background:color-mix(in srgb,var(--sage-light) 30%,var(--surface));text-align:center}
 .sc-daily-gap.is-intentional {border-style:solid}
 .sc-daily-gap .sc-drop-slot {width:100%;flex:1;min-height:5px}
@@ -984,3 +983,14 @@
 .sc-daily-add {z-index:1;min-width:0;padding:3px 7px 7px;align-self:end}
 .sc-daily-add small {display:block;color:var(--muted);font-size:10px}
 .sc-daily-layout-note {grid-column:1/-1;color:var(--muted);font-size:12px;padding:5px 8px;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+
+/* Match the Course/Book List detail switch palette and icon treatment. */
+.sc-page .sc-view-switch {display:inline-flex;align-items:center;flex:none;gap:2px;padding:2px;border:1px solid #d9e2d4;background:#f0f3eb;border-radius:4px}
+.sc-page .sc-view-switch button {display:inline-flex;align-items:center;gap:5px;min-height:29px;padding:5px 9px;border:0;border-radius:3px;background:transparent;color:#6a816d;font-family:"DM Sans",sans-serif;font-size:12px;font-weight:550;white-space:nowrap}
+.sc-page .sc-view-switch button[aria-pressed=true],.sc-page .sc-view-switch button[aria-pressed=true]:hover {background:#fff;color:#355a3d;box-shadow:0 1px 3px #334b3317}
+.sc-page .sc-view-switch button[aria-pressed=false]:hover {background:#e7eee3;color:#355a3d}
+.sc-page .sc-view-switch button:focus-visible {outline:2px solid #557961;outline-offset:2px}
+.sc-density-compact .sc-daily-cell .sc-tile {flex:0 0 auto}
+.sc-density-compact .sc-daily-cell .sc-card-footer {margin-top:0}
+.sc-density-compact .sc-daily-gap {font-size:10px;line-height:1.2;min-height:14px}
+.sc-density-compact .sc-daily-gap .sc-drop-slot {min-height:0}
