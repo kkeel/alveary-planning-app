@@ -175,13 +175,6 @@ export default function SchedulingPage(){
  function reorderStudents(source:string,target:string){
   setStudentOrder(old=>moveStudent(orderStudents(plan.students,old).map(s=>s.id),source,target));
  }
- function studentOrderHandle(sid:string,name:string){
-  return <button type="button" className="sc-student-order-grip" draggable
-   title="Drag to reorder students; click for Student Order settings"
-   aria-label={"Reorder "+name} onClick={e=>{showMenu(e,"settings");setSettingsPage("students");}}
-   onDragStart={e=>{studentOrderDrag.current=sid;e.dataTransfer.setData("text/plain",sid);e.dataTransfer.effectAllowed="move";e.stopPropagation();}}
-   onDragEnd={()=>{studentOrderDrag.current=null;setStudentOrderTarget("");}}>⠿</button>;
- }
  function studentOrderDrop(sid:string){
   return {onDragOver:(e:DragEvent)=>{if(!studentOrderDrag.current)return;e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect="move";setStudentOrderTarget(sid);},
    onDragLeave:()=>setStudentOrderTarget(v=>v===sid?"":v),
@@ -462,7 +455,7 @@ export default function SchedulingPage(){
   </div>)}</article>;
  }
  function timeLabel(minutes:number){return minutes>=60?Math.floor(minutes/60)+"h"+(minutes%60?" "+minutes%60+"m":""):minutes+"m";}
- function columnHeading(title:string,d:string,sid:string,action?:ReactNode,reorder=false){return <div className={"sc-column-heading"+(reorder&&studentOrderTarget===sid?" sc-student-order-target":"")} key={sid+":"+d} {...(reorder?studentOrderDrop(sid):{})}><div className="sc-column-title">{reorder&&studentOrderHandle(sid,title)}<h3>{title}</h3>{action}</div></div>;}
+ function columnHeading(title:string,d:string,sid:string,action?:ReactNode){return <div className="sc-column-heading" key={sid+":"+d}><div className="sc-column-title"><h3>{title}</h3>{action}</div></div>;}
  function daySection(d:string,section:string,studentId:string,scope="main"){
   const rows=dayRows(state,d,section,studentId),valid=canDay(studentId),target=scope+":"+d+":"+section+":"+studentId;
   return <div className={"sc-day-zone"+(dragging&&valid?" sc-valid-zone":"")+(dropTarget===target?" sc-zone-target":"")} key={target} onDragOver={e=>targetOver(e,target,valid)} onDrop={e=>dropDay(e,d,section,studentId)}>
@@ -548,7 +541,7 @@ export default function SchedulingPage(){
    <div className="sc-view-heading"><h2>{week?person?.displayName:d} · Quick look</h2><button type="button" aria-label="Close quick look" onClick={()=>{setQuickLook(null);setEditing(null);}}>×</button></div>
    <p className="sc-preview">Edit placements here; changes appear immediately in the main schedule.</p>
    <div className="sc-board-scroll"><div className="sc-board" style={{gridTemplateColumns:"repeat("+Math.max(1,columns.length)+",minmax(145px,1fr))",minWidth:Math.max(1,columns.length)*150}}>
-   {columns.map(c=>columnHeading(c.title,c.day,c.studentId,undefined,!week))}
+   {columns.map(c=>columnHeading(c.title,c.day,c.studentId))}
    {columns.map(c=>daySection(c.day,"Morning",c.studentId,"quick"))}
    <div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>
    {columns.map(c=>daySection(c.day,"Afternoon",c.studentId,"quick"))}
@@ -556,7 +549,7 @@ export default function SchedulingPage(){
   </section></div>;
  }
  function studentWeek(s:typeof shownStudents[number]){
-  return <section key={s.id} className="sc-student-week"><div className={"sc-week-student-heading"+(studentOrderTarget===s.id?" sc-student-order-target":"")} {...studentOrderDrop(s.id)}>{studentOrderHandle(s.id,s.displayName)}<h3>{s.displayName}</h3></div><div className="sc-board-scroll" ref={node=>{registerWeeklyScroll(s.id,node);}} onScroll={e=>syncWeeklyScroll(e.currentTarget)}><div className="sc-board" style={{gridTemplateColumns:"repeat("+weekdays.length+",minmax(var(--sc-column-min),1fr))",minWidth:"calc("+weekdays.length+" * var(--sc-column-min) + "+Math.max(0,weekdays.length-1)*6+"px)"}}>
+  return <section key={s.id} className="sc-student-week"><h3>{s.displayName}</h3><div className="sc-board-scroll" ref={node=>{registerWeeklyScroll(s.id,node);}} onScroll={e=>syncWeeklyScroll(e.currentTarget)}><div className="sc-board" style={{gridTemplateColumns:"repeat("+weekdays.length+",minmax(var(--sc-column-min),1fr))",minWidth:"calc("+weekdays.length+" * var(--sc-column-min) + "+Math.max(0,weekdays.length-1)*6+"px)"}}>
    {weekdays.map(d=>columnHeading(d,d,s.id,<button type="button" className="sc-look-button" aria-label={"Quick look at "+d+" for "+s.displayName} title="Compare students on this day" onClick={()=>setQuickLook({day:d,studentId:s.id})}><Search size={14} aria-hidden="true"/></button>))}
    {weekdays.map(d=>daySection(d,"Morning",s.id))}
    <div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>
@@ -565,7 +558,7 @@ export default function SchedulingPage(){
  }
  function dayBoard(d:string){
   return <section key={d} id={"sc-day-"+d} className="sc-student-week"><h3>{d}</h3><div className="sc-board-scroll"><div className="sc-board sc-family-day" style={{gridTemplateColumns:"repeat("+Math.max(1,shownStudents.length)+",minmax(var(--sc-column-min),1fr))",minWidth:"calc("+Math.max(1,shownStudents.length)+" * var(--sc-column-min) + "+Math.max(0,shownStudents.length-1)*6+"px)"}}>
-   {shownStudents.map(s=>columnHeading(s.displayName,d,s.id,<button type="button" className="sc-look-button" title="Edit this student’s week" aria-label={"Quick look at "+s.displayName+"’s week"} onClick={()=>setQuickLook({day:d,studentId:s.id,mode:"week"})}><Search size={14} aria-hidden="true"/></button>,true))}
+   {shownStudents.map(s=>columnHeading(s.displayName,d,s.id,<button type="button" className="sc-look-button" title="Edit this student’s week" aria-label={"Quick look at "+s.displayName+"’s week"} onClick={()=>setQuickLook({day:d,studentId:s.id,mode:"week"})}><Search size={14} aria-hidden="true"/></button>))}
    {shownStudents.map(s=>daySection(d,"Morning",s.id))}
    <div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>
    {shownStudents.map(s=>daySection(d,"Afternoon",s.id))}
