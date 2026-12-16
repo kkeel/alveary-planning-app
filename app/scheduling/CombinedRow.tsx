@@ -35,8 +35,8 @@ export default function CombinedRow({batch,state,setState,days,controls,children
   </div>
   <FloatingChoiceMenu open={open} triggerRef={trigger} onDismiss={close} id={id}
     align="start" className="sc-combined-menu sc-page" label={"Schedule "+names}>
-   <strong>{members[0].title}</strong>
    {conflict?<>
+    <strong>{members[0].title}</strong>
     <p className="sc-review-reason"><CalendarDays size={15} aria-hidden="true"/>{reason}</p>
     <div className="sc-pattern-list">
      <span>Use one schedule for everyone</span>
