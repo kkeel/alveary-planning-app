@@ -391,3 +391,7 @@ Individual and aligned combined activities use WeekdayQuickAdd for title, studen
 ### Combined schedule card editing
 
 Resolve card preference scope from the same compatible combined batches as the desk, across all students regardless of filter. Duration and guidance changes apply to the entire batch. Weekday card moves between days or periods (including drag/drop) and removals apply to corresponding occurrences matched by original day, period and ordinal; unmatched existing placements are left alone. Same-day ordering remains individual. Arrangement icon uses the existing My Plan shared arrangement editor, with explicit parent selection where needed. Separating preserves existing placements. Previously divergent preferences are not silently reconciled, and loop occurrence moves/removals retain their current individual behavior. Added occurrence matching regression tests; execution and browser verification pending.
+
+### Card editing and weekly board polish
+
+Card duration inputs permit a temporary blank or invalid draft, apply valid integer minutes to the existing activity scope, and restore the last valid duration on blur. Weekly student boards share horizontal scroll position, including newly mounted student lanes; daily and Quick Look boards remain independent. Compact card footers normalize guidance and arrangement button boxes and reduce excess vertical padding without changing glyph sizes. Browser and build verification pending.
