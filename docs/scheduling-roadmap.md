@@ -387,3 +387,7 @@ Remove the legacy combined-button span flex rule so only student names expand. N
 ### Shared weekday quick-add and period preference
 
 Individual and aligned combined activities use WeekdayQuickAdd for title, student/time/count summary, period tabs, horizontal day counters and Done. The period tabs update the same intention section used by the desk icon, for all keys in the selected combined batch or just the individual key. Existing placements are preserved; weekday chips count and adjust only the selected period, while the placement target counts both periods. Combined divergent-pattern Review remains unchanged. Loop allocation remains unchanged. Browser/build verification pending.
+
+### Combined schedule card editing
+
+Resolve card preference scope from the same compatible combined batches as the desk, across all students regardless of filter. Duration and guidance changes apply to the entire batch. Weekday card moves between days or periods (including drag/drop) and removals apply to corresponding occurrences matched by original day, period and ordinal; unmatched existing placements are left alone. Same-day ordering remains individual. Arrangement icon uses the existing My Plan shared arrangement editor, with explicit parent selection where needed. Separating preserves existing placements. Previously divergent preferences are not silently reconciled, and loop occurrence moves/removals retain their current individual behavior. Added occurrence matching regression tests; execution and browser verification pending.
