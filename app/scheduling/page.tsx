@@ -18,6 +18,7 @@ import CombinedRow from "./CombinedRow";
 import WeekdayQuickAdd from "./WeekdayQuickAdd";
 import {deskBatches,placementPattern,combinedOccurrenceIds,type Batch} from "./desk-groups.mjs";
 import {orderStudents,moveStudent} from "./student-order.mjs";
+import DailyBoard from "./DailyBoard";
 import "./scheduling.css";
 
 type View="Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda";
@@ -406,11 +407,12 @@ export default function SchedulingPage(){
    {intentMenus(key,keys,members[0],row)}
   </>;
  }
- function weekdayCard(p:WeekdayPlacement,studentId:string,scope="main"){
+ function weekdayCard(p:WeekdayPlacement,studentId:string,scope="main",sharedNames?:string[]){
   const open=editing===scope+":"+p.id;
   const together=occurrenceIds(p).length>1;
-  return <article className={"sc-tile"+(dropTarget===scope+":w:"+p.id?" sc-card-target":"")} style={tint(p.key)} key={p.id} draggable={!open} onDragStart={e=>startDrag(e,"weekday",p.id)} onDragEnd={endDrag} onDragOver={e=>targetOver(e,scope+":w:"+p.id,canDay(studentId))} onDrop={e=>dropDay(e,p.day,p.section,studentId,p.id)}>
-   <div className="sc-tile-top"><span className="sc-grip" title="Drag to move" aria-hidden="true">⠿</span><strong>{titleFor(p.key)}</strong><button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,scope+":"+p.id)}>⋯</button><button className="sc-remove" type="button" aria-label={"Remove "+titleFor(p.key)+(together?" for combined students":"")} title={together?"Remove for combined students":"Remove activity"} onClick={()=>{removeCard(p);setEditing(null);}}>×</button></div>
+  return <article className={"sc-tile"+(dropTarget===scope+":w:"+p.id?" sc-card-target":"")} style={tint(p.key)} key={p.id} draggable={!open&&!sharedNames} onDragStart={e=>{if(sharedNames){e.preventDefault();return;}startDrag(e,"weekday",p.id);}} onDragEnd={endDrag} onDragOver={e=>targetOver(e,scope+":w:"+p.id,canDay(studentId))} onDrop={e=>dropDay(e,p.day,p.section,studentId,p.id)}>
+   <div className="sc-tile-top">{sharedNames?<UsersRound size={13} aria-label="Combined activity"/>:<span className="sc-grip" title="Drag to move" aria-hidden="true">⠿</span>}<strong>{titleFor(p.key)}</strong><button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,scope+":"+p.id)}>⋯</button><button className="sc-remove" type="button" aria-label={"Remove "+titleFor(p.key)+(together?" for combined students":"")} title={together?"Remove for combined students":"Remove activity"} onClick={()=>{removeCard(p);setEditing(null);}}>×</button></div>
+   {sharedNames&&<div className="sc-daily-shared-names">{sharedNames.join(", ")}</div>}
    <div className="sc-card-footer"><button type="button" className="sc-more sc-inline-pref" onClick={e=>showMenu(e,"card-time:"+scope+":"+p.id)} aria-label="Edit activity duration">{duration(p.key)} min</button>{cardPreferences(p.key,scope+":"+p.id)}</div>{editing==="card-time:"+scope+":"+p.id&&durationMenu(p.key)}
    {open&&!roster&&menu(loopMenuStage==="main"?<div className="sc-loop-action-menu sc-card-actions">
     {editStudents(p)}
@@ -420,8 +422,8 @@ export default function SchedulingPage(){
     <button className="sc-action-back" type="button" onClick={()=>setLoopMenuStage("main")}>‹ Move</button>{together&&<small>Day and period changes apply to the combined students.</small>}
     <select aria-label={"Day for "+titleFor(p.key)} value={p.day} onChange={e=>{const d=e.target.value;moveCard(p,d,p.section);setEditing(null);}}>{weekdays.map(d=><option key={d}>{d}</option>)}</select>
     <button type="button" onClick={()=>{moveCard(p,p.day,p.section==="Morning"?"Afternoon":"Morning");setEditing(null);}}>{p.section==="Morning"?<Sunset size={15}/>:<Sun size={15}/>} Move to {p.section==="Morning"?"afternoon":"morning"}</button>
-    <button type="button" aria-label="Move earlier" onClick={()=>setState(s=>reorderWeekday(s,p.id,-1))}><ArrowUp size={14}/> Earlier</button>
-    <button type="button" aria-label="Move later" onClick={()=>setState(s=>reorderWeekday(s,p.id,1))}><ArrowDown size={14}/> Later</button>
+    <button type="button" disabled={!!sharedNames} aria-label="Move earlier" onClick={()=>setState(s=>reorderWeekday(s,p.id,-1))}><ArrowUp size={14}/> Earlier</button>
+    <button type="button" disabled={!!sharedNames} aria-label="Move later" onClick={()=>setState(s=>reorderWeekday(s,p.id,1))}><ArrowDown size={14}/> Later</button>
    </div>)}
   </article>;
  }
@@ -557,12 +559,18 @@ export default function SchedulingPage(){
   </div></div></section>;
  }
  function dayBoard(d:string){
-  return <section key={d} id={"sc-day-"+d} className="sc-student-week"><h3>{d}</h3><div className="sc-board-scroll"><div className="sc-board sc-family-day" style={{gridTemplateColumns:"repeat("+Math.max(1,shownStudents.length)+",minmax(var(--sc-column-min),1fr))",minWidth:"calc("+Math.max(1,shownStudents.length)+" * var(--sc-column-min) + "+Math.max(0,shownStudents.length-1)*6+"px)"}}>
-   {shownStudents.map(s=>columnHeading(s.displayName,d,s.id,<button type="button" className="sc-look-button" title="Edit this student’s week" aria-label={"Quick look at "+s.displayName+"’s week"} onClick={()=>setQuickLook({day:d,studentId:s.id,mode:"week"})}><Search size={14} aria-hidden="true"/></button>))}
-   {shownStudents.map(s=>daySection(d,"Morning",s.id))}
-   <div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>
-   {shownStudents.map(s=>daySection(d,"Afternoon",s.id))}
-  </div></div></section>;
+  const batches=[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,state));
+  return <section key={d} id={"sc-day-"+d} className="sc-student-week"><h3>{d}</h3>
+   <DailyBoard day={d} students={shownStudents} rows={state.weekday} batches={batches} spacing={state.dailySpacing}
+    duration={duration} timeLabel={timeLabel} tint={tint}
+    heading={s=>columnHeading(s.displayName,d,s.id,<button type="button" className="sc-look-button" title="Edit this student’s week" aria-label={"Quick look at "+s.displayName+"’s week"} onClick={()=>setQuickLook({day:d,studentId:s.id,mode:"week"})}><Search size={14} aria-hidden="true"/></button>)}
+    card={(p,sid,names)=>weekdayCard(p,sid,"daily",names)}
+    fallback={(section,sid)=>daySection(d,section,sid,"daily")}
+    add={(section,sid)=><button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day:d,section,studentId:sid});}}>+ Add activity</button>}
+    dropSlot={(section,sid,beforeId)=>slot("daily:"+d+":"+section+":"+sid+":"+(beforeId??"end"),canDay(sid),e=>dropDay(e,d,section,sid,beforeId))}
+    gapDrop={(section,sid,beforeId)=>slot("daily:gap:"+beforeId,canDay(sid),e=>dropDay(e,d,section,sid,beforeId))}
+   />
+  </section>;
  }
  function plannerSection(d:string,section:string,sid:string,agenda=false){
   const rows=dayRows(state,d,section,sid),valid=canDay(sid),target="planner:"+d+":"+section+":"+sid;
