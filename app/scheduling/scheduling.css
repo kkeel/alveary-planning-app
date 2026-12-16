@@ -964,3 +964,23 @@
 .sc-student-order-row {display:grid;grid-template-columns:20px minmax(0,1fr) 28px 28px;gap:4px;align-items:center;padding:3px;border:1px solid var(--line);border-radius:4px}
 .sc-page .sc-student-order-row button {display:grid;place-items:center;padding:3px;min-height:26px}
 .sc-student-order-row button:disabled {opacity:.35}
+
+/* Daily uses shared relative-time tracks; lesson content may grow the tracks
+   naturally on narrow screens instead of clipping titles or controls. */
+.sc-smart-day .sc-daily-period {grid-column:1/-1;display:grid;column-gap:6px;row-gap:0;min-width:0;isolation:isolate;align-items:stretch}
+.sc-daily-lane-bg {background:var(--surface);border:1px solid var(--line);border-radius:4px;z-index:0;min-width:0}
+.sc-daily-total {z-index:1;margin:0 0 3px;padding:8px 10px;border:1px solid var(--line);border-radius:4px 4px 0 0;align-self:start}
+.sc-daily-cell {z-index:1;min-width:0;display:flex;flex-direction:column;margin:0 7px 2px}
+.sc-daily-cell .sc-drop-slot {height:5px;flex:0 0 5px}
+.sc-daily-cell .sc-tile {flex:1;display:flex;flex-direction:column;margin:0;padding:4px 6px;min-width:0}
+.sc-daily-cell .sc-card-footer {margin-top:auto}
+.sc-daily-cell.is-shared .sc-tile {border-left-width:3px}
+.sc-daily-cell.is-shared .sc-tile-top>svg {flex:none;color:var(--sc-subject,var(--sage));margin-top:2px}
+.sc-daily-shared-names {font-size:10px;color:var(--muted);padding-left:16px;overflow-wrap:anywhere}
+.sc-daily-gap {z-index:1;display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:0;margin:2px 7px;border:1px dashed var(--line);border-radius:4px;color:var(--muted);font-size:10px;background:color-mix(in srgb,var(--sage-light) 30%,var(--surface));text-align:center}
+.sc-daily-gap.is-intentional {border-style:solid}
+.sc-daily-gap .sc-drop-slot {width:100%;flex:1;min-height:5px}
+.sc-daily-connection {z-index:2;pointer-events:none;align-self:start;height:0;margin:2px 12px 0;border-top:2px dashed var(--sc-subject,var(--sage))}
+.sc-daily-add {z-index:1;min-width:0;padding:3px 7px 7px;align-self:end}
+.sc-daily-add small {display:block;color:var(--muted);font-size:10px}
+.sc-daily-layout-note {grid-column:1/-1;color:var(--muted);font-size:12px;padding:5px 8px;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
