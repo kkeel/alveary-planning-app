@@ -879,3 +879,31 @@
  min-height:13px;max-height:13px;flex:0 0 13px;aspect-ratio:1;
  font-size:10px;line-height:1;
 }
+
+/* Shared weekday quick-add body and shell, regardless of student count. */
+.sc-page .sc-weekday-quick-add {display:grid;gap:8px;color:#3b413b;font-size:12px;line-height:1.4}
+.sc-weekday-quick-add>strong {font-size:12px;font-weight:600}
+.sc-page .sc-weekday-quick-add>small {font-size:11px;color:#666d66;line-height:1.4}
+.sc-quick-add-periods {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.sc-page .sc-weekday-quick-add .sc-quick-add-periods button {
+ display:flex;align-items:center;justify-content:center;gap:6px;
+ min-height:34px;padding:6px 4px;font-size:12px;font-weight:500;
+ border:1px solid transparent;background:transparent;color:#465b47;
+}
+.sc-page .sc-weekday-quick-add .sc-quick-add-periods button:hover:not(:disabled) {background:#e5e8e5;border-color:#d2d6d2}
+.sc-page .sc-weekday-quick-add .sc-quick-add-periods button[aria-pressed=true] {background:#596e5e;border-color:#596e5e;color:#fbfbf9}
+.sc-page .sc-weekday-quick-add .sc-quick-add-periods svg {flex:none}
+.sc-page .sc-weekday-quick-add .sc-day-counters {margin:0}
+.sc-page .sc-weekday-quick-add .sc-day-chip:hover:not(:disabled) {background:#e5e8e5;border-color:#aebbb0}
+.sc-page .sc-weekday-quick-add .has-placements .sc-day-chip {background:#596e5e;border-color:#596e5e;color:#fbfbf9}
+.sc-page .sc-weekday-quick-add .has-placements .sc-day-chip:hover:not(:disabled) {background:#465b47;border-color:#465b47}
+.sc-page .sc-weekday-quick-add button.sc-quick-add-done {
+ width:100%;padding:6px 8px;text-align:left;font-size:12px;
+ border:1px solid #d2d6d2;background:#fbfbf9;color:#465b47;border-radius:4px;
+}
+.sc-page .sc-weekday-quick-add button.sc-quick-add-done:hover {background:#e5e8e5}
+.sc-floating-root .sc-popover:has(>.sc-weekday-quick-add),
+.priority-control-popover.sc-combined-menu:has(>.sc-weekday-quick-add) {
+ box-sizing:border-box;padding:12px;border:1px solid #d2d6d2;border-radius:5px;
+ background:#fbfbf9;color:#3b413b;box-shadow:0 8px 24px #262b2619;
+}

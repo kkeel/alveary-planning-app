@@ -383,3 +383,7 @@ Combined and individual weekday desk rows use the same five-column grid: student
 ### Scheduling row optical sizing
 
 Remove the legacy combined-button span flex rule so only student names expand. Normalize combined and individual student text and placement/time typography to 11px, with 13px period icons and fixed 13px square guidance glyphs. CSS-only change; verify visually on deployed schedule desk.
+
+### Shared weekday quick-add and period preference
+
+Individual and aligned combined activities use WeekdayQuickAdd for title, student/time/count summary, period tabs, horizontal day counters and Done. The period tabs update the same intention section used by the desk icon, for all keys in the selected combined batch or just the individual key. Existing placements are preserved; weekday chips count and adjust only the selected period, while the placement target counts both periods. Combined divergent-pattern Review remains unchanged. Loop allocation remains unchanged. Browser/build verification pending.
