@@ -42,6 +42,19 @@ export default function SchedulingPage(){
  const pageRef=useRef<HTMLDivElement>(null);
  const toolbarRef=useRef<HTMLDivElement>(null);
  const formatMenuRef=useRef<HTMLDetailsElement>(null);
+ const weeklyScrollLeft=useRef(0);
+ const weeklyScrollNodes=useRef(new Map<string,HTMLDivElement>());
+ function syncWeeklyScroll(source:HTMLDivElement){
+  const left=source.scrollLeft;
+  if(Math.abs(weeklyScrollLeft.current-left)<1)return;
+  weeklyScrollLeft.current=left;
+  weeklyScrollNodes.current.forEach(node=>{if(node!==source&&Math.abs(node.scrollLeft-left)>=1)node.scrollLeft=left;});
+ }
+ function registerWeeklyScroll(studentId:string,node:HTMLDivElement|null){
+  if(!node){weeklyScrollNodes.current.delete(studentId);return;}
+  weeklyScrollNodes.current.set(studentId,node);
+  if(Math.abs(node.scrollLeft-weeklyScrollLeft.current)>=1)node.scrollLeft=weeklyScrollLeft.current;
+ }
  useEffect(()=>{
   const dismiss=(e:PointerEvent)=>{const menu=formatMenuRef.current;if(menu?.open&&!menu.contains(e.target as Node))menu.open=false;};
   const escape=(e:KeyboardEvent)=>{const menu=formatMenuRef.current;if(e.key==="Escape"&&menu?.open){menu.open=false;menu.querySelector("summary")?.focus();}};
@@ -293,7 +306,7 @@ export default function SchedulingPage(){
   const found=lookup.get(key);if(!found||(!cardDetails.guidance&&!cardDetails.arrangement))return null;
   return <div className="sc-card-preferences">{cardDetails.guidance&&cardGuidance(key,scope)}{cardDetails.arrangement&&<CardArrangement activity={found.a}/> }</div>;
  }
- function durationMenu(key:string){const keys=cardKeys(key);return menu(<div className="sc-inline-menu"><label>Minutes per lesson<input type="number" min={1} max={1440} value={duration(key)} onChange={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>=1&&n<=1440)updateCardIntent(keys,{minutes:n});}}/></label><small>Applies throughout the recurring schedule{keys.length>1?" for "+keys.length+" students":""}.</small><button type="button" onClick={()=>{updateCardIntent(keys,{minutes:undefined});setEditing(null);}}>Use recommended time ({lookup.get(key)?.r.minutes??"—"}m)</button><button type="button" onClick={()=>setEditing(null)}>Done</button></div>);}
+ function durationMenu(key:string){const keys=cardKeys(key);return menu(<div className="sc-inline-menu"><label>Minutes per lesson<input type="number" min={1} max={1440} key={editing??key} defaultValue={duration(key)} onBlur={e=>{e.currentTarget.value=String(duration(key));}} onChange={e=>{const n=e.currentTarget.valueAsNumber;if(Number.isInteger(n)&&n>=1&&n<=1440)updateCardIntent(keys,{minutes:n});}}/></label><small>Applies throughout the recurring schedule{keys.length>1?" for "+keys.length+" students":""}.</small><button type="button" onClick={()=>{updateCardIntent(keys,{minutes:undefined});setEditing(null);}}>Use recommended time ({lookup.get(key)?.r.minutes??"—"}m)</button><button type="button" onClick={()=>setEditing(null)}>Done</button></div>);}
  function editStudents(card:Card){
   const source=lookup.get(card.key);
   if(!source)return null;
@@ -513,7 +526,7 @@ export default function SchedulingPage(){
   </section></div>;
  }
  function studentWeek(s:typeof shownStudents[number]){
-  return <section key={s.id} className="sc-student-week"><h3>{s.displayName}</h3><div className="sc-board-scroll"><div className="sc-board" style={{gridTemplateColumns:"repeat("+weekdays.length+",minmax(var(--sc-column-min),1fr))",minWidth:"calc("+weekdays.length+" * var(--sc-column-min) + "+Math.max(0,weekdays.length-1)*6+"px)"}}>
+  return <section key={s.id} className="sc-student-week"><h3>{s.displayName}</h3><div className="sc-board-scroll" ref={node=>{registerWeeklyScroll(s.id,node);}} onScroll={e=>syncWeeklyScroll(e.currentTarget)}><div className="sc-board" style={{gridTemplateColumns:"repeat("+weekdays.length+",minmax(var(--sc-column-min),1fr))",minWidth:"calc("+weekdays.length+" * var(--sc-column-min) + "+Math.max(0,weekdays.length-1)*6+"px)"}}>
    {weekdays.map(d=>columnHeading(d,d,s.id,<button type="button" className="sc-look-button" aria-label={"Quick look at "+d+" for "+s.displayName} title="Compare students on this day" onClick={()=>setQuickLook({day:d,studentId:s.id})}><Search size={14} aria-hidden="true"/></button>))}
    {weekdays.map(d=>daySection(d,"Morning",s.id))}
    <div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>
