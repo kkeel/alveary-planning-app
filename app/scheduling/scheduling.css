@@ -929,17 +929,29 @@
 .sc-card-arrangement-choice {display:flex;align-items:center;gap:8px}
 
 /* Keep card editors visually compact without shrinking the symbols. */
-.sc-page .sc-tile .sc-card-preferences {gap:1px;align-items:center;flex-wrap:nowrap}
+.sc-page .sc-tile .sc-card-preferences {
+ display:inline-flex;flex:0 0 auto;gap:2px;align-items:center;flex-wrap:nowrap;
+ justify-content:flex-end;margin-left:auto;
+}
 .sc-page .sc-tile .sc-card-preferences button.sc-inline-pref,
 .sc-page .sc-tile .sc-card-arrangement button.planning-icon-control {
  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
- width:18px;height:18px;min-width:18px;min-height:18px;padding:1px;
+ flex:0 0 18px;width:18px;height:18px;min-width:18px;min-height:18px;padding:1px;
  margin:0;line-height:1;border:1px solid transparent;border-radius:3px;
+ background:transparent;color:var(--sc-teaching-color);
 }
 .sc-page .sc-tile .sc-card-arrangement,
 .sc-page .sc-tile .sc-card-arrangement .priority-control {
- display:inline-flex;align-items:center;gap:0;margin:0;padding:0;line-height:1;
+ display:inline-flex;align-items:center;justify-content:center;gap:0;margin:0;padding:0;line-height:1;
+ flex:0 0 18px;width:18px;min-width:18px;height:18px;min-height:18px;
 }
+.sc-page .sc-tile .sc-card-preferences button.sc-inline-pref:is(:hover,:focus-visible,[aria-expanded=true]):not(:disabled),
+.sc-page .sc-tile .sc-card-arrangement button.planning-icon-control:is(:hover,:focus-visible,[aria-expanded=true]):not(:disabled) {
+ background:color-mix(in srgb,var(--sc-subject,var(--sc-loop-color,#596e5e)) 27%,#fbfbf9);
+ border-color:color-mix(in srgb,var(--sc-subject,var(--sc-loop-color,#596e5e)) 70%,#fbfbf9);
+ color:var(--sc-teaching-color);
+}
+.sc-page .sc-tile .sc-card-preferences button:focus-visible {outline:1px solid var(--sc-teaching-color);outline-offset:0}
 .sc-page .sc-tile .sc-card-preferences .sc-guidance-glyph {flex:0 0 11px}
 .sc-page .sc-tile .sc-card-footer {gap:3px;min-height:18px;line-height:1.2}
 .sc-page .sc-tile .sc-card-footer>.sc-inline-pref {padding:1px 3px;line-height:1.2;min-height:18px}
