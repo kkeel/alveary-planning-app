@@ -53,3 +53,37 @@ export function positionOpenSpace(gaps,rows,source,target,minutes,newId){
  }
  return addSpacing(gaps,rows,{id:newId,studentId:source.studentId,day:source.day,section:source.section,beforePlacementId:target,minutes});
 }
+
+
+// Display one block per insertion point, even when automatic and intentional
+// minutes coexist. Keep the underlying reserved amount for edits and removal.
+export function openSpaceBlock(lane,day,section,beforePlacementId){
+ const records=lane.intentionalGaps.filter(g=>g.beforePlacementId===beforePlacementId);
+ const reserved=records.reduce((sum,g)=>sum+g.minutes,0);
+ const automatic=lane.gaps.filter(g=>g.beforePlacementId===beforePlacementId).reduce((sum,g)=>sum+g.minutes,0);
+ return {day,section,studentId:lane.studentId,beforePlacementId,minutes:reserved+automatic,recordIds:records.map(g=>g.id),reserved};
+}
+export function editOpenSpace(gaps,rows,source,target,minutes,newId,action="move"){
+ if(!Number.isInteger(minutes)||minutes<0||minutes>1440||!validAnchor(rows,{...source,beforePlacementId:target}))return gaps;
+ const ids=source.recordIds??(source.id?[source.id]:[]);
+ if(action==="remove")return gaps.filter(g=>!ids.includes(g.id));
+ if(action==="resize"){
+  const rest=gaps.filter(g=>!ids.includes(g.id));
+  return minutes?addSpacing(rest,rows,{id:newId,day:source.day,section:source.section,studentId:source.studentId,beforePlacementId:target,minutes}):rest;
+ }
+ if(minutes<=0||minutes>source.minutes||target===source.beforePlacementId)return gaps;
+ // Move selected minutes, consuming existing reservations first. Automatic
+ // minutes are newly positioned; remaining automatic time is recalculated.
+ let left=minutes;
+ let next=gaps.flatMap(g=>{
+  if(!ids.includes(g.id)||left<=0)return [g];
+  const consumed=Math.min(left,g.minutes);left-=consumed;
+  return consumed===g.minutes?[]:[{...g,minutes:g.minutes-consumed}];
+ });
+ // Existing reservations at the destination are part of the same block.
+ const atTarget=next.filter(g=>g.studentId===source.studentId&&g.day===source.day&&g.section===source.section&&g.beforePlacementId===target);
+ const total=minutes+atTarget.reduce((sum,g)=>sum+g.minutes,0);
+ if(total>1440)return gaps;
+ next=next.filter(g=>!atTarget.includes(g));
+ return addSpacing(next,rows,{id:newId,day:source.day,section:source.section,studentId:source.studentId,beforePlacementId:target,minutes:total});
+}
