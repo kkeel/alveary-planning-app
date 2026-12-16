@@ -973,7 +973,7 @@
 .sc-daily-cell {z-index:1;min-width:0;display:flex;flex-direction:column;margin:0 7px 2px}
 .sc-daily-cell .sc-drop-slot {height:5px;flex:0 0 5px}
 .sc-daily-cell .sc-tile {flex:1;display:flex;flex-direction:column;margin:0;padding:4px 6px;min-width:0}
-.sc-daily-cell .sc-card-footer {margin-top:auto}
+.sc-daily-cell .sc-card-footer {margin-top:0}
 .sc-daily-cell.is-shared .sc-tile {border-left-width:3px}
 .sc-daily-shared-names {font-size:10px;color:var(--muted);min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sc-daily-gap {z-index:1;display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:0;margin:2px 7px;border:1px dashed var(--line);border-radius:4px;color:var(--muted);font-size:10px;background:color-mix(in srgb,var(--sage-light) 30%,var(--surface));text-align:center}
@@ -992,7 +992,6 @@
 .sc-page .sc-view-switch button:focus-visible {outline:2px solid #557961;outline-offset:2px}
 /* Compact cards fill their existing alignment tracks without adding duration-based height. */
 .sc-density-compact .sc-daily-cell .sc-tile {flex:1}
-.sc-density-compact .sc-daily-cell .sc-card-footer {margin-top:0}
 .sc-density-compact .sc-daily-gap {font-size:10px;line-height:1.2;min-height:14px}
 /* The drop surface covers the gap without consuming space in its label layout. */
 .sc-daily-gap {position:relative}
