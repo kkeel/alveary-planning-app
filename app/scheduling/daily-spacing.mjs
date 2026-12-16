@@ -41,3 +41,15 @@ export function partitionSpacing(gaps,rows,studentId,day,section){
 export function resetSpacing(gaps,studentId,day,section){
  return gaps.filter(g=>g.studentId!==studentId||g.day!==day||g.section!==section);
 }
+
+// Convert only the selected portion of an automatic gap into intentional
+// spacing. The resolver supplies any remaining automatic time.
+export function positionOpenSpace(gaps,rows,source,target,minutes,newId){
+ if(!validMinutes(minutes)||minutes>source.minutes||!validAnchor(rows,{...source,beforePlacementId:target}))return gaps;
+ if(source.id){
+  const old=gaps.find(g=>g.id===source.id);
+  if(!old||old.studentId!==source.studentId||old.day!==source.day||old.section!==source.section||old.minutes!==source.minutes)return gaps;
+  return minutes===old.minutes?moveSpacing(gaps,rows,old.id,target):splitSpacing(gaps,rows,old.id,newId,minutes,target);
+ }
+ return addSpacing(gaps,rows,{id:newId,studentId:source.studentId,day:source.day,section:source.section,beforePlacementId:target,minutes});
+}
