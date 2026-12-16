@@ -627,9 +627,10 @@ export default function SchedulingPage(){
    {editing===menuId&&menu(<div className="sc-inline-menu"><strong>{gapLabel(g)}</strong><button type="button" onClick={()=>{editGap(g,"move");setEditing(null);}}>Move open time</button><button type="button" onClick={()=>{editGap(g,"resize");setEditing(null);}}>Adjust minutes</button><button type="button" disabled={g.minutes<2} onClick={()=>{editGap(g,"split");setEditing(null);}}>Split open time</button>{(g.recordIds?.length||g.id)?<button type="button" onClick={()=>{setState(s=>({...s,dailySpacing:(s.dailySpacing??[]).filter(x=>!(g.recordIds??[g.id]).includes(x.id))}));setEditing(null);}}>Remove opening</button>:null}<small>Any time needed to align combined lessons will remain open.</small></div>)}</>;
  }
  function spacingControls(day:string,section:string,sid:string,unresolved:DailySpacing[]){
+  if(!unresolved.length)return null;
   const key="spacing:"+day+":"+section+":"+sid;
-  return <><button className="sc-gap-add" type="button" title="Add or reset openings" aria-label="Manage openings" onClick={e=>showMenu(e,key)}>+ Opening</button>
-   {editing===key&&menu(<div className="sc-inline-menu"><strong>Open time</strong><button type="button" onClick={()=>{editGap({day,section,studentId:sid,beforePlacementId:null,minutes:10},"add");setEditing(null);}}>Add open time</button>{unresolved.map(g=><button key={g.id} type="button" onClick={()=>{editGap(g,"move");setEditing(null);}}>Reposition {g.minutes}m opening</button>)}<button type="button" onClick={()=>{setState(s=>({...s,dailySpacing:resetSpacing(s.dailySpacing??[],sid,day,section)}));setEditing(null);}}>Reset to automatic spacing</button></div>)}</>;
+  return <><button className="sc-gap-add" type="button" title="Resolve displaced openings" onClick={e=>showMenu(e,key)}>Review open time</button>
+   {editing===key&&menu(<div className="sc-inline-menu"><strong>Open time</strong>{unresolved.map(g=><button key={g.id} type="button" onClick={()=>{editGap(g,"move");setEditing(null);}}>Reposition {g.minutes}m opening</button>)}<button type="button" onClick={()=>{setState(s=>({...s,dailySpacing:resetSpacing(s.dailySpacing??[],sid,day,section)}));setEditing(null);}}>Reset to automatic spacing</button></div>)}</>;
  }
  function dailySlot(day:string,section:string,sid:string,beforeId?:string,gap=false){
   const target="daily:"+day+":"+section+":"+sid+":"+(beforeId??"end")+(gap?":gap":"");
