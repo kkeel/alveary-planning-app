@@ -63,7 +63,7 @@ export default function DailyBoard(props:Props){
      const p=pid?byId.get(pid):undefined;
      if(!p)return null;
      return <div key={node.id+":"+sid} className={"sc-daily-cell"+(node.shared?" is-shared":"")} style={gridStyle(run.start,run.end,node.start!,node.end!)}>
-      {dropSlot(section,sid,p.id)}
+      <div className="sc-daily-run-slots" style={{gridTemplateColumns:"repeat("+(run.end-run.start)+",minmax(0,1fr))"}}>{studentIds.slice(run.start,run.end).map((studentId,i)=>{const beforeId=aligned.lanes[run.start+i].activities.find(a=>a.nodeId===node.id)?.placementId;return <div key={studentId}>{dropSlot(section,studentId,beforeId)}</div>;})}</div>
       {card(p,sid,sharedNames)}
      </div>;
     });
