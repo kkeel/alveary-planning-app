@@ -19,7 +19,7 @@ import WeekdayQuickAdd from "./WeekdayQuickAdd";
 import {deskBatches,placementPattern,combinedOccurrenceIds,type Batch} from "./desk-groups.mjs";
 import {orderStudents,moveStudent} from "./student-order.mjs";
 import DailyBoard from "./DailyBoard";
-import {addSpacing,positionOpenSpace,resizeSpacing,removeSpacing,resetSpacing,type OpenSpaceSource,type DailySpacing} from "./daily-spacing.mjs";
+import {addSpacing,editOpenSpace,resetSpacing,type OpenSpaceSource,type DailySpacing} from "./daily-spacing.mjs";
 import {moveDailyOccurrence} from "./daily-movement.mjs";
 import {resolveDailyAlignment} from "./daily-alignment.mjs";
 import {AlignJustify,ListTree} from "lucide-react";
@@ -587,7 +587,7 @@ export default function SchedulingPage(){
   </div></div></section>;
  }
  function gapKey(g:OpenSpaceSource){return g.id??JSON.stringify([g.day,g.section,g.studentId,g.beforePlacementId]);}
- function gapLabel(g:OpenSpaceSource){return g.minutes+"m "+(g.id?"reserved":"open");}
+ function gapLabel(g:OpenSpaceSource){return g.minutes+"m open";}
  function editGap(source:OpenSpaceSource,action:"move"|"split"|"resize"|"add"){
   setGapEditor({source,action,target:source.beforePlacementId??"",minutes:String(action==="split"?Math.max(1,Math.floor(source.minutes/2)):source.minutes)});
  }
@@ -601,9 +601,7 @@ export default function SchedulingPage(){
    const gaps=s.dailySpacing??[],rows=s.weekday.filter(p=>lookup.has(p.key));
    let next=gaps;
    if(action==="add")next=addSpacing(gaps,rows,{...source,id:newId,beforePlacementId:anchor,minutes});
-   else if(action==="resize"&&source.id)next=resizeSpacing(gaps,source.id,minutes);
-   else if(action==="resize")next=addSpacing(gaps,rows,{...source,id:newId,minutes});
-   else next=positionOpenSpace(gaps,rows,source,anchor,minutes,newId);
+   else next=editOpenSpace(gaps,rows,source,anchor,minutes,newId,action==="resize"?"resize":"move");
    return next===gaps?s:{...s,dailySpacing:next};
   });
   setGapEditor(null);setEditing(null);
@@ -626,12 +624,12 @@ export default function SchedulingPage(){
  function gapControl(g:OpenSpaceSource){
   const menuId="gap:"+gapKey(g);
   return <><button type="button" className="sc-gap-label" draggable title="Drag or click to adjust open time" aria-label={gapLabel(g)+": move or edit"} onClick={e=>showMenu(e,menuId)} onDragStart={e=>{e.stopPropagation();gapDrag.current=g;setGapDragging(true);setEditing(null);e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",gapKey(g));}} onDragEnd={()=>{gapDrag.current=null;setGapDragging(false);setDropTarget("");}}>{gapLabel(g)}</button>
-   {editing===menuId&&menu(<div className="sc-inline-menu"><strong>{gapLabel(g)}</strong><button type="button" onClick={()=>{editGap(g,"move");setEditing(null);}}>Move open time</button><button type="button" onClick={()=>{editGap(g,"resize");setEditing(null);}}>Adjust minutes</button><button type="button" disabled={g.minutes<2} onClick={()=>{editGap(g,"split");setEditing(null);}}>Split open time</button>{g.id&&<button type="button" onClick={()=>{setState(s=>({...s,dailySpacing:removeSpacing(s.dailySpacing??[],g.id!)}));setEditing(null);}}>Remove reserved space</button>}<small>Automatic alignment remains flexible.</small></div>)}</>;
+   {editing===menuId&&menu(<div className="sc-inline-menu"><strong>{gapLabel(g)}</strong><button type="button" onClick={()=>{editGap(g,"move");setEditing(null);}}>Move open time</button><button type="button" onClick={()=>{editGap(g,"resize");setEditing(null);}}>Adjust minutes</button><button type="button" disabled={g.minutes<2} onClick={()=>{editGap(g,"split");setEditing(null);}}>Split open time</button>{(g.recordIds?.length||g.id)?<button type="button" onClick={()=>{setState(s=>({...s,dailySpacing:(s.dailySpacing??[]).filter(x=>!(g.recordIds??[g.id]).includes(x.id))}));setEditing(null);}}>Remove opening</button>:null}<small>Any time needed to align combined lessons will remain open.</small></div>)}</>;
  }
  function spacingControls(day:string,section:string,sid:string,unresolved:DailySpacing[]){
   const key="spacing:"+day+":"+section+":"+sid;
-  return <><button className="sc-gap-add" type="button" title="Add or reset open time" aria-label="Manage open time" onClick={e=>showMenu(e,key)}>+ Open time</button>
-   {editing===key&&menu(<div className="sc-inline-menu"><strong>Open time</strong><button type="button" onClick={()=>{editGap({day,section,studentId:sid,beforePlacementId:null,minutes:10},"add");setEditing(null);}}>Add open time</button>{unresolved.map(g=><button key={g.id} type="button" onClick={()=>{editGap({...g,beforePlacementId:null},"move");setEditing(null);}}>Reposition {g.minutes}m reserved</button>)}<button type="button" onClick={()=>{setState(s=>({...s,dailySpacing:resetSpacing(s.dailySpacing??[],sid,day,section)}));setEditing(null);}}>Reset to automatic spacing</button></div>)}</>;
+  return <><button className="sc-gap-add" type="button" title="Add or reset openings" aria-label="Manage openings" onClick={e=>showMenu(e,key)}>+ Opening</button>
+   {editing===key&&menu(<div className="sc-inline-menu"><strong>Open time</strong><button type="button" onClick={()=>{editGap({day,section,studentId:sid,beforePlacementId:null,minutes:10},"add");setEditing(null);}}>Add open time</button>{unresolved.map(g=><button key={g.id} type="button" onClick={()=>{editGap(g,"move");setEditing(null);}}>Reposition {g.minutes}m opening</button>)}<button type="button" onClick={()=>{setState(s=>({...s,dailySpacing:resetSpacing(s.dailySpacing??[],sid,day,section)}));setEditing(null);}}>Reset to automatic spacing</button></div>)}</>;
  }
  function dailySlot(day:string,section:string,sid:string,beforeId?:string,gap=false){
   const target="daily:"+day+":"+section+":"+sid+":"+(beforeId??"end")+(gap?":gap":"");
@@ -640,7 +638,7 @@ export default function SchedulingPage(){
   if(gapDragging)return <div aria-hidden="true" className={"sc-drop-slot"+(validGap?" sc-slot-ready":"")+(validGap&&dropTarget===target?" sc-slot-active":"")} onDragOver={e=>{if(validGap){e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect="move";setDropTarget(target);}}} onDragLeave={()=>setDropTarget(v=>v===target?"":v)} onDrop={e=>{
    if(!source||!validGap)return;
    e.preventDefault();e.stopPropagation();const newId=id();
-   setState(s=>({...s,dailySpacing:positionOpenSpace(s.dailySpacing??[],s.weekday.filter(p=>lookup.has(p.key)),source,beforeId??null,source.minutes,newId)}));
+   setState(s=>({...s,dailySpacing:editOpenSpace(s.dailySpacing??[],s.weekday.filter(p=>lookup.has(p.key)),source,beforeId??null,source.minutes,newId)}));
    gapDrag.current=null;setGapDragging(false);setDropTarget("");
   }}/>;
   return slot(target,canDay(sid),e=>dropDay(e,day,section,sid,beforeId));
