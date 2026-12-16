@@ -448,3 +448,7 @@ Automatic and intentional gaps expose a compact clickable/draggable minute label
 ### Opening interaction refinement
 
 Present automatic and intentional time as a single dashed opening per insertion point, with the combined minute count. Retain intentional records internally for moving, splitting, resizing and removing user-added space. Moving portions into an existing opening coalesces reserved records at the destination; automatic remainder is recalculated rather than added twice. Trailing openings use the same full-surface draggable/editable control as interior openings. Add activity and + Opening sit side by side (wrap on narrow lanes). Removing an opening clears its intentional records; any time still required by shared alignment remains visible. A move past a shared anchor may create additional elapsed time because the preceding alignment gap is still necessary; this is not additional scheduled work. Regression coverage includes split/rejoin, trailing moves and removal. Build/browser verification pending.
+
+### Automatic openings only
+
+Remove the always-visible + Opening control and manual creation entry point for now. Openings arise from alignment and remain movable, splittable, adjustable and removable where intentional. Keep a contextual Review open time control only when displaced spacing records require recovery. The underlying spacing model is unchanged.
