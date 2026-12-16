@@ -920,3 +920,10 @@
 @media (forced-colors:active) {
  .sc-page .sc-choice select,.sc-page .sc-picker-entry>select {appearance:auto;-webkit-appearance:auto;background-image:none;padding-right:9px}
 }
+
+/* Keep the shared arrangement editor as compact as the card guidance control. */
+.sc-page .sc-card-arrangement .priority-control {display:inline-flex;margin:0;padding:0}
+.sc-page .sc-card-arrangement button.planning-icon-control {width:19px;height:19px;min-width:19px;min-height:19px;padding:2px;border:1px solid transparent;background:transparent;color:var(--sc-teaching-color)}
+.sc-page .sc-card-arrangement button.planning-icon-control:hover {background:color-mix(in srgb,var(--sc-subject,var(--sage)) 15%,#fbfbf9);border-color:color-mix(in srgb,var(--sc-subject,var(--sage)) 35%,#d2d6d2)}
+.sc-card-arrangement-menu {width:260px;padding:12px}
+.sc-card-arrangement-choice {display:flex;align-items:center;gap:8px}
