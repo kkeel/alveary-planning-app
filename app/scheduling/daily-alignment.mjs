@@ -173,3 +173,15 @@ export function applyDailyOrderReview(state,input,optionId){
  const anchors=new Map(option.changes.flatMap(c=>c.beforeIds.map((pid,i)=>[pid,c.afterIds[i]])));
  return {...state,weekday,dailySpacing:state.dailySpacing?.map(g=>g.beforePlacementId&&anchors.has(g.beforePlacementId)?{...g,beforePlacementId:anchors.get(g.beforePlacementId)}:g)};
 }
+
+
+// A review preview is a reduced projection, never a replacement schedule.
+// Keep every participant of every originally cyclic shared occurrence, and
+// display those same placements in the proposed order. Omit unrelated time.
+export function dailyOrderPreview(input,review,optionId){
+ const involved=review.aligned.nodes.filter(n=>n.shared&&review.aligned.conflict?.nodeIds.includes(n.id));
+ const ids=new Set(involved.flatMap(n=>n.placementIds));
+ const participants=new Set(involved.flatMap(n=>n.studentIds));
+ const option=review.options.find(o=>o.id===optionId)??review.options[0];
+ return {option,rows:(option?.rows??input.rows).filter(p=>ids.has(p.id)),studentIds:input.studentIds.filter(s=>participants.has(s))};
+}
