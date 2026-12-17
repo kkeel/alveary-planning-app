@@ -464,3 +464,7 @@ Show opening duration in the same “40 min” notation as lesson cards, with a 
 ### Full-height opening grip
 
 Move the small central grip to a repeated dotted rail along the full left edge of each dashed opening. Preserve full-surface dragging, bounded movement and disabled states, centered minute/add/split controls, and all existing layout sizes. Visual verification pending.
+
+### Matching opening and card grip glyphs
+
+Replace the generated gradient dots with the actual schedule-card ⠿ glyph and existing sc-grip typography/color, repeated and clipped within the full-height left rail. Keep the immovable state muted. Use a quieter 10px minute label and 11px plus/split glyphs in compact neutral 20px targets; leave opening/card heights and all scheduling behavior unchanged. Visual verification pending.
