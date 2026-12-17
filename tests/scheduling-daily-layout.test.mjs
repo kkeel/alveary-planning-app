@@ -98,3 +98,9 @@ assert.doesNotMatch(boardSource,/sc-daily-layout-note[^\n]*props.reviewOrder/);
 const cssSource=readFileSync(new URL("../app/scheduling/scheduling.css",import.meta.url),"utf8");
 assert.match(cssSource,/button.sc-order-review-trigger \{grid-column:1\/-1;display:flex;[^}]*width:100%/);
 console.log("The whole conflict notice is a native full-width button; unknown-time notes remain separate");
+
+assert.match(pageSource,/const orderReviewResolved=!!orderReview&&!gapProjection\(orderReview\).conflict/);
+assert.match(pageSource,/useEffect\(\(\)=>\{if\(orderReviewResolved\)closeOrderReview\(\);\}/);
+assert.match(pageSource,/const \{aligned,options\}=review;\s*if\(!aligned.conflict\)return null/);
+assert.doesNotMatch(pageSource,/Combined lesson order is resolved\./);
+console.log("Order review closes after committed resolution; unresolved reviews stay open");

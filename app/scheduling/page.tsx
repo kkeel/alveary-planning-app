@@ -678,6 +678,7 @@ export default function SchedulingPage(){
   const {day,section}=orderReview;
   const input=alignmentInput(orderReview,state),review=dailyOrderReview(input);
   const {aligned,options}=review;
+  if(!aligned.conflict)return null;
   const preview=dailyOrderPreview(input,review,orderReviewChoice),suggestion=preview.option;
   const students=orderedStudents.filter(s=>preview.studentIds.includes(s.id));
   const byId=new Map(state.weekday.map(p=>[p.id,p]));
@@ -693,7 +694,6 @@ export default function SchedulingPage(){
   return <div className="sc-modal-shade sc-order-review-shade" onClick={closeOrderReview}><section role="dialog" aria-modal="true" aria-label="Review combined lesson order" className="sc-order-review-panel" onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key!=="Tab")return;const buttons=e.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled),select:not(:disabled)");const first=buttons[0],last=buttons[buttons.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}}>
    <div className="sc-view-heading"><h2>Combined lesson order</h2><button ref={orderReviewClose} type="button" aria-label="Close order review" onClick={closeOrderReview}>×</button></div>
    <p className="sc-preview">{day} · {section}</p>
-   {!aligned.conflict?<><p role="status">Combined lesson order is resolved.</p><button type="button" onClick={closeOrderReview}>Done</button></>:<>
     <div className="sc-review-preview-heading"><strong>{suggestion?"Suggested resolution":"Current order"}</strong><small>Only affected combined lessons shown</small></div>
     <DailyBoard previewSection={section} mode={dailyDensity} day={day} students={students} rows={preview.rows} batches={input.batches}
      duration={duration} timeLabel={timeLabel} tint={tint}
@@ -703,7 +703,6 @@ export default function SchedulingPage(){
     {suggestion?<div className="sc-review-change-note" role="status"><strong>{changeNote(suggestion)}.</strong>{suggestion.remaining>0&&<small>This improves the order, but further review is needed.</small>}</div>:<p role="status">No verified automatic adjustment is available. Return to the schedule to reorder the affected lessons manually.</p>}
     {options.length>1&&<label className="sc-review-alternative">Other suggestions<select value={suggestion?.id??""} aria-label="Choose a suggested resolution" onChange={e=>setOrderReviewChoice(e.target.value)}>{options.map(o=><option key={o.id} value={o.id}>{describe(o)}</option>)}</select></label>}
     <div className="sc-review-actions"><button type="button" onClick={closeOrderReview}>Back to schedule</button>{suggestion&&<button type="button" className="sc-review-apply" onClick={()=>applyOrderReview(suggestion.id)}>Apply resolution</button>}</div>
-   </>}
   </section></div>;
  }
  function gapProjection(source:Pick<OpenSpaceSource,"day"|"section">){
@@ -712,6 +711,9 @@ export default function SchedulingPage(){
   if(!projected){projected=projectGap(source,state);gapProjections.set(key,projected);}
   return projected;
  }
+ // Dismiss only after the committed family projection confirms resolution.
+ const orderReviewResolved=!!orderReview&&!gapProjection(orderReview).conflict;
+ useEffect(()=>{if(orderReviewResolved)closeOrderReview();},[orderReviewResolved,orderReview,quickLook]);
  function gapTargets(source:OpenSpaceSource){return openingMoveTargets(gapProjection(source),source);}
  function editGap(source:OpenSpaceSource){
   const targets=gapTargets(source);
