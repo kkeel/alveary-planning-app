@@ -11,3 +11,5 @@ export function dailyOrderReview(input:Parameters<typeof resolveDailyAlignment>[
 export function applyDailyOrderReview(state:ScheduleState,input:Parameters<typeof resolveDailyAlignment>[0],optionId:string):ScheduleState;
 export function dailyOrderPreview(input:Parameters<typeof resolveDailyAlignment>[0],review:ReturnType<typeof dailyOrderReview>,optionId?:string):{option:DailyOrderOption|undefined;rows:WeekdayPlacement[];studentIds:string[]};
 export function teacherGuidedOverlaps(aligned:DailyAlignment,guidanceForPlacement:(id:string)=>string|null|undefined):{first:DailyNode;second:DailyNode;minutes:number}[];
+export function teacherOverlapKey(day:string,section:string,overlap:ReturnType<typeof teacherGuidedOverlaps>[number]):string;
+export function teacherOverlapMinutes(overlaps:ReturnType<typeof teacherGuidedOverlaps>):number;
