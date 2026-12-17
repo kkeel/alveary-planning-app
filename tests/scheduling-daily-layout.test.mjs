@@ -112,3 +112,11 @@ assert.match(pageSource,/teacherReview=\{section=>teacherOverlapNotice\(d,sectio
 assert.match(boardSource,/!props.previewSection&&props.teacherReview\?\.\(section\)/);
 assert.match(pageSource,/if\(!showTeacherOverlaps\)return null/);
 console.log("Teacher review is optional, full-family, and scoped to Daily and reciprocal Quick Look");
+
+assert.match(pageSource,/useState\(\{guidance:true,arrangement:true\}\)/);
+assert.match(pageSource,/showTeacherOverlaps&&\["daily","quick-day","quick"\]\.includes\(scope\)&&teacherOverlapsFor\(p.day,p.section\)/);
+assert.match(pageSource,/o.first.placementIds.includes\(p.id\)\|\|o.second.placementIds.includes\(p.id\)/);
+assert.match(pageSource,/teacherOverlapsFor\(day,section\).filter/);
+assert.match(cssSource,/\.sc-teacher-overlap\[open\]\+\.sc-daily-period \.sc-tile.is-teacher-overlap/);
+assert.match(cssSource,/\.sc-day-zone:has\(>\.sc-teacher-overlap\[open\]\)/);
+console.log("Default guidance/arrangement and disclosure-scoped live card outlines verified");

@@ -96,7 +96,7 @@ export default function SchedulingPage(){
  const [studentOrder,setStudentOrder]=useState<string[]>([]);
  const studentOrderDrag=useRef<string|null>(null);
  const [studentOrderTarget,setStudentOrderTarget]=useState("");
- const [cardDetails,setCardDetails]=useState({guidance:false,arrangement:false});
+ const [cardDetails,setCardDetails]=useState({guidance:true,arrangement:true});
  const [showTeacherOverlaps,setShowTeacherOverlaps]=useState(true);
  type Card=WeekdayPlacement|LoopEntry;
  type Source={card:Card;activity:Activity;rowId:string};
@@ -461,7 +461,8 @@ export default function SchedulingPage(){
  function weekdayCard(p:WeekdayPlacement,studentId:string,scope="main",sharedNames?:string[]){
   const open=editing===scope+":"+p.id;
   const together=occurrenceIds(p).length>1;
-  return <article className={"sc-tile"+(dropTarget===scope+":w:"+p.id?" sc-card-target":"")} style={tint(p.key)} key={p.id} draggable={!open} onDragStart={e=>startDrag(e,"weekday",p.id,sharedNames?occurrenceIds(p):undefined)} onDragEnd={endDrag} onDragOver={e=>targetOver(e,scope+":w:"+p.id,canDay(studentId))} onDrop={e=>dropDay(e,p.day,p.section,studentId,p.id)}>
+  const teacherOverlap=showTeacherOverlaps&&["daily","quick-day","quick"].includes(scope)&&teacherOverlapsFor(p.day,p.section).some(o=>o.first.placementIds.includes(p.id)||o.second.placementIds.includes(p.id));
+  return <article className={"sc-tile"+(teacherOverlap?" is-teacher-overlap":"")+(dropTarget===scope+":w:"+p.id?" sc-card-target":"")} style={tint(p.key)} key={p.id} draggable={!open} onDragStart={e=>startDrag(e,"weekday",p.id,sharedNames?occurrenceIds(p):undefined)} onDragEnd={endDrag} onDragOver={e=>targetOver(e,scope+":w:"+p.id,canDay(studentId))} onDrop={e=>dropDay(e,p.day,p.section,studentId,p.id)}>
    <div className="sc-tile-top"><span className="sc-grip" title={sharedNames?"Drag to move together":"Drag to move"} aria-hidden="true">⠿</span><strong>{titleFor(p.key)}</strong><button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,scope+":"+p.id)}>⋯</button><button className="sc-remove" type="button" aria-label={"Remove "+titleFor(p.key)+(together?" for combined students":"")} title={together?"Remove for combined students":"Remove activity"} onClick={()=>{removeCard(p);setEditing(null);}}>×</button></div>
    <div className="sc-card-footer"><button type="button" className="sc-more sc-inline-pref" onClick={e=>showMenu(e,"card-time:"+scope+":"+p.id)} aria-label="Edit activity duration">{duration(p.key)} min</button>{sharedNames&&<span className="sc-daily-shared-names" title={sharedNames.join(", ")}>· {sharedNames.join(", ")}</span>}{cardPreferences(p.key,scope+":"+p.id)}</div>{editing==="card-time:"+scope+":"+p.id&&durationMenu(p.key)}
    {open&&!roster&&menu(loopMenuStage==="main"?<div className="sc-loop-action-menu sc-card-actions">
@@ -719,18 +720,22 @@ export default function SchedulingPage(){
  // Compare the full family even in a filtered view; show only pairs relevant
  // to the visible students. This notice never participates in drop validation.
  const teacherOverlapCache=new Map<string,ReturnType<typeof teacherGuidedOverlaps>>();
- function teacherOverlapNotice(day:string,section:string,visibleIds:string[],compact=false){
-  if(!showTeacherOverlaps)return null;
+ function teacherOverlapsFor(day:string,section:string){
   const key=JSON.stringify([day,section]);
-  const byId=new Map(state.weekday.map(p=>[p.id,p]));
   let overlaps=teacherOverlapCache.get(key);
   if(!overlaps){
+   const byId=new Map(state.weekday.map(p=>[p.id,p]));
    overlaps=teacherGuidedOverlaps(gapProjection({day,section}),pid=>{
     const p=byId.get(pid);return p?effectiveGuidance(state.intentions[p.key],lookup.get(p.key)?.r.teacher):null;
    });
    teacherOverlapCache.set(key,overlaps);
   }
-  const relevant=overlaps.filter(o=>[...o.first.studentIds,...o.second.studentIds].some(s=>visibleIds.includes(s)));
+  return overlaps;
+ }
+ function teacherOverlapNotice(day:string,section:string,visibleIds:string[],compact=false){
+  if(!showTeacherOverlaps)return null;
+  const byId=new Map(state.weekday.map(p=>[p.id,p]));
+  const relevant=teacherOverlapsFor(day,section).filter(o=>[...o.first.studentIds,...o.second.studentIds].some(s=>visibleIds.includes(s)));
   if(!relevant.length)return null;
   const session=(n:typeof relevant[number]["first"])=>{
    const p=byId.get(n.placementIds[0]);
