@@ -1031,3 +1031,9 @@
 .sc-daily-gap .sc-gap-grip {position:absolute;inset:5px auto 5px 4px;width:16px;border-radius:3px;overflow:hidden;white-space:pre;text-align:center;line-height:.72;cursor:grab;user-select:none}
 .sc-daily-gap .is-movable .sc-gap-grip:hover {background:#e5e8e5;color:var(--ink)}
 .sc-daily-gap .is-movable:active .sc-gap-grip {cursor:grabbing}
+
+/* Split open time in place: one compact input and eligible direction buttons. */
+.sc-floating-root .sc-popover:has(>.sc-gap-split-popover) {padding:6px}
+.sc-gap-split-popover {display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;font-size:11px;color:#666d66}
+.sc-page .sc-gap-split-popover input {width:48px;height:26px;box-sizing:border-box;padding:3px 4px;font-size:12px;flex:none}
+.sc-page .sc-gap-split-popover button {display:inline-flex;align-items:center;justify-content:center;width:25px;height:26px;padding:0;flex:none;color:#596e5e}
