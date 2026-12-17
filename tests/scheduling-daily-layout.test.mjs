@@ -77,7 +77,7 @@ console.log("Weekly openings are scoped to the student Quick Look only");
 const boardSource=readFileSync(new URL("../app/scheduling/DailyBoard.tsx",import.meta.url),"utf8");
 assert.match(boardSource,/\(aligned.conflict\|\|hiddenConflict\)&&props.reviewOrder\(section\)/);
 assert.match(pageSource,/reviewOrder=\{section=>orderReviewButton\(d,section\)\}/);
-assert.match(pageSource,/quickConflict=scope==="quick"/);
+assert.match(pageSource,/laneConflict=\(scope==="quick"\|\|scope==="main"\)&&hasLaneOrderConflict\(d,section,studentId\)/);
 assert.match(pageSource,/setState\(s=>applyDailyOrderReview\(s,alignmentInput\(source,s\),optionId\)\)/);
 assert.match(pageSource,/if\(orderReview\)closeOrderReview\(\);else if\(gapEditor\)/);
 console.log("Contextual order review is shared by Daily and Quick Look, revalidates choices and dismisses before underlying editors");
@@ -110,11 +110,11 @@ assert.match(pageSource,/effectiveGuidance\(state.intentions\[p.key\],lookup.get
 assert.match(pageSource,/scope==="quick"&&teacherOverlapNotice\(d,section,\[studentId\],true\)/);
 assert.match(pageSource,/teacherReview=\{section=>teacherOverlapNotice\(d,section,students.map\(s=>s.id\)\)\}/);
 assert.match(boardSource,/!props.previewSection&&props.teacherReview\?\.\(section\)/);
-assert.match(pageSource,/if\(!showTeacherOverlaps\)return null/);
-console.log("Teacher review is optional, full-family, and scoped to Daily and reciprocal Quick Look");
+assert.match(pageSource,/if\(!conflictsVisible\)return null/);
+console.log("Teacher review uses full-family timing and optional conflict visibility");
 
 assert.match(pageSource,/useState\(\{guidance:true,arrangement:true\}\)/);
-assert.match(pageSource,/showTeacherOverlaps&&\["daily","quick-day","quick"\]\.includes\(scope\)&&teacherOverlapsFor\(p.day,p.section\)/);
+assert.match(pageSource,/conflictsVisible&&\["daily","quick-day","quick"\]\.includes\(scope\)&&teacherOverlapsFor\(p.day,p.section\)/);
 assert.match(pageSource,/o.first.placementIds.includes\(p.id\)\|\|o.second.placementIds.includes\(p.id\)/);
 assert.match(pageSource,/teacherOverlapsFor\(day,section\).filter/);
 assert.match(cssSource,/\.sc-teacher-overlap\[open\]\+\.sc-daily-period \.sc-tile.is-teacher-overlap/);
@@ -131,3 +131,19 @@ console.log("Teacher review shows a concise duration and dismisses only the rele
 assert.match(pageSource,/querySelectorAll<HTMLDetailsElement>\("\.sc-page details\[open\]:not\(\.sc-teacher-overlap\)"\)/);
 assert.doesNotMatch(pageSource,/querySelectorAll<HTMLDetailsElement>\("\.sc-page details\[open\]"\)/);
 console.log("Opening card menus preserves active teacher overlap review disclosures");
+
+// Conflict visibility is one setting shared by supported timed weekday views.
+assert.match(pageSource,/const \[showConflicts,setShowConflicts\]=useState\(true\)/);
+assert.match(pageSource,/supportsConflicts=view==="Weekly"\|\|view==="Daily"\|\|view==="Term Agenda"/);
+assert.match(pageSource,/conflictsVisible=supportsConflicts&&showConflicts/);
+assert.match(pageSource,/className="sc-desk-toggles"[^\n]*Show completed[^\n]*supportsConflicts&&[^\n]*checked=\{showConflicts\}[^\n]*Show conflicts/);
+assert.match(pageSource,/function orderReviewButton\([^\n]+\)\{\s*if\(!conflictsVisible\)return null/);
+assert.match(pageSource,/scope==="main"&&teacherOverlapNotice\(d,section,\[studentId\],true,"main"\)/);
+assert.match(pageSource,/agenda&&teacherOverlapNotice\(d,section,\[sid\],true,"agenda"\)/);
+assert.match(pageSource,/agenda&&hasLaneOrderConflict\(d,section,sid\)/);
+assert.match(pageSource,/weekdayCard\(p,sid,agenda\?"agenda":"planner"\)/);
+assert.match(pageSource,/crossLaneOverlap=conflictsVisible&&crossLaneReview\?\.scope===scope&&crossLaneReview.day===p.day&&crossLaneReview.section===p.section/);
+assert.match(pageSource,/crossLaneReview.studentId\)\&\&\(o.first.placementIds.includes\(p.id\)\|\|o.second.placementIds.includes\(p.id\)\)/);
+assert.match(pageSource,/if\(crossLaneReview&&!crossLaneReviewValid\)setCrossLaneReview\(null\)/);
+assert.match(cssSource,/\.sc-tile.is-cross-lane-overlap \{outline:3px solid/);
+console.log("Weekly and Agenda show the same optional conflict reviews, cross-lane outlines and no Checklist or Loop conflicts");
