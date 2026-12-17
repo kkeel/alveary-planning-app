@@ -19,7 +19,7 @@ import WeekdayQuickAdd from "./WeekdayQuickAdd";
 import {deskBatches,placementPattern,combinedOccurrenceIds,type Batch} from "./desk-groups.mjs";
 import {orderStudents,moveStudent} from "./student-order.mjs";
 import DailyBoard from "./DailyBoard";
-import {openingMoveTargets,openingSplitTargets,editBoundedOpenSpace,resetSpacing,reconcileDailySpacing,type OpenSpaceSource,type DailySpacing} from "./daily-spacing.mjs";
+import {laneOpenings,openingMoveTargets,openingSplitTargets,editBoundedOpenSpace,resetSpacing,reconcileDailySpacing,type OpenSpaceSource,type DailySpacing} from "./daily-spacing.mjs";
 import {moveDailyOccurrence,insertDailyOpening} from "./daily-movement.mjs";
 import {resolveDailyAlignment} from "./daily-alignment.mjs";
 import {AlignJustify,ListTree,Plus,Split} from "lucide-react";
@@ -503,11 +503,22 @@ export default function SchedulingPage(){
  }
  function timeLabel(minutes:number){return minutes>=60?Math.floor(minutes/60)+"h"+(minutes%60?" "+minutes%60+"m":""):minutes+"m";}
  function columnHeading(title:string,d:string,sid:string,action?:ReactNode){return <div className="sc-column-heading" key={sid+":"+d}><div className="sc-column-title"><h3>{title}</h3>{action}</div></div>;}
+ function quickWeekOpening(g:OpenSpaceSource){
+  const target="quick-week:opening:"+gapKey(g);
+  return <div className="sc-daily-gap sc-quick-week-gap" key={target} aria-label={gapLabel(g)+" open time"}>
+   {slot(target,canDay(g.studentId),e=>dropDay(e,g.day,g.section,g.studentId,g.beforePlacementId??undefined,true))}
+   <div className="sc-gap-controls"><span>{gapLabel(g)}</span><button type="button" className="sc-inline-pref sc-gap-action" title="Add activity here" aria-label={"Add activity in "+gapLabel(g)+" opening"} onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day:g.day,section:g.section,studentId:g.studentId,opening:g});setEditing(null);}}><Plus size={11} aria-hidden="true"/></button></div>
+  </div>;
+ }
  function daySection(d:string,section:string,studentId:string,scope="main"){
   const rows=dayRows(state,d,section,studentId),valid=canDay(studentId),target=scope+":"+d+":"+section+":"+studentId;
+  // Only the reciprocal student-week preview exposes alignment openings.
+  const openings=scope==="quick"?laneOpenings(gapProjection({day:d,section}),d,section,studentId):[];
+  const byAnchor=new Map(openings.map(g=>[g.beforePlacementId,g] as const));
   return <div className={"sc-day-zone"+(dragging&&valid?" sc-valid-zone":"")+(dropTarget===target?" sc-zone-target":"")} key={target} onDragOver={e=>targetOver(e,target,valid)} onDrop={e=>dropDay(e,d,section,studentId)}>
    <div className="sc-section-total"><span className="sr-only">{section}</span><strong>{timeLabel(rows.reduce((n,p)=>n+duration(p.key),0))}</strong></div>
-   {rows.map(p=><div key={p.id}>{slot(scope+":before:"+p.id,valid,e=>dropDay(e,d,section,studentId,p.id))}{weekdayCard(p,studentId,scope)}</div>)}
+   {rows.map(p=><div key={p.id}>{byAnchor.has(p.id)&&quickWeekOpening(byAnchor.get(p.id)!)}{slot(scope+":before:"+p.id,valid,e=>dropDay(e,d,section,studentId,p.id))}{weekdayCard(p,studentId,scope)}</div>)}
+   {byAnchor.has(null)&&quickWeekOpening(byAnchor.get(null)!)}
    {slot("end:"+target,valid,e=>dropDay(e,d,section,studentId))}
    {!rows.length&&dragging&&valid&&<p className="sc-empty">Drop activity here</p>}
    <button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day:d,section,studentId});}}>+ Add activity</button>
@@ -611,10 +622,8 @@ export default function SchedulingPage(){
   return <div className="sc-modal-shade" onClick={closeQuickLook}><section role="dialog" aria-modal="true" aria-label="Editable quick look" className="sc-quick-look" onClick={e=>e.stopPropagation()}>
    <div className="sc-view-heading"><h2>{week?person?.displayName:d} · Quick look</h2><div className="sc-quick-look-actions">{!week&&dailyDensityControls()}<button ref={quickLookClose} type="button" aria-label="Close quick look" onClick={closeQuickLook}>×</button></div></div>
    <p className="sc-preview">Edit placements here; changes appear immediately in the main schedule.</p>
-   {!week?<>
-    {dailyMoveNotice&&<div role="status" className="sc-daily-layout-note">{dailyMoveNotice} <button type="button" onClick={()=>setDailyMoveNotice("")}>Dismiss</button></div>}
-    {familyDailyBoard(d,orderedStudents,"quick-day")}
-   </>:<div className="sc-board-scroll"><div className="sc-board" style={{gridTemplateColumns:"repeat("+Math.max(1,columns.length)+",minmax(145px,1fr))",minWidth:Math.max(1,columns.length)*150}}>
+   {dailyMoveNotice&&<div role="status" className="sc-daily-layout-note">{dailyMoveNotice} <button type="button" onClick={()=>setDailyMoveNotice("")}>Dismiss</button></div>}
+   {!week?familyDailyBoard(d,orderedStudents,"quick-day"):<div className="sc-board-scroll"><div className="sc-board" style={{gridTemplateColumns:"repeat("+Math.max(1,columns.length)+",minmax(145px,1fr))",minWidth:Math.max(1,columns.length)*150}}>
     {columns.map(c=>columnHeading(c.title,c.day,c.studentId))}
     {columns.map(c=>daySection(c.day,"Morning",c.studentId,"quick"))}
     <div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>
@@ -634,12 +643,12 @@ export default function SchedulingPage(){
  function gapLabel(g:OpenSpaceSource){return g.minutes+" min";}
  // Use the full family projection even when the board is filtered to one student.
  const gapProjections=new Map<string,ReturnType<typeof resolveDailyAlignment>>();
- function projectGap(source:OpenSpaceSource,s:typeof practice){
+ function projectGap(source:Pick<OpenSpaceSource,"day"|"section">,s:typeof practice){
   const rows=s.weekday.filter(p=>lookup.has(p.key));
   const batches=[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,s));
   return resolveDailyAlignment({rows,studentIds:orderedStudents.map(p=>p.id),batches,day:source.day,section:source.section,duration:k=>s.intentions[k]?.minutes??lookup.get(k)?.r.minutes??0,spacing:s.dailySpacing});
  }
- function gapProjection(source:OpenSpaceSource){
+ function gapProjection(source:Pick<OpenSpaceSource,"day"|"section">){
   const key=JSON.stringify([source.day,source.section]);
   let projected=gapProjections.get(key);
   if(!projected){projected=projectGap(source,state);gapProjections.set(key,projected);}
