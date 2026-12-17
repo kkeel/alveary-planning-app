@@ -1097,3 +1097,13 @@
 .sc-teacher-overlap.is-compact summary {padding:5px 6px;gap:4px}
 .sc-teacher-overlap.is-compact .sc-teacher-overlap-pair {grid-template-columns:minmax(0,1fr);gap:4px}
 @media(max-width:600px){.sc-teacher-overlap-pair {grid-template-columns:minmax(0,1fr);gap:4px}}
+
+
+/* An open advisory marks its own real cards, not other periods or previews.
+   Outline preserves subject tint, sizing, and the existing drag-drop shadow. */
+.sc-teacher-overlap[open]+.sc-daily-period .sc-tile.is-teacher-overlap,
+.sc-day-zone:has(>.sc-teacher-overlap[open])>.sc-tile.is-teacher-overlap,
+.sc-day-zone:has(>.sc-teacher-overlap[open])>div .sc-tile.is-teacher-overlap {
+ outline:2px solid #596e5e;
+ outline-offset:1px;
+}
