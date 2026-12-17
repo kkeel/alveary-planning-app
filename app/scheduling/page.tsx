@@ -524,7 +524,7 @@ export default function SchedulingPage(){
   const laneSlot=(beforeId?:string)=>scope==="quick"?dailySlot(d,section,studentId,beforeId,false,scope):slot(beforeId?scope+":before:"+beforeId:"end:"+target,valid,e=>dropDay(e,d,section,studentId,beforeId));
   return <div className={"sc-day-zone"+(dragging&&valid?" sc-valid-zone":"")+(dropTarget===target?" sc-zone-target":"")} key={target} onDragOver={e=>targetOver(e,target,valid)} onDrop={e=>dropDay(e,d,section,studentId)}>
    <div className="sc-section-total"><span className="sr-only">{section}</span><strong>{timeLabel(rows.reduce((n,p)=>n+duration(p.key),0))}</strong></div>
-   {quickConflict&&<div className="sc-quick-order-review">{orderReviewButton(d,section)}</div>}
+   {quickConflict&&<div className="sc-quick-order-review">{orderReviewButton(d,section,true)}</div>}
    {rows.map(p=><div key={p.id}>{byAnchor.has(p.id)&&quickWeekOpening(byAnchor.get(p.id)!)}{laneSlot(p.id)}{weekdayCard(p,studentId,scope)}</div>)}
    {byAnchor.has(null)&&quickWeekOpening(byAnchor.get(null)!)}
    {laneSlot()}
@@ -659,8 +659,8 @@ export default function SchedulingPage(){
  function projectGap(source:Pick<OpenSpaceSource,"day"|"section">,s:typeof practice){
   return resolveDailyAlignment(alignmentInput(source,s));
  }
- function orderReviewButton(day:string,section:string){
-  return <button type="button" className="sc-order-review-trigger" aria-label={"Review combined lesson order for "+day+" "+section.toLowerCase()} onClick={e=>{orderReviewOpener.current=e.currentTarget;setEditing(null);setOrderReviewChoice("");setOrderReview({day,section});}}><TriangleAlert size={13} aria-hidden="true"/> Review order</button>;
+ function orderReviewButton(day:string,section:string,compact=false){
+  return <button type="button" className="sc-order-review-trigger" aria-label={"Review combined lesson order for "+day+" "+section.toLowerCase()} onClick={e=>{orderReviewOpener.current=e.currentTarget;setEditing(null);setOrderReviewChoice("");setOrderReview({day,section});}}><TriangleAlert size={14} aria-hidden="true"/><span className="sc-order-review-message">{compact?"Review lesson order":"Combined lesson order needs review"}</span><span className="sc-order-review-action">{!compact&&"Review order"}<ChevronRight size={15} aria-hidden="true"/></span></button>;
  }
  function closeOrderReview(){
   setOrderReview(null);
