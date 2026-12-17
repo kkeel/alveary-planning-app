@@ -129,3 +129,27 @@ export function reconcileDailySpacing(previous,next,ids,duration,fill=false){
  }
  return {...next,dailySpacing:spacing};
 }
+
+// An opening may only be redistributed inside the same student's stretch
+// before/between actual combined occurrences. The insertion immediately
+// before a combined lesson belongs to the preceding stretch, not the next.
+export function openingMoveTargets(projected,source){
+ if(projected.conflict||projected.nodes.some(n=>n.unknown)||source.beforePlacementId===null)return [];
+ const lane=projected.lanes.find(l=>l.studentId===source.studentId);
+ if(!lane)return [];
+ const rows=lane.activities,at=rows.findIndex(a=>a.placementId===source.beforePlacementId);
+ if(at<0||!openSpaceBlock(lane,source.day,source.section,source.beforePlacementId).minutes)return [];
+ const shared=new Set(projected.nodes.filter(n=>n.shared).map(n=>n.id));
+ const end=rows.findIndex((a,i)=>i>=at&&shared.has(a.nodeId));
+ if(end<0)return []; // no following combined lesson requiring this space
+ let start=at;
+ while(start>0&&!shared.has(rows[start-1].nodeId))start--;
+ return rows.slice(start,end+1).filter(a=>a.placementId!==source.beforePlacementId).map(a=>a.placementId);
+}
+export function editBoundedOpenSpace(gaps,rows,projected,source,target,minutes,newId){
+ if(!target||!openingMoveTargets(projected,source).includes(target)||minutes>source.minutes)return gaps;
+ const lane=projected.lanes.find(l=>l.studentId===source.studentId);
+ const current=openSpaceBlock(lane,source.day,source.section,source.beforePlacementId);
+ if(minutes>current.minutes)return gaps;
+ return editOpenSpace(gaps,rows,current,target,minutes,newId);
+}

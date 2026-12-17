@@ -1002,9 +1002,6 @@
 .sc-daily-run-slots>div {min-width:0}
 
 /* Open time is editable without turning it into a curriculum activity. */
-.sc-page .sc-gap-label {position:relative;z-index:2;border:0;background:transparent;color:var(--muted);font:inherit;padding:0 4px;line-height:1.2;cursor:grab;max-width:100%;border-radius:3px}
-.sc-page .sc-gap-label:hover,.sc-page .sc-gap-label:focus-visible {background:var(--sage-light);color:var(--ink)}
-.sc-daily-gap:has(.sc-slot-ready) .sc-gap-label {pointer-events:none}
 .sc-page .sc-gap-add {display:block;margin:0 auto;padding:2px 5px;font-size:10px;border:0;background:transparent;color:var(--muted)}
 .sc-page .sc-gap-add:hover {color:var(--sage);background:var(--sage-light)}
 .sc-gap-editor {width:min(360px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px;display:grid;gap:12px;box-shadow:0 8px 28px #0002}
@@ -1013,7 +1010,19 @@
 
 
 /* One opening surface, including the draggable label and full-area drop target. */
-.sc-page .sc-daily-gap .sc-gap-label {position:absolute;inset:0;width:100%;height:100%;max-width:none;display:flex;align-items:center;justify-content:center;padding:0 4px;cursor:grab}
-.sc-daily-gap:has(.sc-slot-ready) .sc-gap-label {pointer-events:none}
 .sc-daily-add-actions {display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap}
 .sc-page .sc-daily-add-actions .sc-add-inline,.sc-page .sc-daily-add-actions .sc-gap-add {display:inline-flex;align-items:center;justify-content:center;width:auto;flex:0 1 auto;margin:0;padding:5px 7px;font-size:11px;white-space:nowrap;color:var(--sage)}
+
+/* Openings use the same minute notation and quiet controls as lesson cards.
+   Keep the complete dashed surface draggable; the drop layer wins during a drag. */
+.sc-page .sc-daily-gap {min-height:24px}
+.sc-daily-gap .sc-gap-controls {position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:2px;min-width:0;color:var(--muted)}
+.sc-daily-gap .sc-gap-controls.is-movable {cursor:grab}
+.sc-daily-gap .sc-gap-controls.is-movable:active {cursor:grabbing}
+.sc-page .sc-daily-gap button.sc-gap-duration {display:inline-flex;align-items:center;gap:3px;line-height:1.2;padding:1px 3px;min-height:20px;color:#666d66}
+.sc-page .sc-daily-gap .is-movable button.sc-gap-duration {cursor:grab}
+.sc-page .sc-daily-gap button.sc-gap-duration:disabled {opacity:1;cursor:default}
+.sc-page .sc-daily-gap button.sc-gap-duration:disabled svg {opacity:.45}
+.sc-page .sc-daily-gap button.sc-gap-action {display:inline-flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;padding:0;color:#596e5e}
+.sc-page .sc-daily-gap button.sc-gap-action:disabled {opacity:.4;cursor:default}
+.sc-daily-gap:has(.sc-slot-ready) .sc-gap-controls,.sc-daily-gap:has(.sc-slot-ready) .sc-gap-controls * {pointer-events:none}

@@ -19,10 +19,10 @@ import WeekdayQuickAdd from "./WeekdayQuickAdd";
 import {deskBatches,placementPattern,combinedOccurrenceIds,type Batch} from "./desk-groups.mjs";
 import {orderStudents,moveStudent} from "./student-order.mjs";
 import DailyBoard from "./DailyBoard";
-import {addSpacing,editOpenSpace,resetSpacing,reconcileDailySpacing,type OpenSpaceSource,type DailySpacing} from "./daily-spacing.mjs";
+import {openingMoveTargets,editBoundedOpenSpace,resetSpacing,reconcileDailySpacing,type OpenSpaceSource,type DailySpacing} from "./daily-spacing.mjs";
 import {moveDailyOccurrence,insertDailyOpening} from "./daily-movement.mjs";
 import {resolveDailyAlignment} from "./daily-alignment.mjs";
-import {AlignJustify,ListTree} from "lucide-react";
+import {AlignJustify,ListTree,GripVertical,Plus,Split} from "lucide-react";
 import "./scheduling.css";
 
 type View="Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda";
@@ -160,7 +160,7 @@ export default function SchedulingPage(){
  const [dailyMoveNotice,setDailyMoveNotice]=useState("");
  const gapDrag=useRef<OpenSpaceSource|null>(null);
  const [gapDragging,setGapDragging]=useState(false);
- const [gapEditor,setGapEditor]=useState<{source:OpenSpaceSource;action:"move"|"split"|"resize"|"add";target:string;minutes:string}|null>(null);
+ const [gapEditor,setGapEditor]=useState<{source:OpenSpaceSource;action:"move"|"split";target:string;minutes:string}|null>(null);
 
  useEffect(()=>{if(!editing)setRoster(null);},[editing]);
  useEffect(()=>{
@@ -576,7 +576,7 @@ export default function SchedulingPage(){
   const destination=picker.loopId?(daily?"Daily work":state.loops.find(l=>l.id===picker.loopId)?.title):picker.day+" · "+picker.section;
   return <div className="sc-modal-shade sc-picker-shade" onClick={()=>setPicker(null)}><section role="dialog" aria-modal="true" aria-label="Add activity" className="sc-picker" onClick={e=>e.stopPropagation()}>
    <div className="sc-view-heading"><h2>Add to {person}</h2><button type="button" aria-label="Close activity picker" onClick={()=>setPicker(null)}>×</button></div>
-   <div className="sc-picker-destination">{!picker.loopId&&(picker.section==="Morning"?<Sun size={17} aria-hidden="true"/>:picker.section==="Afternoon"?<Sunset size={17} aria-hidden="true"/>:null)}{destination}{picker.opening?" · Fill "+gapLabel(picker.opening):""}</div>
+   <div className="sc-picker-destination">{!picker.loopId&&(picker.section==="Morning"?<Sun size={17} aria-hidden="true"/>:picker.section==="Afternoon"?<Sunset size={17} aria-hidden="true"/>:null)}{destination}{picker.opening?" · Fill "+gapLabel(picker.opening)+" opening":""}</div>
    <input autoFocus type="search" placeholder="Find an activity…" aria-label="Search activities to add" value={pickerSearch} onChange={e=>setPickerSearch(e.target.value)}/>
    <div role="status" className="sc-picker-notice">{pickerNotice}</div><div className="sc-picker-list">{grouped.map(([subject,items],index)=>{const tier=daily?(subject.startsWith("Recommended")?"Recommended daily":"Other activities"):"";const newTier=daily&&(index===0||!grouped[index-1][0].startsWith(tier));const closed=closedSubjects.includes(subject)&&!pickerSearch;return <section key={subject} style={{"--sc-subject":subjectColor(items[0].a.subject)} as CSSProperties}>{newTier&&<div className={"sc-picker-tier"+(tier==="Recommended daily"?" sc-tier-recommended":"")}><h3>{tier==="Recommended daily"?"Recommended daily work":"Other activities"}</h3><small>{tier==="Recommended daily"?"Alveary recommends these five or more times a week.":"Available if you prefer to include them in your daily rhythm."}</small></div>}<button type="button" className="sc-picker-subject" aria-expanded={!closed} onClick={()=>setClosedSubjects(v=>v.includes(subject)?v.filter(x=>x!==subject):[...v,subject])}><ChevronDown size={13} aria-hidden="true" style={{transform:closed?"rotate(-90deg)":undefined}}/><strong>{daily?items[0].a.subject:subject}</strong><span>{items.length}</span></button>{!closed&&items.map(({a,rows})=>{const r=rows.find(r=>r.id===pickerChoices[a.key])??rows.find(r=>a.recommendedIds.includes(r.id))??rows[0];const key=intentKey(a.key,r.id),target=targetFor(key,r),count=(picker.loopId?state.entries:state.weekday).filter(p=>p.key===key).length;const batch=pickerBatch(a,r);return <div className="sc-picker-entry" key={a.key+":"+rows[0].id}><button type="button" className="sc-picker-option" onClick={()=>addPickerActivity(a,r)}><span><strong>{a.title}</strong>{batch&&<small className="sc-picker-combined"><UsersRound size={12} aria-label="Combined students"/> {batch.members.map(m=>m.studentName).join(", ")}</small>}{r.note&&<small>{r.note}</small>}</span><small>{duration(key)}m · {count+"/"+(target??"—")}</small></button>{rows.length>1&&<select aria-label={"Recommendation for "+a.title} value={r.id} onChange={e=>setPickerChoices(v=>({...v,[a.key]:e.target.value}))}>{rows.map(x=><option key={x.id} value={x.id}>{x.gradeBand?"Grades "+x.gradeBand:""} · {x.minutes}m{x.id&&a.recommendedIds.includes(x.id)?" · Recommended":""}</option>)}</select>}</div>;})}</section>;})}{!options.length&&<p>No remaining matching activities.</p>}</div>
    <button type="button" onClick={()=>setPicker(null)}>Done</button>
@@ -606,59 +606,80 @@ export default function SchedulingPage(){
   </div></div></section>;
  }
  function gapKey(g:OpenSpaceSource){return g.id??JSON.stringify([g.day,g.section,g.studentId,g.beforePlacementId]);}
- function gapLabel(g:OpenSpaceSource){return g.minutes+"m open";}
- function editGap(source:OpenSpaceSource,action:"move"|"split"|"resize"|"add"){
-  setGapEditor({source,action,target:source.beforePlacementId??"",minutes:String(action==="split"?Math.max(1,Math.floor(source.minutes/2)):source.minutes)});
+ function gapLabel(g:OpenSpaceSource){return g.minutes+" min";}
+ // Use the full family projection even when the board is filtered to one student.
+ const gapProjections=new Map<string,ReturnType<typeof resolveDailyAlignment>>();
+ function projectGap(source:OpenSpaceSource,s:typeof practice){
+  const rows=s.weekday.filter(p=>lookup.has(p.key));
+  const batches=[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,s));
+  return resolveDailyAlignment({rows,studentIds:orderedStudents.map(p=>p.id),batches,day:source.day,section:source.section,duration:k=>s.intentions[k]?.minutes??lookup.get(k)?.r.minutes??0,spacing:s.dailySpacing});
+ }
+ function gapTargets(source:OpenSpaceSource){
+  const key=JSON.stringify([source.day,source.section]);
+  let projected=gapProjections.get(key);
+  if(!projected){projected=projectGap(source,state);gapProjections.set(key,projected);}
+  return openingMoveTargets(projected,source);
+ }
+ function editGap(source:OpenSpaceSource,action:"move"|"split"){
+  const targets=gapTargets(source);
+  if(!targets.length||action==="split"&&source.minutes<2)return;
+  setGapEditor({source,action,target:targets[0],minutes:String(action==="split"?Math.max(1,Math.floor(source.minutes/2)):source.minutes)});
+  setEditing(null);
+ }
+ function moveGap(source:OpenSpaceSource,target:string,minutes:number){
+  const newId=id();
+  setState(s=>{
+   const gaps=s.dailySpacing??[],rows=s.weekday.filter(p=>lookup.has(p.key));
+   const next=editBoundedOpenSpace(gaps,rows,projectGap(source,s),source,target,minutes,newId);
+   return next===gaps?s:{...s,dailySpacing:next};
+  });
  }
  function applyGapEditor(){
   if(!gapEditor)return;
-  const {source,action,target}=gapEditor,minutes=Number(gapEditor.minutes),anchor=target||null,newId=id();
-  if(!Number.isInteger(minutes)||minutes<1||minutes>1440)return;
-  if(action==="split"&&minutes>=source.minutes)return;
-  if(action==="move"&&minutes>source.minutes)return;
-  setState(s=>{
-   const gaps=s.dailySpacing??[],rows=s.weekday.filter(p=>lookup.has(p.key));
-   let next=gaps;
-   if(action==="add")next=addSpacing(gaps,rows,{...source,id:newId,beforePlacementId:anchor,minutes});
-   else next=editOpenSpace(gaps,rows,source,anchor,minutes,newId,action==="resize"?"resize":"move");
-   return next===gaps?s:{...s,dailySpacing:next};
-  });
+  const {source,action,target}=gapEditor,minutes=Number(gapEditor.minutes);
+  if(!gapTargets(source).includes(target)||!Number.isInteger(minutes)||minutes<1||minutes>source.minutes||action==="split"&&minutes>=source.minutes)return;
+  moveGap(source,target,minutes);
   setGapEditor(null);setEditing(null);
  }
  function gapEditorPanel(){
   if(!gapEditor)return null;
   const {source,action,target,minutes}=gapEditor;
-  const valid=Number.isInteger(Number(minutes))&&Number(minutes)>0&&Number(minutes)<=1440&&(action!=="split"||Number(minutes)<source.minutes)&&(action!=="move"||Number(minutes)<=source.minutes);
+  const targets=gapTargets(source);
+  const valid=targets.includes(target)&&Number.isInteger(Number(minutes))&&Number(minutes)>0&&Number(minutes)<=source.minutes&&(action!=="split"||Number(minutes)<source.minutes);
   const person=orderedStudents.find(s=>s.id===source.studentId)?.displayName??"Student";
-  const rows=dayRows(state,source.day,source.section,source.studentId);
+  const rows=dayRows(state,source.day,source.section,source.studentId).filter(p=>targets.includes(p.id));
   return <div className="sc-modal-shade" onClick={()=>setGapEditor(null)}><section role="dialog" aria-modal="true" aria-label="Edit open time" className="sc-gap-editor" onClick={e=>e.stopPropagation()}>
-   <div className="sc-view-heading"><h2>{action==="add"?"Add open time":action==="split"?"Split open time":action==="resize"?"Adjust open time":"Move open time"}</h2><button type="button" aria-label="Close open time editor" onClick={()=>setGapEditor(null)}>×</button></div>
+   <div className="sc-view-heading"><h2>{action==="split"?"Split "+gapLabel(source):"Move "+gapLabel(source)}</h2><button type="button" aria-label="Close open time editor" onClick={()=>setGapEditor(null)}>×</button></div>
    <small>{person} · {source.day} · {source.section}</small>
-   <label>Minutes<input type="number" min={1} max={action==="split"?source.minutes-1:action==="move"?source.minutes:1440} value={minutes} onChange={e=>setGapEditor(v=>v?{...v,minutes:e.target.value}:v)}/></label>
-   {action!=="resize"&&<label>Position<select value={target} onChange={e=>setGapEditor(v=>v?{...v,target:e.target.value}:v)}>{rows.map(p=><option key={p.id} value={p.id}>Before {titleFor(p.key)}</option>)}<option value="">At end of {source.section.toLowerCase()}</option></select></label>}
-   <small>Open time does not count toward scheduled activity totals.{!source.id&&action!=="add"?" Any remaining alignment time is calculated automatically.":""}</small>
+   {action==="split"&&<label>Minutes to move<input type="number" min={1} max={source.minutes-1} value={minutes} onChange={e=>setGapEditor(v=>v?{...v,minutes:e.target.value}:v)}/></label>}
+   <label>Position<select value={target} onChange={e=>setGapEditor(v=>v?{...v,target:e.target.value}:v)}>{rows.map(p=><option key={p.id} value={p.id}>Before {titleFor(p.key)}</option>)}</select></label>
+   <small>Open time stays within the same stretch before or between combined lessons.</small>
    <button type="button" disabled={!valid} onClick={applyGapEditor}>Apply</button>
   </section></div>;
  }
  function gapControl(g:OpenSpaceSource){
-  const menuId="gap:"+gapKey(g);
-  return <><button type="button" className="sc-gap-label" draggable title="Drag or click to adjust open time" aria-label={gapLabel(g)+": move or edit"} onClick={e=>showMenu(e,menuId)} onDragStart={e=>{e.stopPropagation();gapDrag.current=g;setGapDragging(true);setEditing(null);e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",gapKey(g));}} onDragEnd={()=>{gapDrag.current=null;setGapDragging(false);setDropTarget("");}}>{gapLabel(g)}</button>
-   {editing===menuId&&menu(<div className="sc-inline-menu"><strong>{gapLabel(g)}</strong><button type="button" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day:g.day,section:g.section,studentId:g.studentId,opening:g});setEditing(null);}}>Add activity here</button><button type="button" onClick={()=>{editGap(g,"move");setEditing(null);}}>Move open time</button><button type="button" onClick={()=>{editGap(g,"resize");setEditing(null);}}>Adjust minutes</button><button type="button" disabled={g.minutes<2} onClick={()=>{editGap(g,"split");setEditing(null);}}>Split open time</button>{(g.recordIds?.length||g.id)?<button type="button" onClick={()=>{setState(s=>({...s,dailySpacing:(s.dailySpacing??[]).filter(x=>!(g.recordIds??[g.id]).includes(x.id))}));setEditing(null);}}>Remove opening</button>:null}<small>Any time needed to align combined lessons will remain open.</small></div>)}</>;
+  const menuId="gap:"+gapKey(g),canMove=gapTargets(g).length>0,canRemove=!!(g.recordIds?.length||g.id);
+  const fill=()=>{setPickerSearch("");setPickerNotice("");setPicker({day:g.day,section:g.section,studentId:g.studentId,opening:g});setEditing(null);};
+  return <><div className={"sc-gap-controls"+(canMove?" is-movable":"")} draggable={canMove} onDragStart={e=>{if(!canMove){e.preventDefault();return;}e.stopPropagation();gapDrag.current=g;setGapDragging(true);setEditing(null);e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",gapKey(g));}} onDragEnd={()=>{gapDrag.current=null;setGapDragging(false);setDropTarget("");}}>
+   <button type="button" className="sc-inline-pref sc-gap-duration" draggable={canMove} disabled={!canMove&&!canRemove} title={canMove?"Drag or click to move open time":canRemove?"Open time options":"No other position before this combined lesson"} aria-label={gapLabel(g)+" open time"+(canMove?", move":canRemove?", options":"")} aria-expanded={canRemove?editing===menuId:undefined} onClick={e=>canRemove?showMenu(e,menuId):editGap(g,"move")}><GripVertical size={13} aria-hidden="true"/><span>{gapLabel(g)}</span></button>
+   <button type="button" className="sc-inline-pref sc-gap-action" draggable={false} title="Add activity here" aria-label={"Add activity in "+gapLabel(g)+" opening"} onClick={fill}><Plus size={14} aria-hidden="true"/></button>
+   <button type="button" className="sc-inline-pref sc-gap-action" draggable={false} disabled={!canMove||g.minutes<2} title={canMove&&g.minutes>=2?"Split open time":"No other position to split into"} aria-label={"Split "+gapLabel(g)+" opening"} onClick={()=>editGap(g,"split")}><Split size={14} aria-hidden="true"/></button>
+  </div>
+   {canRemove&&editing===menuId&&menu(<div className="sc-inline-menu"><strong>{gapLabel(g)}</strong>{canMove&&<button type="button" onClick={()=>editGap(g,"move")}>Move open time</button>}<button type="button" onClick={()=>{setState(s=>({...s,dailySpacing:(s.dailySpacing??[]).filter(x=>!(g.recordIds??[g.id]).includes(x.id))}));setEditing(null);}}>Remove opening</button><small>Any time needed to align combined lessons will remain.</small></div>)}</>;
  }
  function spacingControls(day:string,section:string,sid:string,unresolved:DailySpacing[]){
   if(!unresolved.length)return null;
   const key="spacing:"+day+":"+section+":"+sid;
   return <><button className="sc-gap-add" type="button" title="Resolve displaced openings" onClick={e=>showMenu(e,key)}>Review open time</button>
-   {editing===key&&menu(<div className="sc-inline-menu"><strong>Open time</strong>{unresolved.map(g=><button key={g.id} type="button" onClick={()=>{editGap(g,"move");setEditing(null);}}>Reposition {g.minutes}m opening</button>)}<button type="button" onClick={()=>{setState(s=>({...s,dailySpacing:resetSpacing(s.dailySpacing??[],sid,day,section)}));setEditing(null);}}>Reset to automatic spacing</button></div>)}</>;
+   {editing===key&&menu(<div className="sc-inline-menu"><strong>Open time</strong>{unresolved.map(g=><button key={g.id} type="button" onClick={()=>{setState(s=>({...s,dailySpacing:(s.dailySpacing??[]).filter(x=>x.id!==g.id)}));setEditing(null);}}>Remove {gapLabel(g)} opening</button>)}<button type="button" onClick={()=>{setState(s=>({...s,dailySpacing:resetSpacing(s.dailySpacing??[],sid,day,section)}));setEditing(null);}}>Reset to automatic spacing</button></div>)}</>;
  }
  function dailySlot(day:string,section:string,sid:string,beforeId?:string,gap=false){
   const target="daily:"+day+":"+section+":"+sid+":"+(beforeId??"end")+(gap?":gap":"");
   const source=gapDrag.current;
-  const validGap=!!source&&source.day===day&&source.section===section&&source.studentId===sid;
+  const validGap=!!source&&source.day===day&&source.section===section&&source.studentId===sid&&!!beforeId&&gapTargets(source).includes(beforeId);
   if(gapDragging)return <div aria-hidden="true" className={"sc-drop-slot"+(validGap?" sc-slot-ready":"")+(validGap&&dropTarget===target?" sc-slot-active":"")} onDragOver={e=>{if(validGap){e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect="move";setDropTarget(target);}}} onDragLeave={()=>setDropTarget(v=>v===target?"":v)} onDrop={e=>{
-   if(!source||!validGap)return;
-   e.preventDefault();e.stopPropagation();const newId=id();
-   setState(s=>({...s,dailySpacing:editOpenSpace(s.dailySpacing??[],s.weekday.filter(p=>lookup.has(p.key)),source,beforeId??null,source.minutes,newId)}));
+   if(!source||!validGap||!beforeId)return;
+   e.preventDefault();e.stopPropagation();moveGap(source,beforeId,source.minutes);
    gapDrag.current=null;setGapDragging(false);setDropTarget("");
   }}/>;
   return slot(target,canDay(sid),e=>dropDay(e,day,section,sid,beforeId,gap));
