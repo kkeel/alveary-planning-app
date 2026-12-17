@@ -1,11 +1,12 @@
-import {allDays,sections,studentForKey,dropWeekday} from "./organization.mjs";
+import {allDays,sections,studentForKey,dropWeekday,addWeekday} from "./organization.mjs";
 import {resolveDailyAlignment} from "./daily-alignment.mjs";
+import {openSpaceBlock,reconcileDailySpacing} from "./daily-spacing.mjs";
 import {combinedOccurrenceIds} from "./desk-groups.mjs";
 
 // Move the actual occurrence, never every occurrence of the activity.
 // Destination is a relative boundary in the existing family projection.
 // Each participant keeps the relative order of all their other activities.
-export function moveDailyOccurrence(state,{ids,day,section,beforeId,studentIds,batches,duration}){
+export function moveDailyOccurrence(state,{ids,day,section,beforeId,studentIds,batches,duration,openingStudentId}){
  const unchanged=reason=>({state,reason});
  if(!ids.length||!allDays.includes(day)||!sections.includes(section))return unchanged("Invalid destination.");
  const moving=state.weekday.filter(p=>ids.includes(p.id));
@@ -18,13 +19,15 @@ export function moveDailyOccurrence(state,{ids,day,section,beforeId,studentIds,b
  const target=beforeId?destination.nodes.find(n=>n.placementIds.includes(beforeId)):null;
  if(beforeId&&(!target||target.start===null))return unchanged("Choose an aligned destination.");
  if(beforeId&&destination.conflict)return unchanged("Resolve the lesson order before moving here.");
- const boundary=target?.start??Infinity;
+ const opening=openingStudentId?openingDestination(destination,day,section,openingStudentId,beforeId):null;
+ if(openingStudentId&&!opening)return unchanged("This opening is no longer available.");
+ const boundary=opening?.start??target?.start??Infinity;
  let next=state;
  for(const p of moving){
   const sid=studentForKey(p.key);
   const lane=destination.lanes.find(l=>l.studentId===sid);
   if(!lane)return unchanged("A participating student is missing.");
-  const anchor=lane.activities.find(a=>!ids.includes(a.placementId)&&a.start!==null&&a.start>=boundary)?.placementId;
+  const anchor=opening&&sid===openingStudentId?beforeId:lane.activities.find(a=>!ids.includes(a.placementId)&&a.start!==null&&a.start>=boundary)?.placementId;
   next=dropWeekday(next,p.id,day,section,sid,anchor);
  }
  // Ordinal matching must still identify the exact moved peers. Refuse a move
@@ -52,5 +55,48 @@ export function moveDailyOccurrence(state,{ids,day,section,beforeId,studentIds,b
    if(prior.length!==later.length||later.some(id=>!prior.includes(id)))return unchanged("This move would change which repeated lessons are combined.");
   }
  }
- return {state:next,reason:null};
+ return {state:reconcileDailySpacing(state,next,ids,duration,!!opening),reason:null};
+}
+
+// A visible opening begins after the preceding activity, rather than at the
+// start of the card following it. Trailing openings have a real boundary too.
+function openingDestination(projected,day,section,studentId,beforeId){
+ if(projected.conflict||projected.nodes.some(n=>n.unknown))return null;
+ const lane=projected.lanes.find(l=>l.studentId===studentId);
+ if(!lane)return null;
+ const block=openSpaceBlock(lane,day,section,beforeId??null);
+ if(!block.minutes)return null;
+ const index=beforeId?lane.activities.findIndex(a=>a.placementId===beforeId):lane.activities.length;
+ if(index<0)return null;
+ return {start:index===0?0:lane.activities[index-1].end};
+}
+
+// Add new occurrences at the selected opening. The chosen student's anchor is
+// exact; other students use the same relative boundary. Keep existing ordinal
+// partners intact and reject a contradictory combined order atomically.
+export function insertDailyOpening(state,additions,{day,section,beforeId,studentId,studentIds,batches,duration}){
+ const unchanged=reason=>({state,reason});
+ const project=rows=>resolveDailyAlignment({rows,studentIds,batches,day,section,duration,spacing:state.dailySpacing});
+ const projected=project(state.weekday);
+ const opening=openingDestination(projected,day,section,studentId,beforeId);
+ if(!opening)return unchanged("This opening is no longer available.");
+ if(!allDays.includes(day)||!sections.includes(section))return unchanged("Invalid destination.");
+ if(!additions.length||new Set(additions.map(p=>studentForKey(p.key))).size!==additions.length||!additions.some(p=>studentForKey(p.key)===studentId))return unchanged("Choose an activity for this student.");
+ let next=state;
+ for(const p of additions){
+  const sid=studentForKey(p.key),lane=projected.lanes.find(l=>l.studentId===sid);
+  if(!lane||state.weekday.some(q=>q.id===p.id)||!Number.isFinite(duration(p.key))||duration(p.key)<=0)return unchanged("This activity is not ready to place.");
+  const anchor=sid===studentId?beforeId:lane.activities.find(a=>a.start!==null&&a.start>=opening.start)?.placementId;
+  next=addWeekday(next,p.id,p.key,day,section);
+  next=dropWeekday(next,p.id,day,section,sid,anchor);
+ }
+ const addedIds=new Set(additions.map(p=>p.id));
+ for(const p of state.weekday.filter(p=>p.day===day&&p.section===section)){
+  const keys=batches.find(b=>b.keys.includes(p.key))?.keys??[p.key];
+  const prior=combinedOccurrenceIds(state.weekday,keys,p.id);
+  const later=combinedOccurrenceIds(next.weekday,keys,p.id).filter(id=>!addedIds.has(id));
+  if(prior.length!==later.length||later.some(id=>!prior.includes(id)))return unchanged("This insertion would change which repeated lessons are combined.");
+ }
+ if(project(next.weekday).conflict)return unchanged("This insertion would create conflicting combined lesson orders.");
+ return {state:reconcileDailySpacing(state,next,[...addedIds],duration,true),reason:null};
 }
