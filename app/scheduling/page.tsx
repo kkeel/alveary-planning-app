@@ -21,7 +21,7 @@ import {orderStudents,moveStudent} from "./student-order.mjs";
 import DailyBoard from "./DailyBoard";
 import {laneOpenings,openingMoveTargets,openingSplitTargets,editBoundedOpenSpace,resetSpacing,reconcileDailySpacing,type OpenSpaceSource,type DailySpacing} from "./daily-spacing.mjs";
 import {moveDailyOccurrence,insertDailyOpening} from "./daily-movement.mjs";
-import {resolveDailyAlignment,dailyOrderReview,dailyOrderPreview,applyDailyOrderReview,teacherGuidedOverlaps} from "./daily-alignment.mjs";
+import {resolveDailyAlignment,dailyOrderReview,dailyOrderPreview,applyDailyOrderReview,teacherGuidedOverlaps,teacherOverlapKey,teacherOverlapMinutes} from "./daily-alignment.mjs";
 import {AlignJustify,ListTree,Plus,Split} from "lucide-react";
 import "./scheduling.css";
 
@@ -98,6 +98,7 @@ export default function SchedulingPage(){
  const [studentOrderTarget,setStudentOrderTarget]=useState("");
  const [cardDetails,setCardDetails]=useState({guidance:true,arrangement:true});
  const [showTeacherOverlaps,setShowTeacherOverlaps]=useState(true);
+ const [dismissedTeacherOverlaps,setDismissedTeacherOverlaps]=useState<Set<string>>(()=>new Set());
  type Card=WeekdayPlacement|LoopEntry;
  type Source={card:Card;activity:Activity;rowId:string};
  const [roster,setRoster]=useState<Source|null>(null);
@@ -728,22 +729,21 @@ export default function SchedulingPage(){
    overlaps=teacherGuidedOverlaps(gapProjection({day,section}),pid=>{
     const p=byId.get(pid);return p?effectiveGuidance(state.intentions[p.key],lookup.get(p.key)?.r.teacher):null;
    });
+   overlaps=overlaps.filter(o=>!dismissedTeacherOverlaps.has(teacherOverlapKey(day,section,o)));
    teacherOverlapCache.set(key,overlaps);
   }
   return overlaps;
  }
  function teacherOverlapNotice(day:string,section:string,visibleIds:string[],compact=false){
   if(!showTeacherOverlaps)return null;
-  const byId=new Map(state.weekday.map(p=>[p.id,p]));
   const relevant=teacherOverlapsFor(day,section).filter(o=>[...o.first.studentIds,...o.second.studentIds].some(s=>visibleIds.includes(s)));
   if(!relevant.length)return null;
-  const session=(n:typeof relevant[number]["first"])=>{
-   const p=byId.get(n.placementIds[0]);
-   return <span><strong>{p?titleFor(p.key):"Activity"}</strong><small>{orderedStudents.filter(s=>n.studentIds.includes(s.id)).map(s=>s.displayName).join(", ")}</small></span>;
-  };
+  const hiddenIds=new Set(relevant.flatMap(o=>[...o.first.studentIds,...o.second.studentIds]).filter(s=>!visibleIds.includes(s)));
+  const hiddenNames=orderedStudents.filter(s=>hiddenIds.has(s.id)).map(s=>s.displayName);
+  const minutes=teacherOverlapMinutes(relevant);
   return <details className={"sc-teacher-overlap"+(compact?" is-compact":"")}>
-   <summary><span className="sc-guidance-glyph is-guided" aria-hidden="true">T</span><span>{compact?"Teacher overlap":"Possible teacher-guided overlap"}{relevant.length>1?" · "+relevant.length:""}</span><ChevronDown size={14} aria-hidden="true"/></summary>
-   <div className="sc-teacher-overlap-detail"><p>If the same teacher is needed for both lessons, consider adjusting their order.</p>{relevant.map(o=><div className="sc-teacher-overlap-pair" key={JSON.stringify([o.first.id,o.second.id])}>{session(o.first)}{session(o.second)}<small className="sc-teacher-overlap-minutes">{o.minutes} min overlap</small></div>)}</div>
+   <summary><span className="sc-guidance-glyph is-guided" aria-hidden="true">T</span><span>{compact?"Teacher overlap":"Possible teacher-guided overlap"}</span><span className="sc-teacher-overlap-action"><span>Review</span><ChevronDown size={14} aria-hidden="true"/></span></summary>
+   <div className="sc-teacher-overlap-detail"><div className="sc-teacher-overlap-message"><strong>{minutes} min overlap</strong><p>Consider adjusting the outlined lessons if the same teacher is needed.{hiddenNames.length>0&&<> Other students involved: {hiddenNames.join(", ")}.</>}</p></div><button type="button" className="sc-teacher-dismiss" onClick={()=>setDismissedTeacherOverlaps(old=>new Set([...old,...relevant.map(o=>teacherOverlapKey(day,section,o))]))}>Dismiss</button></div>
   </details>;
  }
  function gapTargets(source:OpenSpaceSource){return openingMoveTargets(gapProjection(source),source);}
