@@ -127,3 +127,7 @@ assert.match(pageSource,/setDismissedTeacherOverlaps\(old=>new Set\(\[\.\.\.old,
 assert.match(pageSource,/className="sc-teacher-dismiss"/);
 assert.doesNotMatch(pageSource,/className="sc-teacher-overlap-pair"/);
 console.log("Teacher review shows a concise duration and dismisses only the relevant overlap pairs");
+
+assert.match(pageSource,/querySelectorAll<HTMLDetailsElement>\("\.sc-page details\[open\]:not\(\.sc-teacher-overlap\)"\)/);
+assert.doesNotMatch(pageSource,/querySelectorAll<HTMLDetailsElement>\("\.sc-page details\[open\]"\)/);
+console.log("Opening card menus preserves active teacher overlap review disclosures");
