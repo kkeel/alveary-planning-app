@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import {intentKey} from "../app/scheduling/organization.mjs";
+import {intentKey,emptySchedule,dropWeekday,removeWeekday} from "../app/scheduling/organization.mjs";
 import {resolveDailyAlignment} from "../app/scheduling/daily-alignment.mjs";
-import {addSpacing,moveSpacing,resizeSpacing,splitSpacing,removeSpacing,resetSpacing,positionOpenSpace,openSpaceBlock,editOpenSpace} from "../app/scheduling/daily-spacing.mjs";
+import {addSpacing,moveSpacing,resizeSpacing,splitSpacing,removeSpacing,resetSpacing,positionOpenSpace,openSpaceBlock,editOpenSpace,reconcileDailySpacing} from "../app/scheduling/daily-spacing.mjs";
+import {insertDailyOpening,moveDailyOccurrence} from "../app/scheduling/daily-movement.mjs";
 const key=(name,s)=>intentKey(JSON.stringify([name,s]),"row");
 const p=(id,name,s)=>({id,key:key(name,s),day:"Monday",section:"Morning"});
 const rows=[p("t1","math","t"),p("ta","art","t"),p("h1","copy","h"),p("ha","art","h")];
@@ -95,3 +96,76 @@ const removed=editOpenSpace(back,rows,opening(back,"ha"),"ha",0,"unused","remove
 assert.equal(removed.length,0);
 assert.equal(opening(removed,"ha").minutes,80);
 console.log("Unified openings: split, merge, trailingOpening move and removal passed");
+
+const options={day:"Monday",section:"Morning",beforeId:"ha",studentId:"h",studentIds:["t","h"],batches:[{keys:[key("art","t"),key("art","h")]}],duration:k=>durations.get(k)};
+const base={...emptySchedule(),weekday:rows};
+const addInto=(state,minutes,id="new",patch={})=>{
+ const k=key(id,"h");durations.set(k,minutes);
+ const result=insertDailyOpening(state,[{key:k,id}],{...options,...patch});
+ assert.equal(result.reason,null);
+ return result.state;
+};
+// A 20-minute opening is neither a lesson nor extra scheduled work.
+const before={...base,dailySpacing:[gap("placed","h1",20)]};
+const partial=addInto(before,10,"part-fill",{beforeId:"h1"});
+assert.deepEqual(partial.dailySpacing,[gap("placed","h1",10)]);
+assert.equal(openSpaceBlock(h(run(partial.dailySpacing,partial.weekday)),"Monday","Morning","h1").minutes,10);
+assert.equal(shared(run(partial.dailySpacing,partial.weekday)).start,90);
+const exact=addInto(before,20,"exact",{beforeId:"h1"});
+assert.deepEqual(exact.dailySpacing,[]);
+const over=addInto(before,25,"over",{beforeId:"h1"});
+assert.deepEqual(over.dailySpacing,[]);
+assert.equal(h(run(over.dailySpacing,over.weekday)).activities[1].start,25);
+// Mixed automatic and placed minutes must shrink only once.
+const mixed={...base,dailySpacing:[gap("mixed","ha",20)]};
+const filled=addInto(mixed,10,"mixed-fill");
+assert.equal(openSpaceBlock(h(run(filled.dailySpacing,filled.weekday)),"Monday","Morning","ha").minutes,70);
+assert.equal(shared(run(filled.dailySpacing,filled.weekday)).start,90);
+const automaticFill=addInto(base,80,"auto-fill");
+assert.equal(shared(run([],automaticFill.weekday)).start,90);
+assert.equal(h(run([],automaticFill.weekday)).automaticMinutes,0);
+const overflow=addInto(base,85,"auto-over");
+assert.equal(shared(run([],overflow.weekday)).start,95);
+const tail={...base,dailySpacing:[gap("tail-fill",null,20)]};
+const tailFilled=addInto(tail,10,"tail-activity",{beforeId:undefined});
+assert.equal(tailFilled.dailySpacing[0].minutes,10);
+assert.equal(h(run(tailFilled.dailySpacing,tailFilled.weekday)).elapsedMinutes,155);
+// Move an existing activity from a different day rather than create a copy.
+const moving={...tail,weekday:[...rows,p("move","copy","h")].map(p=>p.id==="move"?{...p,day:"Tuesday"}:p)};
+const movedFill=reconcileDailySpacing(moving,dropWeekday(moving,"move","Monday","Morning","h"),["move"],options.duration,true);
+assert.equal(movedFill.dailySpacing[0].minutes,10);
+assert.equal(movedFill.weekday.filter(p=>p.id==="move").length,1);
+// Removing or moving an anchor keeps surrounding spacing in its original lane.
+const removedAnchor=reconcileDailySpacing(before,removeWeekday(before,"h1"),["h1"],options.duration);
+assert.deepEqual(removedAnchor.dailySpacing,[gap("placed","ha",20)]);
+assert.equal(h(run(removedAnchor.dailySpacing,removedAnchor.weekday)).unresolvedSpacing.length,0);
+const movedAnchor=reconcileDailySpacing(before,dropWeekday(before,"h1","Tuesday","Morning","h"),["h1"],options.duration);
+assert.deepEqual(movedAnchor.dailySpacing,[gap("placed","ha",20)]);
+assert.deepEqual(before.dailySpacing,[gap("placed","h1",20)]);
+const normal=reconcileDailySpacing(moving,dropWeekday(moving,"move","Monday","Morning","h"),["move"],options.duration);
+assert.equal(normal.dailySpacing[0].minutes,20);
+assert.equal(insertDailyOpening(base,[{id:"invalid",key:key("copy","h")}],{...options,beforeId:"h1"}).state,base);
+console.log("Opening fill: automatic, intentional and mixed time, exact/partial/overflow, trailing, moved and removed anchors passed");
+
+const sharedKeys=[key("song","t"),key("song","h")];for(const k of sharedKeys)durations.set(k,10);
+const sharedGaps={...base,dailySpacing:[gap("h-front","h1",20),gap("t-front","t1",20,"t")]};
+const combinedOptions={...options,beforeId:"h1",batches:[...options.batches,{keys:sharedKeys}]};
+const pair=[{id:"song-t",key:sharedKeys[0]},{id:"song-h",key:sharedKeys[1]}];
+const combinedFill=insertDailyOpening(sharedGaps,pair,combinedOptions);
+assert.equal(combinedFill.reason,null);
+assert.deepEqual(combinedFill.state.dailySpacing.map(g=>g.minutes),[10,10]);
+const combinedProjection=resolveDailyAlignment({...combinedOptions,rows:combinedFill.state.weekday,spacing:combinedFill.state.dailySpacing});
+assert.equal(combinedProjection.nodes.find(n=>n.placementIds.includes("song-h")).start,0);
+assert.equal(combinedProjection.nodes.find(n=>n.placementIds.includes("song-h")).shared,true);
+const elsewhere={...sharedGaps,weekday:[...rows,...pair.map(p=>({...p,day:"Tuesday",section:"Morning"}))]};
+const combinedMove=moveDailyOccurrence(elsewhere,{...combinedOptions,ids:pair.map(p=>p.id),openingStudentId:"h"});
+assert.equal(combinedMove.reason,null);
+assert.deepEqual(combinedMove.state.dailySpacing.map(g=>g.minutes),[10,10]);
+assert.equal(combinedMove.state.weekday.filter(p=>p.day==="Tuesday").length,0);
+console.log("Combined opening fill and movement preserve both lanes and shared alignment");
+
+// Inserting an earlier occurrence must not silently change existing partners.
+const repeated={...sharedGaps,weekday:[...rows,...pair.map(p=>({...p,day:"Monday",section:"Morning"}))]};
+const rejected=insertDailyOpening(repeated,[{id:"extra-song",key:sharedKeys[1]}],combinedOptions);
+assert.equal(rejected.state,repeated);
+assert.match(rejected.reason,/repeated/);

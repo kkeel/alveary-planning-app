@@ -19,8 +19,8 @@ import WeekdayQuickAdd from "./WeekdayQuickAdd";
 import {deskBatches,placementPattern,combinedOccurrenceIds,type Batch} from "./desk-groups.mjs";
 import {orderStudents,moveStudent} from "./student-order.mjs";
 import DailyBoard from "./DailyBoard";
-import {addSpacing,editOpenSpace,resetSpacing,type OpenSpaceSource,type DailySpacing} from "./daily-spacing.mjs";
-import {moveDailyOccurrence} from "./daily-movement.mjs";
+import {addSpacing,editOpenSpace,resetSpacing,reconcileDailySpacing,type OpenSpaceSource,type DailySpacing} from "./daily-spacing.mjs";
+import {moveDailyOccurrence,insertDailyOpening} from "./daily-movement.mjs";
 import {resolveDailyAlignment} from "./daily-alignment.mjs";
 import {AlignJustify,ListTree} from "lucide-react";
 import "./scheduling.css";
@@ -118,7 +118,7 @@ export default function SchedulingPage(){
  const [deskClosed,setDeskClosed]=useState<string[]>([]);
  const [pickerChoices,setPickerChoices]=useState<Record<string,string>>({});
  const [showCompleted,setShowCompleted]=useState(false);
- const [picker,setPicker]=useState<{day?:string;section?:string;loopId?:string;studentId:string}|null>(null);
+ const [picker,setPicker]=useState<{day?:string;section?:string;loopId?:string;studentId:string;opening?:OpenSpaceSource}|null>(null);
  const [pickerSearch,setPickerSearch]=useState("");
  const [pickerNotice,setPickerNotice]=useState("");
  useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key==="Escape"&&!document.querySelector(".floating-choice-menu")){if(picker)setPicker(null);else if(quickLook)setQuickLook(null);else setShowTotals(false); }};document.addEventListener("keydown",close);return()=>document.removeEventListener("keydown",close);},[picker,quickLook]);
@@ -246,10 +246,10 @@ export default function SchedulingPage(){
  }
  function occurrenceIds(p:WeekdayPlacement){return combinedOccurrenceIds(state.weekday,cardKeys(p.key),p.id);}
  function moveCard(p:WeekdayPlacement,day:string,section:string){
-  const ids=occurrenceIds(p);setState(s=>ids.reduce((next,k)=>moveWeekday(next,k,day,section),s));
+  const ids=occurrenceIds(p);setState(s=>reconcileDailySpacing(s,ids.reduce((next,k)=>moveWeekday(next,k,day,section),s),ids,duration));
  }
  function removeCard(p:WeekdayPlacement){
-  const ids=occurrenceIds(p);setState(s=>ids.reduce((next,k)=>removeWeekday(next,k),s));
+  const ids=occurrenceIds(p);setState(s=>reconcileDailySpacing(s,ids.reduce((next,k)=>removeWeekday(next,k),s),ids,duration));
  }
  const byActivity=new Map<string,Activity[]>();
  for(const a of visible){
@@ -309,11 +309,11 @@ export default function SchedulingPage(){
  function menu(children:ReactNode){return createPortal(<div className="sc-page sc-floating-root"><div ref={menuRef} className="sc-popover" style={{top:menuPosition.top,left:menuPosition.left,width:menuPosition.width,maxHeight:"calc(100dvh - "+(menuPosition.top+8)+"px)",...(menuPosition.color?{"--sc-subject":menuPosition.color}:{})} as CSSProperties}>{children}</div></div>,document.body);}
 
  function slot(target:string,valid:boolean,onDrop:(e:DragEvent)=>void){return <div aria-hidden="true" className={"sc-drop-slot"+(dragging&&valid?" sc-slot-ready":"")+(dropTarget===target&&valid?" sc-slot-active":"")} onDragOver={e=>{if(!panelDrag)targetOver(e,target,valid);}} onDragLeave={()=>setDropTarget(v=>v===target?"":v)} onDrop={onDrop}/>;}
- function moveSharedDaily(ids:string[],day:string,section:string,beforeId?:string){
+ function moveSharedDaily(ids:string[],day:string,section:string,beforeId?:string,openingStudentId?:string){
   const batches=[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,state));
-  const result=moveDailyOccurrence(state,{ids,day,section,beforeId,studentIds:orderedStudents.map(s=>s.id),batches,duration});
+  const result=moveDailyOccurrence(state,{ids,day,section,beforeId,studentIds:orderedStudents.map(s=>s.id),batches,duration,openingStudentId});
   setDailyMoveNotice(result.reason??"");
-  if(result.state!==state)setState(s=>({...s,weekday:[...result.state.weekday,...s.weekday.filter(p=>!lookup.has(p.key))]}));
+  if(result.state!==state)setState(s=>({...s,weekday:[...result.state.weekday,...s.weekday.filter(p=>!lookup.has(p.key))],dailySpacing:result.state.dailySpacing}));
  }
  function reorderSharedDaily(p:WeekdayPlacement,delta:number){
   const ids=occurrenceIds(p),batches=[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,state));
@@ -328,16 +328,27 @@ export default function SchedulingPage(){
   const target=aligned.nodes.find(n=>n.start===time&&!n.placementIds.some(id=>ids.includes(id)));
   moveSharedDaily(ids,p.day,p.section,target?.placementIds[0]);
  }
- function dropDay(e:DragEvent,d:string,section:string,studentId:string,beforeId?:string){
+ function dropDay(e:DragEvent,d:string,section:string,studentId:string,beforeId?:string,opening=false){
   const item=drag.current;if(!item||!canDay(studentId))return;
   e.preventDefault();e.stopPropagation();
-  if(item.kind==="weekday"&&item.keys?.length){moveSharedDaily(item.keys,d,section,beforeId);}
+  if(item.kind==="weekday"&&item.keys?.length){moveSharedDaily(item.keys,d,section,beforeId,opening?studentId:undefined);}
+  else if(item.kind==="weekday"&&opening){
+   const p=state.weekday.find(q=>q.id===item.id);if(p)moveSharedDaily(occurrenceIds(p),d,section,beforeId,studentId);
+  }
   else if(item.kind==="weekday"){
    const p=state.weekday.find(p=>p.id===item.id);
    const peers=p&&(p.day!==d||p.section!==section)?occurrenceIds(p).filter(k=>k!==p.id):[];
-   setState(s=>{const next=dropWeekday(s,item.id,d,section,studentId,beforeId);return next===s?s:peers.reduce((draft,k)=>moveWeekday(draft,k,d,section),next);});
+   setState(s=>{const next=dropWeekday(s,item.id,d,section,studentId,beforeId);return next===s?s:reconcileDailySpacing(s,peers.reduce((draft,k)=>moveWeekday(draft,k,d,section),next),[item.id,...peers],duration,opening);});
   }
-  else if(item.kind==="group"){const items=(item.keys??[]).map(key=>({key,id:id()}));setState(s=>items.reduce((next,x)=>{const row=lookup.get(x.key)?.r;if(!row)return next;const limit=next.intentions[x.key]?.weekly??row.weekly;if(limit!=null&&!(row.weeklyPlus&&next.intentions[x.key]?.weekly==null)&&next.weekday.filter(p=>p.key===x.key).length>=limit)return next;return addWeekday(next,x.id,x.key,d,section);},s));}
+  else if(opening&&(item.kind==="group"||item.kind==="activity")){
+    const keys=item.kind==="group"?item.keys??[]:[item.id];
+    const items=keys.filter(key=>{const row=lookup.get(key)?.r;return !!row&&available(key,row);}).map(key=>({key,id:id()}));
+    const batches=[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,state));
+    const result=insertDailyOpening(state,items,{day:d,section,beforeId,studentId,studentIds:orderedStudents.map(s=>s.id),batches,duration});
+    setDailyMoveNotice(result.reason??"");
+    if(result.state!==state)setState(s=>({...s,weekday:[...result.state.weekday,...s.weekday.filter(p=>!lookup.has(p.key))],dailySpacing:result.state.dailySpacing}));
+   }
+   else if(item.kind==="group"){const items=(item.keys??[]).map(key=>({key,id:id()}));setState(s=>items.reduce((next,x)=>{const row=lookup.get(x.key)?.r;if(!row)return next;const limit=next.intentions[x.key]?.weekly??row.weekly;if(limit!=null&&!(row.weeklyPlus&&next.intentions[x.key]?.weekly==null)&&next.weekday.filter(p=>p.key===x.key).length>=limit)return next;return addWeekday(next,x.id,x.key,d,section);},s));}
   else if(studentForKey(item.id)===studentId){const newId=id();setState(s=>{const next=addWeekday(s,newId,item.id,d,section);return dropWeekday(next,newId,d,section,studentId,beforeId);});}
   endDrag();
  }
@@ -450,8 +461,8 @@ export default function SchedulingPage(){
     <button className="sc-action-back" type="button" onClick={()=>setLoopMenuStage("main")}>‹ Move</button>{together&&<small>{sharedNames?"Moves apply to the combined students.":"Day and period changes apply to the combined students."}</small>}
     <select aria-label={"Day for "+titleFor(p.key)} value={p.day} onChange={e=>{const d=e.target.value;sharedNames?moveSharedDaily(occurrenceIds(p),d,p.section):moveCard(p,d,p.section);setEditing(null);}}>{weekdays.map(d=><option key={d}>{d}</option>)}</select>
     <button type="button" onClick={()=>{const section=p.section==="Morning"?"Afternoon":"Morning";sharedNames?moveSharedDaily(occurrenceIds(p),p.day,section):moveCard(p,p.day,section);setEditing(null);}}>{p.section==="Morning"?<Sunset size={15}/>:<Sun size={15}/>} Move to {p.section==="Morning"?"afternoon":"morning"}</button>
-    <button type="button" aria-label="Move earlier" onClick={()=>sharedNames?reorderSharedDaily(p,-1):setState(s=>reorderWeekday(s,p.id,-1))}><ArrowUp size={14}/> Earlier</button>
-    <button type="button" aria-label="Move later" onClick={()=>sharedNames?reorderSharedDaily(p,1):setState(s=>reorderWeekday(s,p.id,1))}><ArrowDown size={14}/> Later</button>
+    <button type="button" aria-label="Move earlier" onClick={()=>sharedNames?reorderSharedDaily(p,-1):setState(s=>reconcileDailySpacing(s,reorderWeekday(s,p.id,-1),[p.id],duration))}><ArrowUp size={14}/> Earlier</button>
+    <button type="button" aria-label="Move later" onClick={()=>sharedNames?reorderSharedDaily(p,1):setState(s=>reconcileDailySpacing(s,reorderWeekday(s,p.id,1),[p.id],duration))}><ArrowDown size={14}/> Later</button>
    </div>)}
   </article>;
  }
@@ -528,6 +539,14 @@ export default function SchedulingPage(){
    }else next=addWeekday(practice,newId,key,day,section);
   }
   if(next===practice){setPickerNotice("Unable to add this activity. Please try another activity.");return;}
+  if(picker.opening&&picker.day&&picker.section){
+   const added=next.weekday.filter(p=>!practice.weekday.some(q=>q.id===p.id));
+   const batches=[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,state));
+   if(batch){const keys=new Set(batch.keys);for(let i=batches.length-1;i>=0;i--)if(batches[i].keys.some(k=>keys.has(k)))batches.splice(i,1);batches.push(batch);}
+   const result=insertDailyOpening(state,added,{day:picker.day,section:picker.section,beforeId:picker.opening.beforePlacementId??undefined,studentId:picker.studentId,studentIds:orderedStudents.map(s=>s.id),batches,duration});
+   if(result.reason){setPickerNotice(result.reason);return;}
+   next={...practice,weekday:[...result.state.weekday,...practice.weekday.filter(p=>!lookup.has(p.key))],dailySpacing:result.state.dailySpacing};
+  }
   setState(next);
   const chosenMembers=batch?.members??[a];
   setChoices(c=>{const nextChoices={...c};for(const member of chosenMembers)if(member.method==="Choose one")nextChoices[member.key]=r.id;return nextChoices;});
@@ -557,7 +576,7 @@ export default function SchedulingPage(){
   const destination=picker.loopId?(daily?"Daily work":state.loops.find(l=>l.id===picker.loopId)?.title):picker.day+" · "+picker.section;
   return <div className="sc-modal-shade sc-picker-shade" onClick={()=>setPicker(null)}><section role="dialog" aria-modal="true" aria-label="Add activity" className="sc-picker" onClick={e=>e.stopPropagation()}>
    <div className="sc-view-heading"><h2>Add to {person}</h2><button type="button" aria-label="Close activity picker" onClick={()=>setPicker(null)}>×</button></div>
-   <div className="sc-picker-destination">{!picker.loopId&&(picker.section==="Morning"?<Sun size={17} aria-hidden="true"/>:picker.section==="Afternoon"?<Sunset size={17} aria-hidden="true"/>:null)}{destination}</div>
+   <div className="sc-picker-destination">{!picker.loopId&&(picker.section==="Morning"?<Sun size={17} aria-hidden="true"/>:picker.section==="Afternoon"?<Sunset size={17} aria-hidden="true"/>:null)}{destination}{picker.opening?" · Fill "+gapLabel(picker.opening):""}</div>
    <input autoFocus type="search" placeholder="Find an activity…" aria-label="Search activities to add" value={pickerSearch} onChange={e=>setPickerSearch(e.target.value)}/>
    <div role="status" className="sc-picker-notice">{pickerNotice}</div><div className="sc-picker-list">{grouped.map(([subject,items],index)=>{const tier=daily?(subject.startsWith("Recommended")?"Recommended daily":"Other activities"):"";const newTier=daily&&(index===0||!grouped[index-1][0].startsWith(tier));const closed=closedSubjects.includes(subject)&&!pickerSearch;return <section key={subject} style={{"--sc-subject":subjectColor(items[0].a.subject)} as CSSProperties}>{newTier&&<div className={"sc-picker-tier"+(tier==="Recommended daily"?" sc-tier-recommended":"")}><h3>{tier==="Recommended daily"?"Recommended daily work":"Other activities"}</h3><small>{tier==="Recommended daily"?"Alveary recommends these five or more times a week.":"Available if you prefer to include them in your daily rhythm."}</small></div>}<button type="button" className="sc-picker-subject" aria-expanded={!closed} onClick={()=>setClosedSubjects(v=>v.includes(subject)?v.filter(x=>x!==subject):[...v,subject])}><ChevronDown size={13} aria-hidden="true" style={{transform:closed?"rotate(-90deg)":undefined}}/><strong>{daily?items[0].a.subject:subject}</strong><span>{items.length}</span></button>{!closed&&items.map(({a,rows})=>{const r=rows.find(r=>r.id===pickerChoices[a.key])??rows.find(r=>a.recommendedIds.includes(r.id))??rows[0];const key=intentKey(a.key,r.id),target=targetFor(key,r),count=(picker.loopId?state.entries:state.weekday).filter(p=>p.key===key).length;const batch=pickerBatch(a,r);return <div className="sc-picker-entry" key={a.key+":"+rows[0].id}><button type="button" className="sc-picker-option" onClick={()=>addPickerActivity(a,r)}><span><strong>{a.title}</strong>{batch&&<small className="sc-picker-combined"><UsersRound size={12} aria-label="Combined students"/> {batch.members.map(m=>m.studentName).join(", ")}</small>}{r.note&&<small>{r.note}</small>}</span><small>{duration(key)}m · {count+"/"+(target??"—")}</small></button>{rows.length>1&&<select aria-label={"Recommendation for "+a.title} value={r.id} onChange={e=>setPickerChoices(v=>({...v,[a.key]:e.target.value}))}>{rows.map(x=><option key={x.id} value={x.id}>{x.gradeBand?"Grades "+x.gradeBand:""} · {x.minutes}m{x.id&&a.recommendedIds.includes(x.id)?" · Recommended":""}</option>)}</select>}</div>;})}</section>;})}{!options.length&&<p>No remaining matching activities.</p>}</div>
    <button type="button" onClick={()=>setPicker(null)}>Done</button>
@@ -624,7 +643,7 @@ export default function SchedulingPage(){
  function gapControl(g:OpenSpaceSource){
   const menuId="gap:"+gapKey(g);
   return <><button type="button" className="sc-gap-label" draggable title="Drag or click to adjust open time" aria-label={gapLabel(g)+": move or edit"} onClick={e=>showMenu(e,menuId)} onDragStart={e=>{e.stopPropagation();gapDrag.current=g;setGapDragging(true);setEditing(null);e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",gapKey(g));}} onDragEnd={()=>{gapDrag.current=null;setGapDragging(false);setDropTarget("");}}>{gapLabel(g)}</button>
-   {editing===menuId&&menu(<div className="sc-inline-menu"><strong>{gapLabel(g)}</strong><button type="button" onClick={()=>{editGap(g,"move");setEditing(null);}}>Move open time</button><button type="button" onClick={()=>{editGap(g,"resize");setEditing(null);}}>Adjust minutes</button><button type="button" disabled={g.minutes<2} onClick={()=>{editGap(g,"split");setEditing(null);}}>Split open time</button>{(g.recordIds?.length||g.id)?<button type="button" onClick={()=>{setState(s=>({...s,dailySpacing:(s.dailySpacing??[]).filter(x=>!(g.recordIds??[g.id]).includes(x.id))}));setEditing(null);}}>Remove opening</button>:null}<small>Any time needed to align combined lessons will remain open.</small></div>)}</>;
+   {editing===menuId&&menu(<div className="sc-inline-menu"><strong>{gapLabel(g)}</strong><button type="button" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day:g.day,section:g.section,studentId:g.studentId,opening:g});setEditing(null);}}>Add activity here</button><button type="button" onClick={()=>{editGap(g,"move");setEditing(null);}}>Move open time</button><button type="button" onClick={()=>{editGap(g,"resize");setEditing(null);}}>Adjust minutes</button><button type="button" disabled={g.minutes<2} onClick={()=>{editGap(g,"split");setEditing(null);}}>Split open time</button>{(g.recordIds?.length||g.id)?<button type="button" onClick={()=>{setState(s=>({...s,dailySpacing:(s.dailySpacing??[]).filter(x=>!(g.recordIds??[g.id]).includes(x.id))}));setEditing(null);}}>Remove opening</button>:null}<small>Any time needed to align combined lessons will remain open.</small></div>)}</>;
  }
  function spacingControls(day:string,section:string,sid:string,unresolved:DailySpacing[]){
   if(!unresolved.length)return null;
@@ -642,7 +661,7 @@ export default function SchedulingPage(){
    setState(s=>({...s,dailySpacing:editOpenSpace(s.dailySpacing??[],s.weekday.filter(p=>lookup.has(p.key)),source,beforeId??null,source.minutes,newId)}));
    gapDrag.current=null;setGapDragging(false);setDropTarget("");
   }}/>;
-  return slot(target,canDay(sid),e=>dropDay(e,day,section,sid,beforeId));
+  return slot(target,canDay(sid),e=>dropDay(e,day,section,sid,beforeId,gap));
  }
  function dayBoard(d:string){
   const batches=[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,state));

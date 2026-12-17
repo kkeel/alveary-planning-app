@@ -87,3 +87,45 @@ export function editOpenSpace(gaps,rows,source,target,minutes,newId,action="move
  next=next.filter(g=>!atTarget.includes(g));
  return addSpacing(next,rows,{id:newId,day:source.day,section:source.section,studentId:source.studentId,beforePlacementId:target,minutes:total});
 }
+
+// Reconcile spacing with an explicit placement edit. An opening belongs to the
+// insertion point in its original lane, not to the activity that follows it.
+// Only a drop into an opening consumes minutes; a normal card insertion does not.
+export function reconcileDailySpacing(previous,next,ids,duration,fill=false){
+ if(previous===next||!previous.dailySpacing?.length)return next;
+ const scope=(p,q)=>p.day===q.day&&p.section===q.section&&studentForKey(p.key)===studentForKey(q.key);
+ const lane=(rows,p)=>rows.filter(q=>scope(p,q));
+ const successor=(rows,p)=>{const list=lane(rows,p);return list[list.findIndex(q=>q.id===p.id)+1]?.id??null;};
+ const changed=new Set(ids.filter(id=>{
+  const old=previous.weekday.find(p=>p.id===id),now=next.weekday.find(p=>p.id===id);
+  return !old||!now||!scope(old,now)||successor(previous.weekday,old)!==successor(next.weekday,now);
+ }));
+ if(!changed.size)return next;
+ let spacing=previous.dailySpacing.map(g=>{
+  if(!changed.has(g.beforePlacementId))return g;
+  const old=previous.weekday.find(p=>p.id===g.beforePlacementId);
+  if(!old||old.day!==g.day||old.section!==g.section||studentForKey(old.key)!==g.studentId)return g;
+  const list=lane(previous.weekday,old);
+  const anchor=list.slice(list.findIndex(p=>p.id===old.id)+1).find(p=>!changed.has(p.id)&&next.weekday.some(q=>q.id===p.id&&scope(p,q)));
+  return {...g,beforePlacementId:anchor?.id??null};
+ });
+ if(fill){
+  for(const id of changed){
+   const p=next.weekday.find(q=>q.id===id);
+   if(!p)continue;
+   const anchor=successor(next.weekday,p);
+   // Only consume reservations that existed at the destination before the
+   // move, not a gap relocated from the source in this same transaction.
+   const eligible=new Set(previous.dailySpacing.filter(g=>g.studentId===studentForKey(p.key)&&g.day===p.day&&g.section===p.section&&g.beforePlacementId===anchor).map(g=>g.id));
+   let left=duration(p.key);
+   if(!Number.isFinite(left)||left<=0)continue;
+   spacing=spacing.flatMap(g=>{
+    if(!eligible.has(g.id)||g.beforePlacementId!==anchor||left<=0)return [g];
+    const take=Math.min(g.minutes,left);
+    left-=take;
+    return take===g.minutes?[]:[{...g,minutes:g.minutes-take}];
+   });
+  }
+ }
+ return {...next,dailySpacing:spacing};
+}
