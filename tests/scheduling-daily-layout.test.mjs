@@ -54,7 +54,7 @@ console.log("Expanded bounded equal-duration harmonization passed");
 // Keep reciprocal Quick Look wired to the actual Daily and Weekly projections,
 // with distinct menu/drop scopes when the main board is still mounted.
 const pageSource=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
-assert.equal((pageSource.match(/<DailyBoard\b/g)??[]).length,1);
+assert.equal((pageSource.match(/<DailyBoard\b/g)??[]).length,2);
 assert.match(pageSource,/familyDailyBoard\(d,orderedStudents,"quick-day"\)/);
 assert.match(pageSource,/familyDailyBoard\(d,shownStudents,"daily"\)/);
 assert.match(pageSource,/daySection\(c.day,"Morning",c.studentId,"quick"\)/);
@@ -81,3 +81,20 @@ assert.match(pageSource,/quickConflict=scope==="quick"/);
 assert.match(pageSource,/setState\(s=>applyDailyOrderReview\(s,alignmentInput\(source,s\),optionId\)\)/);
 assert.match(pageSource,/if\(orderReview\)closeOrderReview\(\);else if\(gapEditor\)/);
 console.log("Contextual order review is shared by Daily and Quick Look, revalidates choices and dismisses before underlying editors");
+
+assert.match(pageSource,/<DailyBoard previewSection=\{section\} mode=\{dailyDensity\} day=\{day\} students=\{students\} rows=\{preview.rows\}/);
+assert.match(pageSource,/dailyOrderPreview\(input,review,orderReviewChoice\)/);
+assert.match(pageSource,/onClick=\{\(\)=>applyOrderReview\(suggestion.id\)\}>Apply resolution/);
+assert.match(boardSource,/props.previewSection\?period\(props.previewSection\):/);
+assert.match(boardSource,/!props.previewSection&&aligned.lanes.flatMap/);
+console.log("Review preview reuses the Daily board and applies only on confirmation");
+
+assert.match(pageSource,/<button type="button" className="sc-order-review-trigger" aria-label=/);
+assert.match(pageSource,/sc-order-review-message/);
+assert.match(pageSource,/sc-order-review-action/);
+assert.match(pageSource,/orderReviewButton\(d,section,true\)/);
+assert.match(boardSource,/hiddenConflict&&props.reviewOrder\(section\)/);
+assert.doesNotMatch(boardSource,/sc-daily-layout-note[^\n]*props.reviewOrder/);
+const cssSource=readFileSync(new URL("../app/scheduling/scheduling.css",import.meta.url),"utf8");
+assert.match(cssSource,/button.sc-order-review-trigger \{grid-column:1\/-1;display:flex;[^}]*width:100%/);
+console.log("The whole conflict notice is a native full-width button; unknown-time notes remain separate");

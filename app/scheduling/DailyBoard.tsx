@@ -7,7 +7,7 @@ import type {Batch} from "./desk-groups.mjs";
 
 type Student={id:string;displayName:string};
 type Props={
- mode?:"compact"|"expanded";day:string;students:Student[];rows:WeekdayPlacement[];batches:Batch[];spacing?:DailySpacing[];
+ mode?:"compact"|"expanded";previewSection?:string;day:string;students:Student[];rows:WeekdayPlacement[];batches:Batch[];spacing?:DailySpacing[];
  duration:(key:string)=>number;timeLabel:(minutes:number)=>string;
  heading:(student:Student)=>ReactNode;
  card:(placement:WeekdayPlacement,studentId:string,sharedNames?:string[])=>ReactNode;
@@ -29,19 +29,22 @@ export default function DailyBoard(props:Props){
  function period(section:string){
   const aligned=resolveDailyAlignment({rows,studentIds,batches,day,section,duration,spacing});
   const layout=dailyLayout(aligned,props.mode);
-  const hiddenConflict=props.hasHiddenOrderConflict(section);
+  const hiddenConflict=!props.previewSection&&props.hasHiddenOrderConflict(section);
   if(!layout)return <>
-   <div className="sc-daily-layout-note" role="status">{aligned.conflict?"Combined lesson order needs review. Individual sequences are shown unchanged.":"Some lesson times are unknown. Individual sequences are shown until timing is available."}{(aligned.conflict||hiddenConflict)&&props.reviewOrder(section)}</div>
+   {!props.previewSection&&<>
+    {(aligned.conflict||hiddenConflict)&&props.reviewOrder(section)}
+    {!aligned.conflict&&<div className="sc-daily-layout-note" role="status">Some lesson times are unknown. Individual sequences are shown until timing is available.</div>}
+   </>}
    {students.map(s=>fallback(section,s.id))}
   </>;
   const {boundaries,tracks}=layout;
   const line=(time:number)=>boundaries.indexOf(time)+2;
   const finalRow=tracks.length+2;
   const gridStyle=(col:number,endCol:number,start:number,end:number):CSSProperties=>({gridColumn:(col+1)+" / "+(endCol+1),gridRow:line(start)+" / "+line(end)});
-  return <>{hiddenConflict&&<div className="sc-daily-layout-note" role="status">Combined lesson order needs review with other students.{props.reviewOrder(section)}</div>}<div className="sc-daily-period" style={{gridTemplateColumns:"repeat("+Math.max(1,students.length)+",minmax(0,1fr))",gridTemplateRows:["auto",...tracks.map(h=>"minmax("+h+"px,auto)"),"auto"].join(" ")}}>
+  return <>{hiddenConflict&&props.reviewOrder(section)}<div className="sc-daily-period" style={{gridTemplateColumns:"repeat("+Math.max(1,students.length)+",minmax(0,1fr))",gridTemplateRows:["auto",...tracks.map(h=>"minmax("+h+"px,auto)"),"auto"].join(" ")}}>
    {aligned.lanes.map((lane,i)=><div key={"lane:"+lane.studentId} className="sc-daily-lane-bg" style={{gridColumn:i+1,gridRow:"1 / "+(finalRow+1)}}/>)}
    {aligned.lanes.map((lane,i)=><div key={"total:"+lane.studentId} className="sc-section-total sc-daily-total" style={{gridColumn:i+1,gridRow:1}}><span className="sr-only">{section}</span><strong>{timeLabel(lane.scheduledMinutes)}</strong></div>)}
-   {aligned.lanes.flatMap((lane,i)=>{
+   {!props.previewSection&&aligned.lanes.flatMap((lane,i)=>{
     let end=0;
     const blocks:ReactNode[]=[];
     for(const a of lane.activities){
@@ -63,7 +66,7 @@ export default function DailyBoard(props:Props){
      const p=pid?byId.get(pid):undefined;
      if(!p)return null;
      return <div key={node.id+":"+sid} className={"sc-daily-cell"+(node.shared?" is-shared":"")} style={gridStyle(run.start,run.end,node.start!,node.end!)}>
-      <div className="sc-daily-run-slots" style={{gridTemplateColumns:"repeat("+(run.end-run.start)+",minmax(0,1fr))"}}>{studentIds.slice(run.start,run.end).map((studentId,i)=>{const beforeId=aligned.lanes[run.start+i].activities.find(a=>a.nodeId===node.id)?.placementId;return <div key={studentId}>{dropSlot(section,studentId,beforeId)}</div>;})}</div>
+      {!props.previewSection&&<div className="sc-daily-run-slots" style={{gridTemplateColumns:"repeat("+(run.end-run.start)+",minmax(0,1fr))"}}>{studentIds.slice(run.start,run.end).map((studentId,i)=>{const beforeId=aligned.lanes[run.start+i].activities.find(a=>a.nodeId===node.id)?.placementId;return <div key={studentId}>{dropSlot(section,studentId,beforeId)}</div>;})}</div>}
       {card(p,sid,sharedNames)}
      </div>;
     });
@@ -73,15 +76,15 @@ export default function DailyBoard(props:Props){
     }
     return cards;
    })}
-   {aligned.lanes.map((lane,i)=><div key={"add:"+lane.studentId} className="sc-daily-add" style={{gridColumn:i+1,gridRow:finalRow}}>
+   {!props.previewSection&&aligned.lanes.map((lane,i)=><div key={"add:"+lane.studentId} className="sc-daily-add" style={{gridColumn:i+1,gridRow:finalRow}}>
     {dropSlot(section,lane.studentId)}<div className="sc-daily-add-actions">{add(section,lane.studentId)}{props.spacingControls(section,lane.studentId,lane.unresolvedSpacing)}</div>
    </div>)}
   </div></>;
  }
  return <div className="sc-board-scroll"><div className={"sc-board sc-family-day sc-smart-day sc-density-"+(props.mode??"compact")} style={{gridTemplateColumns:"repeat("+Math.max(1,students.length)+",minmax(var(--sc-column-min),1fr))",minWidth:"calc("+Math.max(1,students.length)+" * var(--sc-column-min) + "+Math.max(0,students.length-1)*6+"px)"}}>
   {students.map(heading)}
-  {period("Morning")}
+  {props.previewSection?period(props.previewSection):<>{period("Morning")}
   <div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>
-  {period("Afternoon")}
+  {period("Afternoon")}</>}
  </div></div>;
 }

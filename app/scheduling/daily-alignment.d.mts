@@ -9,3 +9,4 @@ export function resolveDailyAlignment(input:{rows:WeekdayPlacement[];studentIds:
 export type DailyOrderOption={id:string;studentId:string;remaining:number;distance:number;rows:WeekdayPlacement[]}&({kind:"move";placementId:string;relativeToId:string;direction:"before"|"after"}|{kind:"match";changes:{studentId:string;beforeIds:string[];afterIds:string[]}[]});
 export function dailyOrderReview(input:Parameters<typeof resolveDailyAlignment>[0]):{aligned:DailyAlignment;options:DailyOrderOption[]};
 export function applyDailyOrderReview(state:ScheduleState,input:Parameters<typeof resolveDailyAlignment>[0],optionId:string):ScheduleState;
+export function dailyOrderPreview(input:Parameters<typeof resolveDailyAlignment>[0],review:ReturnType<typeof dailyOrderReview>,optionId?:string):{option:DailyOrderOption|undefined;rows:WeekdayPlacement[];studentIds:string[]};

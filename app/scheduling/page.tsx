@@ -21,7 +21,7 @@ import {orderStudents,moveStudent} from "./student-order.mjs";
 import DailyBoard from "./DailyBoard";
 import {laneOpenings,openingMoveTargets,openingSplitTargets,editBoundedOpenSpace,resetSpacing,reconcileDailySpacing,type OpenSpaceSource,type DailySpacing} from "./daily-spacing.mjs";
 import {moveDailyOccurrence,insertDailyOpening} from "./daily-movement.mjs";
-import {resolveDailyAlignment,dailyOrderReview,applyDailyOrderReview} from "./daily-alignment.mjs";
+import {resolveDailyAlignment,dailyOrderReview,dailyOrderPreview,applyDailyOrderReview} from "./daily-alignment.mjs";
 import {AlignJustify,ListTree,Plus,Split} from "lucide-react";
 import "./scheduling.css";
 
@@ -165,6 +165,7 @@ export default function SchedulingPage(){
  const [gapDragging,setGapDragging]=useState(false);
  const [gapEditor,setGapEditor]=useState<{source:OpenSpaceSource;target:string}|null>(null);
  const [orderReview,setOrderReview]=useState<{day:string;section:string}|null>(null);
+ const [orderReviewChoice,setOrderReviewChoice]=useState("");
  const orderReviewOpener=useRef<HTMLButtonElement|null>(null),orderReviewClose=useRef<HTMLButtonElement|null>(null);
  useEffect(()=>{if(orderReview)orderReviewClose.current?.focus({preventScroll:true});},[orderReview]);
  const [splitMinutes,setSplitMinutes]=useState("");
@@ -523,7 +524,7 @@ export default function SchedulingPage(){
   const laneSlot=(beforeId?:string)=>scope==="quick"?dailySlot(d,section,studentId,beforeId,false,scope):slot(beforeId?scope+":before:"+beforeId:"end:"+target,valid,e=>dropDay(e,d,section,studentId,beforeId));
   return <div className={"sc-day-zone"+(dragging&&valid?" sc-valid-zone":"")+(dropTarget===target?" sc-zone-target":"")} key={target} onDragOver={e=>targetOver(e,target,valid)} onDrop={e=>dropDay(e,d,section,studentId)}>
    <div className="sc-section-total"><span className="sr-only">{section}</span><strong>{timeLabel(rows.reduce((n,p)=>n+duration(p.key),0))}</strong></div>
-   {quickConflict&&<div className="sc-quick-order-review">{orderReviewButton(d,section)}</div>}
+   {quickConflict&&<div className="sc-quick-order-review">{orderReviewButton(d,section,true)}</div>}
    {rows.map(p=><div key={p.id}>{byAnchor.has(p.id)&&quickWeekOpening(byAnchor.get(p.id)!)}{laneSlot(p.id)}{weekdayCard(p,studentId,scope)}</div>)}
    {byAnchor.has(null)&&quickWeekOpening(byAnchor.get(null)!)}
    {laneSlot()}
@@ -658,8 +659,8 @@ export default function SchedulingPage(){
  function projectGap(source:Pick<OpenSpaceSource,"day"|"section">,s:typeof practice){
   return resolveDailyAlignment(alignmentInput(source,s));
  }
- function orderReviewButton(day:string,section:string){
-  return <button type="button" className="sc-order-review-trigger" aria-label={"Review combined lesson order for "+day+" "+section.toLowerCase()} onClick={e=>{orderReviewOpener.current=e.currentTarget;setEditing(null);setOrderReview({day,section});}}><TriangleAlert size={13} aria-hidden="true"/> Review order</button>;
+ function orderReviewButton(day:string,section:string,compact=false){
+  return <button type="button" className="sc-order-review-trigger" aria-label={"Review combined lesson order for "+day+" "+section.toLowerCase()} onClick={e=>{orderReviewOpener.current=e.currentTarget;setEditing(null);setOrderReviewChoice("");setOrderReview({day,section});}}><TriangleAlert size={14} aria-hidden="true"/><span className="sc-order-review-message">{compact?"Review lesson order":"Combined lesson order needs review"}</span><span className="sc-order-review-action">{!compact&&"Review order"}<ChevronRight size={15} aria-hidden="true"/></span></button>;
  }
  function closeOrderReview(){
   setOrderReview(null);
@@ -669,27 +670,39 @@ export default function SchedulingPage(){
   if(!orderReview)return;
   const source=orderReview;
   setState(s=>applyDailyOrderReview(s,alignmentInput(source,s),optionId));
+  setOrderReviewChoice("");
   requestAnimationFrame(()=>orderReviewClose.current?.focus({preventScroll:true}));
  }
  function orderReviewPanel(){
   if(!orderReview)return null;
   const {day,section}=orderReview;
-  const {aligned,options}=dailyOrderReview(alignmentInput(orderReview,state));
-  const involved=new Set(aligned.nodes.filter(n=>n.shared&&aligned.conflict?.nodeIds.includes(n.id)).map(n=>n.id));
+  const input=alignmentInput(orderReview,state),review=dailyOrderReview(input);
+  const {aligned,options}=review;
+  const preview=dailyOrderPreview(input,review,orderReviewChoice),suggestion=preview.option;
+  const students=orderedStudents.filter(s=>preview.studentIds.includes(s.id));
   const byId=new Map(state.weekday.map(p=>[p.id,p]));
   const lesson=(pid:string)=>{const p=byId.get(pid);if(!p)return "Activity";const occurrences=state.weekday.filter(q=>q.key===p.key&&q.day===p.day&&q.section===p.section);return titleFor(p.key)+(occurrences.length>1?" ("+(occurrences.findIndex(q=>q.id===pid)+1)+" of "+occurrences.length+")":"");};
   const person=(sid:string)=>orderedStudents.find(s=>s.id===sid)?.displayName??"Student";
-  // Show a short, diverse set of verified choices, best options first.
-  const first=options.filter((o,i)=>options.findIndex(q=>q.studentId===o.studentId)===i);
-  const suggestions=[...first,...options.filter(o=>!first.includes(o))].slice(0,8).sort((a,b)=>a.remaining-b.remaining||a.distance-b.distance);
-  return <div className="sc-modal-shade sc-order-review-shade" onClick={closeOrderReview}><section role="dialog" aria-modal="true" aria-label="Review combined lesson order" className="sc-order-review-panel" onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key!=="Tab")return;const buttons=e.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)");const first=buttons[0],last=buttons[buttons.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}}>
+  const describe=(o:typeof options[number])=>o.kind==="move"?person(o.studentId)+": Move "+lesson(o.placementId)+" "+o.direction+" "+lesson(o.relativeToId):o.changes.map(c=>person(c.studentId)).join(", ")+": Follow "+person(o.studentId)+"’s combined lesson order";
+  const changeNote=(o:typeof options[number])=>o.kind==="move"?person(o.studentId)+"’s "+lesson(o.placementId)+" moved "+o.direction+" "+lesson(o.relativeToId):o.changes.map(c=>person(c.studentId)).join(", ")+" now follow "+person(o.studentId)+"’s combined lesson order";
+  const previewCard=(p:WeekdayPlacement,_sid:string,names?:string[])=><article className="sc-tile sc-review-preview-card" style={tint(p.key)}><div className="sc-tile-top"><strong>{lesson(p.id)}</strong></div><div className="sc-card-footer"><span className="sc-inline-pref">{duration(p.key)} min</span>{names&&<span className="sc-daily-shared-names" title={names.join(", ")}>· {names.join(", ")}</span>}</div></article>;
+  const fallback=(period:string,sid:string)=>{
+   const rows=preview.rows.filter(p=>p.section===period&&studentForKey(p.key)===sid);
+   return <div key={sid} className="sc-day-zone"><div className="sc-section-total"><strong>{timeLabel(rows.reduce((sum,p)=>sum+duration(p.key),0))}</strong></div>{rows.map(p=><div key={p.id}>{previewCard(p,sid)}</div>)}</div>;
+  };
+  return <div className="sc-modal-shade sc-order-review-shade" onClick={closeOrderReview}><section role="dialog" aria-modal="true" aria-label="Review combined lesson order" className="sc-order-review-panel" onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key!=="Tab")return;const buttons=e.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled),select:not(:disabled)");const first=buttons[0],last=buttons[buttons.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}}>
    <div className="sc-view-heading"><h2>Combined lesson order</h2><button ref={orderReviewClose} type="button" aria-label="Close order review" onClick={closeOrderReview}>×</button></div>
    <p className="sc-preview">{day} · {section}</p>
    {!aligned.conflict?<><p role="status">Combined lesson order is resolved.</p><button type="button" onClick={closeOrderReview}>Done</button></>:<>
-    <p>These combined lessons appear in incompatible orders. Choose a suggested move or return to the schedule to adjust them yourself.</p>
-    <div className="sc-order-review-lanes">{aligned.lanes.filter(l=>l.activities.some(a=>involved.has(a.nodeId))).map(l=><div key={l.studentId} className="sc-order-review-lane"><strong>{person(l.studentId)}</strong>{l.activities.filter(a=>involved.has(a.nodeId)).map(a=><div key={a.placementId} className="sc-order-review-lesson">{lesson(a.placementId)}</div>)}</div>)}</div>
-    {suggestions.length?<div className="sc-order-review-options"><strong>Suggested moves</strong>{suggestions.map(o=><button key={o.id} type="button" onClick={()=>applyOrderReview(o.id)}><ArrowRightLeft size={15} aria-hidden="true"/><span>{o.kind==="move"?<><strong>{person(o.studentId)}</strong> · Move {lesson(o.placementId)} {o.direction} {lesson(o.relativeToId)}</>:<><strong>Follow {person(o.studentId)}’s order</strong>{o.changes.map(c=><small key={c.studentId}>{person(c.studentId)}: {c.afterIds.filter(pid=>aligned.nodes.some(n=>involved.has(n.id)&&n.placementIds.includes(pid))).map(lesson).join(" → ")}</small>)}</>}<small>{o.remaining?"Reduces the conflict · further review needed":"Resolves the order conflict"}</small></span><ChevronRight size={15} aria-hidden="true"/></button>)}</div>:<p role="status">No verified automatic adjustment is available for this conflict. Close to reorder the involved lessons manually; the remaining conflicts will be recalculated.</p>}
-    <button type="button" onClick={closeOrderReview}>Back to schedule</button>
+    <div className="sc-review-preview-heading"><strong>{suggestion?"Suggested resolution":"Current order"}</strong><small>Only affected combined lessons shown</small></div>
+    <DailyBoard previewSection={section} mode={dailyDensity} day={day} students={students} rows={preview.rows} batches={input.batches}
+     duration={duration} timeLabel={timeLabel} tint={tint}
+     heading={s=>columnHeading(s.displayName,day,s.id)}
+     card={previewCard} fallback={fallback}
+     reviewOrder={()=>null} hasHiddenOrderConflict={()=>false} add={()=>null} dropSlot={()=>null} gapDrop={()=>null} gapControl={()=>null} spacingControls={()=>null}/>
+    {suggestion?<div className="sc-review-change-note" role="status"><strong>{changeNote(suggestion)}.</strong>{suggestion.remaining>0&&<small>This improves the order, but further review is needed.</small>}</div>:<p role="status">No verified automatic adjustment is available. Return to the schedule to reorder the affected lessons manually.</p>}
+    {options.length>1&&<label className="sc-review-alternative">Other suggestions<select value={suggestion?.id??""} aria-label="Choose a suggested resolution" onChange={e=>setOrderReviewChoice(e.target.value)}>{options.map(o=><option key={o.id} value={o.id}>{describe(o)}</option>)}</select></label>}
+    <div className="sc-review-actions"><button type="button" onClick={closeOrderReview}>Back to schedule</button>{suggestion&&<button type="button" className="sc-review-apply" onClick={()=>applyOrderReview(suggestion.id)}>Apply resolution</button>}</div>
    </>}
   </section></div>;
  }
