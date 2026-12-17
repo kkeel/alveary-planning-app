@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {intentKey} from "../app/scheduling/organization.mjs";
-import {resolveDailyAlignment,dailyOrderReview,applyDailyOrderReview,dailyOrderPreview} from "../app/scheduling/daily-alignment.mjs";
+import {resolveDailyAlignment,dailyOrderReview,applyDailyOrderReview,dailyOrderPreview,teacherGuidedOverlaps} from "../app/scheduling/daily-alignment.mjs";
 const key=(name,student)=>intentKey(JSON.stringify([name,student]),"row");
 const students=["troy","aj","hannah"];
 const durations=new Map();
@@ -139,3 +139,25 @@ const repeatPreview=dailyOrderPreview(reviewInput(repeats,repeatBatches),repeatR
 const repeatProjection=resolveDailyAlignment({...reviewInput(repeats,repeatBatches),rows:repeatPreview.rows,studentIds:repeatPreview.studentIds});
 assert.deepEqual(repeatProjection.nodes.map(n=>n.id).sort(),repeatReview.aligned.nodes.filter(n=>n.shared&&repeatReview.aligned.conflict.nodeIds.includes(n.id)).map(n=>n.id).sort());
 console.log("Review preview: default suggestion, alternate choice, affected-only shared cards, repeated occurrences and immutable original schedule passed");
+
+const guideRows=[p("teach-t","shared-guide","troy",30),p("teach-h","shared-guide","hannah",30),p("teach-a","direct","aj",20),p("teach-a2","direct-next","aj",15),p("teach-t2","independent-work","troy",15),p("teach-h2","partly-work","hannah",20)];
+const guideBatches=[batch("shared-guide",["troy","hannah"])];
+const guideAlignment=run(guideRows,guideBatches);
+const guidance=new Map([["teach-t","Guided"],["teach-h","Independent"],["teach-a","Guided"],["teach-a2","Guided"],["teach-t2","Independent"],["teach-h2","Partly Guided"]]);
+const overlaps=teacherGuidedOverlaps(guideAlignment,id=>guidance.get(id));
+assert.equal(overlaps.length,2);
+assert.deepEqual(overlaps.map(o=>o.minutes),[20,10]);
+assert.ok(overlaps.every(o=>[o.first,o.second].some(n=>n.placementIds.includes("teach-t")&&n.placementIds.includes("teach-h"))));
+assert.ok(overlaps.every(o=>o.first.id!==o.second.id));
+assert.equal(teacherGuidedOverlaps(guideAlignment,()=>null).length,0);
+assert.equal(teacherGuidedOverlaps(guideAlignment,()=> "Partly Guided").length,0);
+guidance.set("teach-a","Independent");assert.equal(teacherGuidedOverlaps(guideAlignment,id=>guidance.get(id)).length,1);
+guidance.set("teach-a2","Independent");assert.equal(teacherGuidedOverlaps(guideAlignment,id=>guidance.get(id)).length,0);
+assert.equal(teacherGuidedOverlaps(c,()=> "Guided").length,0);
+assert.equal(teacherGuidedOverlaps(unknown,()=> "Guided").length,0);
+const edgeRows=[p("edge-t","edge-direct","troy",20),p("edge-a1","edge-independent","aj",20),p("edge-a2","edge-direct","aj",10)];
+const edgeAlignment=run(edgeRows,[]);
+assert.equal(teacherGuidedOverlaps(edgeAlignment,id=>id==="edge-a1"?"Independent":"Guided").length,0);
+const delayed=resolveDailyAlignment({rows:guideRows,studentIds:students,batches:guideBatches,day:"Monday",section:"Morning",duration:k=>durations.get(k),spacing:[{id:"delay-teaching",studentId:"aj",day:"Monday",section:"Morning",beforePlacementId:"teach-a",minutes:30}]});
+assert.equal(teacherGuidedOverlaps(delayed,id=>id==="teach-t"||id==="teach-a"||id==="teach-a2"?"Guided":"Independent").length,0);
+console.log("Teacher overlap advisory: shared counted once, partial/guided overrides, exact boundaries, intentional spacing and unresolved timing passed");
