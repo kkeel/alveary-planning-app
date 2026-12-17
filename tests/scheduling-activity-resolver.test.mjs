@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {resolveActivities,gradeMatch} from "../app/scheduling/activity-resolver.mjs";
+import {resolveActivities,gradeMatch,resolveCustomActivities} from "../app/scheduling/activity-resolver.mjs";
 const row=(id,gradeBand=null,minutes=20)=>({id,gradeBand,minutes,weekly:1,weeklyPlus:false,minutesPlus:false,period:"*",teacher:"☐",note:null,text:id});
 const course=(id,editionId,schedulingMethod,schedules=[])=>({id,editionId,schedulingMethod,schedules,title:id,subject:"Test"});
 const picture=course("picture","recysPQZi9u1xQY8E","Choose one",[row("recgynTLR5DJGsVRA","7-8"),row("recI6jJWGVxGArNmD","9-12")]);
@@ -35,7 +35,7 @@ assert.equal(retired.activities[0].status,"Missing edition");
 console.log("Scheduling activity resolver tests passed");
 
 import {deskBatches,alignDays,placementPattern} from "../app/scheduling/desk-groups.mjs";
-import {emptySchedule,intentKey} from "../app/scheduling/organization.mjs";
+import {emptySchedule,intentKey,addWeekday,allocateLoopInstances,dailyWorkId,studentForKey,effectiveGuidance,changeIntent} from "../app/scheduling/organization.mjs";
 const paired={...plan,courses:[saved("parent",[topic]),saved("other",[topic],["t"])],
  sharedArrangements:["parent","other"].map(courseId=>({courseId,topicId:"picture",arrangement:"Combined",crossCourse:true}))};
 const participants=resolveActivities(catalog,paired).activities;
@@ -77,3 +77,35 @@ assert.equal(reviewOptions(reviewRows,["AJ","unplaced"]).reason,"Missing placeme
 assert.equal(reviewOptions(beforeAlignment.weekday,[left,right]).reason,"Different days");
 assert.equal(reviewOptions(aligned.weekday,[left,right]).groups.length,1);
 assert.equal(reviewOptions(aligned.weekday,[left,right]).groups[0].pattern.length,2);
+
+
+// Schedule-only activities remain independent of curriculum assignments and
+// use the usual intent, duration, student and placement identity contract.
+{
+ const definition={id:"break-1",studentId:"s",title:" Snack break ",minutes:15,guidance:"Independent",section:"Afternoon"};
+ const [activity]=resolveCustomActivities([definition],[student,older]);
+ assert.equal(activity.title,"Snack break");
+ assert.equal(activity.studentId,"s");
+ assert.equal(activity.scheduleOnly,true);
+ assert.equal(activity.arrangement,"Separate");
+ assert.deepEqual(activity.contexts,[]);
+ assert.equal(activity.recommendations[0].minutes,15);
+ assert.equal(activity.recommendations[0].weekly,null);
+ assert.equal(activity.recommendations[0].period,"_");
+ assert.equal(activity.recommendations[0].teacher,"☐");
+ assert.equal(resolveCustomActivities([{...definition,guidance:"Guided"}],[student])[0].recommendations[0].teacher,"🅃");
+ assert.equal(resolveCustomActivities([{...definition,minutes:0},{...definition,minutes:1.5},{...definition,title:"  "},definition],[older]).length,0);
+ assert.equal(resolveCustomActivities([{...definition,minutes:0},{...definition,minutes:1.5},{...definition,title:"  "}],[student]).length,0);
+ assert.notEqual(resolveCustomActivities([{...definition,id:"break-2"}],[student])[0].key,activity.key);
+ const key=intentKey(activity.key,activity.recommendations[0].id);
+ const draft={...emptySchedule(),customActivities:[definition]};
+ const placed=addWeekday(addWeekday(draft,"p1",key,"Monday","Afternoon"),"p2",key,"Tuesday","Afternoon");
+ assert.equal(studentForKey(key),"s");
+ assert.equal(placed.weekday.length,2);
+ const looped=allocateLoopInstances(placed,"l1",key,dailyWorkId,null);
+ assert.equal(looped.entries.length,1);
+ assert.deepEqual(looped.customActivities,[definition]);
+ const adjusted=changeIntent(looped,key,{minutes:20,guidance:"Guided"});
+ assert.equal(effectiveGuidance(adjusted.intentions[key],activity.recommendations[0].teacher),"Guided");
+ assert.equal(deskBatches([activity],{}, {},adjusted)[0].members.length,1);
+}
