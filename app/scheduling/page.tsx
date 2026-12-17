@@ -506,8 +506,8 @@ export default function SchedulingPage(){
  function quickWeekOpening(g:OpenSpaceSource){
   const target="quick-week:opening:"+gapKey(g);
   return <div className="sc-daily-gap sc-quick-week-gap" key={target} aria-label={gapLabel(g)+" open time"}>
-   {slot(target,canDay(g.studentId),e=>dropDay(e,g.day,g.section,g.studentId,g.beforePlacementId??undefined,true))}
-   <div className="sc-gap-controls"><span>{gapLabel(g)}</span><button type="button" className="sc-inline-pref sc-gap-action" title="Add activity here" aria-label={"Add activity in "+gapLabel(g)+" opening"} onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day:g.day,section:g.section,studentId:g.studentId,opening:g});setEditing(null);}}><Plus size={11} aria-hidden="true"/></button></div>
+   {dailySlot(g.day,g.section,g.studentId,g.beforePlacementId??undefined,true,"quick")}
+   {gapControl(g,"quick")}
   </div>;
  }
  function daySection(d:string,section:string,studentId:string,scope="main"){
@@ -515,11 +515,13 @@ export default function SchedulingPage(){
   // Only the reciprocal student-week preview exposes alignment openings.
   const openings=scope==="quick"?laneOpenings(gapProjection({day:d,section}),d,section,studentId):[];
   const byAnchor=new Map(openings.map(g=>[g.beforePlacementId,g] as const));
+  // The compact preview uses the same bounded opening drop targets as Daily.
+  const laneSlot=(beforeId?:string)=>scope==="quick"?dailySlot(d,section,studentId,beforeId,false,scope):slot(beforeId?scope+":before:"+beforeId:"end:"+target,valid,e=>dropDay(e,d,section,studentId,beforeId));
   return <div className={"sc-day-zone"+(dragging&&valid?" sc-valid-zone":"")+(dropTarget===target?" sc-zone-target":"")} key={target} onDragOver={e=>targetOver(e,target,valid)} onDrop={e=>dropDay(e,d,section,studentId)}>
    <div className="sc-section-total"><span className="sr-only">{section}</span><strong>{timeLabel(rows.reduce((n,p)=>n+duration(p.key),0))}</strong></div>
-   {rows.map(p=><div key={p.id}>{byAnchor.has(p.id)&&quickWeekOpening(byAnchor.get(p.id)!)}{slot(scope+":before:"+p.id,valid,e=>dropDay(e,d,section,studentId,p.id))}{weekdayCard(p,studentId,scope)}</div>)}
+   {rows.map(p=><div key={p.id}>{byAnchor.has(p.id)&&quickWeekOpening(byAnchor.get(p.id)!)}{laneSlot(p.id)}{weekdayCard(p,studentId,scope)}</div>)}
    {byAnchor.has(null)&&quickWeekOpening(byAnchor.get(null)!)}
-   {slot("end:"+target,valid,e=>dropDay(e,d,section,studentId))}
+   {laneSlot()}
    {!rows.length&&dragging&&valid&&<p className="sc-empty">Drop activity here</p>}
    <button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day:d,section,studentId});}}>+ Add activity</button>
   </div>;

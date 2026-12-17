@@ -244,3 +244,19 @@ assert.deepEqual(preview({...base,dailySpacing:[gap("after",null,15)]}).map(g=>[
 assert.equal(laneOpenings({...run(),conflict:{nodeIds:[],placementIds:[],blockedNodeIds:[]}},"Monday","Morning","h").length,0);
 assert.equal(laneOpenings({...run(),nodes:run().nodes.map(n=>({...n,unknown:true}))},"Monday","Morning","h").length,0);
 console.log("Student-week openings: full-family projection, actual anchors, cross-day partial/exact fill, trailing and fallback passed");
+
+// Quick Look openings are the same editable sources as Daily, not copies.
+// Moving and splitting either projection preserves the family alignment.
+const weekSource=preview(weekly)[0];
+const weekProject=state=>resolveDailyAlignment({...options,rows:state.weekday,day:"Monday",spacing:state.dailySpacing});
+assert.deepEqual(openingMoveTargets(weekProject(weekly),weekSource),["h1"]);
+assert.deepEqual(openingSplitTargets(weekProject(weekly),weekSource),{up:"h1",down:null});
+const weekSplit=editBoundedOpenSpace([],weekly.weekday,weekProject(weekly),weekSource,"h1",30,"preview-split");
+const splitState={...weekly,dailySpacing:weekSplit};
+assert.deepEqual(preview(splitState).map(g=>[g.beforePlacementId,g.minutes]),[["h1",30],["ha",50]]);
+assert.equal(shared(weekProject(splitState)).start,90);
+const weekJoin=editBoundedOpenSpace(weekSplit,weekly.weekday,weekProject(splitState),preview(splitState)[0],"ha",30,"preview-join");
+assert.deepEqual(preview({...weekly,dailySpacing:weekJoin}).map(g=>[g.beforePlacementId,g.minutes]),[["ha",80]]);
+const noWeekSpacing=[];
+assert.equal(editBoundedOpenSpace(noWeekSpacing,weekly.weekday,weekProject(weekly),weekSource,"tuesday-copy",80,"invalid"),noWeekSpacing);
+console.log("Quick Look opening movement: bounded split, rejoin, shared alignment and cross-day rejection passed");
