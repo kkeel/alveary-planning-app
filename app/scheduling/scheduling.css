@@ -1028,7 +1028,7 @@
 
 /* The opening's drag grip follows its full left edge, like a card rail.
    Keep the central duration and action buttons in their existing positions. */
-.sc-daily-gap .sc-gap-grip {position:absolute;inset:3px auto 3px 4px;width:16px;border-radius:3px;overflow:hidden;white-space:pre;text-align:center;opacity:.4;cursor:default;user-select:none}
+.sc-daily-gap .sc-gap-grip {position:absolute;inset:3px auto 3px 4px;width:16px;border-radius:3px;overflow:hidden;white-space:pre;text-align:center;line-height:.72;opacity:.4;cursor:default;user-select:none}
 .sc-daily-gap .is-movable .sc-gap-grip {opacity:1;cursor:grab}
 .sc-daily-gap .is-movable .sc-gap-grip:hover {background:#e5e8e5;color:var(--ink)}
 .sc-daily-gap .is-movable:active .sc-gap-grip {cursor:grabbing}
