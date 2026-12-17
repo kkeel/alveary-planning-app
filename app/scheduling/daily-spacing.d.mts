@@ -11,3 +11,5 @@ export type OpenSpaceSource=Omit<DailySpacing,"id">&{id?:string;recordIds?:strin
 export function positionOpenSpace(gaps:DailySpacing[],rows:WeekdayPlacement[],source:OpenSpaceSource,target:string|null,minutes:number,newId:string):DailySpacing[];
 export function openSpaceBlock(lane:{studentId:string;intentionalGaps:DailySpacing[];gaps:{beforePlacementId:string;minutes:number}[]},day:string,section:string,beforePlacementId:string|null):OpenSpaceSource;
 export function editOpenSpace(gaps:DailySpacing[],rows:WeekdayPlacement[],source:OpenSpaceSource,target:string|null,minutes:number,newId:string,action?:"move"|"resize"|"remove"):DailySpacing[];
+
+export function reconcileDailySpacing(previous:import("./organization.mjs").ScheduleState,next:import("./organization.mjs").ScheduleState,ids:string[],duration:(key:string)=>number,fill?:boolean):import("./organization.mjs").ScheduleState;
