@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {intentKey} from "../app/scheduling/organization.mjs";
-import {resolveDailyAlignment,dailyOrderReview,applyDailyOrderReview,dailyOrderPreview,teacherGuidedOverlaps} from "../app/scheduling/daily-alignment.mjs";
+import {resolveDailyAlignment,dailyOrderReview,applyDailyOrderReview,dailyOrderPreview,teacherGuidedOverlaps,teacherOverlapKey,teacherOverlapMinutes} from "../app/scheduling/daily-alignment.mjs";
 const key=(name,student)=>intentKey(JSON.stringify([name,student]),"row");
 const students=["troy","aj","hannah"];
 const durations=new Map();
@@ -161,3 +161,19 @@ assert.equal(teacherGuidedOverlaps(edgeAlignment,id=>id==="edge-a1"?"Independent
 const delayed=resolveDailyAlignment({rows:guideRows,studentIds:students,batches:guideBatches,day:"Monday",section:"Morning",duration:k=>durations.get(k),spacing:[{id:"delay-teaching",studentId:"aj",day:"Monday",section:"Morning",beforePlacementId:"teach-a",minutes:30}]});
 assert.equal(teacherGuidedOverlaps(delayed,id=>id==="teach-t"||id==="teach-a"||id==="teach-a2"?"Guided":"Independent").length,0);
 console.log("Teacher overlap advisory: shared counted once, partial/guided overrides, exact boundaries, intentional spacing and unresolved timing passed");
+
+const tripleRows=[p("triple-t","guide-t","troy",30),p("triple-a","guide-a","aj",20),p("triple-h","guide-h","hannah",10)];
+const triple=teacherGuidedOverlaps(run(tripleRows,[]),()=> "Guided");
+assert.equal(triple.length,3);
+assert.equal(triple.reduce((n,o)=>n+o.minutes,0),40);
+assert.equal(teacherOverlapMinutes(triple),20);
+assert.equal(teacherOverlapMinutes([]),0);
+const disjoint=[{first:{start:0,end:10},second:{start:5,end:15}},{first:{start:20,end:30},second:{start:25,end:35}}];
+assert.equal(teacherOverlapMinutes(disjoint),10);
+const dismissed=teacherOverlapKey("Monday","Morning",triple[0]);
+assert.equal(dismissed,teacherOverlapKey("Monday","Morning",{...triple[0],first:triple[0].second,second:triple[0].first}));
+assert.notEqual(dismissed,teacherOverlapKey("Monday","Morning",{...triple[0],minutes:triple[0].minutes+1}));
+assert.notEqual(dismissed,teacherOverlapKey("Tuesday","Morning",triple[0]));
+assert.notEqual(dismissed,teacherOverlapKey("Monday","Afternoon",triple[0]));
+assert.equal(triple.filter(o=>teacherOverlapKey("Monday","Morning",o)!==dismissed).length,2);
+console.log("Teacher advisory dismissal: occurrence-scoped keys and non-duplicated elapsed overlap minutes passed");
