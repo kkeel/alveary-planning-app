@@ -104,3 +104,11 @@ assert.match(pageSource,/useEffect\(\(\)=>\{if\(orderReviewResolved\)closeOrderR
 assert.match(pageSource,/const \{aligned,options\}=review;\s*if\(!aligned.conflict\)return null/);
 assert.doesNotMatch(pageSource,/Combined lesson order is resolved\./);
 console.log("Order review closes after committed resolution; unresolved reviews stay open");
+
+assert.match(pageSource,/teacherGuidedOverlaps\(gapProjection\(\{day,section\}\)/);
+assert.match(pageSource,/effectiveGuidance\(state.intentions\[p.key\],lookup.get\(p.key\)\?\.r.teacher\)/);
+assert.match(pageSource,/scope==="quick"&&teacherOverlapNotice\(d,section,\[studentId\],true\)/);
+assert.match(pageSource,/teacherReview=\{section=>teacherOverlapNotice\(d,section,students.map\(s=>s.id\)\)\}/);
+assert.match(boardSource,/!props.previewSection&&props.teacherReview\?\.\(section\)/);
+assert.match(pageSource,/if\(!showTeacherOverlaps\)return null/);
+console.log("Teacher review is optional, full-family, and scoped to Daily and reciprocal Quick Look");

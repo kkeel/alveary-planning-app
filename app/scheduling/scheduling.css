@@ -1075,3 +1075,25 @@
 .sc-review-actions {display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .sc-page button.sc-review-apply {background:var(--sage);color:var(--surface);border-color:var(--sage)}
 .sc-page button.sc-review-apply:hover:not(:disabled),.sc-page button.sc-review-apply:focus-visible {background:var(--ink);border-color:var(--ink);color:var(--surface)}
+
+
+/* Advisory teaching overlaps are intentionally quieter than order conflicts. */
+.sc-teacher-overlap {grid-column:1/-1;min-width:0;border:1px solid #ced6cd;border-radius:4px;background:#f4f6f1;color:#526352;font-size:12px}
+.sc-teacher-overlap summary {display:flex;align-items:center;gap:6px;list-style:none;cursor:pointer;padding:6px 9px;line-height:1.3}
+.sc-teacher-overlap summary::-webkit-details-marker {display:none}
+.sc-teacher-overlap summary:hover {background:#e8ede5}
+.sc-teacher-overlap summary:focus-visible {outline:2px solid var(--sage);outline-offset:2px;border-radius:4px}
+.sc-teacher-overlap summary>span:nth-child(2) {flex:1;min-width:0}
+.sc-teacher-overlap summary>svg {flex:none}
+.sc-teacher-overlap[open] summary>svg {transform:rotate(180deg)}
+.sc-teacher-overlap .sc-guidance-glyph {flex:none}
+.sc-teacher-overlap-detail {border-top:1px solid #ced6cd;padding:7px 9px;display:grid;gap:6px}
+.sc-teacher-overlap-detail p {margin:0;color:var(--muted);font-size:11px}
+.sc-teacher-overlap-pair {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 8px;background:var(--surface);border:1px solid var(--line);border-radius:3px}
+.sc-teacher-overlap-pair>span {display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.sc-teacher-overlap-pair small {font-size:11px;color:var(--muted)}
+.sc-teacher-overlap-pair .sc-teacher-overlap-minutes {white-space:nowrap;color:#526352}
+.sc-teacher-overlap.is-compact {margin:4px 0;font-size:11px}
+.sc-teacher-overlap.is-compact summary {padding:5px 6px;gap:4px}
+.sc-teacher-overlap.is-compact .sc-teacher-overlap-pair {grid-template-columns:minmax(0,1fr);gap:4px}
+@media(max-width:600px){.sc-teacher-overlap-pair {grid-template-columns:minmax(0,1fr);gap:4px}}

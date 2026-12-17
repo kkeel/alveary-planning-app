@@ -21,7 +21,7 @@ import {orderStudents,moveStudent} from "./student-order.mjs";
 import DailyBoard from "./DailyBoard";
 import {laneOpenings,openingMoveTargets,openingSplitTargets,editBoundedOpenSpace,resetSpacing,reconcileDailySpacing,type OpenSpaceSource,type DailySpacing} from "./daily-spacing.mjs";
 import {moveDailyOccurrence,insertDailyOpening} from "./daily-movement.mjs";
-import {resolveDailyAlignment,dailyOrderReview,dailyOrderPreview,applyDailyOrderReview} from "./daily-alignment.mjs";
+import {resolveDailyAlignment,dailyOrderReview,dailyOrderPreview,applyDailyOrderReview,teacherGuidedOverlaps} from "./daily-alignment.mjs";
 import {AlignJustify,ListTree,Plus,Split} from "lucide-react";
 import "./scheduling.css";
 
@@ -97,6 +97,7 @@ export default function SchedulingPage(){
  const studentOrderDrag=useRef<string|null>(null);
  const [studentOrderTarget,setStudentOrderTarget]=useState("");
  const [cardDetails,setCardDetails]=useState({guidance:false,arrangement:false});
+ const [showTeacherOverlaps,setShowTeacherOverlaps]=useState(true);
  type Card=WeekdayPlacement|LoopEntry;
  type Source={card:Card;activity:Activity;rowId:string};
  const [roster,setRoster]=useState<Source|null>(null);
@@ -525,6 +526,7 @@ export default function SchedulingPage(){
   return <div className={"sc-day-zone"+(dragging&&valid?" sc-valid-zone":"")+(dropTarget===target?" sc-zone-target":"")} key={target} onDragOver={e=>targetOver(e,target,valid)} onDrop={e=>dropDay(e,d,section,studentId)}>
    <div className="sc-section-total"><span className="sr-only">{section}</span><strong>{timeLabel(rows.reduce((n,p)=>n+duration(p.key),0))}</strong></div>
    {quickConflict&&<div className="sc-quick-order-review">{orderReviewButton(d,section,true)}</div>}
+   {scope==="quick"&&teacherOverlapNotice(d,section,[studentId],true)}
    {rows.map(p=><div key={p.id}>{byAnchor.has(p.id)&&quickWeekOpening(byAnchor.get(p.id)!)}{laneSlot(p.id)}{weekdayCard(p,studentId,scope)}</div>)}
    {byAnchor.has(null)&&quickWeekOpening(byAnchor.get(null)!)}
    {laneSlot()}
@@ -714,6 +716,31 @@ export default function SchedulingPage(){
  // Dismiss only after the committed family projection confirms resolution.
  const orderReviewResolved=!!orderReview&&!gapProjection(orderReview).conflict;
  useEffect(()=>{if(orderReviewResolved)closeOrderReview();},[orderReviewResolved,orderReview,quickLook]);
+ // Compare the full family even in a filtered view; show only pairs relevant
+ // to the visible students. This notice never participates in drop validation.
+ const teacherOverlapCache=new Map<string,ReturnType<typeof teacherGuidedOverlaps>>();
+ function teacherOverlapNotice(day:string,section:string,visibleIds:string[],compact=false){
+  if(!showTeacherOverlaps)return null;
+  const key=JSON.stringify([day,section]);
+  const byId=new Map(state.weekday.map(p=>[p.id,p]));
+  let overlaps=teacherOverlapCache.get(key);
+  if(!overlaps){
+   overlaps=teacherGuidedOverlaps(gapProjection({day,section}),pid=>{
+    const p=byId.get(pid);return p?effectiveGuidance(state.intentions[p.key],lookup.get(p.key)?.r.teacher):null;
+   });
+   teacherOverlapCache.set(key,overlaps);
+  }
+  const relevant=overlaps.filter(o=>[...o.first.studentIds,...o.second.studentIds].some(s=>visibleIds.includes(s)));
+  if(!relevant.length)return null;
+  const session=(n:typeof relevant[number]["first"])=>{
+   const p=byId.get(n.placementIds[0]);
+   return <span><strong>{p?titleFor(p.key):"Activity"}</strong><small>{orderedStudents.filter(s=>n.studentIds.includes(s.id)).map(s=>s.displayName).join(", ")}</small></span>;
+  };
+  return <details className={"sc-teacher-overlap"+(compact?" is-compact":"")}>
+   <summary><span className="sc-guidance-glyph is-guided" aria-hidden="true">T</span><span>{compact?"Teacher overlap":"Possible teacher-guided overlap"}{relevant.length>1?" · "+relevant.length:""}</span><ChevronDown size={14} aria-hidden="true"/></summary>
+   <div className="sc-teacher-overlap-detail"><p>If the same teacher is needed for both lessons, consider adjusting their order.</p>{relevant.map(o=><div className="sc-teacher-overlap-pair" key={JSON.stringify([o.first.id,o.second.id])}>{session(o.first)}{session(o.second)}<small className="sc-teacher-overlap-minutes">{o.minutes} min overlap</small></div>)}</div>
+  </details>;
+ }
  function gapTargets(source:OpenSpaceSource){return openingMoveTargets(gapProjection(source),source);}
  function editGap(source:OpenSpaceSource){
   const targets=gapTargets(source);
@@ -796,6 +823,7 @@ export default function SchedulingPage(){
    card={(p,sid,names)=>weekdayCard(p,sid,scope,names)}
    fallback={(section,sid)=>daySection(d,section,sid,scope)}
    reviewOrder={section=>orderReviewButton(d,section)}
+   teacherReview={section=>teacherOverlapNotice(d,section,students.map(s=>s.id))}
    hasHiddenOrderConflict={section=>students.length!==orderedStudents.length&&gapProjection({day:d,section}).nodes.some(n=>n.shared&&n.studentIds.some(sid=>students.some(s=>s.id===sid))&&gapProjection({day:d,section}).conflict?.nodeIds.includes(n.id))}
    add={(section,sid)=><button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day:d,section,studentId:sid});}}>+ Add activity</button>}
    dropSlot={(section,sid,beforeId)=>dailySlot(d,section,sid,beforeId,false,scope)}
@@ -896,7 +924,7 @@ export default function SchedulingPage(){
    {view==="Loop"&&<div className="sc-tabs sc-view-switch" role="group" aria-label="Loop organization">{(["Student","Loop"] as const).map(v=><button key={v} type="button" aria-pressed={loopOrientation===v} onClick={()=>setLoopOrientation(v)}>By {v.toLowerCase()}</button>)}</div>}
    {view==="Loop"&&createLoopForm()}
    <button type="button" className="sc-more sc-settings-trigger" aria-label="Schedule settings" aria-expanded={editing==="settings"} onClick={e=>{setSettingsPage("menu");showMenu(e,"settings");}}><Settings size={18}/></button>
-   {editing==="settings"&&menu(<div className="sc-inline-menu">{settingsPage==="menu"?<><strong>Settings</strong><button type="button" onClick={()=>setSettingsPage("days")}>Schedule Days</button><button type="button" onClick={()=>setSettingsPage("students")}>Student Order</button><button type="button" onClick={()=>setSettingsPage("cards")}>Card Details</button></>:<><button type="button" onClick={()=>setSettingsPage("menu")}>‹ Settings</button>{settingsPage==="students"?studentOrderSettings():settingsPage==="days"?<><strong>Schedule Days</strong><small>Hide days without changing your schedule. Disable a day to remove it from your school week.</small><div className="sc-school-days">{allDays.map(d=>{const enabled=enabledDays.includes(d),visible=enabled&&!hiddenDays.includes(d),count=state.weekday.filter(p=>p.day===d).length;return <div className="sc-school-day" key={d}><button className="sc-day-visibility" type="button" title={visible?"Hide "+d:"Show "+d} aria-label={visible?"Hide "+d:"Show "+d} disabled={!enabled||(visible&&weekdays.length===1)} onClick={()=>{setHiddenDays(v=>visible?[...v,d]:v.filter(x=>x!==d));setQuickLook(null);}}><strong>{d}</strong><span>{visible?<Eye size={15}/>:<EyeOff size={15}/>} {enabled?(visible?"Hide":"Show"):"Disabled"}</span></button><button type="button" className={enabled?"sc-disable-day":""} disabled={enabled&&schoolDays.length===1} onClick={()=>{if(!enabled){setEnabledDays(v=>[...v,d]);setHiddenDays(v=>v.filter(x=>x!==d));return;}setConfirmation({title:"Disable "+d+"?",message:count?count+" scheduled activities will return to the Scheduling Desk. Your course choices will not change.":"This day will no longer be available for scheduling.",action:"Disable "+d,apply:()=>{setState(s=>({...s,weekday:s.weekday.filter(p=>p.day!==d)}));setEnabledDays(v=>v.filter(x=>x!==d));setHiddenDays(v=>{const next=v.filter(x=>x!==d);const remaining=schoolDays.filter(x=>x!==d);return remaining.every(x=>next.includes(x))?next.filter(x=>x!==remaining[0]):next;});setQuickLook(null);}});}}>{enabled?"Disable":"Enable"}</button></div>;})}</div></>:<><strong>Card Details</strong><label className="sc-settings-option"><input type="checkbox" checked={cardDetails.guidance} onChange={e=>{const guidance=e.target.checked;setCardDetails(v=>({...v,guidance}));}}/>{guidanceGlyph("Guided")} Guidance</label><label className="sc-settings-option"><input type="checkbox" checked={cardDetails.arrangement} onChange={e=>{const arrangement=e.target.checked;setCardDetails(v=>({...v,arrangement}));}}/><ArrangementSymbol value="Combined" size={17}/> Arrangement</label></>}</>}</div>)}
+   {editing==="settings"&&menu(<div className="sc-inline-menu">{settingsPage==="menu"?<><strong>Settings</strong><button type="button" onClick={()=>setSettingsPage("days")}>Schedule Days</button><button type="button" onClick={()=>setSettingsPage("students")}>Student Order</button><button type="button" onClick={()=>setSettingsPage("cards")}>Card Details</button><label className="sc-settings-option"><input type="checkbox" checked={showTeacherOverlaps} onChange={e=>setShowTeacherOverlaps(e.target.checked)}/><UsersRound size={15} aria-hidden="true"/> Teacher overlap notices</label></>:<><button type="button" onClick={()=>setSettingsPage("menu")}>‹ Settings</button>{settingsPage==="students"?studentOrderSettings():settingsPage==="days"?<><strong>Schedule Days</strong><small>Hide days without changing your schedule. Disable a day to remove it from your school week.</small><div className="sc-school-days">{allDays.map(d=>{const enabled=enabledDays.includes(d),visible=enabled&&!hiddenDays.includes(d),count=state.weekday.filter(p=>p.day===d).length;return <div className="sc-school-day" key={d}><button className="sc-day-visibility" type="button" title={visible?"Hide "+d:"Show "+d} aria-label={visible?"Hide "+d:"Show "+d} disabled={!enabled||(visible&&weekdays.length===1)} onClick={()=>{setHiddenDays(v=>visible?[...v,d]:v.filter(x=>x!==d));setQuickLook(null);}}><strong>{d}</strong><span>{visible?<Eye size={15}/>:<EyeOff size={15}/>} {enabled?(visible?"Hide":"Show"):"Disabled"}</span></button><button type="button" className={enabled?"sc-disable-day":""} disabled={enabled&&schoolDays.length===1} onClick={()=>{if(!enabled){setEnabledDays(v=>[...v,d]);setHiddenDays(v=>v.filter(x=>x!==d));return;}setConfirmation({title:"Disable "+d+"?",message:count?count+" scheduled activities will return to the Scheduling Desk. Your course choices will not change.":"This day will no longer be available for scheduling.",action:"Disable "+d,apply:()=>{setState(s=>({...s,weekday:s.weekday.filter(p=>p.day!==d)}));setEnabledDays(v=>v.filter(x=>x!==d));setHiddenDays(v=>{const next=v.filter(x=>x!==d);const remaining=schoolDays.filter(x=>x!==d);return remaining.every(x=>next.includes(x))?next.filter(x=>x!==remaining[0]):next;});setQuickLook(null);}});}}>{enabled?"Disable":"Enable"}</button></div>;})}</div></>:<><strong>Card Details</strong><label className="sc-settings-option"><input type="checkbox" checked={cardDetails.guidance} onChange={e=>{const guidance=e.target.checked;setCardDetails(v=>({...v,guidance}));}}/>{guidanceGlyph("Guided")} Guidance</label><label className="sc-settings-option"><input type="checkbox" checked={cardDetails.arrangement} onChange={e=>{const arrangement=e.target.checked;setCardDetails(v=>({...v,arrangement}));}}/><ArrangementSymbol value="Combined" size={17}/> Arrangement</label></>}</>}</div>)}
    <button ref={timeSummaryTrigger} type="button" aria-expanded={showTotals} onClick={()=>setShowTotals(v=>!v)}>Time Summary</button>
   {(reviewIds.size>0||reviewOnly)&&<div className="sc-review-strip" role="status">
    <TriangleAlert size={15} aria-hidden="true"/>
