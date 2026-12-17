@@ -1104,6 +1104,6 @@
 .sc-teacher-overlap[open]+.sc-daily-period .sc-tile.is-teacher-overlap,
 .sc-day-zone:has(>.sc-teacher-overlap[open])>.sc-tile.is-teacher-overlap,
 .sc-day-zone:has(>.sc-teacher-overlap[open])>div .sc-tile.is-teacher-overlap {
- outline:2px solid #596e5e;
+ outline:3px solid #3d5945;
  outline-offset:1px;
 }
