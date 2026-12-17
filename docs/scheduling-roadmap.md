@@ -468,3 +468,7 @@ Move the small central grip to a repeated dotted rail along the full left edge o
 ### Matching opening and card grip glyphs
 
 Replace the generated gradient dots with the actual schedule-card ⠿ glyph and existing sc-grip typography/color, repeated and clipped within the full-height left rail. Keep the immovable state muted. Use a quieter 10px minute label and 11px plus/split glyphs in compact neutral 20px targets; leave opening/card heights and all scheduling behavior unchanged. Visual verification pending.
+
+### Directional split shortcut
+
+Replace the split modal with a small anchored minutes input (default half of the opening) and up/down buttons. Find the nearest eligible insertion point in each direction within the existing combined-lesson boundary; render only available directions. Apply the split immediately and dismiss the popover; require a positive whole-minute amount smaller than the source. Keep full-opening movement and intelligent filling unchanged. Daily alignment, movement, layout and spacing tests passed locally, including nearest direction, single direction and boundary cases; TSX syntax passed. Full build and browser verification pending.
