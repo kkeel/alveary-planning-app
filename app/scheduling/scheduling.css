@@ -1084,19 +1084,19 @@
 .sc-teacher-overlap summary:hover {background:#e8ede5}
 .sc-teacher-overlap summary:focus-visible {outline:2px solid var(--sage);outline-offset:2px;border-radius:4px}
 .sc-teacher-overlap summary>span:nth-child(2) {flex:1;min-width:0}
-.sc-teacher-overlap summary>svg {flex:none}
-.sc-teacher-overlap[open] summary>svg {transform:rotate(180deg)}
+.sc-teacher-overlap-action {display:flex;align-items:center;gap:4px;flex:none;font-weight:500}
+.sc-teacher-overlap-action svg {flex:none}
+.sc-teacher-overlap[open] .sc-teacher-overlap-action>span {display:none}
+.sc-teacher-overlap[open] .sc-teacher-overlap-action svg {transform:rotate(180deg)}
 .sc-teacher-overlap .sc-guidance-glyph {flex:none}
-.sc-teacher-overlap-detail {border-top:1px solid #ced6cd;padding:7px 9px;display:grid;gap:6px}
+.sc-teacher-overlap-detail {border-top:1px solid #ced6cd;padding:7px 9px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sc-teacher-overlap-message {display:flex;align-items:baseline;gap:5px 10px;flex:1;flex-wrap:wrap;min-width:0}
 .sc-teacher-overlap-detail p {margin:0;color:var(--muted);font-size:11px}
-.sc-teacher-overlap-pair {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 8px;background:var(--surface);border:1px solid var(--line);border-radius:3px}
-.sc-teacher-overlap-pair>span {display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
-.sc-teacher-overlap-pair small {font-size:11px;color:var(--muted)}
-.sc-teacher-overlap-pair .sc-teacher-overlap-minutes {white-space:nowrap;color:#526352}
+.sc-page button.sc-teacher-dismiss {margin-left:auto;flex:none;font-size:11px;padding:4px 8px;color:#526352;background:var(--surface);border-color:#ced6cd}
+.sc-page button.sc-teacher-dismiss:hover:not(:disabled),.sc-page button.sc-teacher-dismiss:focus-visible {background:#e8ede5;border-color:#9fad9e}
 .sc-teacher-overlap.is-compact {margin:4px 0;font-size:11px}
 .sc-teacher-overlap.is-compact summary {padding:5px 6px;gap:4px}
-.sc-teacher-overlap.is-compact .sc-teacher-overlap-pair {grid-template-columns:minmax(0,1fr);gap:4px}
-@media(max-width:600px){.sc-teacher-overlap-pair {grid-template-columns:minmax(0,1fr);gap:4px}}
+.sc-teacher-overlap.is-compact .sc-teacher-overlap-detail {gap:5px}
 
 
 /* An open advisory marks its own real cards, not other periods or previews.
