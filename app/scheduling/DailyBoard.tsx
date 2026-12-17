@@ -31,14 +31,17 @@ export default function DailyBoard(props:Props){
   const layout=dailyLayout(aligned,props.mode);
   const hiddenConflict=!props.previewSection&&props.hasHiddenOrderConflict(section);
   if(!layout)return <>
-   {!props.previewSection&&<div className="sc-daily-layout-note" role="status">{aligned.conflict?"Combined lesson order needs review. Individual sequences are shown unchanged.":"Some lesson times are unknown. Individual sequences are shown until timing is available."}{(aligned.conflict||hiddenConflict)&&props.reviewOrder(section)}</div>}
+   {!props.previewSection&&<>
+    {(aligned.conflict||hiddenConflict)&&props.reviewOrder(section)}
+    {!aligned.conflict&&<div className="sc-daily-layout-note" role="status">Some lesson times are unknown. Individual sequences are shown until timing is available.</div>}
+   </>}
    {students.map(s=>fallback(section,s.id))}
   </>;
   const {boundaries,tracks}=layout;
   const line=(time:number)=>boundaries.indexOf(time)+2;
   const finalRow=tracks.length+2;
   const gridStyle=(col:number,endCol:number,start:number,end:number):CSSProperties=>({gridColumn:(col+1)+" / "+(endCol+1),gridRow:line(start)+" / "+line(end)});
-  return <>{hiddenConflict&&<div className="sc-daily-layout-note" role="status">Combined lesson order needs review with other students.{props.reviewOrder(section)}</div>}<div className="sc-daily-period" style={{gridTemplateColumns:"repeat("+Math.max(1,students.length)+",minmax(0,1fr))",gridTemplateRows:["auto",...tracks.map(h=>"minmax("+h+"px,auto)"),"auto"].join(" ")}}>
+  return <>{hiddenConflict&&props.reviewOrder(section)}<div className="sc-daily-period" style={{gridTemplateColumns:"repeat("+Math.max(1,students.length)+",minmax(0,1fr))",gridTemplateRows:["auto",...tracks.map(h=>"minmax("+h+"px,auto)"),"auto"].join(" ")}}>
    {aligned.lanes.map((lane,i)=><div key={"lane:"+lane.studentId} className="sc-daily-lane-bg" style={{gridColumn:i+1,gridRow:"1 / "+(finalRow+1)}}/>)}
    {aligned.lanes.map((lane,i)=><div key={"total:"+lane.studentId} className="sc-section-total sc-daily-total" style={{gridColumn:i+1,gridRow:1}}><span className="sr-only">{section}</span><strong>{timeLabel(lane.scheduledMinutes)}</strong></div>)}
    {!props.previewSection&&aligned.lanes.flatMap((lane,i)=>{
