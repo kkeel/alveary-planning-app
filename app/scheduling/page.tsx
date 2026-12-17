@@ -21,7 +21,7 @@ import {orderStudents,moveStudent} from "./student-order.mjs";
 import DailyBoard from "./DailyBoard";
 import {laneOpenings,openingMoveTargets,openingSplitTargets,editBoundedOpenSpace,resetSpacing,reconcileDailySpacing,type OpenSpaceSource,type DailySpacing} from "./daily-spacing.mjs";
 import {moveDailyOccurrence,insertDailyOpening} from "./daily-movement.mjs";
-import {resolveDailyAlignment} from "./daily-alignment.mjs";
+import {resolveDailyAlignment,dailyOrderReview,applyDailyOrderReview} from "./daily-alignment.mjs";
 import {AlignJustify,ListTree,Plus,Split} from "lucide-react";
 import "./scheduling.css";
 
@@ -164,9 +164,12 @@ export default function SchedulingPage(){
  const gapDrag=useRef<OpenSpaceSource|null>(null);
  const [gapDragging,setGapDragging]=useState(false);
  const [gapEditor,setGapEditor]=useState<{source:OpenSpaceSource;target:string}|null>(null);
+ const [orderReview,setOrderReview]=useState<{day:string;section:string}|null>(null);
+ const orderReviewOpener=useRef<HTMLButtonElement|null>(null),orderReviewClose=useRef<HTMLButtonElement|null>(null);
+ useEffect(()=>{if(orderReview)orderReviewClose.current?.focus({preventScroll:true});},[orderReview]);
  const [splitMinutes,setSplitMinutes]=useState("");
  // Escape dismisses only the topmost active editor, not the underlying preview.
- useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key!=="Escape"||editing||confirmation||document.querySelector(".floating-choice-menu"))return;if(gapEditor)setGapEditor(null);else if(picker)setPicker(null);else if(quickLook)closeQuickLook();else setShowTotals(false);};document.addEventListener("keydown",close);return()=>document.removeEventListener("keydown",close);},[editing,confirmation,gapEditor,picker,quickLook]);
+ useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key!=="Escape"||editing||confirmation||document.querySelector(".floating-choice-menu"))return;if(orderReview)closeOrderReview();else if(gapEditor)setGapEditor(null);else if(picker)setPicker(null);else if(quickLook)closeQuickLook();else setShowTotals(false);};document.addEventListener("keydown",close);return()=>document.removeEventListener("keydown",close);},[editing,confirmation,orderReview,gapEditor,picker,quickLook]);
 
  useEffect(()=>{if(!editing)setRoster(null);},[editing]);
  useEffect(()=>{
@@ -515,10 +518,12 @@ export default function SchedulingPage(){
   // Only the reciprocal student-week preview exposes alignment openings.
   const openings=scope==="quick"?laneOpenings(gapProjection({day:d,section}),d,section,studentId):[];
   const byAnchor=new Map(openings.map(g=>[g.beforePlacementId,g] as const));
+  const quickConflict=scope==="quick"&&gapProjection({day:d,section}).nodes.some(n=>n.shared&&n.studentIds.includes(studentId)&&gapProjection({day:d,section}).conflict?.nodeIds.includes(n.id));
   // The compact preview uses the same bounded opening drop targets as Daily.
   const laneSlot=(beforeId?:string)=>scope==="quick"?dailySlot(d,section,studentId,beforeId,false,scope):slot(beforeId?scope+":before:"+beforeId:"end:"+target,valid,e=>dropDay(e,d,section,studentId,beforeId));
   return <div className={"sc-day-zone"+(dragging&&valid?" sc-valid-zone":"")+(dropTarget===target?" sc-zone-target":"")} key={target} onDragOver={e=>targetOver(e,target,valid)} onDrop={e=>dropDay(e,d,section,studentId)}>
    <div className="sc-section-total"><span className="sr-only">{section}</span><strong>{timeLabel(rows.reduce((n,p)=>n+duration(p.key),0))}</strong></div>
+   {quickConflict&&<div className="sc-quick-order-review">{orderReviewButton(d,section)}</div>}
    {rows.map(p=><div key={p.id}>{byAnchor.has(p.id)&&quickWeekOpening(byAnchor.get(p.id)!)}{laneSlot(p.id)}{weekdayCard(p,studentId,scope)}</div>)}
    {byAnchor.has(null)&&quickWeekOpening(byAnchor.get(null)!)}
    {laneSlot()}
@@ -645,10 +650,48 @@ export default function SchedulingPage(){
  function gapLabel(g:OpenSpaceSource){return g.minutes+" min";}
  // Use the full family projection even when the board is filtered to one student.
  const gapProjections=new Map<string,ReturnType<typeof resolveDailyAlignment>>();
- function projectGap(source:Pick<OpenSpaceSource,"day"|"section">,s:typeof practice){
+ function alignmentInput(source:Pick<OpenSpaceSource,"day"|"section">,s:typeof practice){
   const rows=s.weekday.filter(p=>lookup.has(p.key));
   const batches=[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,s));
-  return resolveDailyAlignment({rows,studentIds:orderedStudents.map(p=>p.id),batches,day:source.day,section:source.section,duration:k=>s.intentions[k]?.minutes??lookup.get(k)?.r.minutes??0,spacing:s.dailySpacing});
+  return {rows,studentIds:orderedStudents.map(p=>p.id),batches,day:source.day,section:source.section,duration:(k:string)=>s.intentions[k]?.minutes??lookup.get(k)?.r.minutes??0,spacing:s.dailySpacing};
+ }
+ function projectGap(source:Pick<OpenSpaceSource,"day"|"section">,s:typeof practice){
+  return resolveDailyAlignment(alignmentInput(source,s));
+ }
+ function orderReviewButton(day:string,section:string){
+  return <button type="button" className="sc-order-review-trigger" aria-label={"Review combined lesson order for "+day+" "+section.toLowerCase()} onClick={e=>{orderReviewOpener.current=e.currentTarget;setEditing(null);setOrderReview({day,section});}}><TriangleAlert size={13} aria-hidden="true"/> Review order</button>;
+ }
+ function closeOrderReview(){
+  setOrderReview(null);
+  requestAnimationFrame(()=>{const opener=orderReviewOpener.current;if(opener?.isConnected)opener.focus({preventScroll:true});else if(quickLook)quickLookClose.current?.focus({preventScroll:true});else if(orderReview)document.getElementById("sc-day-"+orderReview.day)?.querySelector<HTMLElement>("h3")?.focus({preventScroll:true});});
+ }
+ function applyOrderReview(optionId:string){
+  if(!orderReview)return;
+  const source=orderReview;
+  setState(s=>applyDailyOrderReview(s,alignmentInput(source,s),optionId));
+  requestAnimationFrame(()=>orderReviewClose.current?.focus({preventScroll:true}));
+ }
+ function orderReviewPanel(){
+  if(!orderReview)return null;
+  const {day,section}=orderReview;
+  const {aligned,options}=dailyOrderReview(alignmentInput(orderReview,state));
+  const involved=new Set(aligned.nodes.filter(n=>n.shared&&aligned.conflict?.nodeIds.includes(n.id)).map(n=>n.id));
+  const byId=new Map(state.weekday.map(p=>[p.id,p]));
+  const lesson=(pid:string)=>{const p=byId.get(pid);if(!p)return "Activity";const occurrences=state.weekday.filter(q=>q.key===p.key&&q.day===p.day&&q.section===p.section);return titleFor(p.key)+(occurrences.length>1?" ("+(occurrences.findIndex(q=>q.id===pid)+1)+" of "+occurrences.length+")":"");};
+  const person=(sid:string)=>orderedStudents.find(s=>s.id===sid)?.displayName??"Student";
+  // Show a short, diverse set of verified choices, best options first.
+  const first=options.filter((o,i)=>options.findIndex(q=>q.studentId===o.studentId)===i);
+  const suggestions=[...first,...options.filter(o=>!first.includes(o))].slice(0,8).sort((a,b)=>a.remaining-b.remaining||a.distance-b.distance);
+  return <div className="sc-modal-shade sc-order-review-shade" onClick={closeOrderReview}><section role="dialog" aria-modal="true" aria-label="Review combined lesson order" className="sc-order-review-panel" onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key!=="Tab")return;const buttons=e.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)");const first=buttons[0],last=buttons[buttons.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}}>
+   <div className="sc-view-heading"><h2>Combined lesson order</h2><button ref={orderReviewClose} type="button" aria-label="Close order review" onClick={closeOrderReview}>×</button></div>
+   <p className="sc-preview">{day} · {section}</p>
+   {!aligned.conflict?<><p role="status">Combined lesson order is resolved.</p><button type="button" onClick={closeOrderReview}>Done</button></>:<>
+    <p>These combined lessons appear in incompatible orders. Choose a suggested move or return to the schedule to adjust them yourself.</p>
+    <div className="sc-order-review-lanes">{aligned.lanes.filter(l=>l.activities.some(a=>involved.has(a.nodeId))).map(l=><div key={l.studentId} className="sc-order-review-lane"><strong>{person(l.studentId)}</strong>{l.activities.filter(a=>involved.has(a.nodeId)).map(a=><div key={a.placementId} className="sc-order-review-lesson">{lesson(a.placementId)}</div>)}</div>)}</div>
+    {suggestions.length?<div className="sc-order-review-options"><strong>Suggested moves</strong>{suggestions.map(o=><button key={o.id} type="button" onClick={()=>applyOrderReview(o.id)}><ArrowRightLeft size={15} aria-hidden="true"/><span>{o.kind==="move"?<><strong>{person(o.studentId)}</strong> · Move {lesson(o.placementId)} {o.direction} {lesson(o.relativeToId)}</>:<><strong>Follow {person(o.studentId)}’s order</strong>{o.changes.map(c=><small key={c.studentId}>{person(c.studentId)}: {c.afterIds.filter(pid=>aligned.nodes.some(n=>involved.has(n.id)&&n.placementIds.includes(pid))).map(lesson).join(" → ")}</small>)}</>}<small>{o.remaining?"Reduces the conflict · further review needed":"Resolves the order conflict"}</small></span><ChevronRight size={15} aria-hidden="true"/></button>)}</div>:<p role="status">No verified automatic adjustment is available for this conflict. Close to reorder the involved lessons manually; the remaining conflicts will be recalculated.</p>}
+    <button type="button" onClick={closeOrderReview}>Back to schedule</button>
+   </>}
+  </section></div>;
  }
  function gapProjection(source:Pick<OpenSpaceSource,"day"|"section">){
   const key=JSON.stringify([source.day,source.section]);
@@ -737,6 +780,8 @@ export default function SchedulingPage(){
    heading={s=>columnHeading(s.displayName,d,s.id,scope==="daily"?<button type="button" className="sc-look-button" title="Edit this student’s week" aria-label={"Quick look at "+s.displayName+"’s week"} onClick={e=>openQuickLook(e,{day:d,studentId:s.id,mode:"week"})}><Search size={14} aria-hidden="true"/></button>:undefined)}
    card={(p,sid,names)=>weekdayCard(p,sid,scope,names)}
    fallback={(section,sid)=>daySection(d,section,sid,scope)}
+   reviewOrder={section=>orderReviewButton(d,section)}
+   hasHiddenOrderConflict={section=>students.length!==orderedStudents.length&&gapProjection({day:d,section}).nodes.some(n=>n.shared&&n.studentIds.some(sid=>students.some(s=>s.id===sid))&&gapProjection({day:d,section}).conflict?.nodeIds.includes(n.id))}
    add={(section,sid)=><button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day:d,section,studentId:sid});}}>+ Add activity</button>}
    dropSlot={(section,sid,beforeId)=>dailySlot(d,section,sid,beforeId,false,scope)}
    gapDrop={(section,sid,beforeId)=>dailySlot(d,section,sid,beforeId,true,scope)}
@@ -745,7 +790,7 @@ export default function SchedulingPage(){
  }
  function dailyDensityControls(){return <div className="sc-tabs sc-view-switch" role="group" aria-label="Daily card sizing">{(["compact","expanded"] as const).map(v=><button key={v} type="button" aria-pressed={dailyDensity===v} onClick={()=>setDailyDensity(v)} title={v==="compact"?"Compact alignment with minimum spacing":"Relative duration sizing throughout the day"}>{v==="compact"?<AlignJustify size={14} aria-hidden="true"/>:<ListTree size={14} aria-hidden="true"/>}{v==="compact"?"Compact":"Expanded"}</button>)}</div>;}
  function dayBoard(d:string){
-  return <section key={d} id={"sc-day-"+d} className="sc-student-week"><h3>{d}</h3>{familyDailyBoard(d,shownStudents,"daily")}</section>;
+  return <section key={d} id={"sc-day-"+d} className="sc-student-week"><h3 tabIndex={-1}>{d}</h3>{familyDailyBoard(d,shownStudents,"daily")}</section>;
  }
  function plannerSection(d:string,section:string,sid:string,agenda=false){
   const rows=dayRows(state,d,section,sid),valid=canDay(sid),target="planner:"+d+":"+section+":"+sid;
@@ -921,7 +966,7 @@ export default function SchedulingPage(){
    </>}
   </section></div>
   {showTotals&&<div className="sc-modal-shade" onClick={()=>setShowTotals(false)}><section role="dialog" aria-modal="true" aria-label="Time Summary" className="sc-quick-look" onClick={e=>e.stopPropagation()}><div className="sc-view-heading"><h2>Time Summary</h2><button type="button" onClick={()=>setShowTotals(false)}>Close</button></div><p className="sc-preview">Weekday placements only · loop rotations are separate.</p>{weekTotals()}</section></div>}
-  {quickLookPanel()}{activityPicker()}{gapEditorPanel()}
+  {quickLookPanel()}{activityPicker()}{gapEditorPanel()}{orderReviewPanel()}
 {confirmation&&<div className="sc-confirm-overlay" onClick={()=>setConfirmation(null)}><section role="alertdialog" aria-modal="true" aria-label={confirmation.title} className="sc-confirm-dialog" onClick={e=>e.stopPropagation()}><h3>{confirmation.title}</h3><p>{confirmation.message}</p><div><button type="button" autoFocus onClick={()=>setConfirmation(null)}>Cancel</button><button type="button" className="sc-confirm-action" onClick={()=>{confirmation.apply();setConfirmation(null);}}>{confirmation.action}</button></div></section></div>}
  </div>;
 }
