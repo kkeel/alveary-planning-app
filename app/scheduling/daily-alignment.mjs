@@ -1,6 +1,6 @@
 import {studentForKey} from "./organization.mjs";
 import {combinedOccurrenceIds} from "./desk-groups.mjs";
-import {partitionSpacing} from "./daily-spacing.mjs";
+import {partitionSpacing,reconcileDailySpacing} from "./daily-spacing.mjs";
 
 // One day and period at a time. batches must come from the same compatible
 // deskBatches used for card editing, across ALL students, not filtered lanes.
@@ -90,4 +90,86 @@ export function resolveDailyAlignment({rows,studentIds,batches,day,section,durat
 
  });
  return {nodes:[...nodes.values()].map(n=>byNode.get(n.id)??{...n,start:null,end:null}),lanes:laneResults,conflict};
+}
+
+
+// Review only changes the order of an actual cyclic shared occurrence in one
+// lane. Validate the entire family, including ordinal partners and independent
+// work. Options can resolve all cycles or make strictly verified progress.
+export function dailyOrderReview(input){
+ const aligned=resolveDailyAlignment(input),options=[];
+ if(!aligned.conflict)return {aligned,options};
+ const cyclic=new Set(aligned.conflict.nodeIds);
+ const shared=new Set(aligned.nodes.filter(n=>n.shared&&cyclic.has(n.id)).map(n=>n.id));
+ const originalNodes=new Set(aligned.nodes.map(n=>n.id));
+ const byId=new Map(input.rows.map(p=>[p.id,p]));
+ const seen=new Set();
+ const replaceLane=(rows,ids,order)=>{
+  const laneIds=new Set(ids);let i=0;
+  return rows.map(p=>laneIds.has(p.id)?byId.get(order[i++]):p);
+ };
+ const offer=(option,rows)=>{
+  const signature=JSON.stringify(rows.map(p=>p.id));
+  if(seen.has(signature))return;
+  seen.add(signature);
+  const after=resolveDailyAlignment({...input,rows});
+  // No repeated occurrence may acquire or lose a partner.
+  if(after.nodes.length!==originalNodes.size||after.nodes.some(n=>!originalNodes.has(n.id)))return;
+  const remaining=after.nodes.filter(n=>n.shared&&after.conflict?.nodeIds.includes(n.id)).length;
+  if(remaining>=shared.size||after.conflict?.nodeIds.some(id=>!cyclic.has(id)))return;
+  options.push({...option,remaining,rows});
+ };
+ for(const lane of aligned.lanes){
+  const ids=lane.activities.map(a=>a.placementId);
+  const candidates=lane.activities.filter(a=>shared.has(a.nodeId));
+  for(const source of candidates)for(const target of candidates){
+   if(source===target)continue;
+   for(const direction of ["before","after"]){
+    const order=ids.filter(id=>id!==source.placementId);
+    order.splice(order.indexOf(target.placementId)+(direction==="after"?1:0),0,source.placementId);
+    if(order.every((id,i)=>id===ids[i]))continue;
+    offer({kind:"move",id:JSON.stringify([input.day,input.section,lane.studentId,source.placementId,target.placementId,direction,ids]),studentId:lane.studentId,placementId:source.placementId,relativeToId:target.placementId,direction,distance:Math.abs(ids.indexOf(source.placementId)-order.indexOf(source.placementId))},replaceLane(input.rows,ids,order));
+   }
+  }
+ }
+ // A dense conflict may need more than one move before any cycle disappears.
+ // Try a chosen student's order in the other lanes, using only the slots of
+ // shared cyclic occurrences that student actually participates in. Independent
+ // work and other combined lessons stay in exactly their original slots.
+ if(!options.some(o=>o.remaining===0))for(const reference of aligned.lanes){
+  const rank=new Map(reference.activities.filter(a=>shared.has(a.nodeId)).map((a,i)=>[a.nodeId,i]));
+  if(rank.size<2)continue;
+  let rows=input.rows,changes=[],distance=0;
+  for(const lane of aligned.lanes){
+   if(lane===reference)continue;
+   const ids=lane.activities.map(a=>a.placementId);
+   const candidates=lane.activities.filter(a=>rank.has(a.nodeId));
+   const candidateIds=new Set(candidates.map(a=>a.placementId));
+   const sorted=[...candidates].sort((a,b)=>rank.get(a.nodeId)-rank.get(b.nodeId)).map(a=>a.placementId);
+   let i=0;
+   const order=ids.map(id=>candidateIds.has(id)?sorted[i++]:id);
+   if(order.every((id,i)=>id===ids[i]))continue;
+   distance+=order.filter((id,i)=>id!==ids[i]).length;
+   changes.push({studentId:lane.studentId,beforeIds:ids,afterIds:order});
+   rows=replaceLane(rows,ids,order);
+  }
+  if(changes.length)offer({kind:"match",id:JSON.stringify([input.day,input.section,reference.studentId,changes]),studentId:reference.studentId,changes,distance},rows);
+ }
+ options.sort((a,b)=>a.remaining-b.remaining||a.distance-b.distance);
+ return {aligned,options};
+}
+
+// Revalidate the selected option against the current active family schedule.
+// Keep inactive placements in their original positions and preserve spacing.
+export function applyDailyOrderReview(state,input,optionId){
+ const option=dailyOrderReview(input).options.find(o=>o.id===optionId);
+ if(!option)return state;
+ const activeIds=new Set(input.rows.map(p=>p.id));
+ let i=0;
+ const weekday=state.weekday.map(p=>activeIds.has(p.id)?option.rows[i++]:p);
+ if(option.kind==="move")return reconcileDailySpacing(state,{...state,weekday},[option.placementId],input.duration);
+ // Matching only permutes occupied slots. The blank time ahead of each
+ // slot stays there, rather than following a lesson to its new slot.
+ const anchors=new Map(option.changes.flatMap(c=>c.beforeIds.map((pid,i)=>[pid,c.afterIds[i]])));
+ return {...state,weekday,dailySpacing:state.dailySpacing?.map(g=>g.beforePlacementId&&anchors.has(g.beforePlacementId)?{...g,beforePlacementId:anchors.get(g.beforePlacementId)}:g)};
 }

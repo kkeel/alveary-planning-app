@@ -73,3 +73,11 @@ assert.match(pageSource,/scope==="quick"\?dailySlot\(d,section,studentId,beforeI
 assert.match(pageSource,/source.day===day&&source.section===section&&source.studentId===sid&&!!beforeId&&gapTargets\(source\).includes\(beforeId\)/);
 assert.match(pageSource,/return slot\(target,canDay\(sid\),e=>dropDay\(e,day,section,sid,beforeId,gap\)\)/);
 console.log("Weekly openings are scoped to the student Quick Look only");
+
+const boardSource=readFileSync(new URL("../app/scheduling/DailyBoard.tsx",import.meta.url),"utf8");
+assert.match(boardSource,/\(aligned.conflict\|\|hiddenConflict\)&&props.reviewOrder\(section\)/);
+assert.match(pageSource,/reviewOrder=\{section=>orderReviewButton\(d,section\)\}/);
+assert.match(pageSource,/quickConflict=scope==="quick"/);
+assert.match(pageSource,/setState\(s=>applyDailyOrderReview\(s,alignmentInput\(source,s\),optionId\)\)/);
+assert.match(pageSource,/if\(orderReview\)closeOrderReview\(\);else if\(gapEditor\)/);
+console.log("Contextual order review is shared by Daily and Quick Look, revalidates choices and dismisses before underlying editors");
