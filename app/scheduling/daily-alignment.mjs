@@ -201,3 +201,22 @@ export function teacherGuidedOverlaps(aligned,guidanceForPlacement){
  }
  return overlaps;
 }
+
+
+// A dismissal acknowledges just these actual occurrences and this overlap
+// duration in this day/period. New pairs or changed durations remain visible.
+export function teacherOverlapKey(day,section,overlap){
+ return JSON.stringify([day,section,[overlap.first.id,overlap.second.id].sort(),overlap.minutes]);
+}
+
+// Count elapsed overlap minutes once even when three or more guided
+// sessions coincide or several pairs overlap during the same interval.
+export function teacherOverlapMinutes(overlaps){
+ const intervals=overlaps.map(o=>[Math.max(o.first.start,o.second.start),Math.min(o.first.end,o.second.end)]).filter(([start,end])=>end>start).sort((a,b)=>a[0]-b[0]);
+ let total=0,end=-Infinity;
+ for(const [start,stop] of intervals){
+  total+=Math.max(0,stop-Math.max(start,end));
+  end=Math.max(end,stop);
+ }
+ return total;
+}
