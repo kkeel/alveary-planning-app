@@ -114,6 +114,9 @@ export default function SchedulingPage(){
  const [trackingColumns,setTrackingColumns]=useState(true);
  const [weeklyNotesOpen,setWeeklyNotesOpen]=useState<string[]>([]);
  const [quickLook,setQuickLook]=useState<{day:string;studentId:string;mode?:"week"}|null>(null);
+ const quickLookOpener=useRef<HTMLButtonElement|null>(null),quickLookClose=useRef<HTMLButtonElement|null>(null),timeSummaryTrigger=useRef<HTMLButtonElement|null>(null);
+ const quickLookScroll=useRef<{x:number;y:number;ancestors:{node:HTMLElement;top:number;left:number}[]}|null>(null);
+ useEffect(()=>{if(quickLook)quickLookClose.current?.focus({preventScroll:true});},[quickLook]);
  const [closedSubjects,setClosedSubjects]=useState<string[]>([]);
  const [deskClosed,setDeskClosed]=useState<string[]>([]);
  const [pickerChoices,setPickerChoices]=useState<Record<string,string>>({});
@@ -121,7 +124,7 @@ export default function SchedulingPage(){
  const [picker,setPicker]=useState<{day?:string;section?:string;loopId?:string;studentId:string;opening?:OpenSpaceSource}|null>(null);
  const [pickerSearch,setPickerSearch]=useState("");
  const [pickerNotice,setPickerNotice]=useState("");
- useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key==="Escape"&&!document.querySelector(".floating-choice-menu")){if(picker)setPicker(null);else if(quickLook)setQuickLook(null);else setShowTotals(false); }};document.addEventListener("keydown",close);return()=>document.removeEventListener("keydown",close);},[picker,quickLook]);
+
 
  const brandPalette:[string,string[]][]=[["Dark Green",["#596e5e","#7b8b7f","#9da89f","#bdc5bf"]],["Light Green",["#adb58f","#bec5a6","#ced3bc","#dee1d2"]],["Tan",["#babbac","#cecfbd","#e0e1d2","#e8e9e2"]],["Cream",["#f4eed9","#f6f2e1","#faf7ed","#fbfbf9"]],["Black",["#262b26","#3b413b","#505650","#666d66","#d2d6d2","#e5e8e5"]],["Grey",["#f4f6fa"]]];
  const defaultLoopColors=["#596e5e","#adb58f","#babbac","#7b8b7f","#bec5a6","#666d66"];
@@ -162,6 +165,8 @@ export default function SchedulingPage(){
  const [gapDragging,setGapDragging]=useState(false);
  const [gapEditor,setGapEditor]=useState<{source:OpenSpaceSource;target:string}|null>(null);
  const [splitMinutes,setSplitMinutes]=useState("");
+ // Escape dismisses only the topmost active editor, not the underlying preview.
+ useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key!=="Escape"||editing||confirmation||document.querySelector(".floating-choice-menu"))return;if(gapEditor)setGapEditor(null);else if(picker)setPicker(null);else if(quickLook)closeQuickLook();else setShowTotals(false);};document.addEventListener("keydown",close);return()=>document.removeEventListener("keydown",close);},[editing,confirmation,gapEditor,picker,quickLook]);
 
  useEffect(()=>{if(!editing)setRoster(null);},[editing]);
  useEffect(()=>{
@@ -508,7 +513,7 @@ export default function SchedulingPage(){
    <button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day:d,section,studentId});}}>+ Add activity</button>
   </div>;
  }
- function weekTotals(){return <div className="sc-totals-scroll"><table className="sc-totals"><caption>Time Summary · morning and afternoon per student</caption><thead><tr><th scope="col">Student</th>{weekdays.map(d=><th scope="col" key={d}>{d.slice(0,3)}</th>)}</tr></thead><tbody>{shownStudents.map(s=><tr key={s.id}><th scope="row">{s.displayName}</th>{weekdays.map(d=>{const morning=dayRows(state,d,"Morning",s.id).reduce((n,p)=>n+duration(p.key),0),afternoon=dayRows(state,d,"Afternoon",s.id).reduce((n,p)=>n+duration(p.key),0);return <td key={d}><button type="button" title="Quick look at this day" onClick={()=>{setShowTotals(false);setQuickLook({day:d,studentId:s.id});}}><Search size={12} aria-hidden="true"/><span className="sc-overview-section"><small>Morning</small><strong>{timeLabel(morning)}</strong></span><span className="sc-overview-section"><small>Afternoon</small><strong>{timeLabel(afternoon)}</strong></span></button></td>;})}</tr>)}</tbody></table></div>;}
+ function weekTotals(){return <div className="sc-totals-scroll"><table className="sc-totals"><caption>Time Summary · morning and afternoon per student</caption><thead><tr><th scope="col">Student</th>{weekdays.map(d=><th scope="col" key={d}>{d.slice(0,3)}</th>)}</tr></thead><tbody>{shownStudents.map(s=><tr key={s.id}><th scope="row">{s.displayName}</th>{weekdays.map(d=>{const morning=dayRows(state,d,"Morning",s.id).reduce((n,p)=>n+duration(p.key),0),afternoon=dayRows(state,d,"Afternoon",s.id).reduce((n,p)=>n+duration(p.key),0);return <td key={d}><button type="button" title="Quick look at this day" onClick={e=>{setShowTotals(false);openQuickLook(e,{day:d,studentId:s.id});}}><Search size={12} aria-hidden="true"/><span className="sc-overview-section"><small>Morning</small><strong>{timeLabel(morning)}</strong></span><span className="sc-overview-section"><small>Afternoon</small><strong>{timeLabel(afternoon)}</strong></span></button></td>;})}</tr>)}</tbody></table></div>;}
  function pickerBatch(a:Activity,r:Row){
   // Use the same compatibility rules as the desk, independent of student filter.
   // Do not silently choose a different recommendation for another student.
@@ -583,24 +588,43 @@ export default function SchedulingPage(){
    <button type="button" onClick={()=>setPicker(null)}>Done</button>
   </section></div>;
  }
+ function openQuickLook(e:MouseEvent<HTMLButtonElement>,target:NonNullable<typeof quickLook>){
+  quickLookOpener.current=e.currentTarget;
+  const ancestors:{node:HTMLElement;top:number;left:number}[]=[];
+  for(let node=e.currentTarget.parentElement;node;node=node.parentElement){if(node.scrollHeight>node.clientHeight||node.scrollWidth>node.clientWidth)ancestors.push({node,top:node.scrollTop,left:node.scrollLeft});}
+  quickLookScroll.current={x:window.scrollX,y:window.scrollY,ancestors};
+  setEditing(null);setDailyMoveNotice("");setQuickLook(target);
+ }
+ function closeQuickLook(){
+  const opener=quickLookOpener.current,scroll=quickLookScroll.current;
+  quickLookScroll.current=null;
+  setQuickLook(null);setEditing(null);setDailyMoveNotice("");
+  requestAnimationFrame(()=>{
+   if(scroll){for(const {node,top,left} of scroll.ancestors){if(node.isConnected){if(node.scrollTop!==top)node.scrollTop=top;if(node.scrollLeft!==left)node.scrollLeft=left;}}if(window.scrollX!==scroll.x||window.scrollY!==scroll.y)window.scrollTo(scroll.x,scroll.y);}
+   (opener?.isConnected?opener:timeSummaryTrigger.current)?.focus({preventScroll:true});
+  });
+ }
  function quickLookPanel(){
   if(!quickLook)return null;
   const d=quickLook.day,week=quickLook.mode==="week",person=plan.students.find(s=>s.id===quickLook.studentId);
-  const columns=week?weekdays.map(day=>({day,studentId:quickLook.studentId,title:day})):orderedStudents.map(s=>({day:d,studentId:s.id,title:s.displayName}));
-  return <div className="sc-modal-shade" onClick={()=>{setQuickLook(null);setEditing(null);}}><section role="dialog" aria-modal="true" aria-label="Editable quick look" className="sc-quick-look" onClick={e=>e.stopPropagation()}>
-   <div className="sc-view-heading"><h2>{week?person?.displayName:d} · Quick look</h2><button type="button" aria-label="Close quick look" onClick={()=>{setQuickLook(null);setEditing(null);}}>×</button></div>
+  const columns=weekdays.map(day=>({day,studentId:quickLook.studentId,title:day}));
+  return <div className="sc-modal-shade" onClick={closeQuickLook}><section role="dialog" aria-modal="true" aria-label="Editable quick look" className="sc-quick-look" onClick={e=>e.stopPropagation()}>
+   <div className="sc-view-heading"><h2>{week?person?.displayName:d} · Quick look</h2><div className="sc-quick-look-actions">{!week&&dailyDensityControls()}<button ref={quickLookClose} type="button" aria-label="Close quick look" onClick={closeQuickLook}>×</button></div></div>
    <p className="sc-preview">Edit placements here; changes appear immediately in the main schedule.</p>
-   <div className="sc-board-scroll"><div className="sc-board" style={{gridTemplateColumns:"repeat("+Math.max(1,columns.length)+",minmax(145px,1fr))",minWidth:Math.max(1,columns.length)*150}}>
-   {columns.map(c=>columnHeading(c.title,c.day,c.studentId))}
-   {columns.map(c=>daySection(c.day,"Morning",c.studentId,"quick"))}
-   <div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>
-   {columns.map(c=>daySection(c.day,"Afternoon",c.studentId,"quick"))}
-   </div></div>
+   {!week?<>
+    {dailyMoveNotice&&<div role="status" className="sc-daily-layout-note">{dailyMoveNotice} <button type="button" onClick={()=>setDailyMoveNotice("")}>Dismiss</button></div>}
+    {familyDailyBoard(d,orderedStudents,"quick-day")}
+   </>:<div className="sc-board-scroll"><div className="sc-board" style={{gridTemplateColumns:"repeat("+Math.max(1,columns.length)+",minmax(145px,1fr))",minWidth:Math.max(1,columns.length)*150}}>
+    {columns.map(c=>columnHeading(c.title,c.day,c.studentId))}
+    {columns.map(c=>daySection(c.day,"Morning",c.studentId,"quick"))}
+    <div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>
+    {columns.map(c=>daySection(c.day,"Afternoon",c.studentId,"quick"))}
+   </div></div>}
   </section></div>;
  }
  function studentWeek(s:typeof shownStudents[number]){
   return <section key={s.id} className="sc-student-week"><h3>{s.displayName}</h3><div className="sc-board-scroll" ref={node=>{registerWeeklyScroll(s.id,node);}} onScroll={e=>syncWeeklyScroll(e.currentTarget)}><div className="sc-board" style={{gridTemplateColumns:"repeat("+weekdays.length+",minmax(var(--sc-column-min),1fr))",minWidth:"calc("+weekdays.length+" * var(--sc-column-min) + "+Math.max(0,weekdays.length-1)*6+"px)"}}>
-   {weekdays.map(d=>columnHeading(d,d,s.id,<button type="button" className="sc-look-button" aria-label={"Quick look at "+d+" for "+s.displayName} title="Compare students on this day" onClick={()=>setQuickLook({day:d,studentId:s.id})}><Search size={14} aria-hidden="true"/></button>))}
+   {weekdays.map(d=>columnHeading(d,d,s.id,<button type="button" className="sc-look-button" aria-label={"Quick look at "+d+" for "+s.displayName} title="Compare students on this day" onClick={e=>openQuickLook(e,{day:d,studentId:s.id})}><Search size={14} aria-hidden="true"/></button>))}
    {weekdays.map(d=>daySection(d,"Morning",s.id))}
    <div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>
    {weekdays.map(d=>daySection(d,"Afternoon",s.id))}
@@ -658,8 +682,8 @@ export default function SchedulingPage(){
    <button type="button" disabled={!valid} onClick={applyGapEditor}>Apply</button>
   </section></div>;
  }
- function gapControl(g:OpenSpaceSource){
-  const menuId="gap:"+gapKey(g),splitId="gap-split:"+gapKey(g),canMove=gapTargets(g).length>0,canRemove=!!(g.recordIds?.length||g.id);
+ function gapControl(g:OpenSpaceSource,scope:string){
+  const menuId="gap:"+scope+":"+gapKey(g),splitId="gap-split:"+scope+":"+gapKey(g),canMove=gapTargets(g).length>0,canRemove=!!(g.recordIds?.length||g.id);
   const split=openingSplitTargets(gapProjection(g),g),canSplit=!!(split.up||split.down),amount=Number(splitMinutes),validSplit=Number.isInteger(amount)&&amount>=1&&amount<g.minutes;
   const applySplit=(target:string)=>{if(!validSplit||![split.up,split.down].includes(target))return;moveGap(g,target,amount);setEditing(null);};
   const fill=()=>{setPickerSearch("");setPickerNotice("");setPicker({day:g.day,section:g.section,studentId:g.studentId,opening:g});setEditing(null);};
@@ -676,14 +700,14 @@ export default function SchedulingPage(){
    </div>)}
    {canRemove&&editing===menuId&&menu(<div className="sc-inline-menu"><strong>{gapLabel(g)}</strong>{canMove&&<button type="button" onClick={()=>editGap(g)}>Move open time</button>}<button type="button" onClick={()=>{setState(s=>({...s,dailySpacing:(s.dailySpacing??[]).filter(x=>!(g.recordIds??[g.id]).includes(x.id))}));setEditing(null);}}>Remove opening</button><small>Any time needed to align combined lessons will remain.</small></div>)}</>;
  }
- function spacingControls(day:string,section:string,sid:string,unresolved:DailySpacing[]){
+ function spacingControls(day:string,section:string,sid:string,unresolved:DailySpacing[],scope:string){
   if(!unresolved.length)return null;
-  const key="spacing:"+day+":"+section+":"+sid;
+  const key="spacing:"+scope+":"+day+":"+section+":"+sid;
   return <><button className="sc-gap-add" type="button" title="Resolve displaced openings" onClick={e=>showMenu(e,key)}>Review open time</button>
    {editing===key&&menu(<div className="sc-inline-menu"><strong>Open time</strong>{unresolved.map(g=><button key={g.id} type="button" onClick={()=>{setState(s=>({...s,dailySpacing:(s.dailySpacing??[]).filter(x=>x.id!==g.id)}));setEditing(null);}}>Remove {gapLabel(g)} opening</button>)}<button type="button" onClick={()=>{setState(s=>({...s,dailySpacing:resetSpacing(s.dailySpacing??[],sid,day,section)}));setEditing(null);}}>Reset to automatic spacing</button></div>)}</>;
  }
- function dailySlot(day:string,section:string,sid:string,beforeId?:string,gap=false){
-  const target="daily:"+day+":"+section+":"+sid+":"+(beforeId??"end")+(gap?":gap":"");
+ function dailySlot(day:string,section:string,sid:string,beforeId?:string,gap=false,scope="daily"){
+  const target=scope+":"+day+":"+section+":"+sid+":"+(beforeId??"end")+(gap?":gap":"");
   const source=gapDrag.current;
   const validGap=!!source&&source.day===day&&source.section===section&&source.studentId===sid&&!!beforeId&&gapTargets(source).includes(beforeId);
   if(gapDragging)return <div aria-hidden="true" className={"sc-drop-slot"+(validGap?" sc-slot-ready":"")+(validGap&&dropTarget===target?" sc-slot-active":"")} onDragOver={e=>{if(validGap){e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect="move";setDropTarget(target);}}} onDragLeave={()=>setDropTarget(v=>v===target?"":v)} onDrop={e=>{
@@ -693,20 +717,24 @@ export default function SchedulingPage(){
   }}/>;
   return slot(target,canDay(sid),e=>dropDay(e,day,section,sid,beforeId,gap));
  }
- function dayBoard(d:string){
+ // Both family-day surfaces share the exact alignment renderer and edit handlers.
+ // Scope menu/drop identities so the covered main board cannot open duplicate popovers.
+ function familyDailyBoard(d:string,students:typeof orderedStudents,scope:"daily"|"quick-day"){
   const batches=[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,state));
-  return <section key={d} id={"sc-day-"+d} className="sc-student-week"><h3>{d}</h3>
-   <DailyBoard mode={dailyDensity} day={d} students={shownStudents} rows={state.weekday} batches={batches} spacing={state.dailySpacing}
-    duration={duration} timeLabel={timeLabel} tint={tint}
-    heading={s=>columnHeading(s.displayName,d,s.id,<button type="button" className="sc-look-button" title="Edit this student’s week" aria-label={"Quick look at "+s.displayName+"’s week"} onClick={()=>setQuickLook({day:d,studentId:s.id,mode:"week"})}><Search size={14} aria-hidden="true"/></button>)}
-    card={(p,sid,names)=>weekdayCard(p,sid,"daily",names)}
-    fallback={(section,sid)=>daySection(d,section,sid,"daily")}
-    add={(section,sid)=><button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day:d,section,studentId:sid});}}>+ Add activity</button>}
-    dropSlot={(section,sid,beforeId)=>dailySlot(d,section,sid,beforeId)}
-    gapDrop={(section,sid,beforeId)=>dailySlot(d,section,sid,beforeId,true)}
-    gapControl={gapControl} spacingControls={(section,sid,unresolved)=>spacingControls(d,section,sid,unresolved)}
-   />
-  </section>;
+  return <DailyBoard mode={dailyDensity} day={d} students={students} rows={state.weekday} batches={batches} spacing={state.dailySpacing}
+   duration={duration} timeLabel={timeLabel} tint={tint}
+   heading={s=>columnHeading(s.displayName,d,s.id,scope==="daily"?<button type="button" className="sc-look-button" title="Edit this student’s week" aria-label={"Quick look at "+s.displayName+"’s week"} onClick={e=>openQuickLook(e,{day:d,studentId:s.id,mode:"week"})}><Search size={14} aria-hidden="true"/></button>:undefined)}
+   card={(p,sid,names)=>weekdayCard(p,sid,scope,names)}
+   fallback={(section,sid)=>daySection(d,section,sid,scope)}
+   add={(section,sid)=><button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day:d,section,studentId:sid});}}>+ Add activity</button>}
+   dropSlot={(section,sid,beforeId)=>dailySlot(d,section,sid,beforeId,false,scope)}
+   gapDrop={(section,sid,beforeId)=>dailySlot(d,section,sid,beforeId,true,scope)}
+   gapControl={g=>gapControl(g,scope)} spacingControls={(section,sid,unresolved)=>spacingControls(d,section,sid,unresolved,scope)}
+  />;
+ }
+ function dailyDensityControls(){return <div className="sc-tabs sc-view-switch" role="group" aria-label="Daily card sizing">{(["compact","expanded"] as const).map(v=><button key={v} type="button" aria-pressed={dailyDensity===v} onClick={()=>setDailyDensity(v)} title={v==="compact"?"Compact alignment with minimum spacing":"Relative duration sizing throughout the day"}>{v==="compact"?<AlignJustify size={14} aria-hidden="true"/>:<ListTree size={14} aria-hidden="true"/>}{v==="compact"?"Compact":"Expanded"}</button>)}</div>;}
+ function dayBoard(d:string){
+  return <section key={d} id={"sc-day-"+d} className="sc-student-week"><h3>{d}</h3>{familyDailyBoard(d,shownStudents,"daily")}</section>;
  }
  function plannerSection(d:string,section:string,sid:string,agenda=false){
   const rows=dayRows(state,d,section,sid),valid=canDay(sid),target="planner:"+d+":"+section+":"+sid;
@@ -725,7 +753,7 @@ export default function SchedulingPage(){
   const notesOpen=weeklyNotesOpen.includes(s.id);
   return <section key={s.id} className="sc-student-week sc-planner-sheet"><h3>{s.displayName}</h3><p className="sc-planner-meta">{agenda?"Term ____":"Term ____ · Week ____"}</p><div className={"sc-planner-layout"+(agenda?" sc-agenda-layout":" sc-weekly-sidebar-layout")}><div className="sc-planner-days">
    {!agenda&&<div className="sc-weekly-column-labels" aria-hidden="true"><span/><span>Morning lessons</span><span>Afternoon Work</span></div>}
-   {weekdays.map(d=><section key={d} className={"sc-planner-day"+(agenda?"":" sc-weekly-sidebar-day")}><header><h4>{d}</h4><button type="button" className="sc-look-button" onClick={()=>setQuickLook({day:d,studentId:s.id})} aria-label="Quick look" title="Quick look"><Search size={14} aria-hidden="true"/></button></header>{agenda?<div>{plannerSection(d,"Morning",s.id,true)}{plannerSection(d,"Afternoon",s.id,true)}</div>:<><div className="sc-weekly-morning">{plannerSection(d,"Morning",s.id)}</div><div className="sc-weekly-afternoon">{plannerSection(d,"Afternoon",s.id)}</div></>}</section>)}</div></div>
+   {weekdays.map(d=><section key={d} className={"sc-planner-day"+(agenda?"":" sc-weekly-sidebar-day")}><header><h4>{d}</h4><button type="button" className="sc-look-button" onClick={e=>openQuickLook(e,{day:d,studentId:s.id})} aria-label="Quick look" title="Quick look"><Search size={14} aria-hidden="true"/></button></header>{agenda?<div>{plannerSection(d,"Morning",s.id,true)}{plannerSection(d,"Afternoon",s.id,true)}</div>:<><div className="sc-weekly-morning">{plannerSection(d,"Morning",s.id)}</div><div className="sc-weekly-afternoon">{plannerSection(d,"Afternoon",s.id)}</div></>}</section>)}</div></div>
    {!agenda&&<div className="sc-weekly-notes"><button type="button" className="sc-look-button" aria-expanded={notesOpen} onClick={()=>setWeeklyNotesOpen(v=>notesOpen?v.filter(x=>x!==s.id):[...v,s.id])}>{notesOpen?"−":"+"} Goals, priorities &amp; notes</button>{notesOpen&&plannerFields(s.id,"week-template",["Goals","Priorities","Notes"])}</div>}
   </section>;
  }
@@ -793,12 +821,12 @@ export default function SchedulingPage(){
   <p className="sc-preview">Student assignments, arrangements and priorities save to My Plan. Practice schedules and time edits reset when you leave or refresh.</p><p className="sc-preview sc-look-hint">Quick look: open a weekday in Weekly or a student in Daily to compare and edit without leaving your place.</p>
   <div ref={toolbarRef} className="sc-toolbar">
    <div className="sc-format-select"><details ref={formatMenuRef} className="sc-format-menu"><summary aria-label="Choose scheduling format"><FormatIcon value={view}/><span>{formats.find(f=>f.value===view)?.label}</span><span className="sc-chevron" aria-hidden="true"/></summary><div className="sc-format-options">{formats.map(f=><button key={f.value} type="button" aria-pressed={view===f.value} onClick={e=>{setEditing(null);setView(f.value);e.currentTarget.closest("details")?.removeAttribute("open");formatMenuRef.current?.querySelector("summary")?.focus();}}><FormatIcon value={f.value}/><span>{f.label}<small>{f.description}</small></span>{view===f.value&&<span aria-hidden="true">✓</span>}</button>)}</div></details></div>
-   {view==="Daily"&&<div className="sc-tabs sc-view-switch" role="group" aria-label="Daily card sizing">{(["compact","expanded"] as const).map(v=><button key={v} type="button" aria-pressed={dailyDensity===v} onClick={()=>setDailyDensity(v)} title={v==="compact"?"Compact alignment with minimum spacing":"Relative duration sizing throughout the day"}>{v==="compact"?<AlignJustify size={14} aria-hidden="true"/>:<ListTree size={14} aria-hidden="true"/>}{v==="compact"?"Compact":"Expanded"}</button>)}</div>}
+   {view==="Daily"&&dailyDensityControls()}
    {view==="Loop"&&<div className="sc-tabs sc-view-switch" role="group" aria-label="Loop organization">{(["Student","Loop"] as const).map(v=><button key={v} type="button" aria-pressed={loopOrientation===v} onClick={()=>setLoopOrientation(v)}>By {v.toLowerCase()}</button>)}</div>}
    {view==="Loop"&&createLoopForm()}
    <button type="button" className="sc-more sc-settings-trigger" aria-label="Schedule settings" aria-expanded={editing==="settings"} onClick={e=>{setSettingsPage("menu");showMenu(e,"settings");}}><Settings size={18}/></button>
    {editing==="settings"&&menu(<div className="sc-inline-menu">{settingsPage==="menu"?<><strong>Settings</strong><button type="button" onClick={()=>setSettingsPage("days")}>Schedule Days</button><button type="button" onClick={()=>setSettingsPage("students")}>Student Order</button><button type="button" onClick={()=>setSettingsPage("cards")}>Card Details</button></>:<><button type="button" onClick={()=>setSettingsPage("menu")}>‹ Settings</button>{settingsPage==="students"?studentOrderSettings():settingsPage==="days"?<><strong>Schedule Days</strong><small>Hide days without changing your schedule. Disable a day to remove it from your school week.</small><div className="sc-school-days">{allDays.map(d=>{const enabled=enabledDays.includes(d),visible=enabled&&!hiddenDays.includes(d),count=state.weekday.filter(p=>p.day===d).length;return <div className="sc-school-day" key={d}><button className="sc-day-visibility" type="button" title={visible?"Hide "+d:"Show "+d} aria-label={visible?"Hide "+d:"Show "+d} disabled={!enabled||(visible&&weekdays.length===1)} onClick={()=>{setHiddenDays(v=>visible?[...v,d]:v.filter(x=>x!==d));setQuickLook(null);}}><strong>{d}</strong><span>{visible?<Eye size={15}/>:<EyeOff size={15}/>} {enabled?(visible?"Hide":"Show"):"Disabled"}</span></button><button type="button" className={enabled?"sc-disable-day":""} disabled={enabled&&schoolDays.length===1} onClick={()=>{if(!enabled){setEnabledDays(v=>[...v,d]);setHiddenDays(v=>v.filter(x=>x!==d));return;}setConfirmation({title:"Disable "+d+"?",message:count?count+" scheduled activities will return to the Scheduling Desk. Your course choices will not change.":"This day will no longer be available for scheduling.",action:"Disable "+d,apply:()=>{setState(s=>({...s,weekday:s.weekday.filter(p=>p.day!==d)}));setEnabledDays(v=>v.filter(x=>x!==d));setHiddenDays(v=>{const next=v.filter(x=>x!==d);const remaining=schoolDays.filter(x=>x!==d);return remaining.every(x=>next.includes(x))?next.filter(x=>x!==remaining[0]):next;});setQuickLook(null);}});}}>{enabled?"Disable":"Enable"}</button></div>;})}</div></>:<><strong>Card Details</strong><label className="sc-settings-option"><input type="checkbox" checked={cardDetails.guidance} onChange={e=>{const guidance=e.target.checked;setCardDetails(v=>({...v,guidance}));}}/>{guidanceGlyph("Guided")} Guidance</label><label className="sc-settings-option"><input type="checkbox" checked={cardDetails.arrangement} onChange={e=>{const arrangement=e.target.checked;setCardDetails(v=>({...v,arrangement}));}}/><ArrangementSymbol value="Combined" size={17}/> Arrangement</label></>}</>}</div>)}
-   <button type="button" aria-expanded={showTotals} onClick={()=>setShowTotals(v=>!v)}>Time Summary</button>
+   <button ref={timeSummaryTrigger} type="button" aria-expanded={showTotals} onClick={()=>setShowTotals(v=>!v)}>Time Summary</button>
   {(reviewIds.size>0||reviewOnly)&&<div className="sc-review-strip" role="status">
    <TriangleAlert size={15} aria-hidden="true"/>
    <button type="button" aria-pressed={reviewOnly} onClick={()=>{

@@ -1037,3 +1037,8 @@
 .sc-gap-split-popover {display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;font-size:11px;color:#666d66}
 .sc-page .sc-gap-split-popover input {width:48px;height:26px;box-sizing:border-box;padding:3px 4px;font-size:12px;flex:none}
 .sc-page .sc-gap-split-popover button {display:inline-flex;align-items:center;justify-content:center;width:25px;height:26px;padding:0;flex:none;color:#596e5e}
+
+/* Keep Quick Look's family day and individual week independently scrollable. */
+.sc-quick-look {overscroll-behavior:contain}
+.sc-quick-look .sc-board-scroll {overscroll-behavior-x:contain}
+.sc-quick-look-actions {display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}

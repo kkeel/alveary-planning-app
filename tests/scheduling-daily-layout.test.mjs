@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {dailyLayout,contiguousRuns} from "../app/scheduling/daily-layout.mjs";
 import {resolveDailyAlignment} from "../app/scheduling/daily-alignment.mjs";
 import {intentKey} from "../app/scheduling/organization.mjs";
@@ -49,3 +50,17 @@ assert.equal(x.tracks[3],68);
 // Compact is not harmonized; shared and individual minimum heights remain unchanged.
 assert.deepEqual(dailyLayout(extreme,"compact").tracks,[48,48,48,48]);
 console.log("Expanded bounded equal-duration harmonization passed");
+
+// Keep reciprocal Quick Look wired to the actual Daily and Weekly projections,
+// with distinct menu/drop scopes when the main board is still mounted.
+const pageSource=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
+assert.equal((pageSource.match(/<DailyBoard\b/g)??[]).length,1);
+assert.match(pageSource,/familyDailyBoard\(d,orderedStudents,"quick-day"\)/);
+assert.match(pageSource,/familyDailyBoard\(d,shownStudents,"daily"\)/);
+assert.match(pageSource,/daySection\(c.day,"Morning",c.studentId,"quick"\)/);
+assert.match(pageSource,/daySection\(c.day,"Afternoon",c.studentId,"quick"\)/);
+assert.match(pageSource,/gapControl=\{g=>gapControl\(g,scope\)\}/);
+assert.match(pageSource,/gapDrop=\{\(section,sid,beforeId\)=>dailySlot\(d,section,sid,beforeId,true,scope\)\}/);
+assert.match(pageSource,/splitId="gap-split:"\+scope\+":"\+gapKey\(g\)/);
+assert.match(pageSource,/\{!week&&dailyDensityControls\(\)\}/);
+console.log("Quick Look uses the shared family-day board, individual week and scoped opening controls");
