@@ -13,3 +13,6 @@ export function openSpaceBlock(lane:{studentId:string;intentionalGaps:DailySpaci
 export function editOpenSpace(gaps:DailySpacing[],rows:WeekdayPlacement[],source:OpenSpaceSource,target:string|null,minutes:number,newId:string,action?:"move"|"resize"|"remove"):DailySpacing[];
 
 export function reconcileDailySpacing(previous:import("./organization.mjs").ScheduleState,next:import("./organization.mjs").ScheduleState,ids:string[],duration:(key:string)=>number,fill?:boolean):import("./organization.mjs").ScheduleState;
+
+export function openingMoveTargets(projected:import("./daily-alignment.mjs").DailyAlignment,source:OpenSpaceSource):string[];
+export function editBoundedOpenSpace(gaps:DailySpacing[],rows:WeekdayPlacement[],projected:import("./daily-alignment.mjs").DailyAlignment,source:OpenSpaceSource,target:string|null,minutes:number,newId:string):DailySpacing[];
