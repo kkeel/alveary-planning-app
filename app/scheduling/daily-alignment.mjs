@@ -185,3 +185,19 @@ export function dailyOrderPreview(input,review,optionId){
  const option=review.options.find(o=>o.id===optionId)??review.options[0];
  return {option,rows:(option?.rows??input.rows).filter(p=>ids.has(p.id)),studentIds:input.studentIds.filter(s=>participants.has(s))};
 }
+
+
+// Advisory only: use actual full-family aligned occurrences, not visual card
+// heights or a sum of each student's durations. A shared lesson is one session.
+// Partly guided/unspecified work has no defined direct-teaching interval.
+export function teacherGuidedOverlaps(aligned,guidanceForPlacement){
+ if(aligned.conflict||aligned.nodes.some(n=>n.unknown||n.start===null||n.end===null))return [];
+ const guided=aligned.nodes.filter(n=>n.placementIds.some(id=>guidanceForPlacement(id)==="Guided")&&n.end>n.start).sort((a,b)=>a.start-b.start);
+ const overlaps=[];
+ for(let i=0;i<guided.length;i++)for(let j=i+1;j<guided.length&&guided[j].start<guided[i].end;j++){
+  const first=guided[i],second=guided[j];
+  const minutes=Math.min(first.end,second.end)-Math.max(first.start,second.start);
+  if(minutes>0)overlaps.push({first,second,minutes});
+ }
+ return overlaps;
+}
