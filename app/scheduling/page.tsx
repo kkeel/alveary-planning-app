@@ -22,7 +22,7 @@ import DailyBoard from "./DailyBoard";
 import {openingMoveTargets,editBoundedOpenSpace,resetSpacing,reconcileDailySpacing,type OpenSpaceSource,type DailySpacing} from "./daily-spacing.mjs";
 import {moveDailyOccurrence,insertDailyOpening} from "./daily-movement.mjs";
 import {resolveDailyAlignment} from "./daily-alignment.mjs";
-import {AlignJustify,ListTree,GripVertical,Plus,Split} from "lucide-react";
+import {AlignJustify,ListTree,Plus,Split} from "lucide-react";
 import "./scheduling.css";
 
 type View="Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda";
@@ -661,7 +661,8 @@ export default function SchedulingPage(){
   const menuId="gap:"+gapKey(g),canMove=gapTargets(g).length>0,canRemove=!!(g.recordIds?.length||g.id);
   const fill=()=>{setPickerSearch("");setPickerNotice("");setPicker({day:g.day,section:g.section,studentId:g.studentId,opening:g});setEditing(null);};
   return <><div className={"sc-gap-controls"+(canMove?" is-movable":"")} draggable={canMove} onDragStart={e=>{if(!canMove){e.preventDefault();return;}e.stopPropagation();gapDrag.current=g;setGapDragging(true);setEditing(null);e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",gapKey(g));}} onDragEnd={()=>{gapDrag.current=null;setGapDragging(false);setDropTarget("");}}>
-   <button type="button" className="sc-inline-pref sc-gap-duration" draggable={canMove} disabled={!canMove&&!canRemove} title={canMove?"Drag or click to move open time":canRemove?"Open time options":"No other position before this combined lesson"} aria-label={gapLabel(g)+" open time"+(canMove?", move":canRemove?", options":"")} aria-expanded={canRemove?editing===menuId:undefined} onClick={e=>canRemove?showMenu(e,menuId):editGap(g,"move")}><GripVertical size={13} aria-hidden="true"/><span>{gapLabel(g)}</span></button>
+   <span className="sc-gap-grip" aria-hidden="true"/>
+   <button type="button" className="sc-inline-pref sc-gap-duration" draggable={canMove} disabled={!canMove&&!canRemove} title={canMove?"Drag or click to move open time":canRemove?"Open time options":"No other position before this combined lesson"} aria-label={gapLabel(g)+" open time"+(canMove?", move":canRemove?", options":"")} aria-expanded={canRemove?editing===menuId:undefined} onClick={e=>canRemove?showMenu(e,menuId):editGap(g,"move")}><span>{gapLabel(g)}</span></button>
    <button type="button" className="sc-inline-pref sc-gap-action" draggable={false} title="Add activity here" aria-label={"Add activity in "+gapLabel(g)+" opening"} onClick={fill}><Plus size={14} aria-hidden="true"/></button>
    <button type="button" className="sc-inline-pref sc-gap-action" draggable={false} disabled={!canMove||g.minutes<2} title={canMove&&g.minutes>=2?"Split open time":"No other position to split into"} aria-label={"Split "+gapLabel(g)+" opening"} onClick={()=>editGap(g,"split")}><Split size={14} aria-hidden="true"/></button>
   </div>
