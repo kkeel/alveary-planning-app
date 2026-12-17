@@ -16,3 +16,5 @@ export function reconcileDailySpacing(previous:import("./organization.mjs").Sche
 
 export function openingMoveTargets(projected:import("./daily-alignment.mjs").DailyAlignment,source:OpenSpaceSource):string[];
 export function editBoundedOpenSpace(gaps:DailySpacing[],rows:WeekdayPlacement[],projected:import("./daily-alignment.mjs").DailyAlignment,source:OpenSpaceSource,target:string|null,minutes:number,newId:string):DailySpacing[];
+
+export function openingSplitTargets(projected:import("./daily-alignment.mjs").DailyAlignment,source:OpenSpaceSource):{up:string|null;down:string|null};

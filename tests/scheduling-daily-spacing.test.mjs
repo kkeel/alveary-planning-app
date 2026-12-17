@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {intentKey,emptySchedule,dropWeekday,removeWeekday} from "../app/scheduling/organization.mjs";
 import {resolveDailyAlignment} from "../app/scheduling/daily-alignment.mjs";
-import {addSpacing,moveSpacing,resizeSpacing,splitSpacing,removeSpacing,resetSpacing,positionOpenSpace,openSpaceBlock,editOpenSpace,reconcileDailySpacing,openingMoveTargets,editBoundedOpenSpace} from "../app/scheduling/daily-spacing.mjs";
+import {addSpacing,moveSpacing,resizeSpacing,splitSpacing,removeSpacing,resetSpacing,positionOpenSpace,openSpaceBlock,editOpenSpace,reconcileDailySpacing,openingMoveTargets,openingSplitTargets,editBoundedOpenSpace} from "../app/scheduling/daily-spacing.mjs";
 import {insertDailyOpening,moveDailyOccurrence} from "../app/scheduling/daily-movement.mjs";
 const key=(name,s)=>intentKey(JSON.stringify([name,s]),"row");
 const p=(id,name,s)=>({id,key:key(name,s),day:"Monday",section:"Morning"});
@@ -202,3 +202,22 @@ const onlyShared=rows.filter(p=>p.id!=="h1");
 const noAlternative=run([],onlyShared);
 assert.deepEqual(openingMoveTargets(noAlternative,openSpaceBlock(h(noAlternative),"Monday","Morning","ha")),[]);
 console.log("Bounded opening movement: first/second segments, split and rejoin, cross-boundary rejection, legacy trailing and no-alternative cases passed");
+
+// Direction buttons select only the nearest insertion on either side and never
+// cross the next/previous combined occurrence.
+assert.deepEqual(openingSplitTargets(boundedProject([]),top),{up:"h-before",down:null});
+assert.deepEqual(openingSplitTargets(boundedProject(shifted),openingAt(shifted,"h-before")),{up:null,down:"h-art1"});
+assert.deepEqual(openingSplitTargets(boundedProject([]),{...top,minutes:1}),{up:null,down:null});
+assert.deepEqual(openingSplitTargets(boundedProject(legacyTail),openingAt(legacyTail,null)),{up:null,down:null});
+assert.deepEqual(openingSplitTargets(noAlternative,openSpaceBlock(h(noAlternative),"Monday","Morning","ha")),{up:null,down:null});
+const middleRows=[p("t-m","math","t"),p("t-art","art","t"),p("h-one","copy","h"),p("h-two","copy","h"),p("h-three","copy","h"),p("h-four","copy","h"),p("h-art","art","h")];
+const middleRecords=[gap("middle","h-two",20)];
+const middleProject=run(middleRecords,middleRows);
+const middle=openSpaceBlock(h(middleProject),"Monday","Morning","h-two");
+const directions=openingSplitTargets(middleProject,middle);
+assert.deepEqual(directions,{up:"h-one",down:"h-three"});
+const downSplit=editBoundedOpenSpace(middleRecords,middleRows,middleProject,middle,directions.down,10,"down");
+assert.equal(openSpaceBlock(h(run(downSplit,middleRows)),"Monday","Morning","h-two").minutes,10);
+assert.equal(openSpaceBlock(h(run(downSplit,middleRows)),"Monday","Morning","h-three").minutes,10);
+assert.equal(shared(run(downSplit,middleRows)).start,90);
+console.log("Directional splits: nearest options above/below, boundary restrictions and retained alignment passed");

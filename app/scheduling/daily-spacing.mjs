@@ -153,3 +153,16 @@ export function editBoundedOpenSpace(gaps,rows,projected,source,target,minutes,n
  if(minutes>current.minutes)return gaps;
  return editOpenSpace(gaps,rows,current,target,minutes,newId);
 }
+
+// Split one part to the closest eligible insertion point in either direction.
+// Targets are derived from the same boundary guard used for dragging.
+export function openingSplitTargets(projected,source){
+ const targets=openingMoveTargets(projected,source);
+ if(source.minutes<2||!targets.length)return {up:null,down:null};
+ const rows=projected.lanes.find(l=>l.studentId===source.studentId).activities;
+ const at=rows.findIndex(a=>a.placementId===source.beforePlacementId);
+ const eligible=new Set(targets);
+ const up=rows.slice(0,at).reverse().find(a=>eligible.has(a.placementId))?.placementId??null;
+ const down=rows.slice(at+1).find(a=>eligible.has(a.placementId))?.placementId??null;
+ return {up,down};
+}

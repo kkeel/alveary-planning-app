@@ -19,7 +19,7 @@ import WeekdayQuickAdd from "./WeekdayQuickAdd";
 import {deskBatches,placementPattern,combinedOccurrenceIds,type Batch} from "./desk-groups.mjs";
 import {orderStudents,moveStudent} from "./student-order.mjs";
 import DailyBoard from "./DailyBoard";
-import {openingMoveTargets,editBoundedOpenSpace,resetSpacing,reconcileDailySpacing,type OpenSpaceSource,type DailySpacing} from "./daily-spacing.mjs";
+import {openingMoveTargets,openingSplitTargets,editBoundedOpenSpace,resetSpacing,reconcileDailySpacing,type OpenSpaceSource,type DailySpacing} from "./daily-spacing.mjs";
 import {moveDailyOccurrence,insertDailyOpening} from "./daily-movement.mjs";
 import {resolveDailyAlignment} from "./daily-alignment.mjs";
 import {AlignJustify,ListTree,Plus,Split} from "lucide-react";
@@ -144,7 +144,7 @@ export default function SchedulingPage(){
   return ()=>cancelAnimationFrame(frame);
  },[editing,loopMenuStage]);
  const menuRef=useRef<HTMLDivElement|null>(null);
- useEffect(()=>{if(!editing)return;const close=(e:PointerEvent)=>{if(roster&&(e.target as Element)?.closest?.(".floating-choice-menu"))return;if(!menuRef.current?.contains(e.target as Node)&&!(e.target as Element)?.closest?.(".sc-more"))setEditing(null);};const key=(e:KeyboardEvent)=>{
+ useEffect(()=>{if(!editing)return;const close=(e:PointerEvent)=>{if(roster&&(e.target as Element)?.closest?.(".floating-choice-menu"))return;if(!menuRef.current?.contains(e.target as Node)&&!(e.target as Element)?.closest?.(".sc-more,.sc-gap-split-trigger"))setEditing(null);};const key=(e:KeyboardEvent)=>{
    if(e.key!=="Escape"||document.querySelector(".floating-choice-menu:not(.sc-card-roster)"))return;
    if(roster){setRoster(null);setLoopMenuStage("main");}
    else if(loopMenuStage!=="main")setLoopMenuStage("main");
@@ -160,7 +160,8 @@ export default function SchedulingPage(){
  const [dailyMoveNotice,setDailyMoveNotice]=useState("");
  const gapDrag=useRef<OpenSpaceSource|null>(null);
  const [gapDragging,setGapDragging]=useState(false);
- const [gapEditor,setGapEditor]=useState<{source:OpenSpaceSource;action:"move"|"split";target:string;minutes:string}|null>(null);
+ const [gapEditor,setGapEditor]=useState<{source:OpenSpaceSource;target:string}|null>(null);
+ const [splitMinutes,setSplitMinutes]=useState("");
 
  useEffect(()=>{if(!editing)setRoster(null);},[editing]);
  useEffect(()=>{
@@ -305,7 +306,7 @@ export default function SchedulingPage(){
  function showMenu(e:MouseEvent<HTMLButtonElement>,id:string){
   setRoster(null);
   cardAnchor.current=e.currentTarget.closest(".sc-tile-top")?e.currentTarget:null;
-  document.querySelectorAll<HTMLDetailsElement>(".sc-page details[open]").forEach(d=>d.open=false);if(editing===id){setEditing(null);return;}setLoopMenuStage("main");setLoopMoveAmount("all");const r=e.currentTarget.getBoundingClientRect(),width=Math.min(id==="settings"||id.startsWith("day:")?300:e.currentTarget.closest(".sc-tile-top")?260:220,window.innerWidth-16);const color=getComputedStyle(e.currentTarget).getPropertyValue("--sc-subject").trim();setMenuPosition({left:Math.max(8,Math.min(window.innerWidth-width-8,r.left)),top:Math.max(8,Math.min(window.innerHeight-(cardAnchor.current?360:100),r.bottom+4)),width,color});setEditing(id);}
+  document.querySelectorAll<HTMLDetailsElement>(".sc-page details[open]").forEach(d=>d.open=false);if(editing===id){setEditing(null);return;}setLoopMenuStage("main");setLoopMoveAmount("all");const r=e.currentTarget.getBoundingClientRect(),width=Math.min(id.startsWith("gap-split:")?148:id==="settings"||id.startsWith("day:")?300:e.currentTarget.closest(".sc-tile-top")?260:220,window.innerWidth-16);const color=getComputedStyle(e.currentTarget).getPropertyValue("--sc-subject").trim();setMenuPosition({left:Math.max(8,Math.min(window.innerWidth-width-8,r.left)),top:Math.max(8,Math.min(window.innerHeight-(cardAnchor.current?360:100),r.bottom+4)),width,color});setEditing(id);}
  function menu(children:ReactNode){return createPortal(<div className="sc-page sc-floating-root"><div ref={menuRef} className="sc-popover" style={{top:menuPosition.top,left:menuPosition.left,width:menuPosition.width,maxHeight:"calc(100dvh - "+(menuPosition.top+8)+"px)",...(menuPosition.color?{"--sc-subject":menuPosition.color}:{})} as CSSProperties}>{children}</div></div>,document.body);}
 
  function slot(target:string,valid:boolean,onDrop:(e:DragEvent)=>void){return <div aria-hidden="true" className={"sc-drop-slot"+(dragging&&valid?" sc-slot-ready":"")+(dropTarget===target&&valid?" sc-slot-active":"")} onDragOver={e=>{if(!panelDrag)targetOver(e,target,valid);}} onDragLeave={()=>setDropTarget(v=>v===target?"":v)} onDrop={onDrop}/>;}
@@ -614,16 +615,17 @@ export default function SchedulingPage(){
   const batches=[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,s));
   return resolveDailyAlignment({rows,studentIds:orderedStudents.map(p=>p.id),batches,day:source.day,section:source.section,duration:k=>s.intentions[k]?.minutes??lookup.get(k)?.r.minutes??0,spacing:s.dailySpacing});
  }
- function gapTargets(source:OpenSpaceSource){
+ function gapProjection(source:OpenSpaceSource){
   const key=JSON.stringify([source.day,source.section]);
   let projected=gapProjections.get(key);
   if(!projected){projected=projectGap(source,state);gapProjections.set(key,projected);}
-  return openingMoveTargets(projected,source);
+  return projected;
  }
- function editGap(source:OpenSpaceSource,action:"move"|"split"){
+ function gapTargets(source:OpenSpaceSource){return openingMoveTargets(gapProjection(source),source);}
+ function editGap(source:OpenSpaceSource){
   const targets=gapTargets(source);
-  if(!targets.length||action==="split"&&source.minutes<2)return;
-  setGapEditor({source,action,target:targets[0],minutes:String(action==="split"?Math.max(1,Math.floor(source.minutes/2)):source.minutes)});
+  if(!targets.length)return;
+  setGapEditor({source,target:targets[0]});
   setEditing(null);
  }
  function moveGap(source:OpenSpaceSource,target:string,minutes:number){
@@ -636,37 +638,43 @@ export default function SchedulingPage(){
  }
  function applyGapEditor(){
   if(!gapEditor)return;
-  const {source,action,target}=gapEditor,minutes=Number(gapEditor.minutes);
-  if(!gapTargets(source).includes(target)||!Number.isInteger(minutes)||minutes<1||minutes>source.minutes||action==="split"&&minutes>=source.minutes)return;
-  moveGap(source,target,minutes);
+  const {source,target}=gapEditor;
+  if(!gapTargets(source).includes(target))return;
+  moveGap(source,target,source.minutes);
   setGapEditor(null);setEditing(null);
  }
  function gapEditorPanel(){
   if(!gapEditor)return null;
-  const {source,action,target,minutes}=gapEditor;
+  const {source,target}=gapEditor;
   const targets=gapTargets(source);
-  const valid=targets.includes(target)&&Number.isInteger(Number(minutes))&&Number(minutes)>0&&Number(minutes)<=source.minutes&&(action!=="split"||Number(minutes)<source.minutes);
+  const valid=targets.includes(target);
   const person=orderedStudents.find(s=>s.id===source.studentId)?.displayName??"Student";
   const rows=dayRows(state,source.day,source.section,source.studentId).filter(p=>targets.includes(p.id));
   return <div className="sc-modal-shade" onClick={()=>setGapEditor(null)}><section role="dialog" aria-modal="true" aria-label="Edit open time" className="sc-gap-editor" onClick={e=>e.stopPropagation()}>
-   <div className="sc-view-heading"><h2>{action==="split"?"Split "+gapLabel(source):"Move "+gapLabel(source)}</h2><button type="button" aria-label="Close open time editor" onClick={()=>setGapEditor(null)}>×</button></div>
+   <div className="sc-view-heading"><h2>{"Move "+gapLabel(source)}</h2><button type="button" aria-label="Close open time editor" onClick={()=>setGapEditor(null)}>×</button></div>
    <small>{person} · {source.day} · {source.section}</small>
-   {action==="split"&&<label>Minutes to move<input type="number" min={1} max={source.minutes-1} value={minutes} onChange={e=>setGapEditor(v=>v?{...v,minutes:e.target.value}:v)}/></label>}
    <label>Position<select value={target} onChange={e=>setGapEditor(v=>v?{...v,target:e.target.value}:v)}>{rows.map(p=><option key={p.id} value={p.id}>Before {titleFor(p.key)}</option>)}</select></label>
    <small>Open time stays within the same stretch before or between combined lessons.</small>
    <button type="button" disabled={!valid} onClick={applyGapEditor}>Apply</button>
   </section></div>;
  }
  function gapControl(g:OpenSpaceSource){
-  const menuId="gap:"+gapKey(g),canMove=gapTargets(g).length>0,canRemove=!!(g.recordIds?.length||g.id);
+  const menuId="gap:"+gapKey(g),splitId="gap-split:"+gapKey(g),canMove=gapTargets(g).length>0,canRemove=!!(g.recordIds?.length||g.id);
+  const split=openingSplitTargets(gapProjection(g),g),canSplit=!!(split.up||split.down),amount=Number(splitMinutes),validSplit=Number.isInteger(amount)&&amount>=1&&amount<g.minutes;
+  const applySplit=(target:string)=>{if(!validSplit||![split.up,split.down].includes(target))return;moveGap(g,target,amount);setEditing(null);};
   const fill=()=>{setPickerSearch("");setPickerNotice("");setPicker({day:g.day,section:g.section,studentId:g.studentId,opening:g});setEditing(null);};
   return <><div className={"sc-gap-controls"+(canMove?" is-movable":"")} draggable={canMove} onDragStart={e=>{if(!canMove){e.preventDefault();return;}e.stopPropagation();gapDrag.current=g;setGapDragging(true);setEditing(null);e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",gapKey(g));}} onDragEnd={()=>{gapDrag.current=null;setGapDragging(false);setDropTarget("");}}>
    {canMove&&<span className="sc-grip sc-gap-grip" aria-hidden="true">{("⠿\n").repeat(Math.max(12,Math.ceil(g.minutes/2)))}</span>}
-   <button type="button" className="sc-inline-pref sc-gap-duration" draggable={canMove} disabled={!canMove&&!canRemove} title={canMove?"Drag or click to move open time":canRemove?"Open time options":"No other position before this combined lesson"} aria-label={gapLabel(g)+" open time"+(canMove?", move":canRemove?", options":"")} aria-expanded={canRemove?editing===menuId:undefined} onClick={e=>canRemove?showMenu(e,menuId):editGap(g,"move")}><span>{gapLabel(g)}</span></button>
+   <button type="button" className="sc-inline-pref sc-gap-duration" draggable={canMove} disabled={!canMove&&!canRemove} title={canMove?"Drag or click to move open time":canRemove?"Open time options":"No other position before this combined lesson"} aria-label={gapLabel(g)+" open time"+(canMove?", move":canRemove?", options":"")} aria-expanded={canRemove?editing===menuId:undefined} onClick={e=>canRemove?showMenu(e,menuId):editGap(g)}><span>{gapLabel(g)}</span></button>
    <button type="button" className="sc-inline-pref sc-gap-action" draggable={false} title="Add activity here" aria-label={"Add activity in "+gapLabel(g)+" opening"} onClick={fill}><Plus size={11} aria-hidden="true"/></button>
-   {canMove&&g.minutes>=2&&<button type="button" className="sc-inline-pref sc-gap-action" draggable={false} title="Split open time" aria-label={"Split "+gapLabel(g)+" opening"} onClick={()=>editGap(g,"split")}><Split size={11} aria-hidden="true"/></button>}
+   {canSplit&&<button type="button" className="sc-inline-pref sc-gap-action sc-gap-split-trigger" draggable={false} title="Split open time" aria-label={"Split "+gapLabel(g)+" opening"} aria-expanded={editing===splitId} onClick={e=>{setSplitMinutes(String(Math.max(1,Math.floor(g.minutes/2))));showMenu(e,splitId);}}><Split size={11} aria-hidden="true"/></button>}
   </div>
-   {canRemove&&editing===menuId&&menu(<div className="sc-inline-menu"><strong>{gapLabel(g)}</strong>{canMove&&<button type="button" onClick={()=>editGap(g,"move")}>Move open time</button>}<button type="button" onClick={()=>{setState(s=>({...s,dailySpacing:(s.dailySpacing??[]).filter(x=>!(g.recordIds??[g.id]).includes(x.id))}));setEditing(null);}}>Remove opening</button><small>Any time needed to align combined lessons will remain.</small></div>)}</>;
+   {canSplit&&editing===splitId&&menu(<div className="sc-gap-split-popover" role="group" aria-label={"Split "+gapLabel(g)+" opening"}>
+    <input autoFocus type="number" min={1} max={g.minutes-1} step={1} value={splitMinutes} aria-label="Minutes to move" onChange={e=>setSplitMinutes(e.target.value)}/><span>min</span>
+    {split.up&&<button type="button" disabled={!validSplit} title="Move split time up" aria-label="Move split time up" onClick={()=>applySplit(split.up!)}><ArrowUp size={15} aria-hidden="true"/></button>}
+    {split.down&&<button type="button" disabled={!validSplit} title="Move split time down" aria-label="Move split time down" onClick={()=>applySplit(split.down!)}><ArrowDown size={15} aria-hidden="true"/></button>}
+   </div>)}
+   {canRemove&&editing===menuId&&menu(<div className="sc-inline-menu"><strong>{gapLabel(g)}</strong>{canMove&&<button type="button" onClick={()=>editGap(g)}>Move open time</button>}<button type="button" onClick={()=>{setState(s=>({...s,dailySpacing:(s.dailySpacing??[]).filter(x=>!(g.recordIds??[g.id]).includes(x.id))}));setEditing(null);}}>Remove opening</button><small>Any time needed to align combined lessons will remain.</small></div>)}</>;
  }
  function spacingControls(day:string,section:string,sid:string,unresolved:DailySpacing[]){
   if(!unresolved.length)return null;
