@@ -120,3 +120,10 @@ assert.match(pageSource,/teacherOverlapsFor\(day,section\).filter/);
 assert.match(cssSource,/\.sc-teacher-overlap\[open\]\+\.sc-daily-period \.sc-tile.is-teacher-overlap/);
 assert.match(cssSource,/\.sc-day-zone:has\(>\.sc-teacher-overlap\[open\]\)/);
 console.log("Default guidance/arrangement and disclosure-scoped live card outlines verified");
+
+assert.match(pageSource,/overlaps=overlaps.filter\(o=>!dismissedTeacherOverlaps.has\(teacherOverlapKey\(day,section,o\)\)\)/);
+assert.match(pageSource,/teacherOverlapMinutes\(relevant\)/);
+assert.match(pageSource,/setDismissedTeacherOverlaps\(old=>new Set\(\[\.\.\.old,\.\.\.relevant.map\(o=>teacherOverlapKey\(day,section,o\)\)\]\)\)/);
+assert.match(pageSource,/className="sc-teacher-dismiss"/);
+assert.doesNotMatch(pageSource,/className="sc-teacher-overlap-pair"/);
+console.log("Teacher review shows a concise duration and dismisses only the relevant overlap pairs");
