@@ -1022,7 +1022,14 @@
 .sc-page .sc-daily-gap button.sc-gap-duration {display:inline-flex;align-items:center;gap:3px;line-height:1.2;padding:1px 3px;min-height:20px;color:#666d66}
 .sc-page .sc-daily-gap .is-movable button.sc-gap-duration {cursor:grab}
 .sc-page .sc-daily-gap button.sc-gap-duration:disabled {opacity:1;cursor:default}
-.sc-page .sc-daily-gap button.sc-gap-duration:disabled svg {opacity:.45}
 .sc-page .sc-daily-gap button.sc-gap-action {display:inline-flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;padding:0;color:#596e5e}
 .sc-page .sc-daily-gap button.sc-gap-action:disabled {opacity:.4;cursor:default}
 .sc-daily-gap:has(.sc-slot-ready) .sc-gap-controls,.sc-daily-gap:has(.sc-slot-ready) .sc-gap-controls * {pointer-events:none}
+
+/* The opening's drag grip follows its full left edge, like a card rail.
+   Keep the central duration and action buttons in their existing positions. */
+.sc-daily-gap .sc-gap-grip {position:absolute;inset:2px auto 2px 2px;width:16px;border-radius:3px;color:#666d66;opacity:.4}
+.sc-daily-gap .sc-gap-grip::after {content:"";position:absolute;inset:2px 4px;background-image:radial-gradient(circle,currentColor 1px,transparent 1.2px);background-size:4px 5px;background-position:center;pointer-events:none}
+.sc-daily-gap .is-movable .sc-gap-grip {opacity:.9;cursor:grab}
+.sc-daily-gap .is-movable .sc-gap-grip:hover {background:#e5e8e5;color:#262b26}
+.sc-daily-gap .is-movable:active .sc-gap-grip {cursor:grabbing}
