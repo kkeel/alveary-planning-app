@@ -1056,11 +1056,18 @@
 .sc-order-review-panel {background:var(--surface);border:1px solid var(--line);border-radius:7px;box-shadow:0 12px 48px #282c2830;padding:20px;width:min(640px,100%);max-height:85vh;overflow:auto;display:grid;gap:12px}
 .sc-order-review-panel .sc-view-heading {justify-content:space-between;align-items:center;margin-bottom:0}
 .sc-order-review-panel p {margin:0}
-.sc-order-review-lanes {display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
-.sc-order-review-lane {display:grid;align-content:start;gap:6px;border:1px solid var(--line);border-radius:4px;padding:9px;min-width:0}
-.sc-order-review-lesson {border:1px solid var(--line);border-radius:3px;padding:6px 8px;font-size:12px;background:color-mix(in srgb,var(--sage-light) 25%,var(--surface));overflow-wrap:anywhere}
-.sc-order-review-options {display:grid;gap:6px}
-.sc-page .sc-order-review-options button {display:flex;align-items:center;text-align:left;gap:8px;padding:8px;min-width:0}
-.sc-order-review-options button span {flex:1;min-width:0;overflow-wrap:anywhere}
-.sc-order-review-options button svg {flex:none}
-.sc-order-review-options small {display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.sc-order-review-panel {width:min(950px,100%);box-sizing:border-box}
+.sc-review-preview-heading {display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sc-review-preview-heading small,.sc-review-change-note small {color:var(--muted);font-size:11px}
+.sc-order-review-panel .sc-board-scroll {min-width:0}
+.sc-order-review-panel .sc-board-scroll>.sc-board {--sc-column-min:185px}
+.sc-order-review-panel .sc-daily-cell {margin-bottom:6px}
+.sc-order-review-panel .sc-day-zone .sc-tile {margin-bottom:5px}
+.sc-review-preview-card .sc-card-footer {justify-content:flex-start}
+.sc-review-preview-card .sc-card-footer>.sc-inline-pref {color:var(--muted)}
+.sc-review-change-note {display:grid;gap:3px;background:color-mix(in srgb,var(--sage-light) 28%,var(--surface));border:1px solid var(--line);border-radius:4px;padding:9px 12px;font-size:12px}
+.sc-review-alternative {display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;min-width:0}
+.sc-review-alternative select {flex:1;min-width:0;max-width:100%}
+.sc-review-actions {display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.sc-page button.sc-review-apply {background:var(--sage);color:var(--surface);border-color:var(--sage)}
+.sc-page button.sc-review-apply:hover:not(:disabled),.sc-page button.sc-review-apply:focus-visible {background:var(--ink);border-color:var(--ink);color:var(--surface)}
