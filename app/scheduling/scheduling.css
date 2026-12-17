@@ -1048,10 +1048,14 @@
 
 
 /* Order review is contextual; keep the existing board warning compact. */
-.sc-page .sc-order-review-trigger {display:inline-flex;align-items:center;gap:5px;margin-left:8px;padding:3px 6px;font-size:12px;color:var(--sage);border:0;background:transparent;cursor:pointer}
-.sc-page button.sc-order-review-trigger:hover:not(:disabled),.sc-page button.sc-order-review-trigger:focus-visible {background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
-.sc-quick-order-review {padding:3px 0;text-align:center}
-.sc-quick-order-review .sc-order-review-trigger {margin-left:0}
+.sc-page button.sc-order-review-trigger {grid-column:1/-1;display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;margin:0;padding:8px 11px;text-align:left;font-size:12px;line-height:1.35;color:#735224;border:1px solid #d9c5a2;border-radius:4px;background:#f7efe0;cursor:pointer}
+.sc-page button.sc-order-review-trigger:hover:not(:disabled),.sc-page button.sc-order-review-trigger:focus-visible {background:#f1e4ca;color:#5d411b;border-color:#b89b69}
+.sc-page button.sc-order-review-trigger:focus-visible {outline:2px solid #8d6b37;outline-offset:2px}
+.sc-order-review-trigger>svg,.sc-order-review-action svg {flex:none}
+.sc-order-review-message {flex:1;min-width:0;font-weight:600}
+.sc-order-review-action {display:flex;align-items:center;gap:4px;flex:none;font-weight:500}
+.sc-quick-order-review {padding:3px 0}
+.sc-quick-order-review .sc-order-review-trigger {padding:6px;gap:4px;font-size:11px}
 .sc-order-review-shade {z-index:1250}
 .sc-order-review-panel {background:var(--surface);border:1px solid var(--line);border-radius:7px;box-shadow:0 12px 48px #282c2830;padding:20px;width:min(640px,100%);max-height:85vh;overflow:auto;display:grid;gap:12px}
 .sc-order-review-panel .sc-view-heading {justify-content:space-between;align-items:center;margin-bottom:0}
