@@ -88,3 +88,13 @@ assert.match(pageSource,/onClick=\{\(\)=>applyOrderReview\(suggestion.id\)\}>App
 assert.match(boardSource,/props.previewSection\?period\(props.previewSection\):/);
 assert.match(boardSource,/!props.previewSection&&aligned.lanes.flatMap/);
 console.log("Review preview reuses the Daily board and applies only on confirmation");
+
+assert.match(pageSource,/<button type="button" className="sc-order-review-trigger" aria-label=/);
+assert.match(pageSource,/sc-order-review-message/);
+assert.match(pageSource,/sc-order-review-action/);
+assert.match(pageSource,/orderReviewButton\(d,section,true\)/);
+assert.match(boardSource,/hiddenConflict&&props.reviewOrder\(section\)/);
+assert.doesNotMatch(boardSource,/sc-daily-layout-note[^\n]*props.reviewOrder/);
+const cssSource=readFileSync(new URL("../app/scheduling/scheduling.css",import.meta.url),"utf8");
+assert.match(cssSource,/button.sc-order-review-trigger \{grid-column:1\/-1;display:flex;[^}]*width:100%/);
+console.log("The whole conflict notice is a native full-width button; unknown-time notes remain separate");
