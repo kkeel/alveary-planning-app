@@ -221,6 +221,13 @@
 .sc-student-intent>span {white-space:normal;font-size:10px;max-width:85px}
 .sc-desk-line .sc-summary {flex-basis:130px}
 .sc-desk-line .sc-summary small {font-variant-numeric:tabular-nums;min-width:25px;text-align:right}
+/* Conflict visibility belongs to the scheduling desk; wrap on narrow screens. */
+.sc-desk-toggles {display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap}
+.sc-tile.is-cross-lane-overlap {outline:3px solid #3d5945;outline-offset:1px}
+@media print {
+ .sc-teacher-overlap,.sc-quick-order-review,.sc-order-review-trigger {display:none!important}
+ .sc-tile.is-cross-lane-overlap,.sc-tile.is-teacher-overlap {outline:none!important}
+}
 .sc-completed-toggle {display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);margin:5px 0}
 .sc-picker-entry>select {margin:0 9px 5px;max-width:calc(100% - 18px);font-size:11px}
 .sc-look-hint {margin-top:-8px}
