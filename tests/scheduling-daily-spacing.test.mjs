@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {intentKey,emptySchedule,dropWeekday,removeWeekday} from "../app/scheduling/organization.mjs";
 import {resolveDailyAlignment} from "../app/scheduling/daily-alignment.mjs";
-import {addSpacing,moveSpacing,resizeSpacing,splitSpacing,removeSpacing,resetSpacing,positionOpenSpace,openSpaceBlock,editOpenSpace,reconcileDailySpacing} from "../app/scheduling/daily-spacing.mjs";
+import {addSpacing,moveSpacing,resizeSpacing,splitSpacing,removeSpacing,resetSpacing,positionOpenSpace,openSpaceBlock,editOpenSpace,reconcileDailySpacing,openingMoveTargets,editBoundedOpenSpace} from "../app/scheduling/daily-spacing.mjs";
 import {insertDailyOpening,moveDailyOccurrence} from "../app/scheduling/daily-movement.mjs";
 const key=(name,s)=>intentKey(JSON.stringify([name,s]),"row");
 const p=(id,name,s)=>({id,key:key(name,s),day:"Monday",section:"Morning"});
@@ -169,3 +169,36 @@ const repeated={...sharedGaps,weekday:[...rows,...pair.map(p=>({...p,day:"Monday
 const rejected=insertDailyOpening(repeated,[{id:"extra-song",key:sharedKeys[1]}],combinedOptions);
 assert.equal(rejected.state,repeated);
 assert.match(rejected.reason,/repeated/);
+
+// Moving and splitting must remain within the stretch ending at the same
+// combined occurrence, even when the student filter hides other participants.
+const boundedRows=[
+ p("t-before","math","t"),p("t-art1","art","t"),p("t-between","math","t"),p("t-art2","art","t"),p("t-after","math","t"),
+ p("h-before","copy","h"),p("h-art1","art","h"),p("h-between","copy","h"),p("h-art2","art","h"),p("h-after","copy","h")
+];
+const boundedProject=spacing=>run(spacing,boundedRows);
+const openingAt=(spacing,anchor)=>openSpaceBlock(h(boundedProject(spacing)),"Monday","Morning",anchor);
+const top=openingAt([],"h-art1");
+assert.equal(top.minutes,80);
+assert.deepEqual(openingMoveTargets(boundedProject([]),top),["h-before"]);
+assert.deepEqual(openingMoveTargets(boundedProject([]),openingAt([],"h-art2")),["h-between"]);
+for(const target of ["h-between","h-art2","h-after","t-before",null]){
+ const records=[];
+ assert.equal(editBoundedOpenSpace(records,boundedRows,boundedProject(records),top,target,20,"invalid"),records);
+}
+const shifted=editBoundedOpenSpace([],boundedRows,boundedProject([]),top,"h-before",30,"bounded-split");
+assert.equal(openingAt(shifted,"h-before").minutes,30);
+assert.equal(openingAt(shifted,"h-art1").minutes,50);
+assert.equal(shared(boundedProject(shifted)).start,90);
+assert.deepEqual(openingMoveTargets(boundedProject(shifted),openingAt(shifted,"h-before")),["h-art1"]);
+const joined=editBoundedOpenSpace(shifted,boundedRows,boundedProject(shifted),openingAt(shifted,"h-before"),"h-art1",30,"bounded-join");
+assert.equal(openingAt(joined,"h-art1").minutes,80);
+assert.equal(openingAt(joined,"h-before").minutes,0);
+const legacyTail=[gap("old-tail",null,20)];
+assert.deepEqual(openingMoveTargets(boundedProject(legacyTail),openingAt(legacyTail,null)),[]);
+const afterLast=[gap("old-after","h-after",10)];
+assert.deepEqual(openingMoveTargets(boundedProject(afterLast),openingAt(afterLast,"h-after")),[]);
+const onlyShared=rows.filter(p=>p.id!=="h1");
+const noAlternative=run([],onlyShared);
+assert.deepEqual(openingMoveTargets(noAlternative,openSpaceBlock(h(noAlternative),"Monday","Morning","ha")),[]);
+console.log("Bounded opening movement: first/second segments, split and rejoin, cross-boundary rejection, legacy trailing and no-alternative cases passed");
