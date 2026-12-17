@@ -13,6 +13,7 @@ type Props={
  card:(placement:WeekdayPlacement,studentId:string,sharedNames?:string[])=>ReactNode;
  fallback:(section:string,studentId:string)=>ReactNode;
  reviewOrder:(section:string)=>ReactNode;
+ teacherReview?:(section:string)=>ReactNode;
  hasHiddenOrderConflict:(section:string)=>boolean;
  add:(section:string,studentId:string)=>ReactNode;
  dropSlot:(section:string,studentId:string,beforeId?:string)=>ReactNode;
@@ -41,7 +42,7 @@ export default function DailyBoard(props:Props){
   const line=(time:number)=>boundaries.indexOf(time)+2;
   const finalRow=tracks.length+2;
   const gridStyle=(col:number,endCol:number,start:number,end:number):CSSProperties=>({gridColumn:(col+1)+" / "+(endCol+1),gridRow:line(start)+" / "+line(end)});
-  return <>{hiddenConflict&&props.reviewOrder(section)}<div className="sc-daily-period" style={{gridTemplateColumns:"repeat("+Math.max(1,students.length)+",minmax(0,1fr))",gridTemplateRows:["auto",...tracks.map(h=>"minmax("+h+"px,auto)"),"auto"].join(" ")}}>
+  return <>{hiddenConflict&&props.reviewOrder(section)}{!props.previewSection&&props.teacherReview?.(section)}<div className="sc-daily-period" style={{gridTemplateColumns:"repeat("+Math.max(1,students.length)+",minmax(0,1fr))",gridTemplateRows:["auto",...tracks.map(h=>"minmax("+h+"px,auto)"),"auto"].join(" ")}}>
    {aligned.lanes.map((lane,i)=><div key={"lane:"+lane.studentId} className="sc-daily-lane-bg" style={{gridColumn:i+1,gridRow:"1 / "+(finalRow+1)}}/>)}
    {aligned.lanes.map((lane,i)=><div key={"total:"+lane.studentId} className="sc-section-total sc-daily-total" style={{gridColumn:i+1,gridRow:1}}><span className="sr-only">{section}</span><strong>{timeLabel(lane.scheduledMinutes)}</strong></div>)}
    {!props.previewSection&&aligned.lanes.flatMap((lane,i)=>{
