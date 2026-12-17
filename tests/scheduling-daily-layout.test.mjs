@@ -64,3 +64,8 @@ assert.match(pageSource,/gapDrop=\{\(section,sid,beforeId\)=>dailySlot\(d,sectio
 assert.match(pageSource,/splitId="gap-split:"\+scope\+":"\+gapKey\(g\)/);
 assert.match(pageSource,/\{!week&&dailyDensityControls\(\)\}/);
 console.log("Quick Look uses the shared family-day board, individual week and scoped opening controls");
+
+assert.match(pageSource,/scope==="quick"\?laneOpenings\(gapProjection\(\{day:d,section\}\),d,section,studentId\):\[\]/);
+assert.match(pageSource,/byAnchor\.has\(p.id\)&&quickWeekOpening\(byAnchor\.get\(p.id\)!\)/);
+assert.match(pageSource,/dropDay\(e,g.day,g.section,g.studentId,g.beforePlacementId\?\?undefined,true\)/);
+console.log("Weekly openings are scoped to the student Quick Look only");
