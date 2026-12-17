@@ -2,7 +2,7 @@
 import {useMemo,useState,useRef,useEffect,type DragEvent,type CSSProperties,type ReactNode,type MouseEvent} from "react";
 import {useCurriculum} from "../components/CurriculumProvider";
 import {useDemoPlan} from "../components/DemoPlanContext";
-import {resolveActivities,type Activity} from "./activity-resolver.mjs";
+import {resolveActivities,resolveCustomActivities,type Activity,type CustomActivity} from "./activity-resolver.mjs";
 import {weekdays as defaultWeekdays,allDays,sections,dailyWorkId,studentForKey,dropWeekday,emptySchedule,intentKey,changeIntent,recommendedGuidance,effectiveGuidance,type Guidance,addWeekday,moveWeekday,removeWeekday,reorderWeekday,addLoop,loopAllows,toggleDailyWork,colorLoop,allocateLoopInstances,remainingLoopInstances,groupLoopInstances,moveLoopInstances,removeLoopEntry,dayRows,loopRows,type WeekdayPlacement,type LoopEntry,type Intent} from "./organization.mjs";
 import {subjectColor,subjectColors} from "../courses/legacy-subject-colors.mjs";
 import CardArrangement from "./CardArrangement";
@@ -44,7 +44,7 @@ const id=()=>crypto.randomUUID();
 
 export default function SchedulingPage(){
  const {courses:catalog}=useCurriculum(),plan=useDemoPlan();
- const {activities,issues}=useMemo(()=>resolveActivities(catalog,plan),[catalog,plan]);
+ const {activities:curriculumActivities,issues}=useMemo(()=>resolveActivities(catalog,plan),[catalog,plan]);
  const pageRef=useRef<HTMLDivElement>(null);
  const toolbarRef=useRef<HTMLDivElement>(null);
  const formatMenuRef=useRef<HTMLDetailsElement>(null);
@@ -77,6 +77,7 @@ export default function SchedulingPage(){
  const [enabledDays,setEnabledDays]=useState<string[]>(defaultWeekdays);
  const [hiddenDays,setHiddenDays]=useState<string[]>([]);
  const [desk,setDesk]=useState(true),[choices,setChoices]=useState<Record<string,string>>({}),[practice,setState]=useState(emptySchedule);
+ const activities=useMemo(()=>[...curriculumActivities,...resolveCustomActivities(practice.customActivities??[],plan.students)],[curriculumActivities,practice.customActivities,plan.students]);
  const [pinned,setPinned]=useState<Activity[]|null>(null);
  const [activeBatch,setActiveBatch]=useState("");
  const schoolDays=allDays.filter(d=>enabledDays.includes(d));
@@ -126,6 +127,8 @@ export default function SchedulingPage(){
  const [picker,setPicker]=useState<{day?:string;section?:string;loopId?:string;studentId:string;opening?:OpenSpaceSource}|null>(null);
  const [pickerSearch,setPickerSearch]=useState("");
  const [pickerNotice,setPickerNotice]=useState("");
+ const [customDraft,setCustomDraft]=useState<{title:string;minutes:string;guidance:Guidance}|null>(null);
+ useEffect(()=>{setCustomDraft(null);},[picker]);
 
 
  const brandPalette:[string,string[]][]=[["Dark Green",["#596e5e","#7b8b7f","#9da89f","#bdc5bf"]],["Light Green",["#adb58f","#bec5a6","#ced3bc","#dee1d2"]],["Tan",["#babbac","#cecfbd","#e0e1d2","#e8e9e2"]],["Cream",["#f4eed9","#f6f2e1","#faf7ed","#fbfbf9"]],["Black",["#262b26","#3b413b","#505650","#666d66","#d2d6d2","#e5e8e5"]],["Grey",["#f4f6fa"]]];
@@ -212,7 +215,7 @@ export default function SchedulingPage(){
    </div>)}</div>
    <button type="button" onClick={()=>setStudentOrder([])}>Restore default order</button></>;
  }
- const visible=activities.filter(a=>!student||a.studentId===student);
+ const visible=curriculumActivities.filter(a=>!student||a.studentId===student);
  const rowsFor=(a:Activity):Row[]=>a.recommendations;
  const lookup=new Map(activities.flatMap(a=>rowsFor(a).map(r=>[intentKey(a.key,r.id),{a,r}] as const)));
  // Keep inactive placements in the practice draft for reassignment or
@@ -382,12 +385,12 @@ export default function SchedulingPage(){
  }
  function cardPreferences(key:string,scope:string){
   const found=lookup.get(key);if(!found||(!cardDetails.guidance&&!cardDetails.arrangement))return null;
-  return <div className="sc-card-preferences">{cardDetails.guidance&&cardGuidance(key,scope)}{cardDetails.arrangement&&<CardArrangement activity={found.a}/> }</div>;
+  return <div className="sc-card-preferences">{cardDetails.guidance&&cardGuidance(key,scope)}{cardDetails.arrangement&&(found.a.scheduleOnly?<span className="sc-inline-pref" title="Separate" aria-label="Separate"><ArrangementSymbol value="Separate" size={16}/></span>:<CardArrangement activity={found.a}/>)}</div>;
  }
  function durationMenu(key:string){const keys=cardKeys(key);return menu(<div className="sc-inline-menu"><label>Minutes per lesson<input type="number" min={1} max={1440} key={editing??key} defaultValue={duration(key)} onBlur={e=>{e.currentTarget.value=String(duration(key));}} onChange={e=>{const n=e.currentTarget.valueAsNumber;if(Number.isInteger(n)&&n>=1&&n<=1440)updateCardIntent(keys,{minutes:n});}}/></label><small>Applies throughout the recurring schedule{keys.length>1?" for "+keys.length+" students":""}.</small><button type="button" onClick={()=>{updateCardIntent(keys,{minutes:undefined});setEditing(null);}}>Use recommended time ({lookup.get(key)?.r.minutes??"—"}m)</button><button type="button" onClick={()=>setEditing(null)}>Done</button></div>);}
  function editStudents(card:Card){
   const source=lookup.get(card.key);
-  if(!source)return null;
+  if(!source||source.a.scheduleOnly)return null;
   return <button type="button" onClick={()=>{
    setRoster({card,activity:source.a,rowId:source.r.id});
    setLoopMenuStage("students");
@@ -549,12 +552,12 @@ export default function SchedulingPage(){
   const batch=deskBatches(peers,plan,picks,state).find(b=>b.members.some(m=>m.key===a.key));
   return batch&&batch.members.length>1?batch:null;
  }
- function addPickerActivity(a:Activity,r:Row){
-  if(!picker||a.studentId!==picker.studentId||!pickerRows(a).some(x=>x.id===r.id))return;
-  const key=intentKey(a.key,r.id),minutes=duration(key);
+ function addPickerActivity(a:Activity,r:Row,definition?:CustomActivity){
+  if(!picker||a.studentId!==picker.studentId||(!definition&&!pickerRows(a).some(x=>x.id===r.id)))return;
+  const key=intentKey(a.key,r.id),minutes=definition?r.minutes??0:duration(key);
   if(minutes<=0)return;
   const newId=id();
-  const batch=pickerBatch(a,r);
+  const batch=definition?null:pickerBatch(a,r);
   let next=practice;
   if(picker.loopId)next=allocateLoopInstances(practice,newId,key,picker.loopId,practice.intentions[key]?.weekly??r.weekly);
   else if(picker.day&&picker.section){
@@ -574,14 +577,23 @@ export default function SchedulingPage(){
    const added=next.weekday.filter(p=>!practice.weekday.some(q=>q.id===p.id));
    const batches=[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,state));
    if(batch){const keys=new Set(batch.keys);for(let i=batches.length-1;i>=0;i--)if(batches[i].keys.some(k=>keys.has(k)))batches.splice(i,1);batches.push(batch);}
-   const result=insertDailyOpening(state,added,{day:picker.day,section:picker.section,beforeId:picker.opening.beforePlacementId??undefined,studentId:picker.studentId,studentIds:orderedStudents.map(s=>s.id),batches,duration});
+   const result=insertDailyOpening(state,added,{day:picker.day,section:picker.section,beforeId:picker.opening.beforePlacementId??undefined,studentId:picker.studentId,studentIds:orderedStudents.map(s=>s.id),batches,duration:k=>k===key?minutes:duration(k)});
    if(result.reason){setPickerNotice(result.reason);return;}
    next={...practice,weekday:[...result.state.weekday,...practice.weekday.filter(p=>!lookup.has(p.key))],dailySpacing:result.state.dailySpacing};
   }
-  setState(next);
+  setState(definition?{...next,customActivities:[...(practice.customActivities??[]),definition]}:next);
   const chosenMembers=batch?.members??[a];
   setChoices(c=>{const nextChoices={...c};for(const member of chosenMembers)if(member.method==="Choose one")nextChoices[member.key]=r.id;return nextChoices;});
   setPicker(null);
+ }
+ function createCustomActivity(){
+  if(!picker||!customDraft)return;
+  const minutes=Number(customDraft.minutes);
+  if(!customDraft.title.trim()||!Number.isInteger(minutes)||minutes<1||minutes>1440){setPickerNotice("Enter a name and a whole number of minutes between 1 and 1440.");return;}
+  const definition:CustomActivity={id:id(),studentId:picker.studentId,title:customDraft.title.trim(),minutes,guidance:customDraft.guidance,section:picker.section==="Afternoon"?"Afternoon":"Morning"};
+  const activity=resolveCustomActivities([definition],plan.students)[0];
+  if(!activity){setPickerNotice("This student is no longer available.");return;}
+  addPickerActivity(activity,activity.recommendations[0],definition);
  }
  function pickerRows(a:Activity){
   const selected=choices[a.key];
@@ -608,9 +620,17 @@ export default function SchedulingPage(){
   return <div className="sc-modal-shade sc-picker-shade" onClick={()=>setPicker(null)}><section role="dialog" aria-modal="true" aria-label="Add activity" className="sc-picker" onClick={e=>e.stopPropagation()}>
    <div className="sc-view-heading"><h2>Add to {person}</h2><button type="button" aria-label="Close activity picker" onClick={()=>setPicker(null)}>×</button></div>
    <div className="sc-picker-destination">{!picker.loopId&&(picker.section==="Morning"?<Sun size={17} aria-hidden="true"/>:picker.section==="Afternoon"?<Sunset size={17} aria-hidden="true"/>:null)}{destination}{picker.opening?" · Fill "+gapLabel(picker.opening)+" opening":""}</div>
+   {customDraft?<form className="sc-custom-activity" onSubmit={e=>{e.preventDefault();createCustomActivity();}}>
+    <label>Activity name<input autoFocus required maxLength={120} value={customDraft.title} onChange={e=>setCustomDraft({...customDraft,title:e.target.value})} placeholder="e.g. Snack break"/></label>
+    <label>Minutes<input type="number" required min={1} max={1440} step={1} value={customDraft.minutes} onChange={e=>setCustomDraft({...customDraft,minutes:e.target.value})}/></label>
+    <label>Guidance<select value={customDraft.guidance} onChange={e=>setCustomDraft({...customDraft,guidance:e.target.value as Guidance})}><option>Independent</option><option>Partly Guided</option><option>Guided</option></select></label>
+    <div role="status" className="sc-picker-notice">{pickerNotice}</div>
+    <div className="sc-custom-actions"><button type="button" onClick={()=>{setCustomDraft(null);setPickerNotice("");}}>Cancel</button><button type="submit">Add activity</button></div>
+   </form>:<>
    <input autoFocus type="search" placeholder="Find an activity…" aria-label="Search activities to add" value={pickerSearch} onChange={e=>setPickerSearch(e.target.value)}/>
-   <div role="status" className="sc-picker-notice">{pickerNotice}</div><div className="sc-picker-list">{grouped.map(([subject,items],index)=>{const tier=daily?(subject.startsWith("Recommended")?"Recommended daily":"Other activities"):"";const newTier=daily&&(index===0||!grouped[index-1][0].startsWith(tier));const closed=closedSubjects.includes(subject)&&!pickerSearch;return <section key={subject} style={{"--sc-subject":subjectColor(items[0].a.subject)} as CSSProperties}>{newTier&&<div className={"sc-picker-tier"+(tier==="Recommended daily"?" sc-tier-recommended":"")}><h3>{tier==="Recommended daily"?"Recommended daily work":"Other activities"}</h3><small>{tier==="Recommended daily"?"Alveary recommends these five or more times a week.":"Available if you prefer to include them in your daily rhythm."}</small></div>}<button type="button" className="sc-picker-subject" aria-expanded={!closed} onClick={()=>setClosedSubjects(v=>v.includes(subject)?v.filter(x=>x!==subject):[...v,subject])}><ChevronDown size={13} aria-hidden="true" style={{transform:closed?"rotate(-90deg)":undefined}}/><strong>{daily?items[0].a.subject:subject}</strong><span>{items.length}</span></button>{!closed&&items.map(({a,rows})=>{const r=rows.find(r=>r.id===pickerChoices[a.key])??rows.find(r=>a.recommendedIds.includes(r.id))??rows[0];const key=intentKey(a.key,r.id),target=targetFor(key,r),count=(picker.loopId?state.entries:state.weekday).filter(p=>p.key===key).length;const batch=pickerBatch(a,r);return <div className="sc-picker-entry" key={a.key+":"+rows[0].id}><button type="button" className="sc-picker-option" onClick={()=>addPickerActivity(a,r)}><span><strong>{a.title}</strong>{batch&&<small className="sc-picker-combined"><UsersRound size={12} aria-label="Combined students"/> {batch.members.map(m=>m.studentName).join(", ")}</small>}{r.note&&<small>{r.note}</small>}</span><small>{duration(key)}m · {count+"/"+(target??"—")}</small></button>{rows.length>1&&<select aria-label={"Recommendation for "+a.title} value={r.id} onChange={e=>setPickerChoices(v=>({...v,[a.key]:e.target.value}))}>{rows.map(x=><option key={x.id} value={x.id}>{x.gradeBand?"Grades "+x.gradeBand:""} · {x.minutes}m{x.id&&a.recommendedIds.includes(x.id)?" · Recommended":""}</option>)}</select>}</div>;})}</section>;})}{!options.length&&<p>No remaining matching activities.</p>}</div>
-   <button type="button" onClick={()=>setPicker(null)}>Done</button>
+   <button type="button" className="sc-add-inline sc-custom-trigger" onClick={()=>{setPickerNotice("");setCustomDraft({title:"",minutes:"15",guidance:"Independent"});}}>+ Custom activity</button>
+   <div role="status" className="sc-picker-notice">{pickerNotice}</div><div className="sc-picker-list">{grouped.map(([subject,items],index)=>{const tier=daily?(subject.startsWith("Recommended")?"Recommended daily":"Other activities"):"";const newTier=daily&&(index===0||!grouped[index-1][0].startsWith(tier));const closed=closedSubjects.includes(subject)&&!pickerSearch;return <section key={subject} style={{"--sc-subject":subjectColor(items[0].a.subject)} as CSSProperties}>{newTier&&<div className={"sc-picker-tier"+(tier==="Recommended daily"?" sc-tier-recommended":"")}><h3>{tier==="Recommended daily"?"Recommended daily work":"Other activities"}</h3><small>{tier==="Recommended daily"?"Alveary recommends these five or more times a week.":"Available if you prefer to include them in your daily rhythm."}</small></div>}<button type="button" className="sc-picker-subject" aria-expanded={!closed} onClick={()=>setClosedSubjects(v=>v.includes(subject)?v.filter(x=>x!==subject):[...v,subject])}><ChevronDown size={13} aria-hidden="true" style={{transform:closed?"rotate(-90deg)":undefined}}/><strong>{daily?items[0].a.subject:subject}</strong><span>{items.length}</span></button>{!closed&&items.map(({a,rows})=>{const r=rows.find(r=>r.id===pickerChoices[a.key])??rows.find(r=>a.recommendedIds.includes(r.id))??rows[0];const key=intentKey(a.key,r.id),target=targetFor(key,r),count=(picker.loopId?state.entries:state.weekday).filter(p=>p.key===key).length;const batch=pickerBatch(a,r);return <div className="sc-picker-entry" key={a.key+":"+rows[0].id}><button type="button" className="sc-picker-option" onClick={()=>addPickerActivity(a,r)}><span><strong>{a.title}</strong>{batch&&<small className="sc-picker-combined"><UsersRound size={12} aria-label="Combined students"/> {batch.members.map(m=>m.studentName).join(", ")}</small>}{r.note&&<small>{r.note}</small>}</span><small>{duration(key)}m{!a.scheduleOnly&&" · "+count+"/"+(target??"—")}</small></button>{rows.length>1&&<select aria-label={"Recommendation for "+a.title} value={r.id} onChange={e=>setPickerChoices(v=>({...v,[a.key]:e.target.value}))}>{rows.map(x=><option key={x.id} value={x.id}>{x.gradeBand?"Grades "+x.gradeBand:""} · {x.minutes}m{x.id&&a.recommendedIds.includes(x.id)?" · Recommended":""}</option>)}</select>}</div>;})}</section>;})}{!options.length&&<p>No remaining matching activities.</p>}</div>
+   <button type="button" onClick={()=>setPicker(null)}>Done</button></>}
   </section></div>;
  }
  function openQuickLook(e:MouseEvent<HTMLButtonElement>,target:NonNullable<typeof quickLook>){
