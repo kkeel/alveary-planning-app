@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {intentKey,emptySchedule,dropWeekday,removeWeekday} from "../app/scheduling/organization.mjs";
 import {resolveDailyAlignment} from "../app/scheduling/daily-alignment.mjs";
-import {addSpacing,moveSpacing,resizeSpacing,splitSpacing,removeSpacing,resetSpacing,positionOpenSpace,openSpaceBlock,editOpenSpace,reconcileDailySpacing,openingMoveTargets,openingSplitTargets,editBoundedOpenSpace} from "../app/scheduling/daily-spacing.mjs";
+import {addSpacing,moveSpacing,resizeSpacing,splitSpacing,removeSpacing,resetSpacing,positionOpenSpace,openSpaceBlock,editOpenSpace,reconcileDailySpacing,openingMoveTargets,openingSplitTargets,editBoundedOpenSpace,laneOpenings} from "../app/scheduling/daily-spacing.mjs";
 import {insertDailyOpening,moveDailyOccurrence} from "../app/scheduling/daily-movement.mjs";
 const key=(name,s)=>intentKey(JSON.stringify([name,s]),"row");
 const p=(id,name,s)=>({id,key:key(name,s),day:"Monday",section:"Morning"});
@@ -221,3 +221,26 @@ assert.equal(openSpaceBlock(h(run(downSplit,middleRows)),"Monday","Morning","h-t
 assert.equal(openSpaceBlock(h(run(downSplit,middleRows)),"Monday","Morning","h-three").minutes,10);
 assert.equal(shared(run(downSplit,middleRows)).start,90);
 console.log("Directional splits: nearest options above/below, boundary restrictions and retained alignment passed");
+
+// The untimed student-week view projects the full-family opening at its actual
+// anchor, and shares the same cross-day fill transaction as the Daily board.
+const preview=(state,day="Monday",studentId="h")=>laneOpenings(resolveDailyAlignment({...options,rows:state.weekday,day,spacing:state.dailySpacing}),day,"Morning",studentId);
+const weekly={...base,weekday:[...rows,{...p("tuesday-copy","copy","h"),day:"Tuesday"}]};
+assert.deepEqual(preview(weekly).map(g=>[g.beforePlacementId,g.minutes]),[["ha",80]]);
+assert.equal(preview(weekly,"Tuesday").length,0);
+assert.equal(preview(weekly,"Monday","t").length,0);
+const weekFill=moveDailyOccurrence(weekly,{...options,ids:["tuesday-copy"],openingStudentId:"h"});
+assert.equal(weekFill.reason,null);
+assert.deepEqual(preview(weekFill.state).map(g=>[g.beforePlacementId,g.minutes]),[["ha",70]]);
+assert.equal(weekFill.state.weekday.find(p=>p.id==="tuesday-copy").day,"Monday");
+assert.equal(weekFill.state.weekday.filter(p=>p.id==="tuesday-copy").length,1);
+assert.equal(shared(run(weekFill.state.dailySpacing,weekFill.state.weekday)).start,90);
+const exactKey=key("week-exact","h");durations.set(exactKey,80);
+const weekExact={...base,weekday:[...rows,{id:"week-exact",key:exactKey,day:"Friday",section:"Morning"}]};
+const weekExactFill=moveDailyOccurrence(weekExact,{...options,ids:["week-exact"],openingStudentId:"h"});
+assert.equal(weekExactFill.reason,null);
+assert.equal(preview(weekExactFill.state).length,0);
+assert.deepEqual(preview({...base,dailySpacing:[gap("after",null,15)]}).map(g=>[g.beforePlacementId,g.minutes]),[["ha",80],[null,15]]);
+assert.equal(laneOpenings({...run(),conflict:{nodeIds:[],placementIds:[],blockedNodeIds:[]}},"Monday","Morning","h").length,0);
+assert.equal(laneOpenings({...run(),nodes:run().nodes.map(n=>({...n,unknown:true}))},"Monday","Morning","h").length,0);
+console.log("Student-week openings: full-family projection, actual anchors, cross-day partial/exact fill, trailing and fallback passed");

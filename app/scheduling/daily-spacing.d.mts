@@ -18,3 +18,5 @@ export function openingMoveTargets(projected:import("./daily-alignment.mjs").Dai
 export function editBoundedOpenSpace(gaps:DailySpacing[],rows:WeekdayPlacement[],projected:import("./daily-alignment.mjs").DailyAlignment,source:OpenSpaceSource,target:string|null,minutes:number,newId:string):DailySpacing[];
 
 export function openingSplitTargets(projected:import("./daily-alignment.mjs").DailyAlignment,source:OpenSpaceSource):{up:string|null;down:string|null};
+
+export function laneOpenings(projected:import("./daily-alignment.mjs").DailyAlignment,day:string,section:string,studentId:string):OpenSpaceSource[];

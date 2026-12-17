@@ -166,3 +166,13 @@ export function openingSplitTargets(projected,source){
  const down=rows.slice(at+1).find(a=>eligible.has(a.placementId))?.placementId??null;
  return {up,down};
 }
+
+// Project the same visible openings as the Daily board for a single student's
+// untimed week preview. Keep anchors and trailing space; never invent space
+// from a filtered one-student alignment or a fallback period.
+export function laneOpenings(projected,day,section,studentId){
+ if(projected.conflict||projected.nodes.some(n=>n.unknown))return [];
+ const lane=projected.lanes.find(l=>l.studentId===studentId);
+ if(!lane)return [];
+ return [...lane.activities.map(a=>a.placementId),null].map(anchor=>openSpaceBlock(lane,day,section,anchor)).filter(g=>g.minutes>0);
+}
