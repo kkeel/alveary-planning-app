@@ -1107,3 +1107,10 @@
  outline:3px solid #3d5945;
  outline-offset:1px;
 }
+
+/* Schedule-only activities use the existing activity picker, not board chrome. */
+.sc-page .sc-custom-trigger {width:100%;text-align:left;margin-top:4px}
+.sc-custom-activity {display:grid;gap:12px;margin:10px 0 0}
+.sc-custom-activity label {display:grid;gap:5px;font-size:13px}
+.sc-page .sc-custom-activity input,.sc-page .sc-custom-activity select {width:100%;box-sizing:border-box}
+.sc-custom-actions {display:flex;justify-content:flex-end;gap:8px}
