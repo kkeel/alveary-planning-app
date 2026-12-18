@@ -203,7 +203,9 @@ console.log("Daily print: aligned shared and gap cells, valid table spans, unres
 // Desk creation adds only a reusable definition, expands its section, and
 // leaves the existing destination-specific board creation path intact.
 assert.match(pageSource,/className="sc-custom-trigger sc-desk-custom-trigger"[^\n]*onClick=\{openDeskCustomActivity\}/);
-assert.match(pageSource,/sort\(\(\[a\],\[b\]\)=>Number\(b==="Custom activities"\)-Number\(a==="Custom activities"\)\)/);
+assert.match(pageSource,/\[\.\.\.deskSubjects\]\.sort\(\(\[a\],\[b\]\)=>compareSubjects\(a,b\)\)/);
+assert.match(pageSource,/const compareSubjects=useMemo\(\(\)=>schedulingSubjectComparator\(catalog.courses\)/);
+assert.match(pageSource,/compareSubjects\(left\[0\]\.a\.subject,right\[0\]\.a\.subject\)/);
 const deskCreate=pageSource.slice(pageSource.indexOf("function saveDeskCustomActivity()"),pageSource.indexOf("function deskCustomPanel()"));
 assert.match(deskCreate,/setState\(s=>\(\{\.\.\.s,customActivities:\[/);
 assert.doesNotMatch(deskCreate,/addWeekday|allocateLoopInstances|addPickerActivity/);
