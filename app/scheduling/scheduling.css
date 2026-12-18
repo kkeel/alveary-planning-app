@@ -1132,3 +1132,44 @@
 .sc-page .sc-custom-students input[type="checkbox"] {width:auto;flex:none;accent-color:var(--sage)}
 .sc-custom-students small {display:flex;align-items:center;gap:6px;color:var(--sage);font-size:11px}
 .sc-picker .sc-custom-actions {margin-top:8px}
+
+/* Dedicated read-only paper preview. No interactive board markup is printed. */
+.sc-print-root {position:fixed;inset:0;z-index:1300;background:#262b2680;display:flex;justify-content:center;align-items:flex-start;padding:18px;overflow:auto;color:#262b26;font-family:var(--font-circular),sans-serif}
+.sc-print-preview {width:min(1080px,100%);background:#e9ebe7;border-radius:6px;box-shadow:0 12px 48px #282c2840;overflow:auto;max-height:calc(100dvh - 36px)}
+.sc-print-toolbar {position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;background:#fbfbf9;border-bottom:1px solid #d2d6d2}
+.sc-print-toolbar h2,.sc-print-sheet h2 {font-family:var(--font-plantin),Georgia,serif;font-weight:200;margin:0;font-size:26px}
+.sc-print-toolbar button,.sc-print-toolbar select {font:inherit;font-size:13px;padding:7px 10px;background:#fbfbf9;color:#262b26;border:1px solid #d2d6d2;border-radius:4px}
+.sc-print-toolbar button:hover,.sc-print-toolbar button:focus-visible {border-color:#596e5e;background:#e8ede5}
+.sc-print-options {display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;width:100%}
+.sc-print-options label {display:flex;gap:6px;align-items:center;font-size:12px}
+.sc-print-options .sc-print-action {display:flex;align-items:center;gap:6px;margin-left:auto;background:#596e5e;color:#fff;border-color:#596e5e}
+.sc-print-options .sc-print-action:hover,.sc-print-options .sc-print-action:focus-visible {background:#405845;color:#fff}
+.sc-print-options .sc-print-action:disabled {opacity:.5}
+.sc-print-sheets {padding:18px;overflow-x:auto}
+.sc-print-sheet {width:10in;margin:0 auto 16px;background:white;padding:20px;box-sizing:border-box;min-height:6.9in;box-shadow:0 1px 5px #262b2630}
+.sc-print-sheet h2 {border-inline-start:3px solid #596e5e;padding-inline-start:10px;margin-bottom:8px}
+.sc-print-period {margin-top:12px}
+.sc-print-period h3 {font-family:var(--font-plantin),Georgia,serif;font-weight:200;color:#596e5e;font-size:19px;text-align:center;margin:0 0 6px}
+.sc-print-note {font:11px/1.3 var(--font-circular),sans-serif;color:#666d66;margin:4px 0}
+.sc-print-table {border-collapse:collapse;table-layout:fixed;width:100%;font:12px/1.25 var(--font-circular),sans-serif;color:#262b26}
+.sc-print-table th {border:1px solid #d2d6d2;border-bottom-color:#babbac;background:#f1f2ef;padding:5px;text-align:center;font-weight:600}
+.sc-print-table th small,.sc-print-activity small {display:block;color:#505650;font-size:10px;margin-top:3px;font-weight:400}
+.sc-print-table td {box-sizing:border-box;vertical-align:middle;overflow-wrap:anywhere;padding:4px 6px;border:1px solid #d2d6d2}
+.sc-print-table td.sc-print-activity {border-inline-start-width:3px;border-inline-start-color:#596e5e;background:#fafbf9}
+.sc-print-activity strong {display:block;font-weight:600}
+.sc-print-table td.sc-print-gap {color:#666d66;text-align:center;font-size:10px;border:1px dashed #d2d6d2;background:#fdfdfc}
+.sc-print-table td.sc-print-empty {border-color:#e7e8e4}
+@page sc-daily-paper {size:letter landscape;margin:.45in}
+@media print {
+ body:has(>.sc-print-root)>:not(.sc-print-root) {display:none!important}
+ body:has(>.sc-print-root) {margin:0!important;padding:0!important;background:white!important;overflow:visible!important}
+ .sc-print-root {position:static!important;display:block!important;padding:0!important;background:white!important;overflow:visible!important;page:sc-daily-paper}
+ .sc-print-preview,.sc-print-sheets {display:block;width:auto;max-height:none;overflow:visible;border-radius:0;padding:0;box-shadow:none;background:white}
+ .sc-print-toolbar {display:none!important}
+ .sc-print-sheet {width:auto;min-height:0;margin:0;padding:0;box-shadow:none;break-before:page}
+ .sc-print-sheet:first-child {break-before:auto}
+ .sc-print-period h3,.sc-print-sheet h2 {break-after:avoid}
+ .sc-print-table {print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .sc-print-table thead {display:table-header-group}
+ .sc-print-table tr {break-inside:avoid}
+}
