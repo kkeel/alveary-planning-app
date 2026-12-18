@@ -74,6 +74,6 @@ export function resolveCustomActivities(definitions,students){
   if(!d.id||!d.title?.trim()||!Number.isInteger(d.minutes)||d.minutes<1||d.minutes>1440||!Object.hasOwn(teachers,d.guidance))return [];
   const identity="schedule-custom:"+d.id;
   const participants=[...new Set(d.studentIds??[d.studentId])].map(id=>byStudent.get(id)).filter(Boolean);
-  return participants.map(student=>({key:JSON.stringify([identity,student.id]),identity,title:d.title.trim(),subject:"Custom activities",studentId:student.id,studentName:student.displayName,method:"Use all",recommendations:[{id:"custom",text:"",weekly:null,minutes:d.minutes,weeklyPlus:false,minutesPlus:false,period:d.section==="Afternoon"?"_":"*",teacher:teachers[d.guidance],gradeBand:null,note:null}],recommendedIds:["custom"],status:"Ready",contexts:[],arrangement:participants.length>1?"Combined":"Separate",arrangementUnset:false,scheduleOnly:true}));
+  return participants.map(student=>({key:JSON.stringify([identity,student.id]),identity,title:d.title.trim(),subject:"Custom activities",studentId:student.id,studentName:student.displayName,method:"Use all",recommendations:[{id:"custom",text:"",weekly:null,minutes:d.minutes,weeklyPlus:false,minutesPlus:false,period:d.section==="Afternoon"?"_":"*",teacher:teachers[d.guidance],gradeBand:null,note:null}],recommendedIds:["custom"],status:"Ready",contexts:[],arrangement:participants.length>1&&d.arrangement!=="Separate"?"Combined":"Separate",arrangementUnset:false,scheduleOnly:true}));
  });
 }
