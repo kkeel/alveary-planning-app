@@ -100,3 +100,43 @@ export function insertDailyOpening(state,additions,{day,section,beforeId,student
  if(project(next.weekday).conflict)return unchanged("This insertion would create conflicting combined lesson orders.");
  return {state:reconcileDailySpacing(state,next,[...addedIds],duration,true),reason:null};
 }
+
+// Copy a custom activity's existing weekday occurrences to newly selected
+// students, preserving each lane's unrelated sequence and using the source's
+// relative time as the insertion boundary. Never mutate on a failed projection.
+export function extendCombinedOccurrences(state,{sourceKey,newKeys,studentIds,batches,nextBatches,duration,newId}){
+ const unchanged=reason=>({state,reason});
+ const source=state.weekday.filter(p=>p.key===sourceKey);
+ if(!source.length||!newKeys.length)return unchanged("Choose additional students for a scheduled activity.");
+ if(newKeys.some(k=>state.weekday.some(p=>p.key===k)))return unchanged("The student already has placements for this activity.");
+ if(!nextBatches.some(b=>b.keys.includes(sourceKey)&&newKeys.every(k=>b.keys.includes(k))))return unchanged("The students must share the same activity timing to combine.");
+ let next=state;
+ const added=[];
+ const affected=new Map();
+ for(const p of source){
+  const period=JSON.stringify([p.day,p.section]);
+  let projected=affected.get(period);
+  if(!projected){
+   projected=resolveDailyAlignment({rows:state.weekday,studentIds,batches,day:p.day,section:p.section,duration,spacing:state.dailySpacing});
+   if(projected.conflict||projected.nodes.some(n=>n.unknown))return unchanged("Resolve the lesson order or unknown times before adding students.");
+   affected.set(period,projected);
+  }
+  const node=projected.nodes.find(n=>n.placementIds.includes(p.id));
+  if(!node||node.start===null)return unchanged("The activity is not ready to combine.");
+  for(const key of newKeys){
+   const sid=studentForKey(key),lane=projected.lanes.find(l=>l.studentId===sid);
+   if(!lane||!Number.isFinite(duration(key))||duration(key)<=0)return unchanged("A participating student is unavailable.");
+   const anchor=lane.activities.find(a=>a.start!==null&&a.start>=node.start)?.placementId;
+   const id=newId();
+   next=addWeekday(next,id,key,p.day,p.section);
+   next=dropWeekday(next,id,p.day,p.section,sid,anchor);
+   added.push(id);
+  }
+ }
+ next=reconcileDailySpacing(state,next,added,duration);
+ for(const period of affected.keys()){
+  const [day,section]=JSON.parse(period);
+  if(resolveDailyAlignment({rows:next.weekday,studentIds,batches:nextBatches,day,section,duration,spacing:next.dailySpacing}).conflict)return unchanged("Adding students would create conflicting combined lesson orders.");
+ }
+ return {state:next,reason:null};
+}
