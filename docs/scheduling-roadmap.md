@@ -514,3 +514,7 @@ Exclude teacher overlap disclosures from the generic card-menu cleanup. Their na
 ### Schedule-only custom activities
 
 Create a named activity directly inside Add activity for the selected student, with duration and guidance, and place it immediately in the selected weekday/period, opening or loop. Keep these definitions in the practice schedule (not My Plan or the curriculum catalog), reuse them from the student's activity picker, and use ordinary duration/guidance, movement, removal, alignment and overlap calculations. Custom activities are independent student placements for now; no combined custom groups, curriculum desk editing or durable schedule storage in this phase. Regular opening and schedule board controls are unchanged.
+
+### Combined custom activities
+
+Weekday custom activities can select the destination student, additional students or all students in the creation form. A common schedule-only identity and student-specific keys feed the same combined occurrence, alignment, opening-fill, duration/guidance and movement/removal logic as curriculum activities. New additions to an existing custom activity are available through its card arrangement icon or Add students action; copy existing weekday occurrences to the chosen new students at the source relative time, preserving unrelated order and rejecting unresolved/conflicting alignment atomically. The selector adds students but does not remove existing participants; loops remain individual placements, and definitions still live only in the practice schedule, not My Plan or durable storage.
