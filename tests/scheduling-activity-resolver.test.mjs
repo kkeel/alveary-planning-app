@@ -125,3 +125,55 @@ assert.equal(reviewOptions(aligned.weekday,[left,right]).groups[0].pattern.lengt
  assert.equal(batch.unlimited,true);
  assert.equal(deskBatches([...members,...resolveCustomActivities([{...def,id:"other-lunch"}],[student,older])],{}, {},emptySchedule()).length,2);
 }
+
+// Custom activity management preserves IDs, distinguishes reusable deletion
+// from card removal, and keeps unrelated choices/placements untouched.
+{
+ const {customActivityKey,customPlacementCount,removeCustomActivity,editCustomActivity}=await import("../app/scheduling/custom-activity-management.mjs");
+ const third={id:"u",displayName:"Third",gradeLevel:8};
+ const students=[student,older,third];
+ const definition={id:"lunch",studentId:"s",studentIds:["s","t"],title:"Lunch",minutes:30,guidance:"Independent",section:"Morning"};
+ const a=customActivityKey("lunch","s"),b=customActivityKey("lunch","t"),c=customActivityKey("lunch","u");
+ const other=customActivityKey("other-lunch","s");
+ const placed=(id,key,day="Monday")=>({id,key,day,section:"Morning"});
+ const draft={...emptySchedule(),customActivities:[definition,{...definition,id:"other-lunch",studentIds:["s"]}],weekday:[placed("a",a),placed("b",b),placed("other",other)],entries:[{id:"loop-a",key:a,loopId:dailyWorkId},{id:"loop-b",key:b,loopId:dailyWorkId}],intentions:{[a]:{minutes:35},[b]:{minutes:35},[other]:{minutes:7}},dailySpacing:[{id:"gap",studentId:"s",day:"Monday",section:"Morning",beforePlacementId:"a",minutes:5}]};
+ let n=0;
+ const edit=(state,patch)=>editCustomActivity(state,"lunch",patch,{students,activities:resolveCustomActivities(state.customActivities,students),plan:{},choices:{},preferredKey:a,newId:()=>"new"+(++n)});
+ const renamed=edit(draft,{title:" Midday meal ",studentIds:["s","t"],arrangement:"Combined"});
+ assert.equal(renamed.reason,null);
+ assert.deepEqual(renamed.state.weekday,draft.weekday);
+ assert.deepEqual(renamed.state.entries,draft.entries);
+ assert.equal(renamed.state.customActivities[0].title,"Midday meal");
+ const separate=edit(renamed.state,{title:"Midday meal",studentIds:["s","t"],arrangement:"Separate"});
+ assert.deepEqual(separate.state.weekday,draft.weekday);
+ assert.equal(resolveCustomActivities(separate.state.customActivities,students).find(x=>x.identity==="schedule-custom:lunch").arrangement,"Separate");
+ const addSeparate=edit(separate.state,{title:"Lunch",studentIds:["s","t","u"],arrangement:"Separate"});
+ assert.equal(addSeparate.reason,null);
+ assert.equal(addSeparate.state.weekday.length,3);
+ assert.equal(resolveCustomActivities(addSeparate.state.customActivities,students).filter(x=>x.identity==="schedule-custom:lunch").length,3);
+ const expanded=edit(draft,{title:"Lunch",studentIds:["s","t","u"],arrangement:"Combined"});
+ assert.equal(expanded.reason,null);
+ assert.ok(expanded.state.weekday.some(p=>p.key===c));
+ assert.equal(expanded.state.intentions[c].minutes,35);
+ assert.equal(expanded.state.entries.length,2);
+ const removed=edit(expanded.state,{title:"Lunch",studentIds:["t","u"],arrangement:"Combined"});
+ assert.equal(removed.reason,null);
+ assert.equal(removed.state.weekday.some(p=>p.key===a),false);
+ assert.equal(removed.state.entries.some(p=>p.key===a),false);
+ assert.equal(removed.state.dailySpacing[0].beforePlacementId,"other");
+ assert.equal(removed.state.intentions[other].minutes,7);
+ assert.equal(customPlacementCount(removed.state,"lunch"),3);
+ const deleted=removeCustomActivity(removed.state,"lunch");
+ assert.deepEqual(deleted.weekday,[placed("other",other)]);
+ assert.equal(deleted.customActivities.length,1);
+ assert.equal(deleted.entries.length,0);
+ assert.deepEqual(Object.keys(deleted.intentions),[other]);
+ assert.equal(edit(draft,{title:"Lunch",studentIds:[],arrangement:"Separate"}).state,draft);
+ // Recombining existing cards keeps their original placement IDs and uses shared timing.
+ const recombined=edit({...separate.state,intentions:{...separate.state.intentions,[b]:{minutes:12}}},{title:"Lunch",studentIds:["s","t"],arrangement:"Combined"});
+ assert.deepEqual(recombined.state.weekday,draft.weekday);
+ assert.equal(recombined.state.intentions[b].minutes,35);
+ const resolved=resolveCustomActivities(recombined.state.customActivities,students).filter(a=>a.identity==="schedule-custom:lunch");
+ assert.equal(deskBatches(resolved,{}, {},recombined.state)[0].keys.length,2);
+}
+console.log("Custom activity management: rename, separate/recombine, additions, removals, orphan spacing and scoped deletion passed");
