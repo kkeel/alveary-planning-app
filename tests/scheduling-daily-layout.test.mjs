@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {dailyPrintProjection} from "../app/scheduling/daily-print.mjs";
 import {dailyLayout,contiguousRuns} from "../app/scheduling/daily-layout.mjs";
 import {resolveDailyAlignment} from "../app/scheduling/daily-alignment.mjs";
 import {intentKey} from "../app/scheduling/organization.mjs";
@@ -147,3 +148,54 @@ assert.match(pageSource,/crossLaneReview.studentId\)\&\&\(o.first.placementIds.i
 assert.match(pageSource,/if\(crossLaneReview&&!crossLaneReviewValid\)setCrossLaneReview\(null\)/);
 assert.match(cssSource,/\.sc-tile.is-cross-lane-overlap \{outline:3px solid/);
 console.log("Weekly and Agenda show the same optional conflict reviews, cross-lane outlines and no Checklist or Loop conflicts");
+
+// Dedicated print projection uses the same family timing and keeps the table
+// column spans valid even when several nonadjacent students share a lesson.
+{
+ const input={rows,studentIds:["t","a","h"],batches:[{keys:[key("art","t"),key("art","h")]}],day:"Monday",section:"Morning",duration:k=>minutes.get(k)};
+ const printed=dailyPrintProjection(input);
+ assert.deepEqual(printed.totals,[135,80,55]);
+ assert.equal(printed.note,null);
+ const cells=printed.rows.flatMap(r=>r.cells);
+ assert.equal(cells.filter(c=>c.kind==="activity"&&c.shared).length,2);
+ assert.ok(cells.filter(c=>c.kind==="activity"&&c.shared).every(c=>c.colSpan===1&&c.studentIds.length===2));
+ assert.equal(cells.find(c=>c.kind==="gap").minutes,80);
+ assert.ok(cells.some(c=>c.rowSpan>1));
+ const adjacent=dailyPrintProjection({...input,studentIds:["t","h","a"]});
+ assert.equal(adjacent.rows.flatMap(r=>r.cells).find(c=>c.kind==="activity"&&c.shared).colSpan,2);
+ const empty=dailyPrintProjection({...input,section:"Afternoon"});
+ assert.deepEqual(empty.totals,[0,0,0]);
+ assert.equal(empty.rows[0].cells.length,3);
+ const unknown=dailyPrintProjection({...input,duration:()=>0});
+ assert.match(unknown.note,/unknown/);
+ assert.ok(unknown.rows.flatMap(r=>r.cells).every(c=>c.colSpan===1&&c.rowSpan===1));
+ const spaced=dailyPrintProjection({...input,spacing:[{id:"trail",studentId:"a",day:"Monday",section:"Morning",beforePlacementId:null,minutes:15}]});
+ assert.ok(spaced.rows.flatMap(r=>r.cells).some(c=>c.kind==="gap"&&c.minutes===15));
+ assert.equal(spaced.totals[1],80);
+ const conflictingRows=[p("ta","art","t"),p("tb","bible","t"),p("hb","bible","h"),p("ha","art","h")];
+ const conflict=dailyPrintProjection({...input,rows:conflictingRows,batches:[...input.batches,{keys:[key("bible","t"),key("bible","h")]}],duration:()=>20});
+ assert.match(conflict.note,/unresolved/);
+ assert.equal(conflict.rows.flatMap(r=>r.cells).filter(c=>c.kind==="activity").length,4);
+ // Validate every table row occupies exactly the expected number of columns.
+ for(const model of [printed,adjacent,empty,unknown,spaced,conflict]){
+  const occupied=Array.from({length:model.rows.length},()=>Array(3).fill(false));
+  for(let r=0;r<model.rows.length;r++){
+   let col=0;
+   for(const cell of model.rows[r].cells){
+    while(occupied[r][col])col++;
+    assert.ok(col+cell.colSpan<=3);
+    for(let rr=r;rr<r+cell.rowSpan;rr++)for(let c=col;c<col+cell.colSpan;c++){assert.ok(!occupied[rr][c]);occupied[rr][c]=true;}
+    col+=cell.colSpan;
+   }
+   assert.ok(occupied[r].every(Boolean));
+  }
+ }
+}
+assert.match(pageSource,/view==="Daily"&&<button ref=\{printTrigger\}/);
+assert.match(pageSource,/<DailyPrintPreview days=\{weekdays\} students=\{shownStudents\} rows=\{state.weekday\}/);
+const printSource=readFileSync(new URL("../app/scheduling/DailyPrintPreview.tsx",import.meta.url),"utf8");
+assert.match(printSource,/window.print\(\)/);
+assert.match(printSource,/dailyPrintProjection\(\{rows,studentIds,batches,spacing,day:d,section,duration\}\)/);
+assert.doesNotMatch(printSource,/draggable|setState|onDrop/);
+assert.match(cssSource,/@page sc-daily-paper \{size:letter landscape/);
+console.log("Daily print: aligned shared and gap cells, valid table spans, unresolved fallback and read-only print controls passed");
