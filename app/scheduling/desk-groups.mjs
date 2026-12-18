@@ -9,7 +9,7 @@ export function deskBatches(activities,plan,choices,state){
   const solo=()=>batches.set(activity.key,{members:[activity],keys:[]});
   const rows=activity.recommendations.filter(r=>activity.method!=="Choose one"||choices[activity.key]===r.id);
   if(activity.arrangement!=="Combined"||rows.length!==1||!["Ready","Choose recommendation"].includes(activity.status)){solo();continue;}
-  const groups=new Set(activity.contexts.map(c=>teachingGroupKey(plan.courses,plan.sharedArrangements,plan.assignmentArrangements,c.courseId,c.topicId,activity.studentId)));
+  const groups=activity.scheduleOnly?new Set([activity.identity]):new Set(activity.contexts.map(c=>teachingGroupKey(plan.courses,plan.sharedArrangements,plan.assignmentArrangements,c.courseId,c.topicId,activity.studentId)));
   if(groups.size!==1){solo();continue;}
   const row=rows[0],key=intentKey(activity.key,row.id),intent=state.intentions[key];
   const minutes=intent?.minutes??row.minutes,weekly=intent?.weekly??row.weekly;

@@ -5,5 +5,5 @@ export type Activity={key:string;identity:string;title:string;subject:string;stu
 export function gradeMatch(band:string|null,grade:number|null):boolean|null;
 export function resolveActivities(catalog:CourseCatalog,plan:Pick<DemoPlanSnapshot,"courses"|"students"|"customCourses"|"assignmentArrangements"|"sharedArrangements">):{activities:Activity[];issues:{courseId:string;studentId:string;message:string}[]};
 
-export type CustomActivity={id:string;studentId:string;title:string;minutes:number;guidance:import("./organization.mjs").Guidance;section:"Morning"|"Afternoon"};
+export type CustomActivity={id:string;studentId:string;studentIds?:string[];title:string;minutes:number;guidance:import("./organization.mjs").Guidance;section:"Morning"|"Afternoon"};
 export function resolveCustomActivities(definitions:CustomActivity[],students:Pick<DemoPlanSnapshot["students"][number],"id"|"displayName">[]):Activity[];

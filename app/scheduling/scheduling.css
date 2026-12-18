@@ -1125,3 +1125,10 @@
 .sc-custom-activity label {display:grid;gap:5px;font-size:13px}
 .sc-page .sc-custom-activity input,.sc-page .sc-custom-activity select {width:100%;box-sizing:border-box}
 .sc-custom-actions {display:flex;justify-content:flex-end;gap:8px}
+
+.sc-custom-students {display:grid;gap:6px;margin:0;padding:8px 10px;border:1px solid var(--line);border-radius:4px;min-width:0}
+.sc-custom-students legend {font-size:13px;font-weight:600;padding:0 4px}
+.sc-page .sc-custom-students label {display:flex;align-items:center;gap:7px;font-size:12px}
+.sc-page .sc-custom-students input[type="checkbox"] {width:auto;flex:none;accent-color:var(--sage)}
+.sc-custom-students small {display:flex;align-items:center;gap:6px;color:var(--sage);font-size:11px}
+.sc-picker .sc-custom-actions {margin-top:8px}
