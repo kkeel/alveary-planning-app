@@ -19,6 +19,8 @@ import WeekdayQuickAdd from "./WeekdayQuickAdd";
 import {deskBatches,placementPattern,combinedOccurrenceIds,type Batch} from "./desk-groups.mjs";
 import {orderStudents,moveStudent} from "./student-order.mjs";
 import DailyBoard from "./DailyBoard";
+import DailyPrintPreview from "./DailyPrintPreview";
+import {Printer} from "lucide-react";
 import {laneOpenings,openingMoveTargets,openingSplitTargets,editBoundedOpenSpace,resetSpacing,reconcileDailySpacing,type OpenSpaceSource,type DailySpacing} from "./daily-spacing.mjs";
 import {moveDailyOccurrence,insertDailyOpening,extendCombinedOccurrences} from "./daily-movement.mjs";
 import {resolveDailyAlignment,dailyOrderReview,dailyOrderPreview,applyDailyOrderReview,teacherGuidedOverlaps,teacherOverlapKey,teacherOverlapMinutes} from "./daily-alignment.mjs";
@@ -116,6 +118,9 @@ export default function SchedulingPage(){
  const [loopMenuStage,setLoopMenuStage]=useState<"students"|"main"|"move"|"remove"|"destination">("main");
  const [loopMoveAmount,setLoopMoveAmount]=useState<"one"|"all">("all");
  const [showTotals,setShowTotals]=useState(false);
+ const [showPrint,setShowPrint]=useState(false);
+ const printTrigger=useRef<HTMLButtonElement|null>(null);
+ function closePrint(){setShowPrint(false);requestAnimationFrame(()=>printTrigger.current?.focus({preventScroll:true}));}
  
  const [plannerNotes,setPlannerNotes]=useState<Record<string,string>>({});
  const [trackingColumns,setTrackingColumns]=useState(true);
@@ -180,7 +185,7 @@ export default function SchedulingPage(){
  useEffect(()=>{if(orderReview)orderReviewClose.current?.focus({preventScroll:true});},[orderReview]);
  const [splitMinutes,setSplitMinutes]=useState("");
  // Escape dismisses only the topmost active editor, not the underlying preview.
- useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key!=="Escape"||editing||confirmation||document.querySelector(".floating-choice-menu"))return;if(orderReview)closeOrderReview();else if(gapEditor)setGapEditor(null);else if(customRoster)setCustomRoster(null);else if(picker)setPicker(null);else if(quickLook)closeQuickLook();else setShowTotals(false);};document.addEventListener("keydown",close);return()=>document.removeEventListener("keydown",close);},[editing,confirmation,orderReview,gapEditor,picker,quickLook,customRoster]);
+ useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key!=="Escape"||editing||confirmation||document.querySelector(".floating-choice-menu"))return;if(orderReview)closeOrderReview();else if(gapEditor)setGapEditor(null);else if(showPrint)closePrint();else if(customRoster)setCustomRoster(null);else if(picker)setPicker(null);else if(quickLook)closeQuickLook();else setShowTotals(false);};document.addEventListener("keydown",close);return()=>document.removeEventListener("keydown",close);},[editing,confirmation,orderReview,gapEditor,picker,quickLook,customRoster,showPrint]);
 
  useEffect(()=>{if(!editing)setRoster(null);},[editing]);
  useEffect(()=>{
@@ -1025,6 +1030,7 @@ export default function SchedulingPage(){
    {view==="Loop"&&createLoopForm()}
    <button type="button" className="sc-more sc-settings-trigger" aria-label="Schedule settings" aria-expanded={editing==="settings"} onClick={e=>{setSettingsPage("menu");showMenu(e,"settings");}}><Settings size={18}/></button>
    {editing==="settings"&&menu(<div className="sc-inline-menu">{settingsPage==="menu"?<><strong>Settings</strong><button type="button" onClick={()=>setSettingsPage("days")}>Schedule Days</button><button type="button" onClick={()=>setSettingsPage("students")}>Student Order</button><button type="button" onClick={()=>setSettingsPage("cards")}>Card Details</button>{supportsConflicts&&<label className="sc-settings-option"><input type="checkbox" checked={showConflicts} onChange={e=>setShowConflicts(e.target.checked)}/><TriangleAlert size={15} aria-hidden="true"/> Show conflicts</label>}</>:<><button type="button" onClick={()=>setSettingsPage("menu")}>‹ Settings</button>{settingsPage==="students"?studentOrderSettings():settingsPage==="days"?<><strong>Schedule Days</strong><small>Hide days without changing your schedule. Disable a day to remove it from your school week.</small><div className="sc-school-days">{allDays.map(d=>{const enabled=enabledDays.includes(d),visible=enabled&&!hiddenDays.includes(d),count=state.weekday.filter(p=>p.day===d).length;return <div className="sc-school-day" key={d}><button className="sc-day-visibility" type="button" title={visible?"Hide "+d:"Show "+d} aria-label={visible?"Hide "+d:"Show "+d} disabled={!enabled||(visible&&weekdays.length===1)} onClick={()=>{setHiddenDays(v=>visible?[...v,d]:v.filter(x=>x!==d));setQuickLook(null);}}><strong>{d}</strong><span>{visible?<Eye size={15}/>:<EyeOff size={15}/>} {enabled?(visible?"Hide":"Show"):"Disabled"}</span></button><button type="button" className={enabled?"sc-disable-day":""} disabled={enabled&&schoolDays.length===1} onClick={()=>{if(!enabled){setEnabledDays(v=>[...v,d]);setHiddenDays(v=>v.filter(x=>x!==d));return;}setConfirmation({title:"Disable "+d+"?",message:count?count+" scheduled activities will return to the Scheduling Desk. Your course choices will not change.":"This day will no longer be available for scheduling.",action:"Disable "+d,apply:()=>{setState(s=>({...s,weekday:s.weekday.filter(p=>p.day!==d)}));setEnabledDays(v=>v.filter(x=>x!==d));setHiddenDays(v=>{const next=v.filter(x=>x!==d);const remaining=schoolDays.filter(x=>x!==d);return remaining.every(x=>next.includes(x))?next.filter(x=>x!==remaining[0]):next;});setQuickLook(null);}});}}>{enabled?"Disable":"Enable"}</button></div>;})}</div></>:<><strong>Card Details</strong><label className="sc-settings-option"><input type="checkbox" checked={cardDetails.guidance} onChange={e=>{const guidance=e.target.checked;setCardDetails(v=>({...v,guidance}));}}/>{guidanceGlyph("Guided")} Guidance</label><label className="sc-settings-option"><input type="checkbox" checked={cardDetails.arrangement} onChange={e=>{const arrangement=e.target.checked;setCardDetails(v=>({...v,arrangement}));}}/><ArrangementSymbol value="Combined" size={17}/> Arrangement</label></>}</>}</div>)}
+   {view==="Daily"&&<button ref={printTrigger} type="button" onClick={()=>{setEditing(null);setShowPrint(true);}}><Printer size={15} aria-hidden="true"/> Print</button>}
    <button ref={timeSummaryTrigger} type="button" aria-expanded={showTotals} onClick={()=>setShowTotals(v=>!v)}>Time Summary</button>
   {(reviewIds.size>0||reviewOnly)&&<div className="sc-review-strip" role="status">
    <TriangleAlert size={15} aria-hidden="true"/>
@@ -1110,6 +1116,7 @@ export default function SchedulingPage(){
   </section></div>
   {showTotals&&<div className="sc-modal-shade" onClick={()=>setShowTotals(false)}><section role="dialog" aria-modal="true" aria-label="Time Summary" className="sc-quick-look" onClick={e=>e.stopPropagation()}><div className="sc-view-heading"><h2>Time Summary</h2><button type="button" onClick={()=>setShowTotals(false)}>Close</button></div><p className="sc-preview">Weekday placements only · loop rotations are separate.</p>{weekTotals()}</section></div>}
   {quickLookPanel()}{activityPicker()}{customRosterPanel()}{gapEditorPanel()}{orderReviewPanel()}
+  {showPrint&&<DailyPrintPreview days={weekdays} students={shownStudents} rows={state.weekday} batches={[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,state))} spacing={state.dailySpacing} duration={duration} titleFor={titleFor} colorFor={k=>subjectColor(lookup.get(k)?.a.subject)} timeLabel={timeLabel} onClose={closePrint}/>}
 {confirmation&&<div className="sc-confirm-overlay" onClick={()=>setConfirmation(null)}><section role="alertdialog" aria-modal="true" aria-label={confirmation.title} className="sc-confirm-dialog" onClick={e=>e.stopPropagation()}><h3>{confirmation.title}</h3><p>{confirmation.message}</p><div><button type="button" autoFocus onClick={()=>setConfirmation(null)}>Cancel</button><button type="button" className="sc-confirm-action" onClick={()=>{confirmation.apply();setConfirmation(null);}}>{confirmation.action}</button></div></section></div>}
  </div>;
 }
