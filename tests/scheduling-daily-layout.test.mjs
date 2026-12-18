@@ -212,3 +212,13 @@ assert.doesNotMatch(deskCreate,/addWeekday|allocateLoopInstances|addPickerActivi
 assert.match(deskCreate,/setDeskClosed\(v=>v.filter\(subject=>subject!=="Custom activities"\)\)/);
 assert.match(pageSource,/addPickerActivity\(activity,activity.recommendations\[0\],definition\)/);
 console.log("Desk custom creation is unplaced, visible first, and separate from direct board addition");
+
+// Shared loops render one linked session in both orientations; individual
+// loop allocation stays separate and common availability governs all adds.
+assert.match(pageSource,/combinedLoopMembers\(state,l.id\).length\?loopGroup\(l.id,l.title\)/);
+assert.match(pageSource,/shared\?combinedLoopSessions\(practice,groupId\):\[\]/);
+assert.match(pageSource,/if\(loopId&&combinedLoopMembers\(state,loopId\).length\)return !!sharedMatch\(loopId,key\)/);
+assert.match(pageSource,/checked=\{!!loopChecks\[session.id\]\}/);
+assert.match(pageSource,/if\(picker.loopId&&combinedLoopMembers\(state,picker.loopId\).length\)\{if\(addSharedActivity/);
+assert.match(pageSource,/combined\?addCombinedLoop\(s,loopId,name,members,color\):addLoop/);
+console.log("Combined loop projection, shared checks, creation and picker wiring verified");

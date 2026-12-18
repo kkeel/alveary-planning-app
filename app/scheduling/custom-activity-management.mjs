@@ -35,6 +35,7 @@ export function editCustomActivity(state,definitionId,patch,{students,activities
  // Do not silently delete an inactive student's held placements.
  const inactive=prior.filter(s=>!activeIds.includes(s));
  const removed=prior.filter(s=>activeIds.includes(s)&&!selected.includes(s));
+ if(state.entries.some(e=>e.sessionId&&belongs(e.key,definitionId,removed)))return unchanged("Remove this activity from its combined loop before removing a participating student.");
  const extra=selected.filter(s=>!prior.includes(s));
  const retained=selected.filter(s=>prior.includes(s));
  const arrangement=selected.length>1&&patch.arrangement==="Combined"?"Combined":"Separate";

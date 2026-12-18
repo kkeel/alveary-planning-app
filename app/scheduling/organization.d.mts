@@ -2,7 +2,7 @@ import type {DailySpacing} from "./daily-spacing.mjs";
 export type Intent={minutes?:number;weekly?:number;section?:string;guidance?:Guidance|null};
 export type WeekdayPlacement={id:string;key:string;day:string;section:string};
 export type LoopEntry={id:string;key:string;loopId:string;sessionId?:string};
-export type ScheduleState={intentions:Record<string,Intent>;weekday:WeekdayPlacement[];loops:{id:string;title:string;studentId?:string;color?:string}[];entries:LoopEntry[];hiddenDaily?:string[];dailySpacing?:DailySpacing[];customActivities?:import('./activity-resolver.mjs').CustomActivity[]};
+export type ScheduleState={intentions:Record<string,Intent>;weekday:WeekdayPlacement[];loops:{id:string;title:string;studentId?:string;studentIds?:string[];color?:string}[];entries:LoopEntry[];hiddenDaily?:string[];dailySpacing?:DailySpacing[];customActivities?:import('./activity-resolver.mjs').CustomActivity[]};
 export const dailyWorkId:string;
 export const weekdays:string[];
 export const allDays:string[];
@@ -42,3 +42,9 @@ export function disconnectLoopSession(state:ScheduleState,sessionId:string):Sche
 export type Guidance="Guided"|"Partly Guided"|"Independent";
 export function recommendedGuidance(teacher:string|null|undefined):Guidance|null;
 export function effectiveGuidance(intent:Intent|undefined,teacher:string|null|undefined):Guidance|null;
+
+export function combinedLoopMembers(state:ScheduleState,loopId:string):string[];
+export function addCombinedLoop(state:ScheduleState,id:string,title:string,studentIds:string[],color?:string):ScheduleState;
+export function combinedLoopSessions(state:ScheduleState,loopId:string):{id:string;entries:LoopEntry[]}[];
+export function moveCombinedLoopSession(state:ScheduleState,loopId:string,sessionId:string,beforeId?:string):ScheduleState;
+export function removeCombinedLoopSession(state:ScheduleState,loopId:string,sessionId:string):ScheduleState;

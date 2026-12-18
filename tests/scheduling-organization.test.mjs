@@ -120,3 +120,41 @@ import {placeAssignment} from "../app/scheduling/card-assignment.mjs";
  assert.equal(assign(daily.state,{loopId:dailyWorkId}).state,daily.state);
  console.log("Card assignment defaults, duplicates, limits, grade and loop eligibility passed");
 }
+
+// Shared loops have an explicit roster and one logical session per occurrence.
+{
+ const {addCombinedLoop,combinedLoopMembers,commonLoopOptions,addConnectedLoopSession,combinedLoopSessions,moveCombinedLoopSession,removeCombinedLoopSession,disconnectLoopSession,allocateLoopInstances,removeLoopEntry,loopAllows}=await import("../app/scheduling/organization.mjs");
+ const a=intentKey(JSON.stringify(["art","hannah"]),"art-row"),b=intentKey(JSON.stringify(["art","aj"]),"art-row"),other=intentKey(JSON.stringify(["art","troy"]),"art-row");
+ const candidates=[[a,"hannah"],[b,"aj"],[other,"troy"]].map(([key,studentId])=>({key,studentId,identity:"art",recommendationId:"art-row",minutes:20,weekly:2}));
+ let s=emptySchedule();
+ assert.equal(addCombinedLoop(s,"shared","Shared",["aj","aj"]),s);
+ s=addCombinedLoop(s,"shared","Shared",["hannah","aj"],"#596e5e");
+ assert.deepEqual(combinedLoopMembers(s,"shared"),["hannah","aj"]);
+ assert.equal(loopAllows(s,"shared","troy"),false);
+ assert.equal(addLoopEntry(s,"bad",a,"shared"),s);
+ assert.equal(allocateLoopInstances(s,"bad",a,"shared",2),s);
+ assert.equal(commonLoopOptions(s,"shared",["hannah","troy"],candidates).length,0);
+ assert.equal(commonLoopOptions(s,"shared",["hannah","aj"],candidates.map(c=>c.key===b?{...c,minutes:15}:c)).length,0);
+ assert.equal(addConnectedLoopSession(s,"invalid","shared",["hannah","aj"],candidates,[a]),s);
+ s=addConnectedLoopSession(s,"session1","shared",["hannah","aj"],candidates,[a,b]);
+ s=addConnectedLoopSession(s,"session2","shared",["hannah","aj"],candidates,[a,b]);
+ assert.equal(addConnectedLoopSession(s,"session3","shared",["hannah","aj"],candidates,[a,b]),s);
+ assert.equal(s.entries.length,4);
+ assert.deepEqual(combinedLoopSessions(s,"shared").map(x=>x.id),["session1","session2"]);
+ assert.equal(moveLoopEntry(s,"session1:0",dailyWorkId),s);
+ assert.equal(disconnectLoopSession(s,"session1"),s);
+ s=addLoop(s,"private","Private","hannah");
+ s=addLoopEntry(s,"private-entry",other,dailyWorkId);
+ const original=s.entries.map(x=>x.id).sort();
+ s=moveCombinedLoopSession(s,"shared","session2","session1");
+ assert.deepEqual(combinedLoopSessions(s,"shared").map(x=>x.id),["session2","session1"]);
+ assert.deepEqual(s.entries.map(x=>x.id).sort(),original);
+ assert.equal(moveCombinedLoopSession(s,"shared","session1","missing"),s);
+ s=removeCombinedLoopSession(s,"shared","session2");
+ assert.deepEqual(combinedLoopSessions(s,"shared").map(x=>x.id),["session1"]);
+ assert.equal(commonLoopOptions(s,"shared",["hannah","aj"],candidates).length,1);
+ s=removeLoopEntry(s,"session1:1");
+ assert.deepEqual(s.entries.map(e=>e.id),["private-entry"]);
+ assert.equal(s.weekday.length,0);
+}
+console.log("Combined loop explicit roster, atomic allocation, ordering, removal and independent loop safeguards passed");
