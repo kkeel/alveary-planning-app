@@ -177,3 +177,19 @@ assert.equal(reviewOptions(aligned.weekday,[left,right]).groups[0].pattern.lengt
  assert.equal(deskBatches(resolved,{}, {},recombined.state)[0].keys.length,2);
 }
 console.log("Custom activity management: rename, separate/recombine, additions, removals, orphan spacing and scoped deletion passed");
+
+// Resources without authored scheduling rows are not desk activities. Keep
+// genuine review cases with authored rows (or unavailable course editions).
+{
+ const noRows=course("resources","resources-ed","Use all");
+ const noMethod=course("optional","optional-ed",null);
+ const wrongGrade=course("grade","grade-ed","Use all",[row("grade-row","9-12")]);
+ const unknownGrade=course("unknown","unknown-ed","Use all",[row("unknown-row","bad")]);
+ const invalidMethod=course("authored","authored-ed",null,[row("authored-row")]);
+ const topics=[noRows,noMethod,wrongGrade,unknownGrade,invalidMethod];
+ const resolved=resolveActivities({courses:[...catalog.courses,...topics]},{...plan,courses:[...topics.map(c=>saved(c.id)),saved("parent",[{topicId:noRows.id,topicEditionId:noRows.editionId,included:true}])]});
+ assert.deepEqual(resolved.activities.map(a=>a.status),["No applicable recommendation","Review grade band","Review scheduling method"]);
+ assert.equal(resolved.activities.some(a=>a.identity==="resources-ed"||a.identity==="optional-ed"),false);
+ assert.equal(retired.activities[0].status,"Missing edition");
+}
+console.log("Unschedulable resources excluded; authored review cases preserved");
