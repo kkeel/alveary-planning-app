@@ -1173,3 +1173,12 @@
  .sc-print-table thead {display:table-header-group}
  .sc-print-table tr {break-inside:avoid}
 }
+
+.sc-custom-arrangement {display:flex;gap:8px;border:0;margin:0;padding:0;min-width:0}
+.sc-custom-arrangement legend {font-size:13px;font-weight:600;margin-bottom:5px}
+.sc-page .sc-custom-arrangement button {display:flex;align-items:center;justify-content:center;gap:6px;flex:1}
+.sc-page .sc-custom-arrangement button[aria-pressed=true] {background:#e8ede5;border-color:#9fad9e;color:#405845}
+.sc-custom-edit-note {font-size:11px;color:var(--muted);line-height:1.4}
+.sc-custom-edit-actions .sc-custom-delete {margin-right:auto;display:flex;align-items:center;gap:5px;color:#8b4545}
+.sc-custom-edit-actions {flex-wrap:wrap}
+.sc-page button.sc-custom-desk-edit {flex:none;color:var(--sage)}
