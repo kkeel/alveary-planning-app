@@ -1116,11 +1116,11 @@
 }
 
 /* Schedule-only activities use the existing activity picker, not board chrome. */
-.sc-page .sc-picker button.sc-custom-trigger {display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;margin:9px 0 4px;padding:9px 10px;border:1px solid #b7c5b8;border-radius:4px;background:#e8ede5;color:#405845;text-align:left;font-size:12px;font-weight:600;line-height:1.4}
+.sc-page .sc-picker button.sc-custom-trigger,.sc-page .sc-desk button.sc-custom-trigger {display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;margin:9px 0 4px;padding:9px 10px;border:1px solid #b7c5b8;border-radius:4px;background:#e8ede5;color:#405845;text-align:left;font-size:12px;font-weight:600;line-height:1.4}
 .sc-custom-trigger>span {flex:1;min-width:0}
 .sc-custom-trigger>svg {flex:none}
-.sc-page .sc-picker button.sc-custom-trigger:hover:not(:disabled),.sc-page .sc-picker button.sc-custom-trigger:focus-visible {background:#dce6da;border-color:#8caa90;color:#314a36}
-.sc-page .sc-picker button.sc-custom-trigger:focus-visible {outline:2px solid var(--sage);outline-offset:2px}
+.sc-page .sc-picker button.sc-custom-trigger:hover:not(:disabled),.sc-page .sc-picker button.sc-custom-trigger:focus-visible,.sc-page .sc-desk button.sc-custom-trigger:hover:not(:disabled),.sc-page .sc-desk button.sc-custom-trigger:focus-visible {background:#dce6da;border-color:#8caa90;color:#314a36}
+.sc-page .sc-picker button.sc-custom-trigger:focus-visible,.sc-page .sc-desk button.sc-custom-trigger:focus-visible {outline:2px solid var(--sage);outline-offset:2px}
 .sc-custom-activity {display:grid;gap:12px;margin:10px 0 0}
 .sc-custom-activity label {display:grid;gap:5px;font-size:13px}
 .sc-page .sc-custom-activity input,.sc-page .sc-custom-activity select {width:100%;box-sizing:border-box}
@@ -1182,3 +1182,6 @@
 .sc-custom-edit-actions .sc-custom-delete {margin-right:auto;display:flex;align-items:center;gap:5px;color:#8b4545}
 .sc-custom-edit-actions {flex-wrap:wrap}
 .sc-page button.sc-custom-desk-edit {flex:none;color:var(--sage)}
+
+/* One always-visible creation action, without a new empty subject section. */
+.sc-page .sc-desk button.sc-desk-custom-trigger {margin:8px 0 2px;padding:6px 9px;font-size:12px}

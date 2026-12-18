@@ -25,6 +25,9 @@ export function resolveActivities(catalog,plan){
   const method=def?.source==="custom"?"Use all":def?.schedulingMethod;
   const rows=def?.schedules??[];
   const applicable=rows.filter(row=>gradeMatch(row.gradeBand,student.gradeLevel)===true);
+  // Resources with no authored scheduling rows do not belong in scheduling.
+  // A missing edition or a grade/method issue on authored rows still needs review.
+  if(def&&!rows.length)return;
   const recommendations=method==="Choose one"?rows:applicable;
   const recommendedIds=applicable.map(row=>row.id);
   const unknown=rows.some(row=>gradeMatch(row.gradeBand,student.gradeLevel)===null);

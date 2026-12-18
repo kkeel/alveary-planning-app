@@ -43,6 +43,8 @@ function FormatIcon({value}:{value:View}){
 }
 
 type Row=Activity["recommendations"][number];
+type CustomDraft={title:string;minutes:string;guidance:Guidance;studentIds:string[]};
+type DeskCustomDraft=CustomDraft&{section:"Morning"|"Afternoon";arrangement:"Combined"|"Separate";notice:string};
 const id=()=>crypto.randomUUID();
 
 export default function SchedulingPage(){
@@ -137,7 +139,8 @@ export default function SchedulingPage(){
  const [picker,setPicker]=useState<{day?:string;section?:string;loopId?:string;studentId:string;opening?:OpenSpaceSource}|null>(null);
  const [pickerSearch,setPickerSearch]=useState("");
  const [pickerNotice,setPickerNotice]=useState("");
- const [customDraft,setCustomDraft]=useState<{title:string;minutes:string;guidance:Guidance;studentIds:string[]}|null>(null);
+ const [customDraft,setCustomDraft]=useState<CustomDraft|null>(null);
+ const [deskCustomDraft,setDeskCustomDraft]=useState<DeskCustomDraft|null>(null);
  const [customRoster,setCustomRoster]=useState<{key:string;title:string;studentIds:string[];arrangement:"Combined"|"Separate";notice:string}|null>(null);
  useEffect(()=>{setCustomDraft(null);},[picker]);
 
@@ -186,7 +189,7 @@ export default function SchedulingPage(){
  useEffect(()=>{if(orderReview)orderReviewClose.current?.focus({preventScroll:true});},[orderReview]);
  const [splitMinutes,setSplitMinutes]=useState("");
  // Escape dismisses only the topmost active editor, not the underlying preview.
- useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key!=="Escape"||editing||confirmation||document.querySelector(".floating-choice-menu"))return;if(orderReview)closeOrderReview();else if(gapEditor)setGapEditor(null);else if(showPrint)closePrint();else if(customRoster)setCustomRoster(null);else if(picker)setPicker(null);else if(quickLook)closeQuickLook();else setShowTotals(false);};document.addEventListener("keydown",close);return()=>document.removeEventListener("keydown",close);},[editing,confirmation,orderReview,gapEditor,picker,quickLook,customRoster,showPrint]);
+ useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key!=="Escape"||editing||confirmation||document.querySelector(".floating-choice-menu"))return;if(orderReview)closeOrderReview();else if(gapEditor)setGapEditor(null);else if(showPrint)closePrint();else if(customRoster)setCustomRoster(null);else if(deskCustomDraft)setDeskCustomDraft(null);else if(picker)setPicker(null);else if(quickLook)closeQuickLook();else setShowTotals(false);};document.addEventListener("keydown",close);return()=>document.removeEventListener("keydown",close);},[editing,confirmation,orderReview,gapEditor,picker,quickLook,customRoster,deskCustomDraft,showPrint]);
 
  useEffect(()=>{if(!editing)setRoster(null);},[editing]);
  useEffect(()=>{
@@ -619,6 +622,45 @@ export default function SchedulingPage(){
    {orderedStudents.map(s=><label key={s.id}><input type="checkbox" checked={selected.includes(s.id)} disabled={required.includes(s.id)} onChange={()=>onChange(selected.includes(s.id)?selected.filter(k=>k!==s.id):[...selected,s.id])}/>{s.displayName}</label>)}
    {showCombined&&selected.length>1&&<small><UsersRound size={14} aria-hidden="true"/> Combined activity</small>}
   </fieldset>;
+ }
+ // A desk-created activity is a reusable definition only. Placement happens
+ // through the same drag/quick-add controls as any other desk activity.
+ function openDeskCustomActivity(){
+  setEditing(null);
+  setDeskCustomDraft({title:"",minutes:"15",guidance:"Independent",studentIds:student?[student]:orderedStudents.length===1?[orderedStudents[0].id]:[],section:"Morning",arrangement:view==="Loop"?"Separate":"Combined",notice:""});
+ }
+ function saveDeskCustomActivity(){
+  if(!deskCustomDraft)return;
+  const minutes=Number(deskCustomDraft.minutes);
+  const studentIds=orderedStudents.filter(s=>deskCustomDraft.studentIds.includes(s.id)).map(s=>s.id);
+  if(!deskCustomDraft.title.trim()||!Number.isInteger(minutes)||minutes<1||minutes>1440||!studentIds.length){
+   setDeskCustomDraft({...deskCustomDraft,notice:"Enter a name, whole minutes from 1 to 1440, and choose at least one student."});return;
+  }
+  const definition:CustomActivity={id:id(),studentId:studentIds[0],studentIds,title:deskCustomDraft.title.trim(),minutes,guidance:deskCustomDraft.guidance,section:deskCustomDraft.section,arrangement:studentIds.length>1&&view!=="Loop"?deskCustomDraft.arrangement:"Separate"};
+  setState(s=>({...s,customActivities:[...(s.customActivities??[]),definition]}));
+  if(student&&!studentIds.includes(student))setStudent("");
+  setReviewOnly(false);
+  setDeskClosed(v=>v.filter(subject=>subject!=="Custom activities"));
+  setDeskCustomDraft(null);
+  requestAnimationFrame(()=>document.querySelector(".sc-desk-list")?.scrollTo(0,0));
+ }
+ function deskCustomPanel(){
+  if(!deskCustomDraft)return null;
+  const draft=deskCustomDraft;
+  const update=(patch:Partial<DeskCustomDraft>)=>setDeskCustomDraft({...draft,...patch,notice:""});
+  return <div className="sc-modal-shade sc-picker-shade" onClick={()=>setDeskCustomDraft(null)}><section role="dialog" aria-modal="true" aria-label="Add custom activity to Scheduling Desk" className="sc-picker" onClick={e=>e.stopPropagation()}>
+   <div className="sc-view-heading"><h2>Add custom activity</h2><button type="button" aria-label="Close custom activity editor" onClick={()=>setDeskCustomDraft(null)}>×</button></div>
+   <form className="sc-custom-activity" onSubmit={e=>{e.preventDefault();saveDeskCustomActivity();}}>
+    <label>Activity name<input autoFocus required maxLength={120} value={draft.title} onChange={e=>update({title:e.target.value})} placeholder="e.g. Lunch"/></label>
+    <label>Minutes<input type="number" required min={1} max={1440} step={1} value={draft.minutes} onChange={e=>update({minutes:e.target.value})}/></label>
+    {view!=="Loop"&&<label>Preferred time<select value={draft.section} onChange={e=>update({section:e.target.value as DeskCustomDraft["section"]})}><option>Morning</option><option>Afternoon</option></select></label>}
+    <label>Guidance<select value={draft.guidance} onChange={e=>update({guidance:e.target.value as Guidance})}><option>Independent</option><option>Partly Guided</option><option>Guided</option></select></label>
+    {customStudentSelector(draft.studentIds,[],ids=>update({studentIds:ids}),false)}
+    {view!=="Loop"&&draft.studentIds.length>1&&<fieldset className="sc-custom-arrangement"><legend>Arrangement</legend>{(["Combined","Separate"] as const).map(value=><button type="button" key={value} aria-pressed={draft.arrangement===value} onClick={()=>update({arrangement:value})}><ArrangementSymbol value={value} size={16}/> {value}</button>)}</fieldset>}
+    <div role="status" className="sc-picker-notice">{draft.notice}</div>
+    <div className="sc-custom-actions"><button type="button" onClick={()=>setDeskCustomDraft(null)}>Cancel</button><button type="submit" disabled={!draft.title.trim()||!draft.studentIds.length}>Add to desk</button></div>
+   </form>
+  </section></div>;
  }
  function customDefinition(key:string){
   const a=lookup.get(key)?.a;
@@ -1067,9 +1109,9 @@ export default function SchedulingPage(){
   {desk&&<aside className="sc-desk" aria-label="Scheduling Desk">
    <div className="sc-desk-tools"><div className="sc-desk-heading"><h2>Scheduling Desk</h2><button type="button" className="sc-hide-desk" aria-label="Hide Scheduling Desk" title="Hide Scheduling Desk" aria-expanded={true} onClick={()=>setDesk(false)}>×</button></div>
    <label className="sc-filter">Student <select value={student} onChange={e=>{setReviewOnly(false);setStudent(e.target.value);}}><option value="">All students</option>{orderedStudents.map(s=><option key={s.id} value={s.id}>{s.displayName} · Grade {s.gradeLevel??"not set"}</option>)}</select></label>
-   <div className="sc-desk-toggles"><label className="sc-completed-toggle"><input type="checkbox" checked={showCompleted} onChange={e=>setShowCompleted(e.target.checked)}/> Show completed</label>{supportsConflicts&&<label className="sc-completed-toggle"><input type="checkbox" checked={showConflicts} onChange={e=>setShowConflicts(e.target.checked)}/> Show conflicts</label>}</div></div><div className="sc-desk-list">
+   <div className="sc-desk-toggles"><label className="sc-completed-toggle"><input type="checkbox" checked={showCompleted} onChange={e=>setShowCompleted(e.target.checked)}/> Show completed</label>{supportsConflicts&&<label className="sc-completed-toggle"><input type="checkbox" checked={showConflicts} onChange={e=>setShowConflicts(e.target.checked)}/> Show conflicts</label>}</div>{!reviewOnly&&<button type="button" className="sc-custom-trigger sc-desk-custom-trigger" disabled={!orderedStudents.length} onClick={openDeskCustomActivity}><Plus size={15} aria-hidden="true"/><span>Add custom activity</span></button>}</div><div className="sc-desk-list">
    {!deskSubjects.size&&!reviewOnly&&<p className="sc-empty">No remaining activities match this view. Show completed to review intentions.</p>}
-   {[...deskSubjects].map(([subject,groups])=><section key={subject} style={{"--sc-subject":subjectColor(subject)} as CSSProperties}><button type="button" className="sc-picker-subject" aria-expanded={!deskClosed.includes(subject)} onClick={()=>setDeskClosed(v=>v.includes(subject)?v.filter(x=>x!==subject):[...v,subject])}><ChevronDown size={13} aria-hidden="true" style={{transform:deskClosed.includes(subject)?"rotate(-90deg)":undefined}}/><strong>{subject}</strong><span>{groups.size}</span></button>{(!deskClosed.includes(subject))&&[...groups].map(([identity,group])=>{
+   {[...deskSubjects].sort(([a],[b])=>Number(b==="Custom activities")-Number(a==="Custom activities")).map(([subject,groups])=><section key={subject} style={{"--sc-subject":subjectColor(subject)} as CSSProperties}><button type="button" className="sc-picker-subject" aria-expanded={!deskClosed.includes(subject)} onClick={()=>setDeskClosed(v=>v.includes(subject)?v.filter(x=>x!==subject):[...v,subject])}><ChevronDown size={13} aria-hidden="true" style={{transform:deskClosed.includes(subject)?"rotate(-90deg)":undefined}}/><strong>{subject}</strong><span>{groups.size}</span></button>{(!deskClosed.includes(subject))&&[...groups].map(([identity,group])=>{
     const sources=pinned?.[0].identity===identity?pinned:byActivity.get(identity)!;
     const batches=batchesById.get(identity)!;
     const keys=group.flatMap(a=>{const rr=selectedRows(a);return rr.length===1&&!(a.method==="Choose one"&&!choices[a.key])&&readyRow(a,rr[0])&&available(intentKey(a.key,rr[0].id),rr[0])?[intentKey(a.key,rr[0].id)]:[];});return <div className={"sc-desk-group"+(dragging&&drag.current?.kind==="group"&&drag.current.id===identity?" sc-group-dragging":"")} key={identity}><div className="sc-shared-heading"><strong title={sources[0].title}>{sources[0].title}</strong>
@@ -1120,7 +1162,7 @@ export default function SchedulingPage(){
    </>}
   </section></div>
   {showTotals&&<div className="sc-modal-shade" onClick={()=>setShowTotals(false)}><section role="dialog" aria-modal="true" aria-label="Time Summary" className="sc-quick-look" onClick={e=>e.stopPropagation()}><div className="sc-view-heading"><h2>Time Summary</h2><button type="button" onClick={()=>setShowTotals(false)}>Close</button></div><p className="sc-preview">Weekday placements only · loop rotations are separate.</p>{weekTotals()}</section></div>}
-  {quickLookPanel()}{activityPicker()}{customRosterPanel()}{gapEditorPanel()}{orderReviewPanel()}
+  {quickLookPanel()}{activityPicker()}{deskCustomPanel()}{customRosterPanel()}{gapEditorPanel()}{orderReviewPanel()}
   {showPrint&&<DailyPrintPreview days={weekdays} students={shownStudents} rows={state.weekday} batches={[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,state))} spacing={state.dailySpacing} duration={duration} titleFor={titleFor} colorFor={k=>subjectColor(lookup.get(k)?.a.subject)} timeLabel={timeLabel} onClose={closePrint}/>}
 {confirmation&&<div className="sc-confirm-overlay" onClick={()=>setConfirmation(null)}><section role="alertdialog" aria-modal="true" aria-label={confirmation.title} className="sc-confirm-dialog" onClick={e=>e.stopPropagation()}><h3>{confirmation.title}</h3><p>{confirmation.message}</p><div><button type="button" autoFocus onClick={()=>setConfirmation(null)}>Cancel</button><button type="button" className="sc-confirm-action" onClick={()=>{confirmation.apply();setConfirmation(null);}}>{confirmation.action}</button></div></section></div>}
  </div>;

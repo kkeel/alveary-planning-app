@@ -199,3 +199,14 @@ assert.match(printSource,/dailyPrintProjection\(\{rows,studentIds,batches,spacin
 assert.doesNotMatch(printSource,/draggable|setState|onDrop/);
 assert.match(cssSource,/@page sc-daily-paper \{size:letter landscape/);
 console.log("Daily print: aligned shared and gap cells, valid table spans, unresolved fallback and read-only print controls passed");
+
+// Desk creation adds only a reusable definition, expands its section, and
+// leaves the existing destination-specific board creation path intact.
+assert.match(pageSource,/className="sc-custom-trigger sc-desk-custom-trigger"[^\n]*onClick=\{openDeskCustomActivity\}/);
+assert.match(pageSource,/sort\(\(\[a\],\[b\]\)=>Number\(b==="Custom activities"\)-Number\(a==="Custom activities"\)\)/);
+const deskCreate=pageSource.slice(pageSource.indexOf("function saveDeskCustomActivity()"),pageSource.indexOf("function deskCustomPanel()"));
+assert.match(deskCreate,/setState\(s=>\(\{\.\.\.s,customActivities:\[/);
+assert.doesNotMatch(deskCreate,/addWeekday|allocateLoopInstances|addPickerActivity/);
+assert.match(deskCreate,/setDeskClosed\(v=>v.filter\(subject=>subject!=="Custom activities"\)\)/);
+assert.match(pageSource,/addPickerActivity\(activity,activity.recommendations\[0\],definition\)/);
+console.log("Desk custom creation is unplaced, visible first, and separate from direct board addition");
