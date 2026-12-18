@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {resolveActivities,gradeMatch,resolveCustomActivities} from "../app/scheduling/activity-resolver.mjs";
+import {resolveActivities,gradeMatch,resolveCustomActivities,schedulingSubjectComparator} from "../app/scheduling/activity-resolver.mjs";
 const row=(id,gradeBand=null,minutes=20)=>({id,gradeBand,minutes,weekly:1,weeklyPlus:false,minutesPlus:false,period:"*",teacher:"☐",note:null,text:id});
 const course=(id,editionId,schedulingMethod,schedules=[])=>({id,editionId,schedulingMethod,schedules,title:id,subject:"Test"});
 const picture=course("picture","recysPQZi9u1xQY8E","Choose one",[row("recgynTLR5DJGsVRA","7-8"),row("recI6jJWGVxGArNmD","9-12")]);
@@ -193,3 +193,13 @@ console.log("Custom activity management: rename, separate/recombine, additions, 
  assert.equal(retired.activities[0].status,"Missing edition");
 }
 console.log("Unschedulable resources excluded; authored review cases preserved");
+
+// Subject ordering follows catalog ranks, not assignment order or alphabetic
+// order. Custom activities remain first; unranked extra groups follow.
+{
+ const courses=[{subject:"Science",subjectSort:15},{subject:"Citizenship",subjectSort:4},{subject:"English",subjectSort:5},{subject:"Art",subjectSort:2},{subject:"Citizenship",subjectSort:10},{subject:"Bible",subjectSort:3}];
+ const subjects=["Science","English","Other","Art","Citizenship","Custom activities","Bible","Review"];
+ assert.deepEqual(subjects.slice().sort(schedulingSubjectComparator(courses)),["Custom activities","Art","Bible","Citizenship","English","Science","Other","Review"]);
+ assert.deepEqual(subjects.slice().reverse().sort(schedulingSubjectComparator(courses.slice().reverse())),subjects.slice().sort(schedulingSubjectComparator(courses)));
+}
+console.log("Scheduling subject order follows curriculum ranks");
