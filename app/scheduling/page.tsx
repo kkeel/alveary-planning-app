@@ -12,7 +12,7 @@ import {Settings,Eye,EyeOff,Search,ArrowUp,ArrowDown,ArrowRightLeft,Sun,Sunset,C
 import StudentAssignmentEditor from "../components/StudentAssignmentEditor";
 import SharedTopicStudentEditor from "../components/SharedTopicStudentEditor";
 import {placeAssignment} from "./card-assignment.mjs";
-import {TriangleAlert,ChevronRight,UserRoundPen,Trash2,Layers} from "lucide-react";
+import {TriangleAlert,ChevronRight,UserRoundPen,Trash2,Layers,Pencil} from "lucide-react";
 import DeskPlanTools from "./DeskPlanTools";
 import CombinedRow from "./CombinedRow";
 import WeekdayQuickAdd from "./WeekdayQuickAdd";
@@ -22,7 +22,8 @@ import DailyBoard from "./DailyBoard";
 import DailyPrintPreview from "./DailyPrintPreview";
 import {Printer} from "lucide-react";
 import {laneOpenings,openingMoveTargets,openingSplitTargets,editBoundedOpenSpace,resetSpacing,reconcileDailySpacing,type OpenSpaceSource,type DailySpacing} from "./daily-spacing.mjs";
-import {moveDailyOccurrence,insertDailyOpening,extendCombinedOccurrences} from "./daily-movement.mjs";
+import {moveDailyOccurrence,insertDailyOpening} from "./daily-movement.mjs";
+import {customPlacementCount,removeCustomActivity,editCustomActivity} from "./custom-activity-management.mjs";
 import {resolveDailyAlignment,dailyOrderReview,dailyOrderPreview,applyDailyOrderReview,teacherGuidedOverlaps,teacherOverlapKey,teacherOverlapMinutes} from "./daily-alignment.mjs";
 import {AlignJustify,ListTree,Plus,Split} from "lucide-react";
 import "./scheduling.css";
@@ -137,7 +138,7 @@ export default function SchedulingPage(){
  const [pickerSearch,setPickerSearch]=useState("");
  const [pickerNotice,setPickerNotice]=useState("");
  const [customDraft,setCustomDraft]=useState<{title:string;minutes:string;guidance:Guidance;studentIds:string[]}|null>(null);
- const [customRoster,setCustomRoster]=useState<{key:string;studentIds:string[];notice:string}|null>(null);
+ const [customRoster,setCustomRoster]=useState<{key:string;title:string;studentIds:string[];arrangement:"Combined"|"Separate";notice:string}|null>(null);
  useEffect(()=>{setCustomDraft(null);},[picker]);
 
 
@@ -225,7 +226,7 @@ export default function SchedulingPage(){
    </div>)}</div>
    <button type="button" onClick={()=>setStudentOrder([])}>Restore default order</button></>;
  }
- const visible=curriculumActivities.filter(a=>!student||a.studentId===student);
+ const visible=activities.filter(a=>!student||a.studentId===student||(view!=="Loop"&&a.scheduleOnly&&a.arrangement==="Combined"&&activities.some(peer=>peer.identity===a.identity&&peer.studentId===student)));
  const rowsFor=(a:Activity):Row[]=>a.recommendations;
  const lookup=new Map(activities.flatMap(a=>rowsFor(a).map(r=>[intentKey(a.key,r.id),{a,r}] as const)));
  // Keep inactive placements in the practice draft for reassignment or
@@ -243,7 +244,7 @@ export default function SchedulingPage(){
  const readyRow=(a:Activity,r:Row)=>["Ready","Choose recommendation"].includes(a.status)&&(state.intentions[intentKey(a.key,r.id)]?.minutes??r.minutes??0)>0;
  const loopDestinations=(key:string,r:Row)=>[{id:dailyWorkId,title:dailyTitle(studentForKey(key))},...state.loops].filter(l=>available(key,r,l.id));
  const deskAvailable=(key:string,r:Row)=>view==="Loop"?loopDestinations(key,r).length>0:available(key,r);
- const remaining=(a:Activity)=>showCompleted||!a.recommendations.length||selectedRows(a).some(r=>
+ const remaining=(a:Activity)=>a.scheduleOnly||showCompleted||!a.recommendations.length||selectedRows(a).some(r=>
   editing==="day:"+intentKey(a.key,r.id)||deskAvailable(intentKey(a.key,r.id),r));
  const signature=(keys:string[])=>JSON.stringify(keys.map(k=>[k,placementPattern(state.weekday,k)]));
  const differs=(keys:string[])=>keys.length>1&&new Set(keys.map(k=>JSON.stringify(placementPattern(state.weekday,k)))).size>1;
@@ -256,7 +257,7 @@ export default function SchedulingPage(){
   allGroups.set(a.identity,list);
  }
  for(const [identity,list] of allGroups){
-  if(!list[0]?.scheduleOnly&&list.length>1&&deskBatches(list,plan,choices,state).some(b=>differs(b.keys)&&!accepted.has(signature(b.keys)))){
+  if(list.length>1&&deskBatches(list,plan,choices,state).some(b=>differs(b.keys)&&!accepted.has(signature(b.keys)))){
    hasDayConflict=true;
    reviewIds.add(identity);
   }
@@ -395,13 +396,13 @@ export default function SchedulingPage(){
  }
  function cardPreferences(key:string,scope:string){
   const found=lookup.get(key);if(!found||(!cardDetails.guidance&&!cardDetails.arrangement))return null;
-  return <div className="sc-card-preferences">{cardDetails.guidance&&cardGuidance(key,scope)}{cardDetails.arrangement&&(found.a.scheduleOnly?(scope.startsWith("loop:")?<span className="sc-inline-pref" title="Separate loop placement" aria-label="Separate loop placement"><ArrangementSymbol value="Separate" size={16}/></span>:<button type="button" className="sc-more sc-inline-pref" title={"Edit students · "+found.a.arrangement} aria-label={"Edit students · "+found.a.arrangement} onClick={()=>openCustomRoster(key)}><ArrangementSymbol value={found.a.arrangement==="Combined"?"Combined":"Separate"} size={16}/></button>):<CardArrangement activity={found.a}/>)}</div>;
+  return <div className="sc-card-preferences">{cardDetails.guidance&&cardGuidance(key,scope)}{cardDetails.arrangement&&(found.a.scheduleOnly?(scope.startsWith("loop:")?<span className="sc-inline-pref" title="Separate loop placement" aria-label="Separate loop placement"><ArrangementSymbol value="Separate" size={16}/></span>:<button type="button" className="sc-more sc-inline-pref" title={"Edit custom activity · "+found.a.arrangement} aria-label={"Edit custom activity · "+found.a.arrangement} onClick={()=>openCustomRoster(key)}><ArrangementSymbol value={found.a.arrangement==="Combined"?"Combined":"Separate"} size={16}/></button>):<CardArrangement activity={found.a}/>)}</div>;
  }
  function durationMenu(key:string){const keys=cardKeys(key);return menu(<div className="sc-inline-menu"><label>Minutes per lesson<input type="number" min={1} max={1440} key={editing??key} defaultValue={duration(key)} onBlur={e=>{e.currentTarget.value=String(duration(key));}} onChange={e=>{const n=e.currentTarget.valueAsNumber;if(Number.isInteger(n)&&n>=1&&n<=1440)updateCardIntent(keys,{minutes:n});}}/></label><small>Applies throughout the recurring schedule{keys.length>1?" for "+keys.length+" students":""}.</small><button type="button" onClick={()=>{updateCardIntent(keys,{minutes:undefined});setEditing(null);}}>Use recommended time ({lookup.get(key)?.r.minutes??"—"}m)</button><button type="button" onClick={()=>setEditing(null)}>Done</button></div>);}
  function editStudents(card:Card){
   const source=lookup.get(card.key);
   if(!source)return null;
-  if(source.a.scheduleOnly)return "day" in card?<button type="button" onClick={()=>openCustomRoster(card.key)}><UserRoundPen size={16} aria-hidden="true"/>Add students <ChevronRight size={15} aria-hidden="true"/></button>:null;
+  if(source.a.scheduleOnly)return <button type="button" onClick={()=>openCustomRoster(card.key)}><Pencil size={16} aria-hidden="true"/>Edit custom activity <ChevronRight size={15} aria-hidden="true"/></button>;
   return <button type="button" onClick={()=>{
    setRoster({card,activity:source.a,rowId:source.r.id});
    setLoopMenuStage("students");
@@ -611,12 +612,12 @@ export default function SchedulingPage(){
   if(!activity){setPickerNotice("This student is no longer available.");return;}
   addPickerActivity(activity,activity.recommendations[0],definition);
  }
- function customStudentSelector(selected:string[],required:string[],onChange:(ids:string[])=>void){
+ function customStudentSelector(selected:string[],required:string[],onChange:(ids:string[])=>void,showCombined=true){
   const all=orderedStudents.map(s=>s.id),allChecked=all.every(s=>selected.includes(s));
   return <fieldset className="sc-custom-students"><legend>Students</legend>
    <label><input type="checkbox" checked={allChecked} disabled={all.every(s=>required.includes(s))} onChange={()=>onChange(allChecked?required:all)}/> All students</label>
    {orderedStudents.map(s=><label key={s.id}><input type="checkbox" checked={selected.includes(s.id)} disabled={required.includes(s.id)} onChange={()=>onChange(selected.includes(s.id)?selected.filter(k=>k!==s.id):[...selected,s.id])}/>{s.displayName}</label>)}
-   {selected.length>1&&<small><UsersRound size={14} aria-hidden="true"/> Combined activity</small>}
+   {showCombined&&selected.length>1&&<small><UsersRound size={14} aria-hidden="true"/> Combined activity</small>}
   </fieldset>;
  }
  function customDefinition(key:string){
@@ -624,41 +625,45 @@ export default function SchedulingPage(){
   return a?.scheduleOnly?practice.customActivities?.find(d=>"schedule-custom:"+d.id===a.identity):undefined;
  }
  function openCustomRoster(key:string){
-  const definition=customDefinition(key);
-  if(!definition)return;
-  setEditing(null);setCustomRoster({key,studentIds:definition.studentIds??[definition.studentId],notice:""});
+  const definition=customDefinition(key),found=lookup.get(key);
+  if(!definition||!found)return;
+  const studentIds=(definition.studentIds??[definition.studentId]).filter(s=>orderedStudents.some(p=>p.id===s));
+  setEditing(null);setCustomRoster({key,title:definition.title,studentIds,arrangement:found.a.arrangement==="Combined"?"Combined":"Separate",notice:""});
  }
  function applyCustomRoster(){
   if(!customRoster)return;
-  const definition=customDefinition(customRoster.key),found=lookup.get(customRoster.key);
-  if(!definition||!found){setCustomRoster(null);return;}
+  const definition=customDefinition(customRoster.key);
+  if(!definition){setCustomRoster(null);return;}
   const previous=definition.studentIds??[definition.studentId];
-  const extra=orderedStudents.filter(s=>customRoster.studentIds.includes(s.id)&&!previous.includes(s.id)).map(s=>s.id);
-  if(!extra.length){setCustomRoster(null);return;}
-  const expanded={...definition,studentIds:[...previous,...extra]};
-  const members=resolveCustomActivities([expanded],plan.students);
-  const newKeys=members.filter(a=>extra.includes(a.studentId)).map(a=>intentKey(a.key,a.recommendations[0].id));
-  const intentions={...state.intentions};
-  for(const k of newKeys)intentions[k]={...state.intentions[customRoster.key]};
-  const draft={...state,intentions};
-  const batches=[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,state));
-  const nextBatches=[...allGroups.entries()].filter(([identity])=>identity!==found.a.identity).flatMap(([,group])=>deskBatches(group,plan,choices,draft)).concat(deskBatches(members,plan,choices,draft));
-  const result=extendCombinedOccurrences(draft,{sourceKey:customRoster.key,newKeys,studentIds:orderedStudents.map(s=>s.id),batches,nextBatches,duration:k=>newKeys.includes(k)?duration(customRoster.key):duration(k),newId:id});
+  const removed=previous.filter(s=>orderedStudents.some(p=>p.id===s)&&!customRoster.studentIds.includes(s));
+  const count=removed.length?customPlacementCount(practice,definition.id,removed):0;
+  const result=editCustomActivity(practice,definition.id,customRoster,{students:orderedStudents,activities,plan,choices,preferredKey:customRoster.key,newId:id});
   if(result.reason){setCustomRoster({...customRoster,notice:result.reason});return;}
-  setState({...practice,intentions,weekday:[...result.state.weekday,...practice.weekday.filter(p=>!lookup.has(p.key))],dailySpacing:result.state.dailySpacing,customActivities:practice.customActivities?.map(d=>d.id===definition.id?expanded:d)});
-  setCustomRoster(null);
+  const commit=()=>{setState(result.state);setCustomRoster(null);};
+  if(count){setConfirmation({title:"Remove students from "+definition.title+"?",message:count+" weekday or loop placement"+(count===1?"":"s")+" for the removed students will be deleted. Other students’ placements will remain.",action:"Remove and save",apply:commit});return;}
+  commit();
+ }
+ function deleteCustomDefinition(){
+  if(!customRoster)return;
+  const definition=customDefinition(customRoster.key);
+  if(!definition)return;
+  const count=customPlacementCount(practice,definition.id);
+  setConfirmation({title:"Delete "+definition.title+"?",message:count?"This deletes the reusable activity and all "+count+" weekday or loop placement"+(count===1?"":"s")+". Other activities will remain.":"This deletes the reusable activity from the picker and Scheduling Desk.",action:"Delete activity",apply:()=>{setState(s=>removeCustomActivity(s,definition.id));setCustomRoster(null);}});
  }
  function customRosterPanel(){
   if(!customRoster)return null;
   const definition=customDefinition(customRoster.key);
   if(!definition)return null;
-  const required=definition.studentIds??[definition.studentId];
-  return <div className="sc-modal-shade sc-picker-shade" onClick={()=>setCustomRoster(null)}><section role="dialog" aria-modal="true" aria-label={"Students: "+definition.title} className="sc-picker" onClick={e=>e.stopPropagation()}>
-   <div className="sc-view-heading"><h2>{definition.title}</h2><button type="button" aria-label="Close student selector" onClick={()=>setCustomRoster(null)}>×</button></div>
-   <p className="sc-preview">Add students to all scheduled weekday occurrences of this activity.</p>
-   {customStudentSelector(customRoster.studentIds,required,ids=>setCustomRoster({...customRoster,studentIds:ids,notice:""}))}
-   <div role="status" className="sc-picker-notice">{customRoster.notice}</div>
-   <div className="sc-custom-actions"><button type="button" onClick={()=>setCustomRoster(null)}>Cancel</button><button type="button" onClick={applyCustomRoster} disabled={!customRoster.studentIds.some(s=>!required.includes(s))}>Apply</button></div>
+  return <div className="sc-modal-shade sc-picker-shade" onClick={()=>setCustomRoster(null)}><section role="dialog" aria-modal="true" aria-label={"Edit custom activity: "+definition.title} className="sc-picker" onClick={e=>e.stopPropagation()}>
+   <div className="sc-view-heading"><h2>Edit custom activity</h2><button type="button" aria-label="Close custom activity editor" onClick={()=>setCustomRoster(null)}>×</button></div>
+   <form className="sc-custom-activity" onSubmit={e=>{e.preventDefault();applyCustomRoster();}}>
+    <label>Activity name<input autoFocus required maxLength={120} value={customRoster.title} onChange={e=>setCustomRoster({...customRoster,title:e.target.value,notice:""})}/></label>
+    {customStudentSelector(customRoster.studentIds,[],ids=>setCustomRoster({...customRoster,studentIds:ids,arrangement:ids.length<2?"Separate":customRoster.studentIds.length<2?"Combined":customRoster.arrangement,notice:""}),false)}
+    {customRoster.studentIds.length>1&&<fieldset className="sc-custom-arrangement"><legend>Arrangement</legend>{(["Combined","Separate"] as const).map(value=><button type="button" key={value} aria-pressed={customRoster.arrangement===value} onClick={()=>setCustomRoster({...customRoster,arrangement:value,notice:""})}><ArrangementSymbol value={value} size={16}/> {value}</button>)}</fieldset>}
+    <small className="sc-custom-edit-note">{customRoster.arrangement==="Combined"&&customRoster.studentIds.length>1?"Combined students share weekday timing. New students join existing weekday occurrences when a current participant remains.":"Separate activities keep existing placements; newly assigned students can schedule their own."} Changes apply to the reusable activity. Loop placements remain individual.</small>
+    <div role="status" className="sc-picker-notice">{customRoster.notice}</div>
+    <div className="sc-custom-actions sc-custom-edit-actions"><button type="button" className="sc-custom-delete" onClick={deleteCustomDefinition} aria-label={"Delete custom activity "+definition.title}><Trash2 size={15} aria-hidden="true"/> Delete</button><button type="button" onClick={()=>setCustomRoster(null)}>Cancel</button><button type="submit" disabled={!customRoster.title.trim()||!customRoster.studentIds.length}>Save</button></div>
+   </form>
   </section></div>;
  }
  function pickerRows(a:Activity){
@@ -1068,7 +1073,7 @@ export default function SchedulingPage(){
     const sources=pinned?.[0].identity===identity?pinned:byActivity.get(identity)!;
     const batches=batchesById.get(identity)!;
     const keys=group.flatMap(a=>{const rr=selectedRows(a);return rr.length===1&&!(a.method==="Choose one"&&!choices[a.key])&&readyRow(a,rr[0])&&available(intentKey(a.key,rr[0].id),rr[0])?[intentKey(a.key,rr[0].id)]:[];});return <div className={"sc-desk-group"+(dragging&&drag.current?.kind==="group"&&drag.current.id===identity?" sc-group-dragging":"")} key={identity}><div className="sc-shared-heading"><strong title={sources[0].title}>{sources[0].title}</strong>
-    <DeskPlanTools activities={sources} pin={active=>setPinned(active?sources:null)}/>
+    {sources[0].scheduleOnly?<button type="button" className="sc-more sc-inline-pref sc-custom-desk-edit" title="Edit custom activity" aria-label={"Edit custom activity "+sources[0].title} onClick={()=>openCustomRoster(intentKey(sources[0].key,sources[0].recommendations[0].id))}><Pencil size={14} aria-hidden="true"/></button>:<DeskPlanTools activities={sources} pin={active=>setPinned(active?sources:null)}/>}
     {view!=="Loop"&&keys.length>1&&batches.length>1&&<span className="sc-group-drag" draggable onDragStart={e=>startDrag(e,"group",identity,keys)} onDragEnd={endDrag} title="Drag to add one placement for each eligible student">⠿ All ({keys.length})</span>}</div>
     {batches.map(batch=>{
      const individual=batch.members.map(a=>{
@@ -1077,7 +1082,7 @@ export default function SchedulingPage(){
     return <article className="sc-activity" key={a.key}>
      {(a.method==="Choose one"&&!selected)&&<small>{a.studentName}</small>}
      {a.method==="Choose one"&&!selected&&<label className="sc-choice">Recommendation<select value={selected} onChange={e=>setChoices(c=>({...c,[a.key]:e.target.value}))}><option value="">Choose a recommendation…</option>{rows.map(r=><option key={r.id} value={r.id}>{r.gradeBand?"Grades "+r.gradeBand+" · ":""}{r.text}{a.recommendedIds.includes(r.id)?" · Recommended":""}</option>)}</select></label>}
-     {rows.filter(r=>(a.method!=="Choose one"||r.id===selected)&&(showCompleted||reviewOnly||batch.members.length>1||editing==="day:"+intentKey(a.key,r.id)||deskAvailable(intentKey(a.key,r.id),r))).map(r=>{
+     {rows.filter(r=>(a.method!=="Choose one"||r.id===selected)&&(a.scheduleOnly||showCompleted||reviewOnly||batch.members.length>1||editing==="day:"+intentKey(a.key,r.id)||deskAvailable(intentKey(a.key,r.id),r))).map(r=>{
       const key=intentKey(a.key,r.id),intent=state.intentions[key],minutes=intent?.minutes??r.minutes,weekly=intent?.weekly??r.weekly;
       const section=intent?.section??(r.period==="_"?"Afternoon":"Morning");
       const count=(view==="Loop"?state.entries:state.weekday).filter(p=>p.key===key).length;
