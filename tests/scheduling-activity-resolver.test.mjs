@@ -109,3 +109,19 @@ assert.equal(reviewOptions(aligned.weekday,[left,right]).groups[0].pattern.lengt
  assert.equal(effectiveGuidance(adjusted.intentions[key],activity.recommendations[0].teacher),"Guided");
  assert.equal(deskBatches([activity],{}, {},adjusted)[0].members.length,1);
 }
+
+// Custom activities share one identity but one stable placement key per student.
+{
+ const def={id:"lunch",studentId:"s",studentIds:["s","t","s","missing"],title:"Lunch",minutes:30,guidance:"Independent",section:"Afternoon"};
+ const members=resolveCustomActivities([def],[student,older]);
+ assert.deepEqual(members.map(a=>a.studentId),["s","t"]);
+ assert.ok(members.every(a=>a.arrangement==="Combined"&&a.contexts.length===0));
+ assert.equal(members[0].identity,members[1].identity);
+ assert.equal(members[0].key,resolveCustomActivities([{...def,studentIds:undefined}],[student,older])[0].key);
+ const [batch]=deskBatches(members,{}, {},emptySchedule());
+ assert.equal(batch.keys.length,2);
+ assert.deepEqual(batch.members.map(a=>a.studentId),["s","t"]);
+ assert.equal(batch.minutes,30);
+ assert.equal(batch.unlimited,true);
+ assert.equal(deskBatches([...members,...resolveCustomActivities([{...def,id:"other-lunch"}],[student,older])],{}, {},emptySchedule()).length,2);
+}
