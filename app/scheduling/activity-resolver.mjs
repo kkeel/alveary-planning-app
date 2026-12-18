@@ -1,6 +1,15 @@
 import {buildCourseDefinitionIndex} from "../components/course-definitions.mjs";
 import {isTopicAssigned} from "../components/topic-assignment.mjs";
 import {effectiveArrangement} from "../components/arrangement-inheritance.mjs";
+import {curriculumSubjects,compareText} from "../courses/curriculum-order.mjs";
+
+// Match the Course List, regardless of the order in which students planned
+// their courses. Keep schedule-only activities first and unknown subjects last.
+export function schedulingSubjectComparator(courses){
+ const ranks=new Map(curriculumSubjects(courses).map((subject,index)=>[subject,index]));
+ const rank=subject=>subject==="Custom activities"?-1:(ranks.get(subject)??ranks.size);
+ return (a,b)=>(rank(a)-rank(b))||compareText(a,b);
+}
 
 // Inclusive authored grade bands; unknown or malformed bands require review.
 export function gradeMatch(band,grade){
