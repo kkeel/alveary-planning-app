@@ -71,9 +71,9 @@ export function resolveCustomActivities(definitions,students){
  const byStudent=new Map(students.map(s=>[s.id,s]));
  const teachers={"Guided":"🅃","Partly Guided":"⬔","Independent":"☐"};
  return definitions.flatMap(d=>{
-  const student=byStudent.get(d.studentId);
-  if(!student||!d.id||!d.title?.trim()||!Number.isInteger(d.minutes)||d.minutes<1||d.minutes>1440||!Object.hasOwn(teachers,d.guidance))return [];
+  if(!d.id||!d.title?.trim()||!Number.isInteger(d.minutes)||d.minutes<1||d.minutes>1440||!Object.hasOwn(teachers,d.guidance))return [];
   const identity="schedule-custom:"+d.id;
-  return [{key:JSON.stringify([identity,student.id]),identity,title:d.title.trim(),subject:"Custom activities",studentId:student.id,studentName:student.displayName,method:"Use all",recommendations:[{id:"custom",text:"",weekly:null,minutes:d.minutes,weeklyPlus:false,minutesPlus:false,period:d.section==="Afternoon"?"_":"*",teacher:teachers[d.guidance],gradeBand:null,note:null}],recommendedIds:["custom"],status:"Ready",contexts:[],arrangement:"Separate",arrangementUnset:false,scheduleOnly:true}];
+  const participants=[...new Set(d.studentIds??[d.studentId])].map(id=>byStudent.get(id)).filter(Boolean);
+  return participants.map(student=>({key:JSON.stringify([identity,student.id]),identity,title:d.title.trim(),subject:"Custom activities",studentId:student.id,studentName:student.displayName,method:"Use all",recommendations:[{id:"custom",text:"",weekly:null,minutes:d.minutes,weeklyPlus:false,minutesPlus:false,period:d.section==="Afternoon"?"_":"*",teacher:teachers[d.guidance],gradeBand:null,note:null}],recommendedIds:["custom"],status:"Ready",contexts:[],arrangement:participants.length>1?"Combined":"Separate",arrangementUnset:false,scheduleOnly:true}));
  });
 }
