@@ -2,7 +2,7 @@
 import {useMemo,useState,useRef,useEffect,type DragEvent,type CSSProperties,type ReactNode,type MouseEvent} from "react";
 import {useCurriculum} from "../components/CurriculumProvider";
 import {useDemoPlan} from "../components/DemoPlanContext";
-import {resolveActivities,resolveCustomActivities,type Activity,type CustomActivity} from "./activity-resolver.mjs";
+import {resolveActivities,resolveCustomActivities,schedulingSubjectComparator,type Activity,type CustomActivity} from "./activity-resolver.mjs";
 import {weekdays as defaultWeekdays,allDays,sections,dailyWorkId,studentForKey,dropWeekday,emptySchedule,intentKey,changeIntent,recommendedGuidance,effectiveGuidance,type Guidance,addWeekday,moveWeekday,removeWeekday,reorderWeekday,addLoop,loopAllows,toggleDailyWork,colorLoop,allocateLoopInstances,remainingLoopInstances,groupLoopInstances,moveLoopInstances,removeLoopEntry,dayRows,loopRows,type WeekdayPlacement,type LoopEntry,type Intent} from "./organization.mjs";
 import {subjectColor,subjectColors} from "../courses/legacy-subject-colors.mjs";
 import CardArrangement from "./CardArrangement";
@@ -49,6 +49,7 @@ const id=()=>crypto.randomUUID();
 
 export default function SchedulingPage(){
  const {courses:catalog}=useCurriculum(),plan=useDemoPlan();
+ const compareSubjects=useMemo(()=>schedulingSubjectComparator(catalog.courses),[catalog.courses]);
  const {activities:curriculumActivities,issues}=useMemo(()=>resolveActivities(catalog,plan),[catalog,plan]);
  const pageRef=useRef<HTMLDivElement>(null);
  const toolbarRef=useRef<HTMLDivElement>(null);
@@ -727,7 +728,7 @@ export default function SchedulingPage(){
   const recommendedDaily=(_a:Activity,r:Row)=>(r.weekly??0)>=schoolDays.length;
   const groups=new Map<string,{a:Activity;rows:Row[]}[]>();
   for(const a of options){const rows=pickerRows(a);const entries=a.method==="Choose one"?[rows]:rows.map(r=>[r]);for(const rr of entries){const chosen=rr.find(r=>r.id===pickerChoices[a.key])??rr.find(r=>a.recommendedIds.includes(r.id))??rr[0];const group=(daily?(recommendedDaily(a,chosen)?"Recommended daily · ":"Other activities · "):"")+a.subject;const list=groups.get(group)??[];list.push({a,rows:rr});groups.set(group,list);}}
-  const grouped=[...groups].sort(([a],[b])=>daily?Number(b.startsWith("Recommended"))-Number(a.startsWith("Recommended")):0);
+  const grouped=[...groups].sort(([a,left],[b,right])=>(daily?Number(b.startsWith("Recommended"))-Number(a.startsWith("Recommended")):0)||compareSubjects(left[0].a.subject,right[0].a.subject));
   const person=plan.students.find(s=>s.id===picker.studentId)?.displayName;
   const destination=picker.loopId?(daily?"Daily work":state.loops.find(l=>l.id===picker.loopId)?.title):picker.day+" · "+picker.section;
   return <div className="sc-modal-shade sc-picker-shade" onClick={()=>setPicker(null)}><section role="dialog" aria-modal="true" aria-label="Add activity" className="sc-picker" onClick={e=>e.stopPropagation()}>
@@ -1111,7 +1112,7 @@ export default function SchedulingPage(){
    <label className="sc-filter">Student <select value={student} onChange={e=>{setReviewOnly(false);setStudent(e.target.value);}}><option value="">All students</option>{orderedStudents.map(s=><option key={s.id} value={s.id}>{s.displayName} · Grade {s.gradeLevel??"not set"}</option>)}</select></label>
    <div className="sc-desk-toggles"><label className="sc-completed-toggle"><input type="checkbox" checked={showCompleted} onChange={e=>setShowCompleted(e.target.checked)}/> Show completed</label>{supportsConflicts&&<label className="sc-completed-toggle"><input type="checkbox" checked={showConflicts} onChange={e=>setShowConflicts(e.target.checked)}/> Show conflicts</label>}</div>{!reviewOnly&&<button type="button" className="sc-custom-trigger sc-desk-custom-trigger" disabled={!orderedStudents.length} onClick={openDeskCustomActivity}><Plus size={15} aria-hidden="true"/><span>Add custom activity</span></button>}</div><div className="sc-desk-list">
    {!deskSubjects.size&&!reviewOnly&&<p className="sc-empty">No remaining activities match this view. Show completed to review intentions.</p>}
-   {[...deskSubjects].sort(([a],[b])=>Number(b==="Custom activities")-Number(a==="Custom activities")).map(([subject,groups])=><section key={subject} style={{"--sc-subject":subjectColor(subject)} as CSSProperties}><button type="button" className="sc-picker-subject" aria-expanded={!deskClosed.includes(subject)} onClick={()=>setDeskClosed(v=>v.includes(subject)?v.filter(x=>x!==subject):[...v,subject])}><ChevronDown size={13} aria-hidden="true" style={{transform:deskClosed.includes(subject)?"rotate(-90deg)":undefined}}/><strong>{subject}</strong><span>{groups.size}</span></button>{(!deskClosed.includes(subject))&&[...groups].map(([identity,group])=>{
+   {[...deskSubjects].sort(([a],[b])=>compareSubjects(a,b)).map(([subject,groups])=><section key={subject} style={{"--sc-subject":subjectColor(subject)} as CSSProperties}><button type="button" className="sc-picker-subject" aria-expanded={!deskClosed.includes(subject)} onClick={()=>setDeskClosed(v=>v.includes(subject)?v.filter(x=>x!==subject):[...v,subject])}><ChevronDown size={13} aria-hidden="true" style={{transform:deskClosed.includes(subject)?"rotate(-90deg)":undefined}}/><strong>{subject}</strong><span>{groups.size}</span></button>{(!deskClosed.includes(subject))&&[...groups].map(([identity,group])=>{
     const sources=pinned?.[0].identity===identity?pinned:byActivity.get(identity)!;
     const batches=batchesById.get(identity)!;
     const keys=group.flatMap(a=>{const rr=selectedRows(a);return rr.length===1&&!(a.method==="Choose one"&&!choices[a.key])&&readyRow(a,rr[0])&&available(intentKey(a.key,rr[0].id),rr[0])?[intentKey(a.key,rr[0].id)]:[];});return <div className={"sc-desk-group"+(dragging&&drag.current?.kind==="group"&&drag.current.id===identity?" sc-group-dragging":"")} key={identity}><div className="sc-shared-heading"><strong title={sources[0].title}>{sources[0].title}</strong>
