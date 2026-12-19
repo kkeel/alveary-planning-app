@@ -1196,8 +1196,7 @@
 .sc-page .sc-toolbar button.sc-loop-create-trigger:hover {background:#d8e1d7}
 .sc-loop-section-title {display:flex;align-items:center;gap:6px;min-width:0}
 .sc-loop-section-title h3 {overflow-wrap:break-word}
-.sc-page button.sc-section-move,.sc-page button.sc-loop-instructions-action {border:0;background:transparent;color:var(--sage);padding:4px;font-size:12px}
-.sc-section-move:disabled {opacity:.28}
+.sc-page button.sc-loop-instructions-action {border:0;background:transparent;color:var(--sage);padding:4px;font-size:12px}
 .sc-section-before {box-shadow:0 -3px 0 var(--sage)}
 .sc-section-after {box-shadow:0 3px 0 var(--sage)}
 .sc-loop-instructions {background:color-mix(in srgb,var(--sage) 6%,var(--surface));border:1px solid var(--line);border-radius:4px;padding:8px 10px;margin:0 0 10px;font-size:12px;color:var(--ink)}
