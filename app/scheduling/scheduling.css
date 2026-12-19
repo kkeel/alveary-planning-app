@@ -1222,3 +1222,36 @@
 .sc-loop-zone:has(.sc-loop-edit[open]),.sc-loop-zone:has(.sc-loop-timing[open]) {z-index:21}
 .sc-agenda-group:has(.sc-loop-edit[open]),.sc-agenda-group:has(.sc-loop-timing[open]) {position:relative;z-index:22;overflow:visible}
 .sc-loop-edit .sc-loop-timing-options {right:0;left:auto;width:min(250px,calc(100vw - 32px))}
+
+/* By Loop board sections use a six-track responsive grid, independent of the activity columns. */
+.sc-loop-section-board {container:loop-board / inline-size;min-width:0}
+.sc-loop-section-grid {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;align-items:stretch;min-width:0}
+.sc-loop-section-grid>.sc-loop-section {grid-column:span var(--sc-section-span,6);min-width:0;margin:0;display:flex;flex-direction:column;container:loop-section / inline-size}
+.sc-loop-section>.sc-loop-panel-rows {flex:1}
+.sc-loop-section .sc-loop-student-heading {align-items:center}
+.sc-page button.sc-loop-width-trigger,.sc-page button.sc-planning-pencil {border:0;background:transparent;color:var(--sage);padding:4px;display:inline-flex;align-items:center;justify-content:center}
+.sc-page button.sc-loop-width-trigger:hover,.sc-page button.sc-planning-pencil:hover {background:color-mix(in srgb,var(--sage) 12%,var(--surface))}
+.sc-section-width-sample {display:inline-flex;width:32px;height:12px;border:1px solid var(--line);border-radius:2px;padding:1px}
+.sc-section-width-sample>span {background:var(--sage);border-radius:1px}
+.sc-section-left {box-shadow:-3px 0 0 var(--sage)}
+.sc-section-right {box-shadow:3px 0 0 var(--sage)}
+@container loop-board (max-width:850px) {.sc-loop-section-grid>.sc-loop-section {grid-column:1/-1}}
+@container loop-section (max-width:660px) {.sc-loop-section .sc-loop-panel-row {grid-template-columns:minmax(0,1fr)!important}}
+.sc-page .sc-toolbar button.sc-planning-create-trigger {background:transparent;border:1px solid #abb9ad;color:var(--sage);padding:6px 12px;font-weight:600}
+.sc-page .sc-toolbar button.sc-planning-create-trigger:hover {background:#e5eae4}
+.sc-planning-form input[type=color] {width:100%;min-height:29px;padding:2px}
+.sc-planning-panel {box-sizing:border-box;min-width:0;flex:1;display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--sc-planning-color);border-radius:5px;background:color-mix(in srgb,var(--sc-planning-color) 12%,var(--surface))}
+.sc-planning-panel .sc-view-heading {border:0;margin:0;gap:5px;align-items:center;flex-wrap:wrap}
+.sc-planning-panel .sc-view-heading h3 {font-size:19px;flex:1;min-width:0;margin:0;overflow-wrap:break-word}
+.sc-planning-note {white-space:pre-wrap;overflow-wrap:break-word;margin:4px 0;font-size:13px;line-height:1.6}
+.sc-planning-panel>.sc-add-inline {margin-top:auto}
+.sc-planning-content-edit {display:grid;gap:8px}
+.sc-planning-content-edit textarea {width:100%;box-sizing:border-box;resize:vertical;font:inherit;padding:6px}
+.sc-planning-content-edit>div {display:flex;gap:6px;justify-content:flex-end}
+.sc-planning-checklist {display:grid}
+.sc-planning-item {display:flex;align-items:flex-start;gap:7px;padding:7px 0;border-bottom:1px solid var(--line)}
+.sc-planning-item input[type=checkbox] {accent-color:var(--sage);flex:none;margin:4px 0 0}
+.sc-page .sc-planning-item-text {background:transparent;border:0;text-align:left;padding:0;color:var(--ink);font:inherit;white-space:normal;overflow-wrap:break-word;min-width:0}
+.sc-page .sc-planning-item-text.is-done {text-decoration:line-through;color:var(--muted)}
+.sc-planning-item-form {display:flex;align-items:center;gap:5px;flex-wrap:wrap;width:100%}
+.sc-planning-item-form input {flex:1 1 130px;min-width:0}
