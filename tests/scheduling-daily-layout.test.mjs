@@ -239,3 +239,7 @@ assert.match(pageSource,/planningSections\.filter\(x=>x\.studentId===sid\)/);
 assert.match(pageSource,/planningSections\.filter\(x=>x\.studentId===null\)/);
 const planningCode=pageSource.slice(pageSource.indexOf(" function updatePlanning("),pageSource.indexOf(" function loopSections("));
 assert.doesNotMatch(planningCode,/setState\(|allocateLoopInstances|addWeekday|addLoopEntry/);
+
+// Every loop, including Daily Work, starts without a time target.
+assert.match(pageSource,/const timing=loopTiming\[target\]\?\?\{mode:"none" as const,minutes:30\}/);
+assert.match(pageSource,/\{daily&&<option value="average">Average per school day<\/option>\}/);
