@@ -215,7 +215,7 @@ console.log("Desk custom creation is unplaced, visible first, and separate from 
 
 // Shared loops render one linked session in both orientations; individual
 // loop allocation stays separate and common availability governs all adds.
-assert.match(pageSource,/members.length\?<div className="sc-loop-panel-rows".*?loopGroup\(id,names\)/);
+assert.match(pageSource,/groupId==="shared:"\+loopId\)return loopGroup\(loopId,sharedLoopLabel/);
 assert.match(pageSource,/shared\?combinedLoopSessions\(practice,groupId\):\[\]/);
 assert.match(pageSource,/if\(loopId&&combinedLoopMembers\(state,loopId\).length\)return !!sharedMatch\(loopId,key\)/);
 assert.match(pageSource,/checked=\{!!loopChecks\[session.id\]\}/);
@@ -225,7 +225,7 @@ console.log("Combined loop projection, shared checks, creation and picker wiring
 
 // Keep the section header quiet while preserving keyboard reordering on the grip.
 assert.doesNotMatch(pageSource,/className="sc-section-move"/);
-assert.match(pageSource,/names=sharedLoopLabel\(members\)/);
+assert.match(pageSource,/sharedLoopLabel\(combinedLoopMembers\(state,loopId\)\)/);
 assert.match(pageSource,/everyone\?"Everyone":members\.map/);
 assert.match(pageSource,/orderedStudents\.every\(s=>members\.includes\(s\.id\)\)/);
 assert.match(pageSource,/join\(" · "\)/);
@@ -235,8 +235,15 @@ assert.match(pageSource,/Reorder "\+l\.title\+" with up or down arrow keys/);
 assert.match(pageSource,/const \[planningSections,setPlanningSections\]=useState<PlanningSection\[\]>\(\[\]\)/);
 assert.match(pageSource,/reorderLoopSections\(ids,from,to,after\)/);
 assert.match(pageSource,/sectionWidthsById\[id\]\?\?6/);
-assert.match(pageSource,/planningSections\.filter\(x=>x\.studentId===sid\)/);
-assert.match(pageSource,/planningSections\.filter\(x=>x\.studentId===null\)/);
+assert.match(pageSource,/attachedPlanning\("Student",sid\)/);
+assert.match(pageSource,/attachedPlanning\("Loop",loopId\)/);
+assert.match(pageSource,/planningTargets\(draft.view,section\?\.id\)/);
+assert.match(pageSource,/value="">Own section<\/option>/);
+assert.match(pageSource,/planningRoot\(x\)/);
+assert.match(pageSource,/sc-panel-drop sc-section-drop sc-section-drop-/);
+assert.match(pageSource,/sectionDrop===id\+":"+edge\?" sc-panel-drop-active"/);
+assert.match(cssSource,/grid-column:auto \/ span var\(--sc-section-span,6\)/);
+assert.match(cssSource,/@container loop-board \(max-width:500px\)/);
 const planningCode=pageSource.slice(pageSource.indexOf(" function updatePlanning("),pageSource.indexOf(" function loopSections("));
 assert.doesNotMatch(planningCode,/setState\(|allocateLoopInstances|addWeekday|addLoopEntry/);
 
