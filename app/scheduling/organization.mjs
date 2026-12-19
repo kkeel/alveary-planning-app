@@ -34,7 +34,13 @@ export function addLoop(state,id,title,studentId,color){
  if(!title.trim()||state.loops.some(l=>l.id===id))return state;
  return {...state,loops:[...state.loops,{id,title:title.trim(),...(studentId?{studentId}:{}),...(color?{color}:{})}]};
 }
-export function combinedLoopMembers(state,loopId){return state.loops.find(l=>l.id===loopId)?.studentIds??[];}
+export function addScopedLoop(state,id,title,studentIds,color){
+ const members=[...new Set(studentIds)].filter(Boolean);
+ if(!members.length||!title.trim()||state.loops.some(l=>l.id===id))return state;
+ if(members.length===1)return addLoop(state,id,title,members[0],color);
+ return {...state,loops:[...state.loops,{id,title:title.trim(),studentIds:members,arrangement:"Separate",...(color?{color}:{})}]};
+}
+export function combinedLoopMembers(state,loopId){const loop=state.loops.find(l=>l.id===loopId);return loop?.arrangement==="Separate"?[]:loop?.studentIds??[];}
 export function addCombinedLoop(state,id,title,studentIds,color){
  const members=[...new Set(studentIds)].filter(Boolean);
  if(members.length<2||!title.trim()||state.loops.some(l=>l.id===id))return state;

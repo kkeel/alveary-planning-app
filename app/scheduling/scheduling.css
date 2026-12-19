@@ -1189,3 +1189,37 @@
 .sc-shared-loop-members {font-size:11px;color:var(--muted);padding:5px 10px 2px;overflow-wrap:anywhere}
 .sc-shared-loop-note {display:block;padding:0 8px 6px;color:var(--muted);font-size:11px}
 .sc-loop-create-popover .sc-custom-students {max-height:145px;overflow-y:auto}
+
+/* Loop planner polish: keep content and its controls together. */
+.sc-toolbar-right {display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+.sc-page .sc-toolbar button.sc-loop-create-trigger {background:#e5eae4;border:1px solid #abb9ad;color:#405648;padding:6px 12px;font-weight:600}
+.sc-page .sc-toolbar button.sc-loop-create-trigger:hover {background:#d8e1d7}
+.sc-loop-section-title {display:flex;align-items:center;gap:6px;min-width:0}
+.sc-loop-section-title h3 {overflow-wrap:break-word}
+.sc-page button.sc-section-move,.sc-page button.sc-loop-instructions-action {border:0;background:transparent;color:var(--sage);padding:4px;font-size:12px}
+.sc-section-move:disabled {opacity:.28}
+.sc-section-before {box-shadow:0 -3px 0 var(--sage)}
+.sc-section-after {box-shadow:0 3px 0 var(--sage)}
+.sc-loop-instructions {background:color-mix(in srgb,var(--sage) 6%,var(--surface));border:1px solid var(--line);border-radius:4px;padding:8px 10px;margin:0 0 10px;font-size:12px;color:var(--ink)}
+.sc-loop-instructions p {margin:0;white-space:pre-wrap;overflow-wrap:break-word}
+.sc-loop-instructions label {display:grid;gap:4px}
+.sc-loop-instructions textarea {width:100%;box-sizing:border-box;resize:vertical;font:inherit}
+.sc-loop-instructions form,.sc-loop-instructions>div {display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
+.sc-loop-activity-list {min-width:0}
+.sc-loop-zone {container-type:inline-size;container-name:loop-panel}
+.sc-loop-zone .sc-loop-line {display:flex;align-items:flex-start;justify-content:flex-start;gap:5px;flex-wrap:wrap;max-width:100%}
+.sc-loop-zone .sc-loop-line strong {flex:0 1 auto;min-width:0;max-width:100%;overflow-wrap:break-word;word-break:normal}
+.sc-loop-zone .sc-loop-line .sc-loop-checks {padding:3px 0;max-width:none;flex:0 0 auto;justify-content:flex-start}
+.sc-loop-zone .sc-loop-line .sc-more {flex:none}
+.sc-loop-zone .sc-loop-line:has(.sc-loop-checks input:nth-child(3)) strong {order:1;flex:0 1 auto;max-width:calc(100% - 55px);min-width:0}
+.sc-loop-zone .sc-loop-line:has(.sc-loop-checks input:nth-child(3)) .sc-loop-checks {order:3;flex:0 0 100%;padding-left:17px;box-sizing:border-box;flex-wrap:wrap}
+.sc-loop-zone .sc-loop-line:has(.sc-loop-checks input:nth-child(3)) >button {order:2}
+.sc-loop-columns-two {columns:1}
+.sc-loop-columns-auto {columns:1}
+.sc-loop-activity-list>div {break-inside:avoid}
+@container loop-panel (min-width:570px) {.sc-loop-columns-auto,.sc-loop-columns-two {columns:2;column-gap:16px}}
+@container loop-panel (min-width:420px) {.sc-loop-columns-two {columns:2;column-gap:16px}}
+.sc-loop-reorder-actions {display:flex;gap:5px;flex-wrap:wrap}
+.sc-loop-zone:has(.sc-loop-edit[open]),.sc-loop-zone:has(.sc-loop-timing[open]) {z-index:21}
+.sc-agenda-group:has(.sc-loop-edit[open]),.sc-agenda-group:has(.sc-loop-timing[open]) {position:relative;z-index:22;overflow:visible}
+.sc-loop-edit .sc-loop-timing-options {right:0;left:auto;width:min(250px,calc(100vw - 32px))}

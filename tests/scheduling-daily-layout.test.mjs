@@ -215,10 +215,10 @@ console.log("Desk custom creation is unplaced, visible first, and separate from 
 
 // Shared loops render one linked session in both orientations; individual
 // loop allocation stays separate and common availability governs all adds.
-assert.match(pageSource,/combinedLoopMembers\(state,l.id\).length\?loopGroup\(l.id,l.title\)/);
+assert.match(pageSource,/members.length\?<div className="sc-loop-panel-rows".*?loopGroup\(id,names\)/);
 assert.match(pageSource,/shared\?combinedLoopSessions\(practice,groupId\):\[\]/);
 assert.match(pageSource,/if\(loopId&&combinedLoopMembers\(state,loopId\).length\)return !!sharedMatch\(loopId,key\)/);
 assert.match(pageSource,/checked=\{!!loopChecks\[session.id\]\}/);
 assert.match(pageSource,/if\(picker.loopId&&combinedLoopMembers\(state,picker.loopId\).length\)\{if\(addSharedActivity/);
-assert.match(pageSource,/combined\?addCombinedLoop\(s,loopId,name,members,color\):addLoop/);
+assert.match(pageSource,/combined\?addCombinedLoop\(s,loopId,name,members,color\):addScopedLoop/);
 console.log("Combined loop projection, shared checks, creation and picker wiring verified");

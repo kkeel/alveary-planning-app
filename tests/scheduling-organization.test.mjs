@@ -158,3 +158,24 @@ import {placeAssignment} from "../app/scheduling/card-assignment.mjs";
  assert.equal(s.weekday.length,0);
 }
 console.log("Combined loop explicit roster, atomic allocation, ordering, removal and independent loop safeguards passed");
+
+// A selected subset can have separate rotations without creating linked sessions.
+{
+ const {addScopedLoop,combinedLoopMembers,loopAllows,allocateLoopInstances}=await import("../app/scheduling/organization.mjs");
+ const a=intentKey(JSON.stringify(["history","aj"]),"row"),b=intentKey(JSON.stringify(["history","hannah"]),"row"),c=intentKey(JSON.stringify(["history","troy"]),"row");
+ let s=emptySchedule();
+ assert.equal(addScopedLoop(s,"none","None",[]),s);
+ s=addScopedLoop(s,"history","History",["aj","hannah","aj"],"#596e5e");
+ assert.deepEqual(combinedLoopMembers(s,"history"),[]);
+ assert.equal(loopAllows(s,"history","troy"),false);
+ s=allocateLoopInstances(s,"a",a,"history",2);
+ s=allocateLoopInstances(s,"b",b,"history",2);
+ assert.equal(allocateLoopInstances(s,"c",c,"history",2),s);
+ assert.deepEqual(s.entries.map(e=>e.id),["a","b"]);
+ s=removeLoopEntry(s,"a");
+ assert.deepEqual(s.entries.map(e=>e.id),["b"]);
+ s=addScopedLoop(s,"private","Chores",["troy"]);
+ assert.equal(loopAllows(s,"private","aj"),false);
+ assert.equal(loopAllows(s,"private","troy"),true);
+ console.log("Scoped separate loops preserve independent placement and selected roster");
+}
