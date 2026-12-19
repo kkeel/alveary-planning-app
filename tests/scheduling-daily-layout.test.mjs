@@ -241,7 +241,7 @@ assert.match(pageSource,/planningTargets\(draft.view,section\?\.id\)/);
 assert.match(pageSource,/value="">Own section<\/option>/);
 assert.match(pageSource,/planningRoot\(x\)/);
 assert.match(pageSource,/sc-panel-drop sc-section-drop sc-section-drop-/);
-assert.match(pageSource,/sectionDrop===id\+":"+edge\?" sc-panel-drop-active"/);
+assert.match(pageSource,/sectionDrop===id\+":"\+edge\?" sc-panel-drop-active"/);
 assert.match(cssSource,/grid-column:auto \/ span var\(--sc-section-span,6\)/);
 assert.match(cssSource,/@container loop-board \(max-width:500px\)/);
 const planningCode=pageSource.slice(pageSource.indexOf(" function updatePlanning("),pageSource.indexOf(" function loopSections("));
