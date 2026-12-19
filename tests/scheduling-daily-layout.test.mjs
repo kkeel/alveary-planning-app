@@ -222,3 +222,11 @@ assert.match(pageSource,/checked=\{!!loopChecks\[session.id\]\}/);
 assert.match(pageSource,/if\(picker.loopId&&combinedLoopMembers\(state,picker.loopId\).length\)\{if\(addSharedActivity/);
 assert.match(pageSource,/combined\?addCombinedLoop\(s,loopId,name,members,color\):addScopedLoop/);
 console.log("Combined loop projection, shared checks, creation and picker wiring verified");
+
+// Keep the section header quiet while preserving keyboard reordering on the grip.
+assert.doesNotMatch(pageSource,/className="sc-section-move"/);
+assert.match(pageSource,/names=sharedLoopLabel\(members\)/);
+assert.match(pageSource,/everyone\?"Everyone":members\.map/);
+assert.match(pageSource,/orderedStudents\.every\(s=>members\.includes\(s\.id\)\)/);
+assert.match(pageSource,/join\(" · "\)/);
+assert.match(pageSource,/Reorder "\+l\.title\+" with up or down arrow keys/);
