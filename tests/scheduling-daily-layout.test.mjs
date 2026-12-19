@@ -230,3 +230,12 @@ assert.match(pageSource,/everyone\?"Everyone":members\.map/);
 assert.match(pageSource,/orderedStudents\.every\(s=>members\.includes\(s\.id\)\)/);
 assert.match(pageSource,/join\(" · "\)/);
 assert.match(pageSource,/Reorder "\+l\.title\+" with up or down arrow keys/);
+
+// Standalone planning content is not a lesson placement or time allocation.
+assert.match(pageSource,/const \[planningSections,setPlanningSections\]=useState<PlanningSection\[\]>\(\[\]\)/);
+assert.match(pageSource,/reorderLoopSections\(ids,from,to,after\)/);
+assert.match(pageSource,/sectionWidthsById\[id\]\?\?6/);
+assert.match(pageSource,/planningSections\.filter\(x=>x\.studentId===sid\)/);
+assert.match(pageSource,/planningSections\.filter\(x=>x\.studentId===null\)/);
+const planningCode=pageSource.slice(pageSource.indexOf(" function updatePlanning("),pageSource.indexOf(" function loopSections("));
+assert.doesNotMatch(planningCode,/setState\(|allocateLoopInstances|addWeekday|addLoopEntry/);
