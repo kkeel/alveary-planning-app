@@ -169,3 +169,10 @@ export function moveCombinedLoopSession(state,loopId,sessionId,beforeId){
 export function removeCombinedLoopSession(state,loopId,sessionId){
  return {...state,entries:state.entries.filter(e=>e.loopId!==loopId||e.sessionId!==sessionId)};
 }
+
+/** Reorder an entire board section without changing loop/student/entry identity. */
+export function reorderLoopSections(ids,from,to,after=false){
+ if(from===to||!ids.includes(from)||!ids.includes(to))return ids;
+ const next=ids.filter(id=>id!==from),i=next.indexOf(to);
+ next.splice(i+(after?1:0),0,from);return next;
+}

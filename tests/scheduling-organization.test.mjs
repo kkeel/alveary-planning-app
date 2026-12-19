@@ -179,3 +179,14 @@ console.log("Combined loop explicit roster, atomic allocation, ordering, removal
  assert.equal(loopAllows(s,"private","troy"),true);
  console.log("Scoped separate loops preserve independent placement and selected roster");
 }
+
+{
+ const {reorderLoopSections}=await import("../app/scheduling/organization.mjs");
+ const ids=["daily","arts","hidden","history","notes"];
+ assert.deepEqual(reorderLoopSections(ids,"notes","arts",true),["daily","arts","notes","hidden","history"]);
+ assert.deepEqual(reorderLoopSections(ids,"history","daily",false),["history","daily","arts","hidden","notes"]);
+ assert.equal(reorderLoopSections(ids,"arts","arts"),ids);
+ assert.equal(reorderLoopSections(ids,"missing","arts"),ids);
+ assert.deepEqual(ids,["daily","arts","hidden","history","notes"]);
+ console.log("Independent board section ordering verified");
+}
