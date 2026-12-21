@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {dailyPrintProjection} from "../app/scheduling/daily-print.mjs";
 import {dailyLayout,contiguousRuns} from "../app/scheduling/daily-layout.mjs";
 import {resolveDailyAlignment} from "../app/scheduling/daily-alignment.mjs";
-import {intentKey} from "../app/scheduling/organization.mjs";
+import {intentKey,packSectionRows,moveSectionToRow} from "../app/scheduling/organization.mjs";
 const key=(name,s)=>intentKey(JSON.stringify([name,s]),"row");
 const p=(id,name,s)=>({id,key:key(name,s),day:"Monday",section:"Morning"});
 const rows=[p("t1","math","t"),p("ta","art","t"),p("h1","copy","h"),p("ha","art","h"),p("a1","math","a")];
@@ -233,15 +233,17 @@ assert.match(pageSource,/Reorder "\+l\.title\+" with up or down arrow keys/);
 
 // Standalone planning content is not a lesson placement or time allocation.
 assert.match(pageSource,/const \[planningSections,setPlanningSections\]=useState<PlanningSection\[\]>\(\[\]\)/);
-assert.match(pageSource,/reorderLoopSections\(ids,from,to,after\)/);
+assert.match(pageSource,/packSectionRows\(visible,sectionWidthsById,sectionRowStarts,compactSectionBoard\)/);
+assert.match(pageSource,/byStudent\?setStudentSectionOrder:setLoopSectionOrder/);
 assert.match(pageSource,/sectionWidthsById\[id\]\?\?6/);
 assert.match(pageSource,/attachedPlanning\("Student",sid\)/);
 assert.match(pageSource,/attachedPlanning\("Loop",loopId\)/);
 assert.match(pageSource,/planningTargets\(draft.view,section\?\.id\)/);
 assert.match(pageSource,/value="">Own section<\/option>/);
 assert.match(pageSource,/planningRoot\(x\)/);
-assert.match(pageSource,/sc-panel-drop sc-section-drop sc-section-drop-/);
-assert.match(pageSource,/sectionDrop===id\+":"\+edge\?" sc-panel-drop-active"/);
+assert.match(pageSource,/sc-panel-drop-row sc-section-new-row/);
+assert.match(pageSource,/sectionDrop===key\?" sc-panel-drop-active"/);
+assert.doesNotMatch(pageSource,/sc-section-drop-left/);
 assert.match(cssSource,/grid-column:auto \/ span var\(--sc-section-span,6\)/);
 assert.match(cssSource,/@container loop-board \(max-width:500px\)/);
 const planningCode=pageSource.slice(pageSource.indexOf(" function updatePlanning("),pageSource.indexOf(" function loopSections("));
@@ -250,3 +252,17 @@ assert.doesNotMatch(planningCode,/setState\(|allocateLoopInstances|addWeekday|ad
 // Every loop, including Daily Work, starts without a time target.
 assert.match(pageSource,/const timing=loopTiming\[target\]\?\?\{mode:"none" as const,minutes:30\}/);
 assert.match(pageSource,/\{daily&&<option value="average">Average per school day<\/option>\}/);
+
+// Outer section placement is independent of the student/loop data model.
+const outerWidths={troy:4,notes:2,aj:3,hannah:3};
+const outerIds=["troy","notes","aj","hannah"];
+const packed=packSectionRows(outerIds,outerWidths,[]);
+assert.deepEqual(packed,[["troy","notes"],["aj","hannah"]]);
+assert.deepEqual(packSectionRows(outerIds,outerWidths,["notes"]),[["troy"],["notes","aj"],["hannah"]]);
+assert.deepEqual(packSectionRows(outerIds,outerWidths,[],true),outerIds.map(id=>[id]));
+assert.deepEqual(moveSectionToRow(packed,outerWidths,"notes",0,0),[["notes","troy"],["aj","hannah"]]);
+assert.equal(moveSectionToRow(packed,outerWidths,"notes",1,1),packed);
+assert.deepEqual(moveSectionToRow(packed,outerWidths,"notes",2,0,true),[["troy"],["aj","hannah"],["notes"]]);
+assert.deepEqual(moveSectionToRow([["troy"],["notes"],["aj","hannah"]],outerWidths,"notes",0,1),packed);
+assert.deepEqual(moveSectionToRow(packed,outerWidths,"aj",0,0,true),[["aj"],["troy","notes"],["hannah"]]);
+console.log("Shared outer section rows, widths, compact layout and insertion behavior verified");
