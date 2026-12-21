@@ -176,3 +176,24 @@ export function reorderLoopSections(ids,from,to,after=false){
  const next=ids.filter(id=>id!==from),i=next.indexOf(to);
  next.splice(i+(after?1:0),0,from);return next;
 }
+
+/** Pack board sections into six tracks, with optional explicit row starts. */
+export function packSectionRows(ids,widths,rowStarts,compact=false){
+ const rows=[];let used=0;
+ for(const id of ids){
+  const width=compact?6:(widths[id]??6);
+  if(!rows.length||rowStarts.includes(id)||used+width>6){rows.push([]);used=0;}
+  rows[rows.length-1].push(id);used+=width;
+ }
+ return rows;
+}
+/** Insert into a visible row or create a new row. Never overfill a row or alter source data. */
+export function moveSectionToRow(rows,widths,from,row,pos,newRow=false,compact=false){
+ const origin=rows.findIndex(r=>r.includes(from));
+ if(origin<0||row<0||row>(newRow?rows.length:rows.length-1))return rows;
+ if(!newRow&&(compact||pos<0||pos>rows[row].length||rows[row].filter(id=>id!==from).reduce((n,id)=>n+(widths[id]??6),0)+(widths[from]??6)>6))return rows;
+ const next=rows.map(r=>r.filter(id=>id!==from));
+ if(newRow)next.splice(row,0,[from]);
+ else next[row].splice(pos-(origin===row&&rows[row].indexOf(from)<pos?1:0),0,from);
+ return next.filter(r=>r.length);
+}

@@ -52,3 +52,6 @@ export function removeCombinedLoopSession(state:ScheduleState,loopId:string,sess
 export function addScopedLoop(state:ScheduleState,id:string,title:string,studentIds:string[],color?:string):ScheduleState;
 
 export function reorderLoopSections(ids:string[],from:string,to:string,after?:boolean):string[];
+
+export function packSectionRows(ids:string[],widths:Record<string,number>,rowStarts:string[],compact?:boolean):string[][];
+export function moveSectionToRow(rows:string[][],widths:Record<string,number>,from:string,row:number,pos:number,newRow?:boolean,compact?:boolean):string[][];

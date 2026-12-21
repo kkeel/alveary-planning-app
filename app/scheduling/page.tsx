@@ -3,7 +3,7 @@ import {useMemo,useState,useRef,useEffect,type DragEvent,type CSSProperties,type
 import {useCurriculum} from "../components/CurriculumProvider";
 import {useDemoPlan} from "../components/DemoPlanContext";
 import {resolveActivities,resolveCustomActivities,schedulingSubjectComparator,type Activity,type CustomActivity} from "./activity-resolver.mjs";
-import {weekdays as defaultWeekdays,allDays,sections,dailyWorkId,studentForKey,dropWeekday,emptySchedule,intentKey,changeIntent,recommendedGuidance,effectiveGuidance,type Guidance,addWeekday,moveWeekday,removeWeekday,reorderWeekday,reorderLoopSections,addScopedLoop,loopAllows,toggleDailyWork,colorLoop,allocateLoopInstances,remainingLoopInstances,groupLoopInstances,moveLoopInstances,removeLoopEntry,dayRows,loopRows,combinedLoopMembers,addCombinedLoop,combinedLoopSessions,moveCombinedLoopSession,removeCombinedLoopSession,commonLoopOptions,addConnectedLoopSession,type ConnectedCandidate,type WeekdayPlacement,type LoopEntry,type Intent} from "./organization.mjs";
+import {weekdays as defaultWeekdays,allDays,sections,dailyWorkId,studentForKey,dropWeekday,emptySchedule,intentKey,changeIntent,recommendedGuidance,effectiveGuidance,type Guidance,addWeekday,moveWeekday,removeWeekday,reorderWeekday,packSectionRows,moveSectionToRow,addScopedLoop,loopAllows,toggleDailyWork,colorLoop,allocateLoopInstances,remainingLoopInstances,groupLoopInstances,moveLoopInstances,removeLoopEntry,dayRows,loopRows,combinedLoopMembers,addCombinedLoop,combinedLoopSessions,moveCombinedLoopSession,removeCombinedLoopSession,commonLoopOptions,addConnectedLoopSession,type ConnectedCandidate,type WeekdayPlacement,type LoopEntry,type Intent} from "./organization.mjs";
 import {subjectColor,subjectColors} from "../courses/legacy-subject-colors.mjs";
 import CardArrangement from "./CardArrangement";
 import {ArrangementSymbol} from "../components/StudentArrangementControl";
@@ -95,6 +95,9 @@ export default function SchedulingPage(){
  const weekdays=schoolDays.filter(d=>!hiddenDays.includes(d));
  const [panelLayouts,setPanelLayouts]=useState<Record<string,string[][]>>({});
  const [loopSectionOrder,setLoopSectionOrder]=useState<string[]>([]);
+ const [studentSectionOrder,setStudentSectionOrder]=useState<string[]>([]);
+ const sectionBoardRef=useRef<HTMLDivElement>(null);
+ const [compactSectionBoard,setCompactSectionBoard]=useState(false);
  const [sectionRowStarts,setSectionRowStarts]=useState<string[]>([]);
  const [sectionWidthsById,setSectionWidthsById]=useState<Record<string,SectionWidth>>({});
  const [planningSections,setPlanningSections]=useState<PlanningSection[]>([]);
@@ -177,6 +180,7 @@ export default function SchedulingPage(){
  const [loopTiming,setLoopTiming]=useState<Record<string,{mode:"none"|"budget"|"range"|"average";minutes:number}>>({});
  const [dailyDensity,setDailyDensity]=useState<"compact"|"expanded">("compact");
  const [loopOrientation,setLoopOrientation]=useState<"Student"|"Loop">("Student");
+ useEffect(()=>{const board=sectionBoardRef.current;if(!board)return;const measure=()=>setCompactSectionBoard(board.getBoundingClientRect().width<=500);measure();const observer=new ResizeObserver(measure);observer.observe(board);return()=>observer.disconnect();},[view]);
  const [dropTarget,setDropTarget]=useState("");
  const [menuPosition,setMenuPosition]=useState({top:0,left:0,width:220,color:""});
  const cardAnchor=useRef<HTMLButtonElement|null>(null);
@@ -1201,29 +1205,59 @@ export default function SchedulingPage(){
   </section>;
  }
  function loopSections(){
-  const all=[{id:dailyWorkId,title:"Daily work"},...state.loops.filter(l=>combinedLoopMembers(state,l.id).length),...state.loops.filter(l=>!combinedLoopMembers(state,l.id).length),...planningSections.filter(x=>x.view==="Loop"&&planningRoot(x))];
-  const ids=[...loopSectionOrder.filter(id=>all.some(l=>l.id===id)),...all.map(l=>l.id).filter(id=>!loopSectionOrder.includes(id))];
-  const visible=ids.filter(id=>planningSections.some(x=>x.id===id&&x.view==="Loop"&&planningRoot(x))||shownStudents.some(s=>loopAllows(state,id,s.id)));
-  function moveSection(from:string,to:string,after:boolean,edge?:string){if(from===to)return;setLoopSectionOrder(reorderLoopSections(ids,from,to,after));if(edge==="left"||edge==="right"){const first=after?to:from,second=after?from:to;setSectionRowStarts(v=>[...v.filter(x=>x!==first&&x!==second),first]);}else if(edge){setSectionRowStarts(v=>[...v.filter(x=>x!==from),from]);}}
-  function sectionEdge(e:DragEvent<HTMLElement>){
-   const r=e.currentTarget.getBoundingClientRect(),board=e.currentTarget.parentElement?.getBoundingClientRect();
-   const canShare=!!board&&board.width>500&&((sectionWidthsById[sectionDrag??""]??6)+(sectionWidthsById[e.currentTarget.dataset.sectionId??""]??6)<=6);
-   const x=(e.clientX-r.left)/Math.max(1,r.width),y=(e.clientY-r.top)/Math.max(1,r.height);
-   return canShare&&y>.18&&y<.82?(x>.5?"right":"left"):(y>.5?"after":"before");
+  const byStudent=loopOrientation==="Student";
+  const all:{id:string;title:string;studentId?:string;custom?:PlanningSection}[]= [
+   ...(byStudent?orderedStudents.map(s=>({id:"student:"+s.id,title:s.displayName,studentId:s.id})):
+    [{id:dailyWorkId,title:"Daily work"},...state.loops.filter(l=>combinedLoopMembers(state,l.id).length),...state.loops.filter(l=>!combinedLoopMembers(state,l.id).length)]),
+   ...planningSections.filter(x=>x.view===loopOrientation&&planningRoot(x)).map(x=>({id:x.id,title:x.title,custom:x}))
+  ];
+  const sectionOrder=byStudent?studentSectionOrder:loopSectionOrder;
+  const ids=[...sectionOrder.filter(id=>all.some(l=>l.id===id)),...all.map(l=>l.id).filter(id=>!sectionOrder.includes(id))];
+  const visible=ids.filter(id=>{const section=all.find(l=>l.id===id)!;return section.custom|| (byStudent?shownStudents.some(s=>s.id===section.studentId):shownStudents.some(s=>loopAllows(state,id,s.id)));});
+  const rows=packSectionRows(visible,sectionWidthsById,sectionRowStarts,compactSectionBoard);
+  const moving=!!sectionDrag&&visible.includes(sectionDrag);
+  function moveSection(from:string,row:number,pos:number,newRow=false){
+   const next=moveSectionToRow(rows,sectionWidthsById,from,row,pos,newRow,compactSectionBoard);
+   if(next===rows)return;
+   // Only rearrange the visible slots. Hidden students or loops keep their places.
+   const ordered=next.flat(),visibleSet=new Set(visible);
+   let index=0;
+   (byStudent?setStudentSectionOrder:setLoopSectionOrder)(ids.map(id=>visibleSet.has(id)?ordered[index++]:id));
+   if(!compactSectionBoard)setSectionRowStarts(v=>[...v.filter(id=>!visibleSet.has(id)),...next.slice(1).map(r=>r[0])]);
   }
-  return <div className="sc-loop-section-board"><div className="sc-loop-section-grid">{visible.map((id,index)=>{
-   const l=all.find(l=>l.id===id)!;
-   const key="section:"+id,custom=planningSections.find(x=>x.id===id&&x.view==="Loop"&&planningRoot(x));
-   return <section className="sc-agenda-group sc-loop-section" data-section-id={id} style={{"--sc-section-span":sectionWidthsById[id]??6,...(sectionRowStarts.includes(id)?{gridColumnStart:1}:{})} as CSSProperties} key={id}
-    onDragOver={e=>{if(!sectionDrag||sectionDrag===id)return;e.preventDefault();e.dataTransfer.dropEffect="move";setSectionDrop(id+":"+sectionEdge(e));}}
-    onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setSectionDrop(v=>v.startsWith(id+":")?"":v);}}
-    onDrop={e=>{if(!sectionDrag)return;e.preventDefault();e.stopPropagation();const edge=sectionEdge(e);moveSection(sectionDrag,id,edge==="right"||edge==="after",edge);setSectionDrag(null);setSectionDrop("");}}>
-    {sectionDrag&&sectionDrag!==id&&["before","after",...((sectionWidthsById[sectionDrag]??6)+(sectionWidthsById[id]??6)<=6?["left","right"]:[])].map(edge=><span key={edge} aria-hidden="true" className={"sc-panel-drop sc-section-drop sc-section-drop-"+edge+(sectionDrop===id+":"+edge?" sc-panel-drop-active":"")}/>)}
-    <div className="sc-loop-student-heading"><div className="sc-loop-section-title"><span className="sc-panel-grip" draggable tabIndex={0} aria-label={"Reorder "+l.title+" with up or down arrow keys"} title="Drag to reorder section, or use up and down arrow keys" onKeyDown={e=>{if(e.key!=="ArrowUp"&&e.key!=="ArrowDown")return;e.preventDefault();const down=e.key==="ArrowDown",peer=visible[index+(down?1:-1)];if(peer)moveSection(id,peer,down);}} onDragStart={e=>{e.stopPropagation();e.dataTransfer.setData("text/plain",id);e.dataTransfer.effectAllowed="move";setSectionDrag(id);}} onDragEnd={()=>{setSectionDrag(null);setSectionDrop("");}}>⠿</span><h3>{l.title}</h3></div><div className="sc-loop-student-actions">{instructionAction(key)}{sectionWidthControl(id)}{custom&&planningEdit(custom)}</div></div>
-    {instructions(key)}
-    {custom?studentPanels("planning-area:"+id):studentPanels("by-loop:"+id)}
-   </section>;
-  })}</div></div>;
+  function finishSectionDrag(){setSectionDrag(null);setSectionDrop("");}
+  function canInsert(row:string[]){return moving&&!compactSectionBoard&&row.some(id=>id!==sectionDrag)&&row.filter(id=>id!==sectionDrag).reduce((n,id)=>n+(sectionWidthsById[id]??6),0)+(sectionWidthsById[sectionDrag??""]??6)<=6;}
+  function zoneKey(row:number,pos:number,newRow=false){return row+":"+pos+":"+newRow;}
+  function sectionZone(row:number,pos:number,newRow=false){
+   const key=zoneKey(row,pos,newRow);
+   return <div className={"sc-panel-drop "+(newRow?"sc-panel-drop-row sc-section-new-row":"sc-section-insertion")+(sectionDrop===key?" sc-panel-drop-active":"")} key={key}
+    onDragOver={e=>{if(!moving)return;e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect="move";setSectionDrop(key);}}
+    onDragLeave={()=>setSectionDrop(v=>v===key?"":v)}
+    onDrop={e=>{if(!sectionDrag)return;e.preventDefault();e.stopPropagation();moveSection(sectionDrag,row,pos,newRow);finishSectionDrag();}}>{newRow?"New row":""}</div>;
+  }
+  return <div className="sc-loop-section-board" ref={sectionBoardRef}><div className="sc-loop-section-grid">
+   {moving&&sectionZone(0,0,true)}
+   {rows.map((row,ri)=><div className="sc-section-row-wrap" key={ri}><div className="sc-section-row">
+    {canInsert(row)&&<div className="sc-section-leading">{sectionZone(ri,0)}</div>}
+    {row.map((id,pi)=>{
+     const l=all.find(l=>l.id===id)!,key=l.studentId?"student:"+l.studentId:"section:"+id;
+     const slot=(e:DragEvent<HTMLElement>)=>{const rect=e.currentTarget.getBoundingClientRect();return pi+(e.clientX>rect.left+rect.width/2?1:0);};
+     return <div className="sc-section-cell" key={id} style={{"--sc-section-span":sectionWidthsById[id]??6} as CSSProperties}>
+      <section className="sc-agenda-group sc-loop-section" data-section-id={id}
+       onDragOverCapture={e=>{if(!moving)return;e.stopPropagation();if(!canInsert(row)){setSectionDrop("");return;}e.preventDefault();e.dataTransfer.dropEffect="move";setSectionDrop(zoneKey(ri,slot(e)));}}
+       onDragLeave={e=>{if(moving&&!e.currentTarget.contains(e.relatedTarget as Node|null))setSectionDrop(v=>v===zoneKey(ri,pi)||v===zoneKey(ri,pi+1)?"":v);}}
+       onDropCapture={e=>{if(!moving||!sectionDrag||!canInsert(row))return;e.preventDefault();e.stopPropagation();moveSection(sectionDrag,ri,slot(e));finishSectionDrag();}}>
+       <div className="sc-loop-student-heading"><div className="sc-loop-section-title"><span className="sc-panel-grip" draggable tabIndex={0} aria-label={"Reorder "+l.title+" with up or down arrow keys"} title="Drag to reorder section, or use up and down arrow keys" onKeyDown={e=>{if(e.key!=="ArrowUp"&&e.key!=="ArrowDown")return;e.preventDefault();const down=e.key==="ArrowDown",peer=visible[visible.indexOf(id)+(down?1:-1)];if(!peer)return;const peerRow=rows.findIndex(r=>r.includes(peer));if(peerRow===ri)moveSection(id,ri,row.indexOf(peer)+(down?1:0));else moveSection(id,peerRow+(down?1:0),0,true);}}
+        onDragStart={e=>{e.stopPropagation();e.dataTransfer.setData("text/plain",id);e.dataTransfer.effectAllowed="move";setSectionDrag(id);}} onDragEnd={finishSectionDrag}>⠿</span><h3>{l.title}</h3></div><div className="sc-loop-student-actions">
+        {l.studentId&&!loopAllows(state,dailyWorkId,l.studentId)&&<button type="button" className="sc-loop-create-trigger" onClick={()=>setState(v=>toggleDailyWork(v,l.studentId!,true))}>+ Daily Work</button>}
+        {instructionAction(key)}{sectionWidthControl(id)}{l.custom&&planningEdit(l.custom)}</div></div>
+       {instructions(key)}
+       {l.custom?studentPanels("planning-area:"+id):studentPanels(l.studentId??"by-loop:"+id)}
+      </section>{canInsert(row)&&sectionZone(ri,pi+1)}
+     </div>;
+    })}
+   </div>{moving&&sectionZone(ri+1,0,true)}</div>)}
+  </div></div>;
  }
  function loopGroup(groupId:string,title:string,studentId?:string,panelScope?:string){
   const members=combinedLoopMembers(state,groupId),shared=members.length>1,sessionRows=shared?combinedLoopSessions(practice,groupId):[];
@@ -1339,7 +1373,7 @@ export default function SchedulingPage(){
    {view==="Term Agenda"&&<><label className="sc-agenda-tracking"><input type="checkbox" checked={trackingColumns} onChange={e=>setTrackingColumns(e.target.checked)}/> Show printable week columns</label><p className="sc-preview">Blank checkboxes for paper tracking; online completion is not recorded.</p>{shownStudents.map(s=>plannerWeek(s,true))}</>}
    {view==="Loop"&&<><h2 className="sr-only">Daily work &amp; loops</h2>
 
-    {loopOrientation==="Student"?<>{shownStudents.map(s=><section className="sc-agenda-group" key={s.id}><div className="sc-loop-student-heading"><h3>{s.displayName}</h3><div className="sc-loop-student-actions">{!loopAllows(state,dailyWorkId,s.id)&&<button type="button" className="sc-loop-create-trigger" onClick={()=>setState(v=>toggleDailyWork(v,s.id,true))}>+ Daily Work</button>}{instructionAction("student:"+s.id)}</div></div>{instructions("student:"+s.id)}{studentPanels(s.id)}</section>)}{planningSections.filter(x=>x.view==="Student"&&planningRoot(x)).map(x=><section className="sc-agenda-group" key={x.id}><div className="sc-loop-student-heading"><h3>{x.title}</h3><div className="sc-loop-student-actions">{instructionAction("section:"+x.id)}{planningEdit(x)}</div></div>{instructions("section:"+x.id)}{studentPanels("planning-area:"+x.id)}</section>)}</>:loopSections()}
+    {loopSections()}
    </>}
   </section></div>
   {showTotals&&<div className="sc-modal-shade" onClick={()=>setShowTotals(false)}><section role="dialog" aria-modal="true" aria-label="Time Summary" className="sc-quick-look" onClick={e=>e.stopPropagation()}><div className="sc-view-heading"><h2>Time Summary</h2><button type="button" aria-label="Close Time Summary" title="Close" onClick={()=>setShowTotals(false)}>×</button></div><p className="sc-preview">Weekday placements only · loop rotations are separate.</p>{weekTotals()}</section></div>}
