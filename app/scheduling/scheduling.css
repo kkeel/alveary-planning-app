@@ -1234,8 +1234,11 @@
 
 /* By Loop board sections use a six-track responsive grid, independent of the activity columns. */
 .sc-loop-section-board {container:loop-board / inline-size;min-width:0}
-.sc-loop-section-grid {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;align-items:stretch;min-width:0}
-.sc-loop-section-grid>.sc-loop-section {grid-column:auto / span var(--sc-section-span,6);min-width:0;margin:0;display:flex;flex-direction:column;container:loop-section / inline-size}
+.sc-loop-section-grid {display:grid;gap:18px;min-width:0}
+.sc-section-row-wrap {display:grid;gap:12px;min-width:0}
+.sc-section-row {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;align-items:stretch;min-width:0;position:relative}
+.sc-section-cell {grid-column:auto / span var(--sc-section-span,6);min-width:0;position:relative;display:flex}
+.sc-section-cell>.sc-loop-section {flex:1;min-width:0;margin:0;display:flex;flex-direction:column;container:loop-section / inline-size}
 .sc-loop-section>.sc-loop-panel-rows {flex:1}
 .sc-loop-section .sc-loop-student-heading {align-items:center}
 .sc-page button.sc-loop-width-trigger,.sc-page button.sc-planning-pencil {border:0;background:transparent;color:var(--sage);padding:4px;display:inline-flex;align-items:center;justify-content:center}
@@ -1244,7 +1247,7 @@
 .sc-section-width-sample>span {background:var(--sage);border-radius:1px}
 .sc-section-left {box-shadow:-3px 0 0 var(--sage)}
 .sc-section-right {box-shadow:3px 0 0 var(--sage)}
-@container loop-board (max-width:500px) {.sc-loop-section-grid>.sc-loop-section {grid-column:1/-1!important}}
+@container loop-board (max-width:500px) {.sc-section-cell {grid-column:1/-1!important}}
 @container loop-section (max-width:660px) {.sc-loop-section .sc-loop-panel-row {grid-template-columns:minmax(0,1fr)!important}}
 .sc-planning-form input[type=color] {width:100%;min-height:29px;padding:2px}
 .sc-planning-panel {box-sizing:border-box;min-width:0;flex:1;display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--sc-planning-color);border-radius:5px;background:color-mix(in srgb,var(--sc-planning-color) 12%,var(--surface))}
@@ -1281,13 +1284,12 @@
 .sc-page .sc-planning-form .sc-loop-change-color {color:#596e5e}
 .sc-page .sc-loop-create-actions button[type=submit]:not(:disabled) {background:#596e5e;color:#fff;border-color:#596e5e}
 .sc-page .sc-loop-create-actions button[type=submit]:not(:disabled):hover {background:#405648}
-.sc-loop-section-grid>.sc-loop-section {position:relative}
 .sc-loop-section .sc-loop-student-actions {flex-wrap:wrap;justify-content:flex-end}
-.sc-section-drop {position:absolute;pointer-events:none;z-index:12;border-radius:4px;box-sizing:border-box;background:#e5e8e5;border:1px dashed #9da89f}
-.sc-section-drop-left {left:-11px;top:0;bottom:0;width:20px}
-.sc-section-drop-right {right:-11px;top:0;bottom:0;width:20px}
-.sc-section-drop-before {top:-11px;left:0;right:0;height:20px}
-.sc-section-drop-after {bottom:-11px;left:0;right:0;height:20px}
+.sc-section-insertion {position:absolute;right:-15px;top:0;bottom:0;width:12px;z-index:12;border-radius:4px;box-sizing:border-box;background:#e5e8e5;border:1px dashed #9da89f}
+.sc-section-cell:last-child>.sc-section-insertion {right:0}
+.sc-section-leading {position:absolute;left:0;top:0;bottom:0;width:12px;z-index:12}
+.sc-section-leading>.sc-section-insertion {right:0}
+.sc-section-new-row {box-sizing:border-box;min-width:0}
 .sc-planning-panel .sc-view-heading:has(>.sc-panel-grip:only-child) {justify-content:flex-start}
 
-@container loop-board (max-width:500px) {.sc-section-drop-left,.sc-section-drop-right {display:none}}
+@container loop-board (max-width:500px) {.sc-section-leading,.sc-section-insertion {display:none}}
