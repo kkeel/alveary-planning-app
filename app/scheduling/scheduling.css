@@ -1293,3 +1293,36 @@
 .sc-planning-panel .sc-view-heading:has(>.sc-panel-grip:only-child) {justify-content:flex-start}
 
 @container loop-board (max-width:500px) {.sc-section-leading,.sc-section-insertion {display:none}}
+
+/* One layout model for board sections and their inner panels. Columns stack
+   independently; only ordinary single-card rows stretch together. */
+.sc-layout-board {container:sc-layout / inline-size;min-width:0;width:100%;display:flex;flex-direction:column}
+.sc-layout-board>.sc-layout-rows:has(>.sc-layout-row-wrap:only-child) {flex:1}
+.sc-layout-rows,.sc-layout-row-wrap {display:grid;gap:12px;min-width:0}
+.sc-layout-outer>.sc-layout-rows {gap:18px}
+.sc-layout-row {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:start;min-width:0;position:relative}
+.sc-layout-outer>.sc-layout-rows>.sc-layout-row-wrap>.sc-layout-row {gap:18px}
+.sc-layout-column {grid-column:auto / span var(--sc-layout-span,6);min-width:0;position:relative;display:flex;flex-direction:column;gap:12px}
+.sc-layout-item-wrap {min-width:0;display:flex;flex-direction:column;gap:6px}
+.sc-layout-item {min-width:0;display:flex;flex-direction:column}
+.sc-layout-single-row {align-items:stretch}
+.sc-layout-single-row>.sc-layout-column>.sc-layout-item-wrap,.sc-layout-single-row>.sc-layout-column>.sc-layout-item-wrap>.sc-layout-item {flex:1}
+.sc-layout-item>.sc-loop-section,.sc-layout-item>.sc-loop-zone,.sc-layout-item>.sc-planning-panel {flex:1;min-width:0;margin:0;display:flex;flex-direction:column;box-sizing:border-box}
+.sc-layout-item>.sc-loop-zone {padding:9px}
+.sc-layout-item>.sc-loop-zone>.sc-add-inline,.sc-layout-item>.sc-planning-panel>.sc-add-inline {margin-top:auto}
+.sc-layout-item>.sc-loop-zone>.sc-view-heading {flex-wrap:wrap}
+.sc-layout-item>.sc-loop-zone>.sc-view-heading h3 {min-width:0;overflow-wrap:anywhere}
+.sc-layout-item>.sc-loop-section {container:loop-section / inline-size}
+.sc-layout-item>.sc-loop-section>.sc-layout-board {flex:1}
+.sc-layout-drop {box-sizing:border-box;border:1px dashed #9da89f;border-radius:4px;color:#666d66;font-size:11px;text-align:center;min-width:0}
+.sc-layout-stack-drop {min-height:22px;padding:3px;background:color-mix(in srgb,#e5e8e5 35%,#fbfbf9)}
+.sc-layout-side-leading,.sc-layout-side-trailing {position:absolute;top:0;bottom:0;width:12px;z-index:12}
+.sc-layout-side-leading {left:-3px}
+.sc-layout-side-trailing {right:-12px}
+.sc-layout-column:last-child>.sc-layout-side-trailing {right:-3px}
+.sc-layout-side {height:100%;width:100%;background:#e5e8e5}
+.sc-layout-side-leading:empty,.sc-layout-side-trailing:empty {display:none}
+@container sc-layout (max-width:550px) {
+ .sc-layout-row>.sc-layout-column {grid-column:1/-1!important}
+ .sc-layout-row>.sc-layout-column>.sc-layout-side-leading,.sc-layout-row>.sc-layout-column>.sc-layout-side-trailing {display:none}
+}
