@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {dailyPrintProjection} from "../app/scheduling/daily-print.mjs";
 import {dailyLayout,contiguousRuns} from "../app/scheduling/daily-layout.mjs";
 import {resolveDailyAlignment} from "../app/scheduling/daily-alignment.mjs";
-import {intentKey,packSectionRows,moveSectionToRow} from "../app/scheduling/organization.mjs";
+import {intentKey,packSectionRows,moveSectionToRow,reconcileColumnLayout,projectColumnLayout,moveColumnLayoutItem,resizeLayoutColumn} from "../app/scheduling/organization.mjs";
 const key=(name,s)=>intentKey(JSON.stringify([name,s]),"row");
 const p=(id,name,s)=>({id,key:key(name,s),day:"Monday",section:"Morning"});
 const rows=[p("t1","math","t"),p("ta","art","t"),p("h1","copy","h"),p("ha","art","h"),p("a1","math","a")];
@@ -229,23 +229,23 @@ assert.match(pageSource,/sharedLoopLabel\(combinedLoopMembers\(state,loopId\)\)/
 assert.match(pageSource,/everyone\?"Everyone":members\.map/);
 assert.match(pageSource,/orderedStudents\.every\(s=>members\.includes\(s\.id\)\)/);
 assert.match(pageSource,/join\(" · "\)/);
-assert.match(pageSource,/Reorder "\+l\.title\+" with up or down arrow keys/);
+assert.match(pageSource,/Reorder with up or down arrow keys/);
 
 // Standalone planning content is not a lesson placement or time allocation.
 assert.match(pageSource,/const \[planningSections,setPlanningSections\]=useState<PlanningSection\[\]>\(\[\]\)/);
-assert.match(pageSource,/packSectionRows\(visible,sectionWidthsById,sectionRowStarts,compactSectionBoard\)/);
-assert.match(pageSource,/byStudent\?setStudentSectionOrder:setLoopSectionOrder/);
-assert.match(pageSource,/sectionWidthsById\[id\]\?\?6/);
+assert.match(pageSource,/layoutBoard\("board:"\+loopOrientation/);
+assert.match(pageSource,/layoutBoard\("panel:"\+sid/);
+assert.match(pageSource,/resizeLayoutColumn\(full,id,w.value\)/);
 assert.match(pageSource,/attachedPlanning\("Student",sid\)/);
 assert.match(pageSource,/attachedPlanning\("Loop",loopId\)/);
 assert.match(pageSource,/planningTargets\(draft.view,section\?\.id\)/);
 assert.match(pageSource,/value="">Own section<\/option>/);
 assert.match(pageSource,/planningRoot\(x\)/);
-assert.match(pageSource,/sc-panel-drop-row sc-section-new-row/);
-assert.match(pageSource,/sectionDrop===key\?" sc-panel-drop-active"/);
+assert.match(pageSource,/sc-panel-drop-row sc-layout-new-row/);
+assert.match(pageSource,/panelTarget===key\?" sc-panel-drop-active"/);
 assert.doesNotMatch(pageSource,/sc-section-drop-left/);
-assert.match(cssSource,/grid-column:auto \/ span var\(--sc-section-span,6\)/);
-assert.match(cssSource,/@container loop-board \(max-width:500px\)/);
+assert.match(cssSource,/grid-column:auto \/ span var\(--sc-layout-span,6\)/);
+assert.match(cssSource,/@container sc-layout \(max-width:550px\)/);
 const planningCode=pageSource.slice(pageSource.indexOf(" function updatePlanning("),pageSource.indexOf(" function loopSections("));
 assert.doesNotMatch(planningCode,/setState\(|allocateLoopInstances|addWeekday|addLoopEntry/);
 
@@ -266,3 +266,43 @@ assert.deepEqual(moveSectionToRow(packed,outerWidths,"notes",2,0,true),[["troy"]
 assert.deepEqual(moveSectionToRow([["troy"],["notes"],["aj","hannah"]],outerWidths,"notes",0,1),packed);
 assert.deepEqual(moveSectionToRow(packed,outerWidths,"aj",0,0,true),[["aj"],["troy","notes"],["hannah"]]);
 console.log("Shared outer section rows, widths, compact layout and insertion behavior verified");
+
+const base=reconcileColumnLayout(undefined,["troy","aj","hannah","notes"],1);
+assert.deepEqual(base.map(r=>r.map(c=>c.ids)),[[["troy"]],[["aj"]],[["hannah"]],[["notes"]]]);
+const split=moveColumnLayoutItem(resizeLayoutColumn(base,"troy",4),"notes",{kind:"column",anchor:"troy",after:true});
+assert.deepEqual(split[0],[{width:4,ids:["troy"]},{width:2,ids:["notes"]}]);
+const stack=moveColumnLayoutItem(moveColumnLayoutItem(split,"aj",{kind:"stack",anchor:"troy",after:true}),"hannah",{kind:"stack",anchor:"aj",after:true});
+assert.deepEqual(stack,[[{width:4,ids:["troy","aj","hannah"]},{width:2,ids:["notes"]}]]);
+const full=resizeLayoutColumn(stack,"aj",6);
+assert.deepEqual(full,[[{width:6,ids:["troy","aj","hannah"]}],[{width:6,ids:["notes"]}]]);
+const inner=reconcileColumnLayout(undefined,["daily","history","art","notes"],3);
+assert.deepEqual(inner[0].map(c=>c.width),[2,2,2]);
+const third=moveColumnLayoutItem(split,"aj",{kind:"column",anchor:"notes",after:true});
+assert.deepEqual(third[0].map(c=>c.width),[2,2,2]);
+assert.equal(moveColumnLayoutItem(third,"hannah",{kind:"column",anchor:"notes",after:true}),third);
+const hidden=projectColumnLayout(stack,["troy","notes"]);
+assert.deepEqual(hidden[0].map(c=>c.ids),[["troy"],["notes"]]);
+assert.deepEqual(stack[0][0].ids,["troy","aj","hannah"]);
+const newRow=moveColumnLayoutItem(stack,"aj",{kind:"row",anchor:"notes",after:true});
+assert.deepEqual(newRow[1],[{width:6,ids:["aj"]}]);
+assert.deepEqual(reconcileColumnLayout(stack,["troy","hannah","notes","chores"],1).flatMap(r=>r.flatMap(c=>c.ids)),["troy","hannah","notes","chores"]);
+console.log("Independent column stacks, mixed row widths, hidden contents and drag destinations verified");
+
+const movedFirst=moveColumnLayoutItem(stack,"troy",{kind:"row",anchor:"notes",after:true});
+assert.deepEqual(movedFirst[1],[{width:6,ids:["troy"]}]);
+assert.deepEqual(moveColumnLayoutItem(stack,"hannah",{kind:"stack",anchor:"troy",after:false})[0][0].ids,["hannah","troy","aj"]);
+assert.deepEqual(moveColumnLayoutItem(stack,"notes",{kind:"stack",anchor:"aj",after:true}),[[{width:6,ids:["troy","aj","notes","hannah"]}]]);
+
+// Exhaustively sample valid and invalid destinations across mixed stacks.
+let sample=stack;
+const sampleIds=["troy","aj","hannah","notes"];
+for(let i=0;i<180;i++){
+ const from=sampleIds[i%4],anchor=sampleIds[Math.floor(i/4)%4];
+ const kind=["stack","column","row"][Math.floor(i/16)%3];
+ sample=moveColumnLayoutItem(sample,from,{kind,anchor,after:i%2===0});
+ if(i%7===0)sample=resizeLayoutColumn(sample,anchor,[2,3,4,6][Math.floor(i/7)%4]);
+ assert.deepEqual(sample.flatMap(r=>r.flatMap(c=>c.ids)).sort(),[...sampleIds].sort());
+ assert(sample.every(r=>r.length>0&&r.length<=3&&r.reduce((n,c)=>n+c.width,0)<=6&&r.every(c=>c.ids.length>0&&[2,3,4,6].includes(c.width))));
+}
+
+assert.doesNotMatch(pageSource,/\b(?:panelRows|movePanel|sectionWidthControl)\(/);
