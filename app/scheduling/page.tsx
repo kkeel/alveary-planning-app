@@ -3,7 +3,7 @@ import {useMemo,useState,useRef,useEffect,type DragEvent,type CSSProperties,type
 import {useCurriculum} from "../components/CurriculumProvider";
 import {useDemoPlan} from "../components/DemoPlanContext";
 import {resolveActivities,resolveCustomActivities,schedulingSubjectComparator,type Activity,type CustomActivity} from "./activity-resolver.mjs";
-import {weekdays as defaultWeekdays,allDays,sections,dailyWorkId,studentForKey,dropWeekday,emptySchedule,intentKey,changeIntent,recommendedGuidance,effectiveGuidance,type Guidance,addWeekday,moveWeekday,removeWeekday,reorderWeekday,reconcileColumnLayout,projectColumnLayout,moveColumnLayoutItem,resizeLayoutColumn,type ColumnLayout,type ColumnLayoutTarget,addScopedLoop,loopAllows,toggleDailyWork,colorLoop,allocateLoopInstances,remainingLoopInstances,groupLoopInstances,moveLoopInstances,removeLoopEntry,dayRows,loopRows,combinedLoopMembers,addCombinedLoop,combinedLoopSessions,moveCombinedLoopSession,removeCombinedLoopSession,commonLoopOptions,addConnectedLoopSession,type ConnectedCandidate,type WeekdayPlacement,type LoopEntry,type Intent} from "./organization.mjs";
+import {weekdays as defaultWeekdays,allDays,sections,dailyWorkId,studentForKey,dropWeekday,emptySchedule,intentKey,changeIntent,recommendedGuidance,effectiveGuidance,type Guidance,addWeekday,moveWeekday,removeWeekday,reorderWeekday,reconcileColumnLayout,initialActivityLayout,reconcileActivityLayout,projectColumnLayout,moveColumnLayoutItem,resizeLayoutColumn,type ColumnLayout,type ColumnLayoutTarget,addScopedLoop,loopAllows,toggleDailyWork,colorLoop,allocateLoopInstances,remainingLoopInstances,groupLoopInstances,moveLoopInstances,removeLoopEntry,dayRows,loopRows,combinedLoopMembers,addCombinedLoop,combinedLoopSessions,moveCombinedLoopSession,removeCombinedLoopSession,commonLoopOptions,addConnectedLoopSession,type ConnectedCandidate,type WeekdayPlacement,type LoopEntry,type Intent} from "./organization.mjs";
 import {subjectColor,subjectColors} from "../courses/legacy-subject-colors.mjs";
 import CardArrangement from "./CardArrangement";
 import {ArrangementSymbol} from "../components/StudentArrangementControl";
@@ -28,6 +28,28 @@ import {resolveDailyAlignment,dailyOrderReview,dailyOrderPreview,applyDailyOrder
 import {AlignJustify,ListTree,Plus,Split} from "lucide-react";
 import "./scheduling.css";
 
+/** Measure the entire row with its real content before moving checks below the title. */
+function LoopActivityLine({children}:{children:ReactNode}){
+ const ref=useRef<HTMLDivElement>(null);
+ const [split,setSplit]=useState(false);
+ useEffect(()=>{
+  const row=ref.current;if(!row)return;
+  let active=true;
+  const measure=()=>{
+   if(!active||!row.clientWidth)return;
+   const width=row.clientWidth,old=row.style.cssText,wasSplit=row.classList.contains("sc-loop-checks-below");
+   row.classList.remove("sc-loop-checks-below");
+   row.style.cssText=old+";width:max-content;max-width:none;flex-wrap:nowrap;";
+   const needed=row.getBoundingClientRect().width;
+   row.style.cssText=old;row.classList.toggle("sc-loop-checks-below",wasSplit);
+   setSplit(needed>width+0.5);
+  };
+  measure();const observer=new ResizeObserver(measure);observer.observe(row);
+  document.fonts?.ready.then(measure);
+  return ()=>{active=false;observer.disconnect();};
+ },[children]);
+ return <div ref={ref} className={"sc-tile-top sc-loop-line"+(split?" sc-loop-checks-below":"")}>{children}</div>;
+}
 type SectionWidth=2|3|4|6;
 type PlanningKind="notes"|"checklist";
 type PlanningSection={id:string;title:string;kind:PlanningKind;view:"Student"|"Loop";parentId:string|null;color:string;notes:string;items:{id:string;text:string;done:boolean}[]};
@@ -347,7 +369,7 @@ export default function SchedulingPage(){
  function startDrag(e:DragEvent,kind:"weekday"|"loop"|"activity"|"group",id:string,keys?:string[]){
   drag.current={kind,id,keys};setDailyMoveNotice("");setEditing(null);setDragging(true);e.dataTransfer.effectAllowed=(kind==="activity"||kind==="group")?"copy":"move";e.dataTransfer.setData("text/plain",id);
  }
- function endDrag(){drag.current=null;setDragging(false);setDropTarget("");}
+ function endDrag(){drag.current=null;setDragging(false);setDropTarget("");setPanelDrag(old=>old?.sid.startsWith("activity:")?null:old);setPanelTarget("");}
  function targetOver(e:DragEvent,target:string,valid:boolean){if(!valid){e.stopPropagation();e.dataTransfer.dropEffect="none";setDropTarget("");return;}e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect=drag.current?.kind==="activity"||drag.current?.kind==="group"?"copy":"move";setDropTarget(target);}
  useEffect(()=>{
   const selector="details.sc-loop-edit[open], details.sc-loop-timing[open]";
@@ -368,7 +390,7 @@ export default function SchedulingPage(){
   document.querySelectorAll<HTMLDetailsElement>(".sc-page details[open]:not(.sc-teacher-overlap)").forEach(d=>d.open=false);if(editing===id){setEditing(null);return;}setLoopMenuStage("main");setLoopMoveAmount("all");const r=e.currentTarget.getBoundingClientRect(),width=Math.min(id.startsWith("gap-split:")?148:id==="settings"||id.startsWith("day:")||id.startsWith("planning-")?300:e.currentTarget.closest(".sc-tile-top")?260:220,window.innerWidth-16);const color=getComputedStyle(e.currentTarget).getPropertyValue("--sc-subject").trim();setMenuPosition({left:Math.max(8,Math.min(window.innerWidth-width-8,r.left)),top:Math.max(8,Math.min(window.innerHeight-(cardAnchor.current?360:100),r.bottom+4)),width,color});setEditing(id);}
  function menu(children:ReactNode){return createPortal(<div className="sc-page sc-floating-root"><div ref={menuRef} className="sc-popover" style={{top:menuPosition.top,left:menuPosition.left,width:menuPosition.width,maxHeight:"calc(100dvh - "+(menuPosition.top+8)+"px)",...(menuPosition.color?{"--sc-subject":menuPosition.color}:{})} as CSSProperties}>{children}</div></div>,document.body);}
 
- function slot(target:string,valid:boolean,onDrop:(e:DragEvent)=>void){return <div aria-hidden="true" className={"sc-drop-slot"+(dragging&&valid?" sc-slot-ready":"")+(dropTarget===target&&valid?" sc-slot-active":"")} onDragOver={e=>{if(!panelDrag)targetOver(e,target,valid);}} onDragLeave={()=>setDropTarget(v=>v===target?"":v)} onDrop={onDrop}/>;}
+ function slot(target:string,valid:boolean,onDrop:(e:DragEvent)=>void){return <div aria-hidden="true" className={"sc-drop-slot"+(dragging&&valid?" sc-slot-ready":"")+(dropTarget===target&&valid?" sc-slot-active":"")} onDragOver={e=>{if(!panelDrag||panelDrag.sid.startsWith("activity:"))targetOver(e,target,valid);}} onDragLeave={()=>setDropTarget(v=>v===target?"":v)} onDrop={onDrop}/>;}
  function moveSharedDaily(ids:string[],day:string,section:string,beforeId?:string,openingStudentId?:string){
   const batches=[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,state));
   const result=moveDailyOccurrence(state,{ids,day,section,beforeId,studentIds:orderedStudents.map(s=>s.id),batches,duration,openingStudentId});
@@ -543,11 +565,11 @@ export default function SchedulingPage(){
    </div>)}
   </article>;
  }
- function loopCard(group:LoopEntry[],studentId?:string){
+ function loopCard(group:LoopEntry[],studentId:string|undefined,grip:ReactNode,nudge:(delta:number)=>void){
   const p=group[0],ids=group.map(x=>x.id);
   const open=editing===p.id;
-  return <article className={"sc-tile"+(dropTarget==="l:"+p.id?" sc-card-target":"")} key={p.id} draggable={!open} onDragStart={e=>startDrag(e,"loop",p.id,ids)} onDragEnd={endDrag} onDragOver={e=>targetOver(e,"l:"+p.id,canLoop(studentId,p.loopId))} onDrop={e=>dropLoop(e,p.loopId,p.id,studentId)}>
-  <div className="sc-tile-top sc-loop-line"><span className="sc-grip" title="Drag to move" aria-hidden="true">⠿</span><div className="sc-loop-checks">{group.map((entry,j)=><input key={entry.id} type="checkbox" aria-label={titleFor(p.key)+" instance "+(j+1)+" complete"} checked={!!loopChecks[entry.id]} onChange={e=>setLoopChecks(old=>({...old,[entry.id]:e.target.checked}))}/>)}</div><strong><button type="button" className="sc-more sc-inline-pref sc-loop-minutes" aria-label="Edit activity duration" onClick={e=>showMenu(e,"loop-time:"+p.id)}>{duration(p.key)}m</button> {titleFor(p.key)}</strong>{cardDetails.guidance&&["Guided","Partly Guided","Mixed"].includes(commonGuidance(cardKeys(p.key))??"")?cardGuidance(p.key,"loop:"+p.id):cardGuidance(p.key,"loop:"+p.id,true)}<button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,p.id)}>⋯</button></div>
+  return <article className={"sc-tile"+(dropTarget==="l:"+p.id?" sc-card-target":"")} key={p.id} onDragOver={e=>targetOver(e,"l:"+p.id,canLoop(studentId,p.loopId))} onDrop={e=>dropLoop(e,p.loopId,p.id,studentId)}>
+  <LoopActivityLine>{grip}<div className="sc-loop-checks">{group.map((entry,j)=><input key={entry.id} type="checkbox" aria-label={titleFor(p.key)+" instance "+(j+1)+" complete"} checked={!!loopChecks[entry.id]} onChange={e=>setLoopChecks(old=>({...old,[entry.id]:e.target.checked}))}/>)}</div><strong><button type="button" className="sc-more sc-inline-pref sc-loop-minutes" aria-label="Edit activity duration" onClick={e=>showMenu(e,"loop-time:"+p.id)}>{duration(p.key)}m</button> {titleFor(p.key)}</strong>{cardDetails.guidance&&["Guided","Partly Guided","Mixed"].includes(commonGuidance(cardKeys(p.key))??"")?cardGuidance(p.key,"loop:"+p.id):cardGuidance(p.key,"loop:"+p.id,true)}<button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,p.id)}>⋯</button></LoopActivityLine>
   {editing==="loop-time:"+p.id&&durationMenu(p.key)}
   {open&&!roster&&menu(<div className={"sc-loop-action-menu"+(loopMenuStage==="main"?" sc-card-actions":"")}>
    {loopMenuStage==="main"?<>
@@ -562,8 +584,8 @@ export default function SchedulingPage(){
       <button type="button" onClick={()=>{setState(s=>removeLoopEntry(s,ids[ids.length-1]));setEditing(null);}}>Remove one</button>
       {group.length>1&&<button type="button" onClick={()=>{setState(s=>ids.reduce((next,id)=>removeLoopEntry(next,id),s));setEditing(null);}}>Remove all</button>}
     </>:loopMenuStage==="move"?<>
-      <button type="button" onClick={()=>{setState(s=>{const groups=groupedRows(loopRows(s,p.loopId).filter(x=>studentForKey(x.key)===studentForKey(p.key)),p.loopId,studentForKey(p.key));const i=groups.findIndex(g=>g[0].id===p.id);return i>0?moveLoopInstances(s,ids,p.loopId,groups[i-1][0].id):s;});setEditing(null);}}><ArrowUp size={15}/> Move earlier</button>
-      <button type="button" onClick={()=>{setState(s=>{const groups=groupedRows(loopRows(s,p.loopId).filter(x=>studentForKey(x.key)===studentForKey(p.key)),p.loopId,studentForKey(p.key));const i=groups.findIndex(g=>g[0].id===p.id);return i>=0&&i<groups.length-1?moveLoopInstances(s,ids,p.loopId,groups[i+2]?.[0].id):s;});setEditing(null);}}><ArrowDown size={15}/> Move later</button>
+      <button type="button" onClick={()=>{nudge(-1);setEditing(null);}}><ArrowUp size={15}/> Move earlier</button>
+      <button type="button" onClick={()=>{nudge(1);setEditing(null);}}><ArrowDown size={15}/> Move later</button>
       {group.length>1?<><button type="button" onClick={()=>{setLoopMoveAmount("one");setLoopMenuStage("destination");}}><ArrowRightLeft size={15}/> Move one to another loop <span aria-hidden="true">›</span></button><button type="button" onClick={()=>{setLoopMoveAmount("all");setLoopMenuStage("destination");}}><ArrowRightLeft size={15}/> Move all to another loop <span aria-hidden="true">›</span></button></>:<button type="button" onClick={()=>{setLoopMoveAmount("all");setLoopMenuStage("destination");}}><ArrowRightLeft size={15}/> Move to another loop <span aria-hidden="true">›</span></button>}
     </>:<>
       <small>Choose destination</small>
@@ -1091,11 +1113,11 @@ export default function SchedulingPage(){
   const root=own?planningSections.find(x=>x.id===rootId):undefined;
   return root?[root.id,...attachedPlanning(root.view,root.id).map(x=>x.id)]:byLoop?[...(combinedLoopMembers(state,loopId).length?["shared:"+loopId]:orderedStudents.filter(s=>loopAllows(state,loopId,s.id)).map(s=>s.id)),...attachedPlanning("Loop",loopId).map(x=>x.id)]:[...(loopAllows(state,dailyWorkId,sid)?[dailyWorkId]:[]),...state.loops.filter(l=>loopAllows(state,l.id,sid)).map(l=>l.id),...attachedPlanning("Student",sid).map(x=>x.id)];
  }
- function layoutBoard(scope:string,ids:string[],visible:string[],defaultColumns:number,renderItem:(id:string,grip:ReactNode,control:ReactNode)=>ReactNode,outer=false){
-  const full=reconcileColumnLayout(boardLayouts[scope],ids,defaultColumns),rows=projectColumnLayout(full,visible),moving=panelDrag?.sid===scope&&visible.includes(panelDrag.id),source=moving?panelDrag.id:"";
+ function layoutBoard(scope:string,ids:string[],visible:string[],defaultColumns:number,renderItem:(id:string,grip:ReactNode,control:ReactNode)=>ReactNode,outer=false,activity?:{initial:ColumnLayout;mode:"auto"|"one"|"two"|"custom";start:(e:DragEvent,id:string)=>void;reorder:(id:string,next:ColumnLayout)=>void}){
+  const full=activity?reconcileActivityLayout(boardLayouts[scope],ids,activity.initial):reconcileColumnLayout(boardLayouts[scope],ids,defaultColumns),rows=projectColumnLayout(full,visible),moving=panelDrag?.sid===scope&&visible.includes(panelDrag.id),source=moving?panelDrag.id:"";
   const commit=(next:ColumnLayout)=>{if(next!==full)setBoardLayouts(old=>({...old,[scope]:next}));};
-  const finish=()=>{setPanelDrag(null);setPanelTarget("");};
-  const move=(from:string,target:ColumnLayoutTarget)=>commit(moveColumnLayoutItem(full,from,target));
+  const finish=()=>{setPanelDrag(null);setPanelTarget("");if(activity)endDrag();};
+  const move=(from:string,target:ColumnLayoutTarget)=>{const next=moveColumnLayoutItem(full,from,target);if(next!==full){commit(next);activity?.reorder(from,next);}};
   const targetKey=(target:ColumnLayoutTarget)=>scope+":"+JSON.stringify(target);
   const canMove=(target:ColumnLayoutTarget)=>!!source&&moveColumnLayoutItem(full,source,target)!==full;
   function zone(target:ColumnLayoutTarget,label:string,side=false){
@@ -1112,9 +1134,9 @@ export default function SchedulingPage(){
    return left?{kind:"column",anchor:left,after:true}:right?{kind:"column",anchor:right,after:false}:{kind:"column",anchor:source,after:false};
   }
   function grip(id:string){
-   return <span className="sc-panel-grip" draggable tabIndex={0} aria-label="Reorder with up or down arrow keys" title="Drag to rearrange, or use up and down arrow keys"
-    onKeyDown={e=>{if(e.key!=="ArrowUp"&&e.key!=="ArrowDown")return;e.preventDefault();const down=e.key==="ArrowDown",flat=rows.flatMap(row=>row.flatMap(col=>col.ids)),peer=flat[flat.indexOf(id)+(down?1:-1)];if(!peer)return;const sameColumn=rows.some(row=>row.some(col=>col.ids.includes(id)&&col.ids.includes(peer)));move(id,{kind:sameColumn?"stack":"row",anchor:peer,after:down});}}
-    onDragStart={e=>{e.stopPropagation();e.dataTransfer.setData("text/plain",id);e.dataTransfer.effectAllowed="move";setPanelDrag({sid:scope,id});setPanelTarget("");}} onDragEnd={finish}>⠿</span>;
+   return <span className="sc-panel-grip" draggable tabIndex={0} aria-label={activity?"Reorder activity with up or down arrow keys":"Reorder with up or down arrow keys"} title="Drag to rearrange, or use up and down arrow keys"
+    onKeyDown={e=>{if(e.key!=="ArrowUp"&&e.key!=="ArrowDown")return;e.preventDefault();const down=e.key==="ArrowDown",flat=rows.flatMap(row=>row.flatMap(col=>col.ids)),peer=flat[flat.indexOf(id)+(down?1:-1)];if(!peer)return;const sameColumn=rows.some(row=>row.some(col=>col.ids.includes(id)&&col.ids.includes(peer)));move(id,{kind:sameColumn||activity?"stack":"row",anchor:peer,after:down});}}
+    onDragStart={e=>{e.stopPropagation();if(activity)activity.start(e,id);else{e.dataTransfer.setData("text/plain",id);e.dataTransfer.effectAllowed="move";}setPanelDrag({sid:scope,id});setPanelTarget("");}} onDragEnd={finish}>⠿</span>;
   }
   function control(id:string,width:number,count:number){
    const menuId="layout-width:"+scope+":"+id;
@@ -1122,7 +1144,7 @@ export default function SchedulingPage(){
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M14 5v14"/></svg>
    </button>{editing===menuId&&menu(<div className="sc-inline-menu"><strong>Column width</strong>{count>1&&<small>Changes the width of all panels in this column.</small>}{sectionWidths.map(w=><button type="button" key={w.value} aria-pressed={width===w.value} onClick={()=>{commit(resizeLayoutColumn(full,id,w.value));setEditing(null);}}><span className="sc-section-width-sample"><span style={{width:(w.value/6*100)+"%"}}/></span>{w.label}</button>)}</div>)}</>;
   }
-  return <div className={"sc-layout-board"+(outer?" sc-layout-outer":" sc-layout-inner")}><div className="sc-layout-rows">
+  return <div className={"sc-layout-board"+(outer?" sc-layout-outer":" sc-layout-inner")+(activity?" sc-layout-activities sc-layout-activities-"+activity.mode:"")}><div className="sc-layout-rows">
    {rows.length>0&&zone({kind:"row",anchor:rowAnchor(rows[0]),after:false},"New row")}
    {rows.map(row=><div className="sc-layout-row-wrap" key={row[0].ids[0]}><div className={"sc-layout-row"+(row.every(col=>col.ids.length===1)?" sc-layout-single-row":"")}>
     {row.map((col,ci)=><div className="sc-layout-column" key={col.ids[0]} style={{"--sc-layout-span":col.width} as CSSProperties}>
@@ -1132,7 +1154,7 @@ export default function SchedulingPage(){
       function hoverTarget(e:DragEvent<HTMLElement>):ColumnLayoutTarget{
        const rect=e.currentTarget.getBoundingClientRect(),board=e.currentTarget.closest(".sc-layout-board")?.getBoundingClientRect(),x=(e.clientX-rect.left)/Math.max(1,rect.width);
        const side=columnBoundary(row,ci+(x>.5?1:0));
-       if(board&&board.width>550&&(x<.12||x>.88)&&canMove(side))return side;
+       if(board&&board.width>(activity?(activity.mode==="auto"?569:420):550)&&(x<.12||x>.88)&&canMove(side))return side;
        return e.clientY>rect.top+rect.height/2?after:before;
       }
       return <div className="sc-layout-item-wrap" key={id}>
@@ -1140,8 +1162,8 @@ export default function SchedulingPage(){
        <div className="sc-layout-item"
         onDragOverCapture={e=>{if(!moving)return;e.stopPropagation();const target=hoverTarget(e);if(!canMove(target)){setPanelTarget("");return;}e.preventDefault();e.dataTransfer.dropEffect="move";setPanelTarget(targetKey(target));}}
         onDragLeave={e=>{if(moving&&!e.currentTarget.contains(e.relatedTarget as Node|null))setPanelTarget("");}}
-        onDropCapture={e=>{if(!moving)return;const target=hoverTarget(e);if(!canMove(target))return;e.preventDefault();e.stopPropagation();move(source,target);finish();}}>
-        {renderItem(id,grip(id),control(id,col.width,full.flat().find(c=>c.ids.includes(id))?.ids.length??col.ids.length))}
+        onDropCapture={e=>{if(!moving)return;e.preventDefault();e.stopPropagation();const target=hoverTarget(e);if(canMove(target))move(source,target);finish();}}>
+        {renderItem(id,grip(id),activity?null:control(id,col.width,full.flat().find(c=>c.ids.includes(id))?.ids.length??col.ids.length))}
        </div>{zone(after,"Stack here")}
       </div>;
      })}
@@ -1160,16 +1182,16 @@ export default function SchedulingPage(){
    return byLoop?loopGroup(loopId,(orderedStudents.find(s=>s.id===groupId)?.displayName??"")+(loopId===dailyWorkId&&dailyTitle(groupId)!=="Daily work"?" · "+dailyTitle(groupId):""),groupId,grip,control):loopGroup(groupId,groupId===dailyWorkId?dailyTitle(sid):state.loops.find(l=>l.id===groupId)?.title??"",sid,grip,control);
   });
  }
- function sharedLoopCard(loopId:string,session:{id:string;entries:LoopEntry[]},index:number,order:string[],studentId?:string){
+ function sharedLoopCard(loopId:string,session:{id:string;entries:LoopEntry[]},studentId:string|undefined,grip:ReactNode,nudge:(delta:number)=>void){
   const entries=session.entries,keys=entries.map(e=>e.key),key=keys.find(k=>lookup.has(k))??keys[0],title=titleFor(key);
   const times=[...new Set(keys.map(duration).filter(n=>n>0))].sort((a,b)=>a-b);
   const minutes=times.length===1?times[0]+"m":times.length?times[0]+"–"+times[times.length-1]+"m":"—";
   const menuId="shared-loop:"+session.id+":"+(studentId??"all"),open=editing===menuId;
   const valid=canLoop(studentId,loopId),complete=keys.every(k=>lookup.has(k))&&combinedLoopMembers(state,loopId).every(s=>entries.some(e=>studentForKey(e.key)===s));
-  return <article className={"sc-tile"+(dropTarget==="shared:"+session.id?" sc-card-target":"")} draggable={!open} onDragStart={e=>startDrag(e,"loop",session.id)} onDragEnd={endDrag} onDragOver={e=>targetOver(e,"shared:"+session.id,valid)} onDrop={e=>dropLoop(e,loopId,session.id,studentId)}>
-   <div className="sc-tile-top sc-loop-line"><span className="sc-grip" title="Drag to reorder" aria-hidden="true">⠿</span><div className="sc-loop-checks"><input type="checkbox" aria-label={title+" complete for all participants"} checked={!!loopChecks[session.id]} onChange={e=>setLoopChecks(old=>({...old,[session.id]:e.target.checked}))}/></div><strong>{minutes} {title}</strong><button type="button" className="sc-more" aria-label={"Edit "+title} aria-expanded={open} onClick={e=>showMenu(e,menuId)}>⋯</button></div>
+  return <article className={"sc-tile"+(dropTarget==="shared:"+session.id?" sc-card-target":"")} onDragOver={e=>targetOver(e,"shared:"+session.id,valid)} onDrop={e=>dropLoop(e,loopId,session.id,studentId)}>
+   <LoopActivityLine>{grip}<div className="sc-loop-checks"><input type="checkbox" aria-label={title+" complete for all participants"} checked={!!loopChecks[session.id]} onChange={e=>setLoopChecks(old=>({...old,[session.id]:e.target.checked}))}/></div><strong>{minutes} {title}</strong><button type="button" className="sc-more" aria-label={"Edit "+title} aria-expanded={open} onClick={e=>showMenu(e,menuId)}>⋯</button></LoopActivityLine>
    {!complete&&<small className="sc-shared-loop-note">One or more student assignments are unavailable.</small>}
-   {open&&menu(<div className="sc-card-actions"><button type="button" disabled={index===0} onClick={()=>{setState(s=>moveCombinedLoopSession(s,loopId,session.id,order[index-1]));setEditing(null);}}><ArrowUp size={15}/> Move earlier</button><button type="button" disabled={index===order.length-1} onClick={()=>{setState(s=>moveCombinedLoopSession(s,loopId,session.id,order[index+2]));setEditing(null);}}><ArrowDown size={15}/> Move later</button><button type="button" onClick={()=>{setState(s=>removeCombinedLoopSession(s,loopId,session.id));setEditing(null);}}><Trash2 size={15}/> Remove for everyone</button></div>)}
+   {open&&menu(<div className="sc-card-actions"><button type="button" onClick={()=>{nudge(-1);setEditing(null);}}><ArrowUp size={15}/> Move earlier</button><button type="button" onClick={()=>{nudge(1);setEditing(null);}}><ArrowDown size={15}/> Move later</button><button type="button" onClick={()=>{setState(s=>removeCombinedLoopSession(s,loopId,session.id));setEditing(null);}}><Trash2 size={15}/> Remove for everyone</button></div>)}
   </article>;
  }
  function instructionAction(key:string){
@@ -1251,18 +1273,33 @@ export default function SchedulingPage(){
  function loopGroup(groupId:string,title:string,studentId?:string,grip?:ReactNode,control?:ReactNode){
   const members=combinedLoopMembers(state,groupId),shared=members.length>1,sessionRows=shared?combinedLoopSessions(practice,groupId):[];
   const rows=shared?sessionRows.map(s=>s.entries.find(e=>lookup.has(e.key))??s.entries[0]):loopRows(state,groupId).filter(p=>allowed(p.key)&&(!studentId||studentForKey(p.key)===studentId)),valid=canLoop(studentId,groupId),target="loop:"+groupId+":"+(shared?"combined":studentId);
+  const activityScope="activity:"+target,columnMode=panelColumns[target]??"auto",groups=shared?[]:groupedRows(rows,groupId,studentId),activityIds=shared?sessionRows.map(s=>s.id):groups.map(g=>g[0].id);
+  const initialActivities=initialActivityLayout(activityIds,columnMode==="one"?1:2);
+  const reorderActivity=(id:string,next:ColumnLayout)=>{
+   const order=next.flatMap(row=>row.flatMap(col=>col.ids)),before=order[order.indexOf(id)+1];
+   setState(s=>shared?moveCombinedLoopSession(s,groupId,id,before):moveLoopInstances(s,groups.find(g=>g[0].id===id)?.map(entry=>entry.id)??[id],groupId,before));
+  };
+  const nudgeActivity=(id:string,delta:number)=>{
+   const layout=reconcileActivityLayout(boardLayouts[activityScope],activityIds,initialActivities),order=layout.flatMap(row=>row.flatMap(col=>col.ids)),peer=order[order.indexOf(id)+delta];
+   if(!peer)return;
+   const next=moveColumnLayoutItem(layout,id,{kind:"stack",anchor:peer,after:delta>0});
+   if(next!==layout){setBoardLayouts(old=>({...old,[activityScope]:next}));reorderActivity(id,next);}
+  };
   const loop=state.loops.find(l=>l.id===groupId);
   const daily=groupId===dailyWorkId,appearance=panelAppearance[target]??{},color=appearance.color??loop?.color??"#596e5e",full=(appearance.style??loopDefaultStyles[groupId]??(daily?"full":"header"))==="full";
   const timing=loopTiming[target]??{mode:"none" as const,minutes:30};
   const durations=(shared?sessionRows.flatMap(s=>s.entries):rows).map(p=>duration(p.key)).filter(n=>n>0);
   const timingLabel=timing.mode==="average"?timeLabel(Math.round(rows.reduce((n,p)=>n+duration(p.key),0)/Math.max(1,schoolDays.length)))+" avg/day":timing.mode==="budget"?timeLabel(timing.minutes)+" / day":timing.mode==="range"?(durations.length?(Math.min(...durations)===Math.max(...durations)?timeLabel(durations[0]):timeLabel(Math.min(...durations))+"–"+timeLabel(Math.max(...durations))):"No activities yet"):"";
-  return <section style={{"--sc-loop-color":color} as CSSProperties} className={"sc-list-section sc-loop-zone"+(daily?" sc-loop-daily":"")+(full?" sc-loop-full-color":" sc-loop-header-color")+(dragging&&valid?" sc-valid-zone":"")+(dropTarget===target?" sc-zone-target":"")} key={target} onDragOver={e=>{if(!panelDrag)targetOver(e,target,valid);}} onDrop={e=>{if(!panelDrag)dropLoop(e,groupId,undefined,studentId);}}>
-   <div className="sc-view-heading">{grip}<h3>{title}</h3>{shared&&<ArrangementSymbol value="Combined" size={16}/>} {control} {<details className="sc-loop-timing"><summary aria-label={"Timing for "+title}>{timingLabel||"+ time"}</summary><div className="sc-loop-timing-options"><strong className="sc-popup-title">Timing</strong><label><select aria-label="Timing" value={timing.mode} onChange={e=>{const mode=e.target.value as "none"|"budget"|"range"|"average";setLoopTiming(old=>({...old,[target]:{...timing,mode}}));}}><option value="none">No time target</option>{daily&&<option value="average">Average per school day</option>}<option value="budget">Daily time budget</option><option value="range">One activity at a time</option></select></label>{timing.mode==="budget"&&<label>Minutes per day <input type="number" min={1} max={1440} value={timing.minutes} onChange={e=>{const minutes=Number(e.target.value);if(Number.isFinite(minutes)&&minutes>=1&&minutes<=1440)setLoopTiming(old=>({...old,[target]:{...timing,minutes:Math.round(minutes)}}));}}/></label>}{timing.mode==="range"&&<small>Shortest to longest activity in this loop. Actual time varies by activity.</small>}</div></details>}{(loop||daily)&&<details className="sc-loop-edit" onToggle={e=>{if(!e.currentTarget.open)setEditPalette(v=>v===target?null:v);}}><summary aria-label={"Edit "+title} title="Edit loop name and color"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m4 16-1 5 5-1L20 8l-4-4zM14 6l4 4"/></svg></summary><div className="sc-loop-timing-options"><strong className="sc-popup-title">Edit loop</strong><label>Title <input key={target} defaultValue={daily?dailyTitle(studentId):loop?.title} onBlur={e=>{const title=e.target.value.trim();if(title){if(daily)setPanelAppearance(v=>({...v,[target]:{...v[target],title}}));else setState(s=>({...s,loops:s.loops.map(l=>l.id===groupId?{...l,title}:l)}));}else e.target.value=daily?dailyTitle(studentId):loop?.title??"";}} onKeyDown={e=>{if(e.key==="Enter")e.currentTarget.blur();}}/></label><div className="sc-loop-create-color"><span>Color</span><button type="button" className="sc-loop-current-swatch" style={{background:color}} aria-label={"Choose loop color, currently "+color} aria-expanded={editPalette===target} onClick={()=>setEditPalette(v=>v===target?null:target)}/><button type="button" className="sc-loop-change-color" aria-expanded={editPalette===target} onClick={()=>setEditPalette(v=>v===target?null:target)}>Change</button></div>{editPalette===target&&loopPalette(color,c=>{if(daily)setPanelAppearance(v=>({...v,[target]:{...v[target],color:c}}));else setState(s=>colorLoop(s,groupId,c));setEditPalette(null);})}<label>Color style <select value={full?"full":"header"} onChange={e=>{const style=e.target.value as "full"|"header";setPanelAppearance(v=>({...v,[target]:{...v[target],style}}));}}><option value="header">Title</option><option value="full">Whole Loop</option></select></label>{loopOrientation==="Loop"&&!shared&&studentId&&shownStudents.length===orderedStudents.length&&panelIds("by-loop:"+groupId).length>1&&<div className="sc-loop-reorder-actions">{[-1,1].map(delta=>{const sid="by-loop:"+groupId,scope="panel:"+sid,layout=reconcileColumnLayout(boardLayouts[scope],panelIds(sid),3),flat=layout.flatMap(row=>row.flatMap(col=>col.ids)),i=flat.indexOf(studentId),peer=flat[i+delta];return <button type="button" key={delta} disabled={!peer} onClick={()=>{if(!peer)return;const sameColumn=layout.some(row=>row.some(col=>col.ids.includes(studentId)&&col.ids.includes(peer))),sameRow=layout.some(row=>row.some(col=>col.ids.includes(studentId))&&row.some(col=>col.ids.includes(peer)));const next=moveColumnLayoutItem(layout,studentId,{kind:sameColumn?"stack":sameRow?"column":"row",anchor:peer,after:delta>0});setBoardLayouts(old=>({...old,[scope]:next}));}}>{delta<0?"Move earlier":"Move later"}</button>;})}</div>}<label>Activity columns <select value={panelColumns[target]??"auto"} onChange={e=>setPanelColumns(v=>({...v,[target]:e.target.value as "auto"|"one"|"two"}))}><option value="auto">Auto</option><option value="one">One column</option><option value="two">Two columns</option></select></label><button type="button" onClick={e=>{setInstructionDraft({key:target,text:loopInstructions[target]??"",location:target+":"+studentId});e.currentTarget.closest("details")?.removeAttribute("open");}}>{loopInstructions[target]?"Edit instructions":"+ Instructions"}</button><button type="button" onClick={e=>{if(daily&&studentId){setConfirmation({title:"Remove Daily Work?",message:"Activities for this student will return to the Scheduling Desk.",action:"Remove Daily Work",apply:()=>setState(s=>toggleDailyWork(s,studentId,false))});}else if(loop){setConfirmation({title:"Remove "+loop.title+"?",message:"Activities "+(loop.studentId?"for this student":"for all participating students")+" will return to the Scheduling Desk.",action:"Remove loop",apply:()=>setState(s=>({...s,loops:s.loops.filter(l=>l.id!==groupId),entries:s.entries.filter(e=>e.loopId!==groupId)}))});}e.currentTarget.closest("details")?.removeAttribute("open");}}>{daily?"Remove Daily Work":"Remove loop"}</button></div></details>}</div>
+  return <section style={{"--sc-loop-color":color} as CSSProperties} className={"sc-list-section sc-loop-zone"+(daily?" sc-loop-daily":"")+(full?" sc-loop-full-color":" sc-loop-header-color")+(dragging&&valid?" sc-valid-zone":"")+(dropTarget===target?" sc-zone-target":"")} key={target} onDragOver={e=>{if(!panelDrag||panelDrag.sid.startsWith("activity:"))targetOver(e,target,valid);}} onDrop={e=>{if(!panelDrag||panelDrag.sid.startsWith("activity:"))dropLoop(e,groupId,undefined,studentId);}}>
+   <div className="sc-view-heading">{grip}<h3>{title}</h3>{shared&&<ArrangementSymbol value="Combined" size={16}/>} {control} {timingLabel&&<span className="sc-loop-time-value">{timingLabel}</span>}{(loop||daily)&&<details className="sc-loop-edit" onToggle={e=>{if(!e.currentTarget.open)setEditPalette(v=>v===target?null:v);}}><summary aria-label={"Edit "+title} title="Edit loop name and color"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m4 16-1 5 5-1L20 8l-4-4zM14 6l4 4"/></svg></summary><div className="sc-loop-timing-options"><strong className="sc-popup-title">Edit loop</strong><label>Title <input key={target} defaultValue={daily?dailyTitle(studentId):loop?.title} onBlur={e=>{const title=e.target.value.trim();if(title){if(daily)setPanelAppearance(v=>({...v,[target]:{...v[target],title}}));else setState(s=>({...s,loops:s.loops.map(l=>l.id===groupId?{...l,title}:l)}));}else e.target.value=daily?dailyTitle(studentId):loop?.title??"";}} onKeyDown={e=>{if(e.key==="Enter")e.currentTarget.blur();}}/></label><div className="sc-loop-create-color"><span>Color</span><button type="button" className="sc-loop-current-swatch" style={{background:color}} aria-label={"Choose loop color, currently "+color} aria-expanded={editPalette===target} onClick={()=>setEditPalette(v=>v===target?null:target)}/><button type="button" className="sc-loop-change-color" aria-expanded={editPalette===target} onClick={()=>setEditPalette(v=>v===target?null:target)}>Change</button></div>{editPalette===target&&loopPalette(color,c=>{if(daily)setPanelAppearance(v=>({...v,[target]:{...v[target],color:c}}));else setState(s=>colorLoop(s,groupId,c));setEditPalette(null);})}<label>Color style <select value={full?"full":"header"} onChange={e=>{const style=e.target.value as "full"|"header";setPanelAppearance(v=>({...v,[target]:{...v[target],style}}));}}><option value="header">Title</option><option value="full">Whole Loop</option></select></label>{loopOrientation==="Loop"&&!shared&&studentId&&shownStudents.length===orderedStudents.length&&panelIds("by-loop:"+groupId).length>1&&<div className="sc-loop-reorder-actions">{[-1,1].map(delta=>{const sid="by-loop:"+groupId,scope="panel:"+sid,layout=reconcileColumnLayout(boardLayouts[scope],panelIds(sid),3),flat=layout.flatMap(row=>row.flatMap(col=>col.ids)),i=flat.indexOf(studentId),peer=flat[i+delta];return <button type="button" key={delta} disabled={!peer} onClick={()=>{if(!peer)return;const sameColumn=layout.some(row=>row.some(col=>col.ids.includes(studentId)&&col.ids.includes(peer))),sameRow=layout.some(row=>row.some(col=>col.ids.includes(studentId))&&row.some(col=>col.ids.includes(peer)));const next=moveColumnLayoutItem(layout,studentId,{kind:sameColumn?"stack":sameRow?"column":"row",anchor:peer,after:delta>0});setBoardLayouts(old=>({...old,[scope]:next}));}}>{delta<0?"Move earlier":"Move later"}</button>;})}</div>}<label>Timing <select aria-label="Timing" value={timing.mode} onChange={e=>{const mode=e.target.value as "none"|"budget"|"range"|"average";setLoopTiming(old=>({...old,[target]:{...timing,mode}}));}}><option value="none">No time target</option>{daily&&<option value="average">Average per school day</option>}<option value="budget">Daily time budget</option><option value="range">One activity at a time</option></select></label>{timing.mode==="budget"&&<label>Minutes per day <input type="number" min={1} max={1440} value={timing.minutes} onChange={e=>{const minutes=Number(e.target.value);if(Number.isFinite(minutes)&&minutes>=1&&minutes<=1440)setLoopTiming(old=>({...old,[target]:{...timing,minutes:Math.round(minutes)}}));}}/></label>}{timing.mode==="range"&&<small>Shortest to longest activity in this loop. Actual time varies by activity.</small>}<label>Activity columns <select value={boardLayouts[activityScope]?"custom":panelColumns[target]??"auto"} onChange={e=>{const value=e.target.value;if(value==="custom")return;setPanelColumns(v=>({...v,[target]:value as "auto"|"one"|"two"}));setBoardLayouts(old=>{const next={...old};delete next[activityScope];return next;});}}>{boardLayouts[activityScope]&&<option value="custom">Custom arrangement</option>}<option value="auto">Auto</option><option value="one">One column</option><option value="two">Two columns</option></select></label><button type="button" onClick={e=>{setInstructionDraft({key:target,text:loopInstructions[target]??"",location:target+":"+studentId});e.currentTarget.closest("details")?.removeAttribute("open");}}>{loopInstructions[target]?"Edit instructions":"+ Instructions"}</button><button type="button" onClick={e=>{if(daily&&studentId){setConfirmation({title:"Remove Daily Work?",message:"Activities for this student will return to the Scheduling Desk.",action:"Remove Daily Work",apply:()=>setState(s=>toggleDailyWork(s,studentId,false))});}else if(loop){setConfirmation({title:"Remove "+loop.title+"?",message:"Activities "+(loop.studentId?"for this student":"for all participating students")+" will return to the Scheduling Desk.",action:"Remove loop",apply:()=>setState(s=>({...s,loops:s.loops.filter(l=>l.id!==groupId),entries:s.entries.filter(e=>e.loopId!==groupId)}))});}e.currentTarget.closest("details")?.removeAttribute("open");}}>{daily?"Remove Daily Work":"Remove loop"}</button></div></details>}</div>
    
    {shared&&loopOrientation==="Student"&&<div className="sc-shared-loop-members">{sharedLoopLabel(members)}</div>}
    {instructions(target,target+":"+studentId)}
-   <div className={"sc-loop-activity-list sc-loop-columns-"+(panelColumns[target]??"auto")}>{shared?sessionRows.map((session,index)=><div key={session.id}>{slot("before:"+session.id,valid,e=>dropLoop(e,groupId,session.id,studentId))}{sharedLoopCard(groupId,session,index,sessionRows.map(s=>s.id),studentId)}</div>):groupedRows(rows,groupId,studentId).map(group=><div key={group[0].id}>{slot("before:"+group[0].id,valid,e=>dropLoop(e,groupId,group[0].id,studentId))}{loopCard(group,studentId)}</div>)}
-   {slot("end:"+target,valid,e=>dropLoop(e,groupId,undefined,studentId))}</div>
+   <div className="sc-loop-activity-list">{layoutBoard(activityScope,activityIds,activityIds,1,(id,grip)=>{
+    const group=groups.find(g=>g[0].id===id),session=sessionRows.find(s=>s.id===id);
+    return <>{(!panelDrag||panelDrag.sid!==activityScope)&&slot("before:"+id,valid,e=>dropLoop(e,groupId,id,studentId))}{session?sharedLoopCard(groupId,session,studentId,grip,delta=>nudgeActivity(id,delta)):group?loopCard(group,studentId,grip,delta=>nudgeActivity(id,delta)):null}</>;
+   },false,{initial:initialActivities,mode:boardLayouts[activityScope]?"custom":columnMode,start:(e,id)=>startDrag(e,"loop",id,groups.find(g=>g[0].id===id)?.map(entry=>entry.id)),reorder:reorderActivity})}
+   {(!panelDrag||panelDrag.sid!==activityScope)&&slot("end:"+target,valid,e=>dropLoop(e,groupId,undefined,studentId))}</div>
    {!rows.length&&dragging&&valid&&<p className="sc-empty">Drop activity here</p>}
    {(studentId||shared)&&<button type="button" className="sc-add-inline" disabled={shared&&members.some(s=>!orderedStudents.some(x=>x.id===s))} onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({loopId:groupId,studentId:shared?members[0]:studentId!});}}>+ Add activity</button>}
   </section>;
