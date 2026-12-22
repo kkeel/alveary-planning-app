@@ -341,3 +341,5 @@ assert.match(pageSource,/initial:initialActivityLayout\(checklistIds,1\)/);
 assert.match(pageSource,/addChecklistItem\(true\);const input=e.currentTarget.querySelector\("input"\)/);
 assert.match(pageSource,/setPlanningContentDraft\(keepAdding\?\{sectionId:section.id,text:""\}:null\)/);
 assert.match(pageSource,/onClick=\{\(\)=>addChecklistItem\(false\)\}>Done/);
+
+assert.match(cssSource,/sc-planning-create-trigger:hover:not\(:disabled\),\s*\.sc-page \.sc-toolbar \.sc-toolbar-right > button:hover:not\(:disabled\)\s*\{/);
