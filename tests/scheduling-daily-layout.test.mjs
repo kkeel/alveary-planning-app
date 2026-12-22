@@ -368,3 +368,15 @@ assert.match(pageSource,/draft.view==="Checklist"&&draft.instructions!==undefine
 assert.match(pageSource,/agenda\?<header>.*:checklistDayHeading\(d,s.id\)/);
 assert.match(pageSource,/setChecklistDayColors\(old=>\(\{\.\.\.old,\[day\]:next\}\)\)/);
 assert.match(cssSource,/writing-mode:vertical-rl;transform:rotate\(180deg\)/);
+
+assert.match(pageSource,/defaultChecklistLayout:ChecklistLayout=\{position:"auto",Morning:2,Afternoon:1\}/);
+assert.match(pageSource,/checklistLayoutControl\(s.id,s.displayName\)/);
+assert.match(pageSource,/setChecklistLayouts\(old=>\(\{\.\.\.old,\[sid\]/);
+assert.match(pageSource,/weekdayCard\(p,sid,"planner",undefined,\{grip,dragProps,nudge/);
+assert.match(pageSource,/start:\(e,id\)=>startDrag\(e,"weekday",id\),reorder/);
+assert.match(pageSource,/dropWeekday\(old,id,d,section,sid,before\)/);
+assert.match(pageSource,/view:"Checklist",parentId:s.id,color:checklistSectionNeutral/);
+assert.match(cssSource,/sc-weekly-afternoon,\.sc-checklist-sheet \.sc-planning-panel\.sc-checklist-neutral \{background:var\(--sc-checklist-neutral\)/);
+assert.doesNotMatch(pageSource,/<span>\{day\}<\/span><Pencil/);
+assert.match(cssSource,/sc-checklist-with-planning\.sc-checklist-position-auto/);
+assert.match(cssSource,/sc-checklist-with-planning\.sc-checklist-position-right/);
