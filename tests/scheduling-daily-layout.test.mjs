@@ -323,6 +323,21 @@ assert.deepEqual(fitLoopEditor({top:690,bottom:715,right:980},1000,800,400),{wid
 assert.deepEqual(fitLoopEditor({top:210,bottom:230,right:180},200,300,600),{width:184,left:8,top:8});
 assert.match(pageSource,/editing===editId&&menu\(<div className="sc-loop-timing-options sc-loop-edit-fields"/);
 assert.match(pageSource,/fitLoopEditor\(rect,window.innerWidth,window.innerHeight,popup.scrollHeight\+2\)/);
-assert.ok(pageSource.indexOf('className="sc-more sc-settings-trigger"')<pageSource.indexOf('className="sc-show-desk"'));
+assert.match(pageSource,/className="sc-format-select"[^\n]*\n\s*<button type="button" className="sc-desk-toggle"/);
+assert.ok(pageSource.indexOf('className="sc-desk-toggle"')<pageSource.indexOf('className="sc-more sc-settings-trigger"'));
+assert.match(pageSource,/className="sc-desk-toggle" aria-expanded=\{desk\}/);
+assert.doesNotMatch(pageSource,/\{!desk&&<button type="button" className="sc-desk-toggle"/);
 assert.match(pageSource,/sc-loop-time-value.*sc-loop-heading-controls/);
 assert.match(cssSource,/sc-page \.sc-planning-item-text,[\s\S]{0,300}font-size:var\(--sc-loop-body-size\)/);
+
+const checklistInitial=initialActivityLayout(["one","two","three"],1);
+assert.deepEqual(checklistInitial,[[{width:6,ids:["one","two","three"]}]]);
+const checklistColumns=moveColumnLayoutItem(checklistInitial,"two",{kind:"column",anchor:"one",after:true});
+assert.deepEqual(checklistColumns,[[{width:3,ids:["one","three"]},{width:3,ids:["two"]}]]);
+const checklistWithNew=reconcileActivityLayout(checklistColumns,["one","three","two","four"],[]);
+assert.deepEqual(checklistWithNew,[[{width:3,ids:["one","three"]},{width:3,ids:["two","four"]}]]);
+assert.match(pageSource,/layoutBoard\(checklistScope,checklistIds,checklistIds/);
+assert.match(pageSource,/initial:initialActivityLayout\(checklistIds,1\)/);
+assert.match(pageSource,/addChecklistItem\(true\);const input=e.currentTarget.querySelector\("input"\)/);
+assert.match(pageSource,/setPlanningContentDraft\(keepAdding\?\{sectionId:section.id,text:""\}:null\)/);
+assert.match(pageSource,/onClick=\{\(\)=>addChecklistItem\(false\)\}>Done/);

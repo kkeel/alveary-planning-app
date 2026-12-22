@@ -1377,3 +1377,14 @@
 /* The outer fixed popup owns all positioning, padding and scrolling. */
 .sc-floating-root .sc-loop-edit-fields {position:static;width:100%;max-width:none;max-height:none;overflow:visible;box-shadow:none;border:0;padding:0;margin:0}
 .sc-loop-edit-fields .sc-loop-palette {max-height:min(30vh,240px)}
+
+/* A fixed-location toolbar toggle replaces the floating, conditional desk link. */
+.sc-page button.sc-desk-toggle {display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;white-space:nowrap;color:var(--sage);font-weight:500}
+.sc-page button.sc-desk-toggle[aria-expanded=true] {background:#e5e8e5;border-color:#9da89f;color:#596e5e}
+.sc-page button.sc-desk-toggle:hover:not(:disabled) {background:#dee1d2;border-color:#9da89f;color:#262b26}
+/* Checklist items share the existing activity-column layout and quiet grips. */
+.sc-planning-checklist {min-width:0}
+.sc-planning-item .sc-panel-grip {padding:0 1px;align-self:flex-start}
+.sc-planning-item-text {flex:1;min-width:0}
+.sc-planning-item-form {min-width:0}
+.sc-planning-item-form input {scroll-margin-top:calc(var(--sc-shell-top,75px) + var(--sc-toolbar-height,50px) + 12px)}
