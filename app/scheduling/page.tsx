@@ -51,8 +51,9 @@ function LoopActivityLine({children}:{children:ReactNode}){
  return <div ref={ref} className={"sc-tile-top sc-loop-line"+(split?" sc-loop-checks-below":"")}>{children}</div>;
 }
 type SectionWidth=2|3|4|6;
-type PlanningKind="notes"|"checklist";
-type PlanningSection={id:string;title:string;kind:PlanningKind;view:"Student"|"Loop";parentId:string|null;color:string;notes:string;items:{id:string;text:string;done:boolean}[]};
+type PlanningKind="notes"|"checklist"|"bullets";
+type PlanningView="Student"|"Loop"|"Checklist";
+type PlanningSection={id:string;title:string;kind:PlanningKind;view:PlanningView;parentId:string|null;color:string;notes:string;items:{id:string;text:string;done:boolean}[]};
 type PlanningDraft=Pick<PlanningSection,"title"|"kind"|"view"|"parentId"|"color">;
 const sectionWidths:{value:SectionWidth;label:string}[]=[{value:6,label:"Full width"},{value:4,label:"Two-thirds"},{value:3,label:"Half"},{value:2,label:"One-third"}];
 type View="Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda";
@@ -117,6 +118,7 @@ export default function SchedulingPage(){
  const weekdays=schoolDays.filter(d=>!hiddenDays.includes(d));
  const [boardLayouts,setBoardLayouts]=useState<Record<string,ColumnLayout>>({});
  const [planningSections,setPlanningSections]=useState<PlanningSection[]>([]);
+ const seededChecklistStudents=useRef(new Set<string>());
  const [planningDraft,setPlanningDraft]=useState<PlanningDraft>({title:"",kind:"notes",view:"Student",parentId:null,color:"#babbac"});
  const [planningPaletteOpen,setPlanningPaletteOpen]=useState(false);
  const [planningContentDraft,setPlanningContentDraft]=useState<{sectionId:string;itemId?:string;text:string}|null>(null);
@@ -162,9 +164,7 @@ export default function SchedulingPage(){
  const printTrigger=useRef<HTMLButtonElement|null>(null);
  function closePrint(){setShowPrint(false);requestAnimationFrame(()=>printTrigger.current?.focus({preventScroll:true}));}
  
- const [plannerNotes,setPlannerNotes]=useState<Record<string,string>>({});
  const [trackingColumns,setTrackingColumns]=useState(true);
- const [weeklyNotesOpen,setWeeklyNotesOpen]=useState<string[]>([]);
  const [quickLook,setQuickLook]=useState<{day:string;studentId:string;mode?:"week"}|null>(null);
  const quickLookOpener=useRef<HTMLButtonElement|null>(null),quickLookClose=useRef<HTMLButtonElement|null>(null),timeSummaryTrigger=useRef<HTMLButtonElement|null>(null);
  const quickLookScroll=useRef<{x:number;y:number;ancestors:{node:HTMLElement;top:number;left:number}[]}|null>(null);
@@ -266,6 +266,14 @@ export default function SchedulingPage(){
  },[requests,activities,practice,choices]);
  const orderedStudents=orderStudents(plan.students,studentOrder);
  const shownStudents=orderedStudents.filter(s=>!student||s.id===student);
+ useEffect(()=>{
+  if(view!=="Weekly Planner")return;
+  const fresh=plan.students.filter(s=>!seededChecklistStudents.current.has(s.id));
+  if(!fresh.length)return;
+  fresh.forEach(s=>seededChecklistStudents.current.add(s.id));
+  const defaults:{title:string;kind:PlanningKind}[]=[{title:"Goals",kind:"checklist"},{title:"Priorities",kind:"checklist"},{title:"Notes",kind:"notes"}];
+  setPlanningSections(old=>[...old,...fresh.flatMap(s=>defaults.map((entry,i):PlanningSection=>({...entry,id:"checklist-default:"+s.id+":"+i,view:"Checklist",parentId:s.id,color:"#babbac",notes:"",items:[]})))]);
+ },[view,plan.students]);
  function reorderStudents(source:string,target:string){
   setStudentOrder(old=>moveStudent(orderStudents(plan.students,old).map(s=>s.id),source,target));
  }
@@ -1076,7 +1084,7 @@ export default function SchedulingPage(){
  function plannerSection(d:string,section:string,sid:string,agenda=false){
   const rows=dayRows(state,d,section,sid),valid=canDay(sid),target="planner:"+d+":"+section+":"+sid;
   return <div key={target} className={"sc-planner-section"+(dragging&&valid?" sc-valid-zone":"")+(dropTarget===target?" sc-zone-target":"")} onDragOver={e=>targetOver(e,target,valid)} onDrop={e=>dropDay(e,d,section,sid)}>
-   <div className="sc-planner-subtotal"><span>{section==="Afternoon"?"Afternoon Work":"Morning"}</span><strong>{timeLabel(rows.reduce((n,p)=>n+duration(p.key),0))}</strong></div>
+   <div className="sc-planner-subtotal"><span>{section==="Afternoon"?(agenda?"Afternoon Work":"Afternoon work"):(agenda?"Morning":"Morning lessons")}</span><strong>{timeLabel(rows.reduce((n,p)=>n+duration(p.key),0))}</strong></div>
    {agenda&&hasLaneOrderConflict(d,section,sid)&&<div className="sc-quick-order-review">{orderReviewButton(d,section,true)}</div>}
    {agenda&&teacherOverlapNotice(d,section,[sid],true,"agenda")}
    {agenda&&trackingColumns&&<div className="sc-agenda-weeks" aria-hidden="true"><span>Activity</span>{Array.from({length:12},(_,i)=><span key={i}>{i+1}</span>)}</div>}
@@ -1085,15 +1093,12 @@ export default function SchedulingPage(){
    <button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day:d,section,studentId:sid});}}>+ Add activity</button>
   </div>;
  }
- function plannerFields(sid:string,context:string,fields:string[]){
-  return <aside className="sc-planner-notes">{fields.map(field=>{const key=sid+":"+context+":"+field;return <label key={key}><span>{field}</span><textarea rows={4} value={plannerNotes[key]??""} onChange={e=>setPlannerNotes(old=>({...old,[key]:e.target.value}))}/></label>;})}</aside>;
- }
  function plannerWeek(s:typeof shownStudents[number],agenda=false){
-  const notesOpen=weeklyNotesOpen.includes(s.id);
-  return <section key={s.id} className="sc-student-week sc-planner-sheet"><h3>{s.displayName}</h3><p className="sc-planner-meta">{agenda?"Term ____":"Term ____ · Week ____"}</p><div className={"sc-planner-layout"+(agenda?" sc-agenda-layout":" sc-weekly-sidebar-layout")}><div className="sc-planner-days">
-   {!agenda&&<div className="sc-weekly-column-labels" aria-hidden="true"><span/><span>Morning lessons</span><span>Afternoon Work</span></div>}
-   {weekdays.map(d=><section key={d} className={"sc-planner-day"+(agenda?"":" sc-weekly-sidebar-day")}><header><h4>{d}</h4><button type="button" className="sc-look-button" onClick={e=>openQuickLook(e,{day:d,studentId:s.id})} aria-label="Quick look" title="Quick look"><Search size={14} aria-hidden="true"/></button></header>{agenda?<div>{plannerSection(d,"Morning",s.id,true)}{plannerSection(d,"Afternoon",s.id,true)}</div>:<><div className="sc-weekly-morning">{plannerSection(d,"Morning",s.id)}</div><div className="sc-weekly-afternoon">{plannerSection(d,"Afternoon",s.id)}</div></>}</section>)}</div></div>
-   {!agenda&&<div className="sc-weekly-notes"><button type="button" className="sc-look-button" aria-expanded={notesOpen} onClick={()=>setWeeklyNotesOpen(v=>notesOpen?v.filter(x=>x!==s.id):[...v,s.id])}>{notesOpen?"−":"+"} Goals, priorities &amp; notes</button>{notesOpen&&plannerFields(s.id,"week-template",["Goals","Priorities","Notes"])}</div>}
+  const panels=agenda?[]:attachedPlanning("Checklist",s.id),panelIds=panels.map(p=>p.id),scope="checklist-planning:"+s.id;
+  return <section key={s.id} className={"sc-student-week sc-planner-sheet"+(agenda?"":" sc-checklist-sheet")}><h3>{s.displayName}</h3>{agenda&&<p className="sc-planner-meta">Term ____</p>}<div className={"sc-planner-layout"+(agenda?" sc-agenda-layout":" sc-weekly-sidebar-layout")+(panels.length?" sc-checklist-with-planning":"")}><div className="sc-planner-days">
+   {weekdays.map(d=><section key={d} className={"sc-planner-day"+(agenda?"":" sc-weekly-sidebar-day")}><header><h4>{d}</h4><button type="button" className="sc-look-button" onClick={e=>openQuickLook(e,{day:d,studentId:s.id})} aria-label="Quick look" title="Quick look"><Search size={14} aria-hidden="true"/></button></header>{agenda?<div>{plannerSection(d,"Morning",s.id,true)}{plannerSection(d,"Afternoon",s.id,true)}</div>:<><div className="sc-weekly-morning">{plannerSection(d,"Morning",s.id)}</div><div className="sc-weekly-afternoon">{plannerSection(d,"Afternoon",s.id)}</div></>}</section>)}</div>
+   {!agenda&&panels.length>0&&<aside className="sc-checklist-planning" aria-label={s.displayName+" planning sections"}>{layoutBoard(scope,panelIds,panelIds,1,(id,grip,control)=>planningPanel(panels.find(p=>p.id===id)!,scope,false,grip,control))}</aside>}
+   </div>
   </section>;
  }
  function loopPalette(color:string,onChoose:(c:string)=>void){
@@ -1116,15 +1121,15 @@ export default function SchedulingPage(){
  }
  function planningRoot(section:PlanningSection){
   if(!section.parentId)return true;
-  const valid=section.view==="Student"?orderedStudents.some(x=>x.id===section.parentId):section.parentId===dailyWorkId||state.loops.some(l=>l.id===section.parentId);
+  const valid=section.view!=="Loop"?orderedStudents.some(x=>x.id===section.parentId):section.parentId===dailyWorkId||state.loops.some(l=>l.id===section.parentId);
   return !valid&&!planningSections.some(x=>x.id===section.parentId&&x.view===section.view&&!x.parentId);
  }
- function planningTargets(view:"Student"|"Loop",exclude?:string){
-  const scheduled=view==="Student"?shownStudents.map(s=>({id:s.id,title:s.displayName})):
+ function planningTargets(view:PlanningView,exclude?:string){
+  const scheduled=view!=="Loop"?shownStudents.map(s=>({id:s.id,title:s.displayName})):
    [{id:dailyWorkId,title:"Daily work"},...state.loops].filter(l=>shownStudents.some(s=>loopAllows(state,l.id,s.id)));
-  return [...scheduled,...planningSections.filter(x=>x.view===view&&planningRoot(x)&&x.id!==exclude).map(x=>({id:x.id,title:x.title}))];
+  return view==="Checklist"?scheduled:[...scheduled,...planningSections.filter(x=>x.view===view&&planningRoot(x)&&x.id!==exclude).map(x=>({id:x.id,title:x.title}))];
  }
- function attachedPlanning(view:"Student"|"Loop",parentId:string){
+ function attachedPlanning(view:PlanningView,parentId:string){
   return planningSections.filter(x=>x.view===view&&x.parentId===parentId&&!planningRoot(x));
  }
  function panelIds(sid:string){
@@ -1235,10 +1240,10 @@ export default function SchedulingPage(){
  function planningSectionForm(section?:PlanningSection){
   const key=section?"planning-edit:"+section.id:"planning-create",draft=planningDraft,targets=planningTargets(draft.view,section?.id).filter(x=>!section||!planningSections.some(p=>p.id===x.id&&p.parentId===section.id));
   const patch=(p:Partial<PlanningDraft>)=>setPlanningDraft(v=>({...v,...p}));
-  return editing===key&&menu(<form className="sc-inline-menu sc-planning-form" onSubmit={e=>{e.preventDefault();if(!draft.title.trim()||draft.parentId&&!targets.some(x=>x.id===draft.parentId))return;
+  return editing===key&&menu(<form className="sc-inline-menu sc-planning-form" onSubmit={e=>{e.preventDefault();if(!draft.title.trim()||draft.view==="Checklist"&&!draft.parentId||draft.parentId&&!targets.some(x=>x.id===draft.parentId))return;
    const id=section?.id??crypto.randomUUID();
    setPlanningSections(v=>{
-    const next=v.map(x=>x.id===draft.parentId&&planningRoot(x)?{...x,parentId:null}:x.id===id&&section?{...x,title:draft.title.trim(),color:draft.color,parentId:draft.parentId}:section&&draft.parentId&&x.parentId===id?{...x,parentId:null}:x);
+    const next=v.map(x=>x.id===draft.parentId&&planningRoot(x)?{...x,parentId:null}:x.id===id&&section?{...x,title:draft.title.trim(),kind:draft.kind,color:draft.color,parentId:draft.parentId}:section&&draft.parentId&&x.parentId===id?{...x,parentId:null}:x);
     return section?next:[...next,{...draft,title:draft.title.trim(),id,notes:"",items:[]}];
    });
    setPlanningPaletteOpen(false);
@@ -1246,16 +1251,16 @@ export default function SchedulingPage(){
   }}>
    <strong className="sc-popup-title">{section?"Edit section":"New section"}</strong>
    <label>Title<input autoFocus value={draft.title} onChange={e=>patch({title:e.target.value})} placeholder="e.g. Family goals"/></label>
-   {!section&&<label>Type<select value={draft.kind} onChange={e=>patch({kind:e.target.value as PlanningKind})}><option value="notes">Notes</option><option value="checklist">Checklist</option></select></label>}
-   <label>Location<select value={draft.parentId??""} onChange={e=>patch({parentId:e.target.value||null})}><option value="">Own section</option>{targets.map(x=><option key={x.id} value={x.id}>{x.title}</option>)}</select></label>
+   {(!section||section.kind!=="notes")&&<label>Type<select value={draft.kind} onChange={e=>patch({kind:e.target.value as PlanningKind})}>{!section&&<option value="notes">Free writing</option>}<option value="checklist">Checklist</option><option value="bullets">Bulleted list</option></select></label>}
+   <label>Location<select value={draft.parentId??""} onChange={e=>patch({parentId:e.target.value||null})}>{draft.view!=="Checklist"&&<option value="">Own section</option>}{targets.map(x=><option key={x.id} value={x.id}>{x.title}</option>)}</select></label>
    <div className="sc-loop-create-color"><span>Color</span><button type="button" className="sc-loop-current-swatch" style={{background:draft.color}} aria-label="Choose section color" aria-expanded={planningPaletteOpen} onClick={()=>setPlanningPaletteOpen(v=>!v)}/><button type="button" className="sc-loop-change-color" aria-expanded={planningPaletteOpen} onClick={()=>setPlanningPaletteOpen(v=>!v)}>Change</button></div>
    {planningPaletteOpen&&loopPalette(draft.color,color=>{patch({color});setPlanningPaletteOpen(false);})}
-   <div className="sc-loop-create-actions"><button type="button" onClick={()=>setEditing(null)}>Cancel</button><button type="submit" disabled={!draft.title.trim()||!!draft.parentId&&!targets.some(x=>x.id===draft.parentId)}>{section?"Save":"Add section"}</button></div>
+   <div className="sc-loop-create-actions"><button type="button" onClick={()=>setEditing(null)}>Cancel</button><button type="submit" disabled={!draft.title.trim()||draft.view==="Checklist"&&!draft.parentId||!!draft.parentId&&!targets.some(x=>x.id===draft.parentId)}>{section?"Save":"Add section"}</button></div>
    {section&&<button type="button" onClick={()=>{setEditing(null);setConfirmation({title:"Remove "+section.title+"?",message:"This removes only this planning section and its contents, not any scheduled activities.",action:"Remove section",apply:()=>{setPlanningSections(v=>v.filter(x=>x.id!==section.id).map(x=>x.parentId===section.id?{...x,parentId:null}:x));setPlanningContentDraft(v=>v?.sectionId===section.id?null:v);}});}}>Remove section</button>}
   </form>);
  }
  function createPlanningSection(){
-  return <><button type="button" className="sc-more sc-planning-create-trigger" aria-expanded={editing==="planning-create"} onClick={e=>{setPlanningDraft({title:"",kind:"notes",view:loopOrientation,parentId:loopOrientation==="Student"&&shownStudents.length===1?shownStudents[0].id:null,color:"#babbac"});setPlanningPaletteOpen(false);showMenu(e,"planning-create");}}>+ Section</button>{planningSectionForm()}</>;
+  return <><button type="button" className="sc-more sc-planning-create-trigger" aria-expanded={editing==="planning-create"} disabled={view==="Weekly Planner"&&!shownStudents.length} onClick={e=>{setPlanningDraft({title:"",kind:"notes",view:view==="Weekly Planner"?"Checklist":loopOrientation,parentId:view==="Weekly Planner"?shownStudents[0]?.id??null:loopOrientation==="Student"&&shownStudents.length===1?shownStudents[0].id:null,color:"#babbac"});setPlanningPaletteOpen(false);showMenu(e,"planning-create");}}>+ Section</button>{planningSectionForm()}</>;
  }
  function planningEdit(section:PlanningSection){
   return <><button type="button" className="sc-more sc-planning-pencil" title="Edit section" aria-label={"Edit "+section.title} onClick={e=>{setPlanningDraft({title:section.title,kind:section.kind,view:section.view,parentId:planningRoot(section)?null:section.parentId,color:section.color});setPlanningPaletteOpen(false);showMenu(e,"planning-edit:"+section.id);}}><Pencil size={15}/></button>{planningSectionForm(section)}</>;
@@ -1284,8 +1289,8 @@ export default function SchedulingPage(){
    {(!root||grip||control)&&<div className="sc-view-heading">{grip}{!root&&<><h3>{section.title}</h3>{instructionAction(scope)}</>}{control}{!root&&planningEdit(section)}</div>}
    {!root&&panelScope&&instructions(scope)}
    {section.kind==="notes"?<>{draft?<form className="sc-planning-content-edit" onSubmit={e=>{e.preventDefault();updatePlanning(section.id,{notes:draft.text});setPlanningContentDraft(null);}}><textarea autoFocus rows={5} aria-label="Notes" placeholder="Write a goal, reminder or thought…" value={draft.text} onChange={e=>setPlanningContentDraft({...draft,text:e.target.value})}/><div><button type="button" onClick={()=>setPlanningContentDraft(null)}>Cancel</button><button type="submit">Save</button></div></form>:<>{section.notes&&<p className="sc-planning-note">{section.notes}</p>}<button type="button" className="sc-add-inline" onClick={()=>setPlanningContentDraft({sectionId:section.id,text:section.notes})}>{section.notes?"Edit notes":"+ Add notes"}</button></>}</>:<>
-   <div className="sc-planning-checklist">{layoutBoard(checklistScope,checklistIds,checklistIds,1,(id,grip)=>{const item=section.items.find(x=>x.id===id)!;return <div className="sc-planning-item">{grip}{draft?.itemId===item.id?<form className="sc-planning-item-form" onSubmit={e=>{e.preventDefault();if(!draft.text.trim())return;updatePlanning(section.id,{items:section.items.map(x=>x.id===item.id?{...x,text:draft.text.trim()}:x)});setPlanningContentDraft(null);}}><input autoFocus aria-label="Checklist item" value={draft.text} onChange={e=>setPlanningContentDraft({...draft,text:e.target.value})}/><button type="submit" disabled={!draft.text.trim()}>Save</button><button type="button" onClick={()=>setPlanningContentDraft(null)}>Cancel</button><button type="button" aria-label="Remove item" onClick={()=>{updatePlanning(section.id,{items:section.items.filter(x=>x.id!==item.id)});setPlanningContentDraft(null);}}>×</button></form>:<><input type="checkbox" checked={item.done} aria-label={item.text} onChange={e=>updatePlanning(section.id,{items:section.items.map(x=>x.id===item.id?{...x,done:e.target.checked}:x)})}/><button type="button" className={"sc-planning-item-text"+(item.done?" is-done":"")} title="Edit item" onClick={()=>setPlanningContentDraft({sectionId:section.id,itemId:item.id,text:item.text})}>{item.text}</button></>}</div>;},false,{initial:initialActivityLayout(checklistIds,1),mode:boardLayouts[checklistScope]?"custom":"one",itemLabel:"checklist item",reorder:reorderChecklist})}</div>
-   {draft&&!draft.itemId?<form className="sc-planning-item-form" onSubmit={e=>{e.preventDefault();if(!draft.text.trim())return;addChecklistItem(true);const input=e.currentTarget.querySelector("input");input?.focus({preventScroll:true});requestAnimationFrame(()=>{if(input?.isConnected&&document.activeElement===input)input.scrollIntoView({block:"nearest"});});}}><input autoFocus aria-label="New checklist item" placeholder="Add item" value={draft.text} onChange={e=>setPlanningContentDraft({...draft,text:e.target.value})} onKeyDown={e=>{if(e.nativeEvent.isComposing)return;if(e.key==="Escape"||(e.key==="Enter"&&!draft.text.trim())){e.preventDefault();e.stopPropagation();setPlanningContentDraft(null);}}}/><button type="submit" disabled={!draft.text.trim()}>Add</button><button type="button" onClick={()=>addChecklistItem(false)}>Done</button></form>:<button type="button" className="sc-add-inline" onClick={()=>setPlanningContentDraft({sectionId:section.id,text:""})}>+ Add item</button>}
+   <div className="sc-planning-checklist">{layoutBoard(checklistScope,checklistIds,checklistIds,1,(id,grip)=>{const item=section.items.find(x=>x.id===id)!;return <div className="sc-planning-item">{grip}{draft?.itemId===item.id?<form className="sc-planning-item-form" onSubmit={e=>{e.preventDefault();if(!draft.text.trim())return;updatePlanning(section.id,{items:section.items.map(x=>x.id===item.id?{...x,text:draft.text.trim()}:x)});setPlanningContentDraft(null);}}><input autoFocus aria-label={section.kind==="bullets"?"List item":"Checklist item"} value={draft.text} onChange={e=>setPlanningContentDraft({...draft,text:e.target.value})}/><button type="submit" disabled={!draft.text.trim()}>Save</button><button type="button" onClick={()=>setPlanningContentDraft(null)}>Cancel</button><button type="button" aria-label="Remove item" onClick={()=>{updatePlanning(section.id,{items:section.items.filter(x=>x.id!==item.id)});setPlanningContentDraft(null);}}>×</button></form>:<>{section.kind==="bullets"?<span className="sc-planning-bullet" aria-hidden="true">•</span>:<input type="checkbox" checked={item.done} aria-label={item.text} onChange={e=>updatePlanning(section.id,{items:section.items.map(x=>x.id===item.id?{...x,done:e.target.checked}:x)})}/>}<button type="button" className={"sc-planning-item-text"+(section.kind==="checklist"&&item.done?" is-done":"")} title="Edit item" onClick={()=>setPlanningContentDraft({sectionId:section.id,itemId:item.id,text:item.text})}>{item.text}</button></>}</div>;},false,{initial:initialActivityLayout(checklistIds,1),mode:boardLayouts[checklistScope]?"custom":"one",itemLabel:section.kind==="bullets"?"list item":"checklist item",reorder:reorderChecklist})}</div>
+   {draft&&!draft.itemId?<form className="sc-planning-item-form" onSubmit={e=>{e.preventDefault();if(!draft.text.trim())return;addChecklistItem(true);const input=e.currentTarget.querySelector("input");input?.focus({preventScroll:true});requestAnimationFrame(()=>{if(input?.isConnected&&document.activeElement===input)input.scrollIntoView({block:"nearest"});});}}><input autoFocus aria-label={section.kind==="bullets"?"New list item":"New checklist item"} placeholder="Add item" value={draft.text} onChange={e=>setPlanningContentDraft({...draft,text:e.target.value})} onKeyDown={e=>{if(e.nativeEvent.isComposing)return;if(e.key==="Escape"||(e.key==="Enter"&&!draft.text.trim())){e.preventDefault();e.stopPropagation();setPlanningContentDraft(null);}}}/><button type="submit" disabled={!draft.text.trim()}>Add</button><button type="button" onClick={()=>addChecklistItem(false)}>Done</button></form>:<button type="button" className="sc-add-inline" onClick={()=>setPlanningContentDraft({sectionId:section.id,text:""})}>+ Add item</button>}
    </>}
   </section>;
  }
@@ -1353,7 +1358,7 @@ export default function SchedulingPage(){
    {view==="Daily"&&dailyDensityControls()}
    {view==="Loop"&&<div className="sc-tabs sc-view-switch" role="group" aria-label="Loop organization">{(["Student","Loop"] as const).map(v=><button key={v} type="button" aria-pressed={loopOrientation===v} onClick={()=>setLoopOrientation(v)}>By {v.toLowerCase()}</button>)}</div>}
    {view==="Loop"&&createLoopForm()}
-   {view==="Loop"&&createPlanningSection()}
+   {(view==="Loop"||view==="Weekly Planner")&&createPlanningSection()}
   {(reviewIds.size>0||reviewOnly)&&<div className="sc-review-strip" role="status">
    <TriangleAlert size={15} aria-hidden="true"/>
    <button type="button" aria-pressed={reviewOnly} onClick={()=>{
