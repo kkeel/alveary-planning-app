@@ -343,3 +343,7 @@ assert.match(pageSource,/setPlanningContentDraft\(keepAdding\?\{sectionId:sectio
 assert.match(pageSource,/onClick=\{\(\)=>addChecklistItem\(false\)\}>Done/);
 
 assert.match(cssSource,/sc-planning-create-trigger:hover:not\(:disabled\),\s*\.sc-page \.sc-toolbar \.sc-toolbar-right > button:hover:not\(:disabled\)\s*\{/);
+
+assert.doesNotMatch(pageSource,/"Stack here"/);
+assert.match(pageSource,/\{target.kind==="row"\?"New row":null\}/);
+assert.match(cssSource,/\.sc-layout-stack-drop \{min-height:14px;padding:0;background:#e5e8e5\}/);
