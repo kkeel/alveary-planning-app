@@ -57,8 +57,8 @@ type PlanningSection={id:string;title:string;kind:PlanningKind;view:PlanningView
 type PlanningDraft=Pick<PlanningSection,"title"|"kind"|"view"|"parentId"|"color">&{instructions?:string};
 type LayoutDragProps=Pick<HTMLAttributes<HTMLElement>,"draggable"|"onDragStart"|"onDragEnd"|"onKeyDown">;
 const checklistSectionNeutral="#d2d6d2";
-type ChecklistLayout={position:"auto"|"right"|"bottom";Morning:1|2;Afternoon:1|2};
-const defaultChecklistLayout:ChecklistLayout={position:"auto",Morning:2,Afternoon:1};
+type ChecklistLayout={position:"auto"|"right"|"bottom"};
+const defaultChecklistLayout:ChecklistLayout={position:"auto"};
 const checklistDayPalette=["#596e5e","#bdc5bf","#adb58f","#dee1d2","#babbac","#7b8b7f","#cecfbd"];
 function checklistDayInk(color:string){
  const luminance=(hex:string)=>{
@@ -201,6 +201,7 @@ export default function SchedulingPage(){
  const defaultLoopColors=["#596e5e","#adb58f","#babbac","#7b8b7f","#bec5a6","#666d66"];
 
  const [loopChecks,setLoopChecks]=useState<Record<string,boolean>>({});
+ const [weekdayChecks,setWeekdayChecks]=useState<Record<string,boolean>>({});
  const [splitGroups,setSplitGroups]=useState<Record<string,string[]>>({});
  const [panelAppearance,setPanelAppearance]=useState<Record<string,{color?:string;style?:"full"|"header";title?:string}>>({});
  const panelKey=(loopId:string,sid:string|null|undefined)=>"loop:"+loopId+":"+sid;
@@ -508,6 +509,10 @@ export default function SchedulingPage(){
   const found=lookup.get(key);if(!found||(!cardDetails.guidance&&!cardDetails.arrangement))return null;
   return <div className="sc-card-preferences">{cardDetails.guidance&&cardGuidance(key,scope)}{cardDetails.arrangement&&(found.a.scheduleOnly?(scope.startsWith("loop:")?<span className="sc-inline-pref" title="Separate loop placement" aria-label="Separate loop placement"><ArrangementSymbol value="Separate" size={16}/></span>:<button type="button" className="sc-more sc-inline-pref" title={"Edit custom activity · "+found.a.arrangement} aria-label={"Edit custom activity · "+found.a.arrangement} onClick={()=>openCustomRoster(key)}><ArrangementSymbol value={found.a.arrangement==="Combined"?"Combined":"Separate"} size={16}/></button>):<CardArrangement activity={found.a}/>)}</div>;
  }
+ function compactActivityDetails(key:string,scope:string,combined=false){
+  const found=lookup.get(key),guidance=commonGuidance(cardKeys(key));
+  return <>{cardGuidance(key,scope,!(cardDetails.guidance&&(guidance==="Guided"||guidance==="Partly Guided")))}{cardDetails.arrangement&&(found?.a.arrangement==="Combined"?(found.a.scheduleOnly?<button type="button" className="sc-more sc-inline-pref" title="Edit combined activity" aria-label="Edit combined activity" onClick={()=>openCustomRoster(key)}><ArrangementSymbol value="Combined" size={16}/></button>:<CardArrangement activity={found.a}/>):combined?<span className="sc-inline-pref sc-compact-combined" title="Combined" aria-label="Combined"><ArrangementSymbol value="Combined" size={16}/></span>:null)}</>;
+ }
  function durationMenu(key:string){const keys=cardKeys(key);return menu(<div className="sc-inline-menu"><label>Minutes per lesson<input type="number" min={1} max={1440} key={editing??key} defaultValue={duration(key)} onBlur={e=>{e.currentTarget.value=String(duration(key));}} onChange={e=>{const n=e.currentTarget.valueAsNumber;if(Number.isInteger(n)&&n>=1&&n<=1440)updateCardIntent(keys,{minutes:n});}}/></label><small>Applies throughout the recurring schedule{keys.length>1?" for "+keys.length+" students":""}.</small><button type="button" onClick={()=>{updateCardIntent(keys,{minutes:undefined});setEditing(null);}}>Use recommended time ({lookup.get(key)?.r.minutes??"—"}m)</button><button type="button" onClick={()=>setEditing(null)}>Done</button></div>);}
  function editStudents(card:Card){
   const source=lookup.get(card.key);
@@ -587,15 +592,16 @@ export default function SchedulingPage(){
   </>;
  }
  function weekdayCard(p:WeekdayPlacement,studentId:string,scope="main",sharedNames?:string[],layout?:{grip:ReactNode;dragProps:LayoutDragProps;nudge:(delta:number)=>void}){
-  const open=editing===scope+":"+p.id;
+  const open=editing===scope+":"+p.id,compact=scope==="planner"&&!!layout;
   const together=occurrenceIds(p).length>1;
   const teacherOverlap=conflictsVisible&&["daily","quick-day","quick"].includes(scope)&&teacherOverlapsFor(p.day,p.section).some(o=>o.first.placementIds.includes(p.id)||o.second.placementIds.includes(p.id));
   const crossLaneOverlap=conflictsVisible&&crossLaneReview?.scope===scope&&crossLaneReview.day===p.day&&crossLaneReview.section===p.section&&teacherOverlapsFor(p.day,p.section).some(o=>[...o.first.studentIds,...o.second.studentIds].includes(crossLaneReview.studentId)&&(o.first.placementIds.includes(p.id)||o.second.placementIds.includes(p.id)));
-  return <article className={"sc-tile"+(teacherOverlap?" is-teacher-overlap":"")+(crossLaneOverlap?" is-cross-lane-overlap":"")+(dropTarget===scope+":w:"+p.id?" sc-card-target":"")} style={tint(p.key)} key={p.id} draggable={!open} onDragStart={layout?.dragProps.onDragStart??(e=>startDrag(e,"weekday",p.id,sharedNames?occurrenceIds(p):undefined))} onDragEnd={layout?.dragProps.onDragEnd??endDrag} onDragOver={e=>targetOver(e,scope+":w:"+p.id,canDay(studentId))} onDrop={e=>dropDay(e,p.day,p.section,studentId,p.id)}>
-   <div className="sc-tile-top">{layout?.grip??<span className="sc-grip" title={sharedNames?"Drag to move together":"Drag to move"} aria-hidden="true">⠿</span>}<strong>{titleFor(p.key)}</strong><button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,scope+":"+p.id)}>⋯</button><button className="sc-remove" type="button" aria-label={"Remove "+titleFor(p.key)+(together?" for combined students":"")} title={together?"Remove for combined students":"Remove activity"} onClick={()=>{removeCard(p);setEditing(null);}}>×</button></div>
-   <div className="sc-card-footer"><button type="button" className="sc-more sc-inline-pref" onClick={e=>showMenu(e,"card-time:"+scope+":"+p.id)} aria-label="Edit activity duration">{duration(p.key)} min</button>{sharedNames&&<span className="sc-daily-shared-names" title={sharedNames.join(", ")}>· {sharedNames.join(", ")}</span>}{cardPreferences(p.key,scope+":"+p.id)}</div>{editing==="card-time:"+scope+":"+p.id&&durationMenu(p.key)}
+  return <article className={"sc-tile"+(compact?" sc-activity-list-row":"")+(teacherOverlap?" is-teacher-overlap":"")+(crossLaneOverlap?" is-cross-lane-overlap":"")+(dropTarget===scope+":w:"+p.id?" sc-card-target":"")} style={tint(p.key)} key={p.id} draggable={!open} tabIndex={compact?0:undefined} aria-label={compact?titleFor(p.key)+"; use up or down arrow keys to reorder":undefined} onKeyDown={compact?e=>{if(e.target===e.currentTarget)layout?.dragProps.onKeyDown?.(e);}:undefined} onDragStart={layout?.dragProps.onDragStart??(e=>startDrag(e,"weekday",p.id,sharedNames?occurrenceIds(p):undefined))} onDragEnd={layout?.dragProps.onDragEnd??endDrag} onDragOver={e=>targetOver(e,scope+":w:"+p.id,canDay(studentId))} onDrop={e=>dropDay(e,p.day,p.section,studentId,p.id)}>
+   {compact?<LoopActivityLine><div className="sc-loop-checks"><input type="checkbox" aria-label={titleFor(p.key)+" complete"} checked={!!weekdayChecks[p.id]} onChange={e=>setWeekdayChecks(old=>({...old,[p.id]:e.target.checked}))}/></div><strong><button type="button" className="sc-more sc-inline-pref sc-loop-minutes" aria-label="Edit activity duration" onClick={e=>showMenu(e,"card-time:"+scope+":"+p.id)}>{duration(p.key)}m</button> {titleFor(p.key)}</strong><div className="sc-activity-actions">{compactActivityDetails(p.key,scope+":"+p.id,together)}<button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,scope+":"+p.id)}>⋯</button><button className="sc-remove" type="button" aria-label={"Remove "+titleFor(p.key)+(together?" for combined students":"")} title={together?"Remove for combined students":"Remove activity"} onClick={()=>{removeCard(p);setEditing(null);}}>×</button></div></LoopActivityLine>:<><div className="sc-tile-top">{layout?.grip??<span className="sc-grip" title={sharedNames?"Drag to move together":"Drag to move"} aria-hidden="true">⠿</span>}<strong>{titleFor(p.key)}</strong><button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,scope+":"+p.id)}>⋯</button><button className="sc-remove" type="button" aria-label={"Remove "+titleFor(p.key)+(together?" for combined students":"")} title={together?"Remove for combined students":"Remove activity"} onClick={()=>{removeCard(p);setEditing(null);}}>×</button></div>
+   <div className="sc-card-footer"><button type="button" className="sc-more sc-inline-pref" onClick={e=>showMenu(e,"card-time:"+scope+":"+p.id)} aria-label="Edit activity duration">{duration(p.key)} min</button>{sharedNames&&<span className="sc-daily-shared-names" title={sharedNames.join(", ")}>· {sharedNames.join(", ")}</span>}{cardPreferences(p.key,scope+":"+p.id)}</div></>}{editing==="card-time:"+scope+":"+p.id&&durationMenu(p.key)}
    {open&&!roster&&menu(loopMenuStage==="main"?<div className="sc-loop-action-menu sc-card-actions">
     {editStudents(p)}
+    {compact&&<button type="button" onClick={e=>showMenu(e,"card-guide:"+scope+":"+p.id)}>Guidance <ChevronRight size={15}/></button>}
     <button type="button" onClick={()=>setLoopMenuStage("move")}><ArrowRightLeft size={16} aria-hidden="true"/>Move <ChevronRight size={15} aria-hidden="true"/></button>
     <button type="button" onClick={()=>{removeCard(p);setEditing(null);}}><Trash2 size={16} aria-hidden="true"/>{together?"Remove together":"Remove"}</button>
    </div>:<div className="sc-tile-actions">
@@ -607,11 +613,11 @@ export default function SchedulingPage(){
    </div>)}
   </article>;
  }
- function loopCard(group:LoopEntry[],studentId:string|undefined,grip:ReactNode,nudge:(delta:number)=>void){
+ function loopCard(group:LoopEntry[],studentId:string|undefined,dragProps:LayoutDragProps,nudge:(delta:number)=>void){
   const p=group[0],ids=group.map(x=>x.id);
   const open=editing===p.id;
-  return <article className={"sc-tile"+(dropTarget==="l:"+p.id?" sc-card-target":"")} key={p.id} onDragOver={e=>targetOver(e,"l:"+p.id,canLoop(studentId,p.loopId))} onDrop={e=>dropLoop(e,p.loopId,p.id,studentId)}>
-  <LoopActivityLine>{grip}<div className="sc-loop-checks">{group.map((entry,j)=><input key={entry.id} type="checkbox" aria-label={titleFor(p.key)+" instance "+(j+1)+" complete"} checked={!!loopChecks[entry.id]} onChange={e=>setLoopChecks(old=>({...old,[entry.id]:e.target.checked}))}/>)}</div><strong><button type="button" className="sc-more sc-inline-pref sc-loop-minutes" aria-label="Edit activity duration" onClick={e=>showMenu(e,"loop-time:"+p.id)}>{duration(p.key)}m</button> {titleFor(p.key)}</strong>{cardDetails.guidance&&["Guided","Partly Guided","Mixed"].includes(commonGuidance(cardKeys(p.key))??"")?cardGuidance(p.key,"loop:"+p.id):cardGuidance(p.key,"loop:"+p.id,true)}<button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,p.id)}>⋯</button></LoopActivityLine>
+  return <article className={"sc-tile sc-activity-list-row"+(dropTarget==="l:"+p.id?" sc-card-target":"")} key={p.id} {...dragProps} draggable={!open} tabIndex={0} aria-label={titleFor(p.key)+"; use up or down arrow keys to reorder"} onKeyDown={e=>{if(e.target===e.currentTarget)dragProps.onKeyDown?.(e);}} onDragOver={e=>targetOver(e,"l:"+p.id,canLoop(studentId,p.loopId))} onDrop={e=>dropLoop(e,p.loopId,p.id,studentId)}>
+  <LoopActivityLine><div className="sc-loop-checks">{group.map((entry,j)=><input key={entry.id} type="checkbox" aria-label={titleFor(p.key)+" instance "+(j+1)+" complete"} checked={!!loopChecks[entry.id]} onChange={e=>setLoopChecks(old=>({...old,[entry.id]:e.target.checked}))}/>)}</div><strong><button type="button" className="sc-more sc-inline-pref sc-loop-minutes" aria-label="Edit activity duration" onClick={e=>showMenu(e,"loop-time:"+p.id)}>{duration(p.key)}m</button> {titleFor(p.key)}</strong><div className="sc-activity-actions">{compactActivityDetails(p.key,"loop:"+p.id)}<button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,p.id)}>⋯</button><button type="button" className="sc-remove" aria-label={"Remove "+titleFor(p.key)} title="Remove activity" onClick={e=>{if(ids.length===1){setState(s=>removeLoopEntry(s,p.id));setEditing(null);}else{if(!open)showMenu(e,p.id);setLoopMenuStage("remove");}}}>×</button></div></LoopActivityLine>
   {editing==="loop-time:"+p.id&&durationMenu(p.key)}
   {open&&!roster&&menu(<div className={"sc-loop-action-menu"+(loopMenuStage==="main"?" sc-card-actions":"")}>
    {loopMenuStage==="main"?<>
@@ -1099,23 +1105,17 @@ export default function SchedulingPage(){
  function checklistActivityScope(sid:string,d:string,section:string){return "activity:checklist:"+sid+":"+section+":"+d;}
  function checklistLayoutControl(sid:string,studentName:string){
   const layout=checklistLayouts[sid]??defaultChecklistLayout,key="planning-layout:"+sid;
-  const patch=(p:Partial<ChecklistLayout>)=>setChecklistLayouts(old=>({...old,[sid]:{...(old[sid]??defaultChecklistLayout),...p}}));
-  const changeColumns=(section:"Morning"|"Afternoon",value:1|2)=>{
-   patch({[section]:value});
-   setBoardLayouts(old=>Object.fromEntries(Object.entries(old).filter(([key])=>!key.startsWith("activity:checklist:"+sid+":"+section+":"))));
-  };
+  const options:{value:ChecklistLayout["position"];label:string}[]=[{value:"auto",label:"Automatic"},{value:"right",label:"Right"},{value:"bottom",label:"Bottom"}];
   return <><button type="button" className="sc-more sc-checklist-layout-trigger" aria-label={"Checklist layout for "+studentName} aria-expanded={editing===key} title="Checklist layout" onClick={e=>showMenu(e,key)}><PanelLeft size={16} aria-hidden="true"/> Layout</button>
-   {editing===key&&menu(<div className="sc-inline-menu"><strong className="sc-popup-title">Checklist layout</strong>
-    <label>Planning sections<select value={layout.position} onChange={e=>patch({position:e.target.value as ChecklistLayout["position"]})}><option value="auto">Automatic</option><option value="right">On the right</option><option value="bottom">At the bottom</option></select></label>
-    <small>Sections move below the week on small screens.</small>
-    <label>Morning lesson columns<select value={layout.Morning} onChange={e=>changeColumns("Morning",Number(e.target.value) as 1|2)}><option value={1}>One column</option><option value={2}>Two columns</option></select></label>
-    <label>Afternoon work columns<select value={layout.Afternoon} onChange={e=>changeColumns("Afternoon",Number(e.target.value) as 1|2)}><option value={1}>One column</option><option value={2}>Two columns</option></select></label>
-    <small>Changing a column setting resets custom column arrangements for this student's period. Drag individual activities to arrange each day.</small>
+   {editing===key&&menu(<div className="sc-inline-menu sc-checklist-layout-menu"><strong className="sc-popup-title">Planning sections</strong>
+    {options.map(({value,label})=><button type="button" key={value} aria-pressed={layout.position===value} title={value==="auto"?"Right when space allows; bottom on small screens":undefined} onClick={()=>{setChecklistLayouts(old=>({...old,[sid]:{position:value}}));setEditing(null);}}>
+     <span className="sc-checklist-layout-sample" aria-hidden="true">{(value==="auto"?["right","bottom"]:[value]).map((position)=><svg key={position} viewBox="0 0 32 18" fill="none" stroke="currentColor"><rect x="1" y="1" width="30" height="16" rx="1.5" opacity=".45"/>{position==="right"?<><rect x="22" y="3" width="7" height="12" rx="1" fill="currentColor" stroke="none"/><path d="M4 5h15M4 9h15M4 13h15" opacity=".4"/></>:<><rect x="3" y="11" width="26" height="4" rx="1" fill="currentColor" stroke="none"/><path d="M4 4h24M4 7h24" opacity=".4"/></>}</svg>)}</span>{label}
+    </button>)}
    </div>)}</>;
  }
  function plannerSection(d:string,section:string,sid:string,agenda=false){
   const rows=dayRows(state,d,section,sid),valid=canDay(sid),target="planner:"+d+":"+section+":"+sid;
-  const activityScope=checklistActivityScope(sid,d,section),activityIds=rows.map(p=>p.id),layout=checklistLayouts[sid]??defaultChecklistLayout,columnCount=section==="Morning"?layout.Morning:layout.Afternoon;
+  const activityScope=checklistActivityScope(sid,d,section),activityIds=rows.map(p=>p.id),columnCount=section==="Morning"?2:1;
   const initial=initialActivityLayout(activityIds,columnCount);
   const reorder=(id:string,next:ColumnLayout)=>{
    const order=next.flatMap(row=>row.flatMap(col=>col.ids)),before=order[order.indexOf(id)+1];
@@ -1262,16 +1262,16 @@ export default function SchedulingPage(){
    return byLoop?loopGroup(loopId,(orderedStudents.find(s=>s.id===groupId)?.displayName??"")+(loopId===dailyWorkId&&dailyTitle(groupId)!=="Daily work"?" · "+dailyTitle(groupId):""),groupId,grip,control):loopGroup(groupId,groupId===dailyWorkId?dailyTitle(sid):state.loops.find(l=>l.id===groupId)?.title??"",sid,grip,control);
   });
  }
- function sharedLoopCard(loopId:string,session:{id:string;entries:LoopEntry[]},studentId:string|undefined,grip:ReactNode,nudge:(delta:number)=>void){
+ function sharedLoopCard(loopId:string,session:{id:string;entries:LoopEntry[]},studentId:string|undefined,dragProps:LayoutDragProps,nudge:(delta:number)=>void){
   const entries=session.entries,keys=entries.map(e=>e.key),key=keys.find(k=>lookup.has(k))??keys[0],title=titleFor(key);
   const times=[...new Set(keys.map(duration).filter(n=>n>0))].sort((a,b)=>a-b);
   const minutes=times.length===1?times[0]+"m":times.length?times[0]+"–"+times[times.length-1]+"m":"—";
   const menuId="shared-loop:"+session.id+":"+(studentId??"all"),open=editing===menuId;
   const valid=canLoop(studentId,loopId),complete=keys.every(k=>lookup.has(k))&&combinedLoopMembers(state,loopId).every(s=>entries.some(e=>studentForKey(e.key)===s));
-  return <article className={"sc-tile"+(dropTarget==="shared:"+session.id?" sc-card-target":"")} onDragOver={e=>targetOver(e,"shared:"+session.id,valid)} onDrop={e=>dropLoop(e,loopId,session.id,studentId)}>
-   <LoopActivityLine>{grip}<div className="sc-loop-checks"><input type="checkbox" aria-label={title+" complete for all participants"} checked={!!loopChecks[session.id]} onChange={e=>setLoopChecks(old=>({...old,[session.id]:e.target.checked}))}/></div><strong>{minutes} {title}</strong><button type="button" className="sc-more" aria-label={"Edit "+title} aria-expanded={open} onClick={e=>showMenu(e,menuId)}>⋯</button></LoopActivityLine>
+  return <article className={"sc-tile sc-activity-list-row"+(dropTarget==="shared:"+session.id?" sc-card-target":"")} {...dragProps} draggable={!open} tabIndex={0} aria-label={title+"; use up or down arrow keys to reorder"} onKeyDown={e=>{if(e.target===e.currentTarget)dragProps.onKeyDown?.(e);}} onDragOver={e=>targetOver(e,"shared:"+session.id,valid)} onDrop={e=>dropLoop(e,loopId,session.id,studentId)}>
+   <LoopActivityLine><div className="sc-loop-checks"><input type="checkbox" aria-label={title+" complete for all participants"} checked={!!loopChecks[session.id]} onChange={e=>setLoopChecks(old=>({...old,[session.id]:e.target.checked}))}/></div><strong><span className="sc-loop-minutes">{minutes}</span> {title}</strong><div className="sc-activity-actions">{compactActivityDetails(key,menuId,true)}<button type="button" className="sc-more" aria-label={"Edit "+title} aria-expanded={open} onClick={e=>showMenu(e,menuId)}>⋯</button><button type="button" className="sc-remove" aria-label={"Remove "+title+" for everyone"} title="Remove for everyone" onClick={()=>{setState(s=>removeCombinedLoopSession(s,loopId,session.id));setEditing(null);}}>×</button></div></LoopActivityLine>
    {!complete&&<small className="sc-shared-loop-note">One or more student assignments are unavailable.</small>}
-   {open&&menu(<div className="sc-card-actions"><button type="button" onClick={()=>{nudge(-1);setEditing(null);}}><ArrowUp size={15}/> Move earlier</button><button type="button" onClick={()=>{nudge(1);setEditing(null);}}><ArrowDown size={15}/> Move later</button><button type="button" onClick={()=>{setState(s=>removeCombinedLoopSession(s,loopId,session.id));setEditing(null);}}><Trash2 size={15}/> Remove for everyone</button></div>)}
+   {open&&menu(<div className="sc-card-actions"><button type="button" onClick={e=>showMenu(e,"card-guide:"+menuId)}>Guidance <ChevronRight size={15}/></button><button type="button" onClick={()=>{nudge(-1);setEditing(null);}}><ArrowUp size={15}/> Move earlier</button><button type="button" onClick={()=>{nudge(1);setEditing(null);}}><ArrowDown size={15}/> Move later</button><button type="button" onClick={()=>{setState(s=>removeCombinedLoopSession(s,loopId,session.id));setEditing(null);}}><Trash2 size={15}/> Remove for everyone</button></div>)}
   </article>;
  }
  function instructionAction(key:string){
@@ -1396,9 +1396,9 @@ export default function SchedulingPage(){
    
    {shared&&loopOrientation==="Student"&&<div className="sc-shared-loop-members">{sharedLoopLabel(members)}</div>}
    {instructions(target,target+":"+studentId)}
-   <div className="sc-loop-activity-list">{layoutBoard(activityScope,activityIds,activityIds,1,(id,grip)=>{
+   <div className="sc-loop-activity-list">{layoutBoard(activityScope,activityIds,activityIds,1,(id,_grip,_control,dragProps)=>{
     const group=groups.find(g=>g[0].id===id),session=sessionRows.find(s=>s.id===id);
-    return <>{(!panelDrag||panelDrag.sid!==activityScope)&&slot("before:"+id,valid,e=>dropLoop(e,groupId,id,studentId))}{session?sharedLoopCard(groupId,session,studentId,grip,delta=>nudgeActivity(id,delta)):group?loopCard(group,studentId,grip,delta=>nudgeActivity(id,delta)):null}</>;
+    return <>{(!panelDrag||panelDrag.sid!==activityScope)&&slot("before:"+id,valid,e=>dropLoop(e,groupId,id,studentId))}{session?sharedLoopCard(groupId,session,studentId,dragProps,delta=>nudgeActivity(id,delta)):group?loopCard(group,studentId,dragProps,delta=>nudgeActivity(id,delta)):null}</>;
    },false,{initial:initialActivities,mode:boardLayouts[activityScope]?"custom":columnMode,start:(e,id)=>startDrag(e,"loop",id,groups.find(g=>g[0].id===id)?.map(entry=>entry.id)),reorder:reorderActivity})}
    {(!panelDrag||panelDrag.sid!==activityScope)&&slot("end:"+target,valid,e=>dropLoop(e,groupId,undefined,studentId))}</div>
    {!rows.length&&dragging&&valid&&<p className="sc-empty">Drop activity here</p>}
