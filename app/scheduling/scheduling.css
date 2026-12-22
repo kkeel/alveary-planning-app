@@ -1462,7 +1462,7 @@
 .sc-activity-list-row:focus-visible {outline:2px solid var(--sage);outline-offset:2px}
 .sc-activity-list-row .sc-activity-actions {display:flex;align-items:center;gap:3px;flex:none}
 .sc-activity-list-row .sc-compact-combined {display:inline-flex;align-items:center;color:var(--sage)}
-.sc-checklist-sheet .sc-planner-row .sc-activity-list-row {display:block;padding:4px 2px;border-left:0}
+.sc-checklist-sheet .sc-planner-row .sc-activity-list-row {display:block;padding:4px 6px}
 .sc-checklist-sheet .sc-planner-row .sc-activity-list-row strong {font-family:"DM Sans",sans-serif;font-size:var(--sc-loop-body-size);font-weight:var(--sc-loop-body-weight);color:var(--ink)}
 .sc-checklist-layout-sample {width:48px;display:inline-flex;gap:2px;align-items:center;color:var(--sage);flex:none}
 .sc-checklist-layout-sample svg {width:23px;height:15px;display:block}
