@@ -60,6 +60,8 @@ export type LayoutColumn={width:number;ids:string[]};
 export type ColumnLayout=LayoutColumn[][];
 export type ColumnLayoutTarget={kind:"row"|"column"|"stack";anchor:string;after:boolean};
 export function reconcileColumnLayout(saved:ColumnLayout|undefined,ids:string[],defaultColumns?:number):ColumnLayout;
+export function initialActivityLayout(ids:string[],columns?:number):ColumnLayout;
+export function reconcileActivityLayout(saved:ColumnLayout|undefined,ids:string[],initial:ColumnLayout):ColumnLayout;
 export function projectColumnLayout(rows:ColumnLayout,visible:string[]):ColumnLayout;
 export function moveColumnLayoutItem(rows:ColumnLayout,from:string,target:ColumnLayoutTarget):ColumnLayout;
 export function resizeLayoutColumn(rows:ColumnLayout,id:string,width:number):ColumnLayout;
