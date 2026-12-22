@@ -1462,7 +1462,22 @@
 .sc-activity-list-row:focus-visible {outline:2px solid var(--sage);outline-offset:2px}
 .sc-activity-list-row .sc-activity-actions {display:flex;align-items:center;gap:3px;flex:none}
 .sc-activity-list-row .sc-compact-combined {display:inline-flex;align-items:center;color:var(--sage)}
-.sc-checklist-sheet .sc-planner-row .sc-activity-list-row {display:block;padding:4px 6px}
+/* Loops and Checklist read as lists, not individual subject-colored cards. */
+.sc-loop-zone .sc-activity-list-row,
+.sc-checklist-sheet .sc-planner-row .sc-activity-list-row {display:block;background:transparent;border:0;border-radius:3px;padding:2px 3px;margin:0}
+.sc-loop-zone .sc-activity-list-row:hover,
+.sc-checklist-sheet .sc-planner-row .sc-activity-list-row:hover {background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.sc-loop-zone .sc-activity-list-row.sc-card-target,
+.sc-checklist-sheet .sc-planner-row .sc-activity-list-row.sc-card-target {box-shadow:0 -3px 0 var(--sage)}
+.sc-activity-list-row .sc-loop-line .sc-loop-checks {padding:1px 0}
+.sc-activity-list-row .sc-activity-actions .sc-guidance-glyph {width:10px;height:10px;font-size:8px}
+.sc-activity-list-row .sc-activity-actions>button>svg,
+.sc-activity-list-row .sc-activity-actions .sc-card-arrangement button>svg,
+.sc-activity-list-row .sc-activity-actions .sc-compact-combined>svg {width:12px;height:12px;flex:none}
+/* Keep a narrow resting gap; the full insertion targets still appear during a drag. */
+.sc-loop-activity-list .sc-drop-slot:not(.sc-slot-ready):not(.sc-slot-active),
+.sc-checklist-sheet .sc-planner-section .sc-drop-slot:not(.sc-slot-ready):not(.sc-slot-active) {height:3px}
+
 .sc-checklist-sheet .sc-planner-row .sc-activity-list-row strong {font-family:"DM Sans",sans-serif;font-size:var(--sc-loop-body-size);font-weight:var(--sc-loop-body-weight);color:var(--ink)}
 .sc-checklist-layout-sample {width:48px;display:inline-flex;gap:2px;align-items:center;color:var(--sage);flex:none}
 .sc-checklist-layout-sample svg {width:23px;height:15px;display:block}
