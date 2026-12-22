@@ -6,8 +6,9 @@ import type {WeekdayPlacement} from "./organization.mjs";
 import type {Batch} from "./desk-groups.mjs";
 
 type Student={id:string;displayName:string};
+export type SchedulePeriodFilter="Both"|"Morning"|"Afternoon";
 type Props={
- mode?:"compact"|"expanded";previewSection?:string;day:string;students:Student[];rows:WeekdayPlacement[];batches:Batch[];spacing?:DailySpacing[];
+ periodFilter?:SchedulePeriodFilter;mode?:"compact"|"expanded";previewSection?:string;day:string;students:Student[];rows:WeekdayPlacement[];batches:Batch[];spacing?:DailySpacing[];
  duration:(key:string)=>number;timeLabel:(minutes:number)=>string;
  heading:(student:Student)=>ReactNode;
  card:(placement:WeekdayPlacement,studentId:string,sharedNames?:string[])=>ReactNode;
@@ -84,8 +85,7 @@ export default function DailyBoard(props:Props){
  }
  return <div className="sc-board-scroll"><div className={"sc-board sc-family-day sc-smart-day sc-density-"+(props.mode??"compact")} style={{gridTemplateColumns:"repeat("+Math.max(1,students.length)+",minmax(var(--sc-column-min),1fr))",minWidth:"calc("+Math.max(1,students.length)+" * var(--sc-column-min) + "+Math.max(0,students.length-1)*6+"px)"}}>
   {students.map(heading)}
-  {props.previewSection?period(props.previewSection):<>{period("Morning")}
-  <div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>
-  {period("Afternoon")}</>}
+  {props.previewSection?period(props.previewSection):<>{props.periodFilter!=="Afternoon"&&period("Morning")}
+  {props.periodFilter!=="Morning"&&<><div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>{period("Afternoon")}</>}</>}
  </div></div>;
 }
