@@ -217,6 +217,25 @@ export function reconcileColumnLayout(saved,ids,defaultColumns=1){
  else for(const id of missing)rows.push([{width:6,ids:[id]}]);
  return rows;
 }
+/** Default activity columns read top-to-bottom and stay independent. */
+export function initialActivityLayout(ids,columns=2){
+ if(!ids.length)return [];
+ const count=Math.min(columns,ids.length),size=Math.ceil(ids.length/count);
+ return [Array.from({length:count},(_,i)=>({width:equalColumnWidth(count),ids:ids.slice(i*size,(i+1)*size)})).filter(col=>col.ids.length)];
+}
+/** Keep customized columns while inserting new occurrences at their schedule position. */
+export function reconcileActivityLayout(saved,ids,initial){
+ if(!saved?.length)return initial;
+ const next=reconcileColumnLayout(saved,ids,1),known=new Set(saved.flatMap(row=>row.flatMap(col=>col.ids)));
+ // reconcileColumnLayout appends missing entries; relocate those alongside their nearest known neighbor.
+ for(const id of ids.filter(x=>!known.has(x))){
+  const index=ids.indexOf(id),after=ids.slice(index+1).find(x=>known.has(x)),before=ids.slice(0,index).reverse().find(x=>known.has(x)),anchor=after??before;
+  if(!anchor)continue;
+  const moved=moveColumnLayoutItem(next,id,{kind:"stack",anchor,after:!after});
+  next.splice(0,next.length,...moved);known.add(id);
+ }
+ return next;
+}
 export function projectColumnLayout(rows,visible){
  const set=new Set(visible);
  return rows.map(row=>row.map(col=>({...col,ids:col.ids.filter(id=>set.has(id))})).filter(col=>col.ids.length)).filter(row=>row.length);
