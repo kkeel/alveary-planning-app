@@ -1217,13 +1217,13 @@
 .sc-loop-instructions form,.sc-loop-instructions>div {display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
 .sc-loop-activity-list {min-width:0}
 .sc-loop-zone {container-type:inline-size;container-name:loop-panel}
-.sc-loop-zone .sc-loop-line {display:flex;align-items:flex-start;justify-content:flex-start;gap:5px;flex-wrap:wrap;max-width:100%}
-.sc-loop-zone .sc-loop-line strong {flex:0 1 auto;min-width:0;max-width:100%;overflow-wrap:break-word;word-break:normal}
-.sc-loop-zone .sc-loop-line .sc-loop-checks {padding:3px 0;max-width:none;flex:0 0 auto;justify-content:flex-start}
-.sc-loop-zone .sc-loop-line .sc-more {flex:none}
-.sc-loop-zone .sc-loop-line.sc-loop-checks-below strong {order:1;flex:0 1 auto;max-width:calc(100% - 55px);min-width:0}
-.sc-loop-zone .sc-loop-line.sc-loop-checks-below .sc-loop-checks {order:3;flex:0 0 100%;padding-left:17px;box-sizing:border-box;flex-wrap:wrap}
-.sc-loop-zone .sc-loop-line.sc-loop-checks-below >button {order:2}
+.sc-activity-list-row .sc-loop-line {display:flex;align-items:flex-start;justify-content:flex-start;gap:5px;flex-wrap:wrap;max-width:100%}
+.sc-activity-list-row .sc-loop-line strong {flex:0 1 auto;min-width:0;max-width:100%;overflow-wrap:break-word;word-break:normal}
+.sc-activity-list-row .sc-loop-line .sc-loop-checks {padding:3px 0;max-width:none;flex:0 0 auto;justify-content:flex-start}
+.sc-activity-list-row .sc-loop-line .sc-more {flex:none}
+.sc-activity-list-row .sc-loop-line.sc-loop-checks-below strong {order:1;flex:1 1 0;max-width:100%;min-width:0}
+.sc-activity-list-row .sc-loop-line.sc-loop-checks-below .sc-loop-checks {order:3;flex:0 0 100%;padding-left:0;box-sizing:border-box;flex-wrap:wrap}
+.sc-activity-list-row .sc-loop-line.sc-loop-checks-below .sc-activity-actions {order:2}
 .sc-loop-columns-two {columns:1}
 .sc-loop-columns-auto {columns:1}
 .sc-loop-activity-list>div {break-inside:avoid}
@@ -1330,13 +1330,13 @@
 }
 
 /* Activity rows use the same width-aware drop zones as their enclosing sections. */
-.sc-loop-zone .sc-loop-line {width:100%;flex-wrap:nowrap;align-items:center}
-.sc-loop-zone .sc-loop-line strong {white-space:nowrap;overflow-wrap:normal}
-.sc-loop-zone .sc-loop-line .sc-loop-checks {flex-wrap:nowrap}
-.sc-loop-zone .sc-loop-line.sc-loop-checks-below {flex-wrap:wrap;align-items:flex-start}
-.sc-loop-zone .sc-loop-line.sc-loop-checks-below strong {white-space:normal;overflow-wrap:anywhere}
-.sc-loop-zone .sc-loop-line.sc-loop-checks-below .sc-loop-checks {flex-wrap:wrap}
-.sc-loop-zone .sc-loop-line .sc-panel-grip {flex:none;align-self:flex-start;padding:0 1px}
+.sc-activity-list-row .sc-loop-line {width:100%;flex-wrap:nowrap;align-items:center}
+.sc-activity-list-row .sc-loop-line strong {white-space:nowrap;overflow-wrap:normal}
+.sc-activity-list-row .sc-loop-line .sc-loop-checks {flex-wrap:nowrap}
+.sc-activity-list-row .sc-loop-line.sc-loop-checks-below {flex-wrap:wrap;align-items:flex-start}
+.sc-activity-list-row .sc-loop-line.sc-loop-checks-below strong {white-space:normal;overflow-wrap:anywhere}
+.sc-activity-list-row .sc-loop-line.sc-loop-checks-below .sc-loop-checks {flex-wrap:wrap}
+.sc-activity-list-row .sc-loop-line .sc-panel-grip {flex:none;align-self:flex-start;padding:0 1px}
 .sc-loop-time-value {color:var(--muted);font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sc-layout-activities>.sc-layout-rows,.sc-layout-activities>.sc-layout-rows>.sc-layout-row-wrap {gap:5px}
 .sc-layout-activities .sc-layout-column {gap:0}
@@ -1454,3 +1454,16 @@
  .sc-checklist-position-right .sc-checklist-planning>.sc-layout-board>.sc-layout-rows>.sc-layout-row-wrap>.sc-layout-row>.sc-layout-column {grid-column:1/-1!important}
  .sc-checklist-position-right .sc-checklist-planning>.sc-layout-board>.sc-layout-rows>.sc-layout-row-wrap>.sc-layout-row>.sc-layout-column>:is(.sc-layout-side-leading,.sc-layout-side-trailing) {display:none}
 }
+
+/* Shared, handle-free activity rows: Checklist and Loops only. */
+.sc-activity-list-row[draggable=true] {cursor:grab}
+.sc-activity-list-row[draggable=true]:active {cursor:grabbing}
+.sc-activity-list-row button,.sc-activity-list-row input {cursor:pointer}
+.sc-activity-list-row:focus-visible {outline:2px solid var(--sage);outline-offset:2px}
+.sc-activity-list-row .sc-activity-actions {display:flex;align-items:center;gap:3px;flex:none}
+.sc-activity-list-row .sc-compact-combined {display:inline-flex;align-items:center;color:var(--sage)}
+.sc-checklist-sheet .sc-planner-row .sc-activity-list-row {display:block;padding:4px 2px;border-left:0}
+.sc-checklist-sheet .sc-planner-row .sc-activity-list-row strong {font-family:"DM Sans",sans-serif;font-size:var(--sc-loop-body-size);font-weight:var(--sc-loop-body-weight);color:var(--ink)}
+.sc-checklist-layout-sample {width:48px;display:inline-flex;gap:2px;align-items:center;color:var(--sage);flex:none}
+.sc-checklist-layout-sample svg {width:23px;height:15px;display:block}
+.sc-checklist-layout-menu>button {gap:8px}
