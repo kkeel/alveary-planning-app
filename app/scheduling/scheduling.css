@@ -1200,9 +1200,11 @@
  padding:7px 10px;font-size:12px;font-weight:500;line-height:1.2;white-space:nowrap
 }
 .sc-page .sc-toolbar button.sc-loop-create-trigger:hover:not(:disabled),
-.sc-page .sc-toolbar button.sc-planning-create-trigger:hover:not(:disabled) {border-color:#9eae9b;background:#f6f8f4;color:#4d5a50}
+.sc-page .sc-toolbar button.sc-planning-create-trigger:hover:not(:disabled),
+.sc-page .sc-toolbar .sc-toolbar-right > button:hover:not(:disabled) {border-color:#9eae9b;background:#f6f8f4;color:#4d5a50}
 .sc-page .sc-toolbar button.sc-loop-create-trigger:focus-visible,
-.sc-page .sc-toolbar button.sc-planning-create-trigger:focus-visible {outline:2px solid #596e5e;outline-offset:2px}
+.sc-page .sc-toolbar button.sc-planning-create-trigger:focus-visible,
+.sc-page .sc-toolbar .sc-toolbar-right > button:focus-visible {outline:2px solid #596e5e;outline-offset:2px}
 .sc-loop-section-title {display:flex;align-items:center;gap:6px;min-width:0}
 .sc-loop-section-title h3 {overflow-wrap:break-word}
 .sc-page button.sc-loop-instructions-action {border:0;background:transparent;color:var(--sage);padding:4px;font-size:12px}
@@ -1315,7 +1317,7 @@
 .sc-layout-item>.sc-loop-section {container:loop-section / inline-size}
 .sc-layout-item>.sc-loop-section>.sc-layout-board {flex:1}
 .sc-layout-drop {box-sizing:border-box;border:1px dashed #9da89f;border-radius:4px;color:#666d66;font-size:11px;text-align:center;min-width:0}
-.sc-layout-stack-drop {min-height:22px;padding:3px;background:color-mix(in srgb,#e5e8e5 35%,#fbfbf9)}
+.sc-layout-stack-drop {min-height:14px;padding:0;background:#e5e8e5}
 .sc-layout-side-leading,.sc-layout-side-trailing {position:absolute;top:0;bottom:0;width:12px;z-index:12}
 .sc-layout-side-leading {left:-3px}
 .sc-layout-side-trailing {right:-12px}
@@ -1339,7 +1341,7 @@
 .sc-layout-activities>.sc-layout-rows,.sc-layout-activities>.sc-layout-rows>.sc-layout-row-wrap {gap:5px}
 .sc-layout-activities .sc-layout-column {gap:0}
 .sc-layout-activities .sc-layout-item-wrap {gap:0}
-.sc-layout-activities .sc-layout-stack-drop,.sc-layout-activities .sc-layout-new-row {min-height:17px;font-size:10px;padding:1px 3px}
+.sc-layout-activities .sc-layout-new-row {min-height:17px;font-size:10px;padding:1px 3px}
 @container sc-layout (min-width:421px) {
  .sc-layout-activities-custom .sc-layout-row>.sc-layout-column,.sc-layout-activities-two .sc-layout-row>.sc-layout-column,.sc-layout-activities-one .sc-layout-row>.sc-layout-column {grid-column:auto / span var(--sc-layout-span,6)!important}
  .sc-layout-activities-custom .sc-layout-row>.sc-layout-column>.sc-layout-side-leading,.sc-layout-activities-custom .sc-layout-row>.sc-layout-column>.sc-layout-side-trailing,.sc-layout-activities-two .sc-layout-row>.sc-layout-column>.sc-layout-side-leading,.sc-layout-activities-two .sc-layout-row>.sc-layout-column>.sc-layout-side-trailing,.sc-layout-activities-one .sc-layout-row>.sc-layout-column>.sc-layout-side-leading,.sc-layout-activities-one .sc-layout-row>.sc-layout-column>.sc-layout-side-trailing {display:block}

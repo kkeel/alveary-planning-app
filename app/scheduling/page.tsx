@@ -1139,13 +1139,14 @@ export default function SchedulingPage(){
   const move=(from:string,target:ColumnLayoutTarget)=>{const next=moveColumnLayoutItem(full,from,target);if(next!==full){commit(next);activity?.reorder(from,next);}};
   const targetKey=(target:ColumnLayoutTarget)=>scope+":"+JSON.stringify(target);
   const canMove=(target:ColumnLayoutTarget)=>!!source&&moveColumnLayoutItem(full,source,target)!==full;
-  function zone(target:ColumnLayoutTarget,label:string,side=false){
+  function zone(target:ColumnLayoutTarget){
+   const side=target.kind==="column";
    if(!moving||!canMove(target))return null;
    const key=targetKey(target);
    return <div key={key} title={side?"New column":undefined} className={"sc-panel-drop sc-layout-drop "+(side?"sc-layout-side":target.kind==="row"?"sc-panel-drop-row sc-layout-new-row":"sc-layout-stack-drop")+(panelTarget===key?" sc-panel-drop-active":"")}
     onDragOver={e=>{e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect="move";setPanelTarget(key);}}
     onDragLeave={()=>setPanelTarget(v=>v===key?"":v)}
-    onDrop={e=>{e.preventDefault();e.stopPropagation();move(source,target);finish();}}>{label}</div>;
+    onDrop={e=>{e.preventDefault();e.stopPropagation();move(source,target);finish();}}>{target.kind==="row"?"New row":null}</div>;
   }
   function rowAnchor(row:ColumnLayout[number]){const flat=row.flatMap(col=>col.ids);return flat.find(id=>id!==source)??flat[0];}
   function columnBoundary(row:ColumnLayout[number],pos:number):ColumnLayoutTarget{
@@ -1164,10 +1165,10 @@ export default function SchedulingPage(){
    </button>{editing===menuId&&menu(<div className="sc-inline-menu"><strong>Column width</strong>{count>1&&<small>Changes the width of all panels in this column.</small>}{sectionWidths.map(w=><button type="button" key={w.value} aria-pressed={width===w.value} onClick={()=>{commit(resizeLayoutColumn(full,id,w.value));setEditing(null);}}><span className="sc-section-width-sample"><span style={{width:(w.value/6*100)+"%"}}/></span>{w.label}</button>)}</div>)}</>;
   }
   return <div className={"sc-layout-board"+(outer?" sc-layout-outer":" sc-layout-inner")+(activity?" sc-layout-activities sc-layout-activities-"+activity.mode:"")}><div className="sc-layout-rows">
-   {rows.length>0&&zone({kind:"row",anchor:rowAnchor(rows[0]),after:false},"New row")}
+   {rows.length>0&&zone({kind:"row",anchor:rowAnchor(rows[0]),after:false})}
    {rows.map(row=><div className="sc-layout-row-wrap" key={row[0].ids[0]}><div className={"sc-layout-row"+(row.every(col=>col.ids.length===1)?" sc-layout-single-row":"")}>
     {row.map((col,ci)=><div className="sc-layout-column" key={col.ids[0]} style={{"--sc-layout-span":col.width} as CSSProperties}>
-     {ci===0&&<div className="sc-layout-side-leading">{zone(columnBoundary(row,ci),"",true)}</div>}
+     {ci===0&&<div className="sc-layout-side-leading">{zone(columnBoundary(row,ci))}</div>}
      {col.ids.map((id,pi)=>{
       const before:ColumnLayoutTarget=pi>0?{kind:"stack",anchor:col.ids[pi-1],after:true}:{kind:"stack",anchor:id,after:false},after:ColumnLayoutTarget={kind:"stack",anchor:id,after:true};
       function hoverTarget(e:DragEvent<HTMLElement>):ColumnLayoutTarget{
@@ -1177,18 +1178,18 @@ export default function SchedulingPage(){
        return e.clientY>rect.top+rect.height/2?after:before;
       }
       return <div className="sc-layout-item-wrap" key={id}>
-       {pi===0&&zone(before,"Stack here")}
+       {pi===0&&zone(before)}
        <div className="sc-layout-item"
         onDragOverCapture={e=>{if(!moving)return;e.stopPropagation();const target=hoverTarget(e);if(!canMove(target)){setPanelTarget("");return;}e.preventDefault();e.dataTransfer.dropEffect="move";setPanelTarget(targetKey(target));}}
         onDragLeave={e=>{if(moving&&!e.currentTarget.contains(e.relatedTarget as Node|null))setPanelTarget("");}}
         onDropCapture={e=>{if(!moving)return;e.preventDefault();e.stopPropagation();const target=hoverTarget(e);if(canMove(target))move(source,target);finish();}}>
         {renderItem(id,grip(id),activity?null:control(id,col.width,full.flat().find(c=>c.ids.includes(id))?.ids.length??col.ids.length))}
-       </div>{zone(after,"Stack here")}
+       </div>{zone(after)}
       </div>;
      })}
-     <div className="sc-layout-side-trailing">{zone(columnBoundary(row,ci+1),"",true)}</div>
+     <div className="sc-layout-side-trailing">{zone(columnBoundary(row,ci+1))}</div>
     </div>)}
-   </div>{zone({kind:"row",anchor:rowAnchor(row),after:true},"New row")}</div>)}
+   </div>{zone({kind:"row",anchor:rowAnchor(row),after:true})}</div>)}
   </div></div>;
  }
  function studentPanels(sid:string){
