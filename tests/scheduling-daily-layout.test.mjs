@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {dailyPrintProjection} from "../app/scheduling/daily-print.mjs";
 import {dailyLayout,contiguousRuns} from "../app/scheduling/daily-layout.mjs";
 import {resolveDailyAlignment} from "../app/scheduling/daily-alignment.mjs";
-import {intentKey,packSectionRows,moveSectionToRow,reconcileColumnLayout,projectColumnLayout,moveColumnLayoutItem,resizeLayoutColumn} from "../app/scheduling/organization.mjs";
+import {intentKey,packSectionRows,moveSectionToRow,reconcileColumnLayout,initialActivityLayout,reconcileActivityLayout,projectColumnLayout,moveColumnLayoutItem,resizeLayoutColumn} from "../app/scheduling/organization.mjs";
 const key=(name,s)=>intentKey(JSON.stringify([name,s]),"row");
 const p=(id,name,s)=>({id,key:key(name,s),day:"Monday",section:"Morning"});
 const rows=[p("t1","math","t"),p("ta","art","t"),p("h1","copy","h"),p("ha","art","h"),p("a1","math","a")];
@@ -306,3 +306,14 @@ for(let i=0;i<180;i++){
 }
 
 assert.doesNotMatch(pageSource,/\b(?:panelRows|movePanel|sectionWidthControl)\(/);
+
+const initialActivities=initialActivityLayout(["a","b","c","d","e"],2);
+assert.deepEqual(initialActivities,[[{width:3,ids:["a","b","c"]},{width:3,ids:["d","e"]}]]);
+assert.deepEqual(initialActivityLayout(["a","b"],1),[[{width:6,ids:["a","b"]}]]);
+const customActivities=moveColumnLayoutItem(initialActivities,"b",{kind:"stack",anchor:"d",after:true});
+assert.deepEqual(customActivities,[[{width:3,ids:["a","c"]},{width:3,ids:["d","b","e"]}]]);
+assert.deepEqual(reconcileActivityLayout(customActivities,["a","c","d","new","b","e"],[]),[[{width:3,ids:["a","c"]},{width:3,ids:["d","new","b","e"]}]]);
+assert.deepEqual(reconcileActivityLayout(customActivities,["a","c","d","e"],[]),[[{width:3,ids:["a","c"]},{width:3,ids:["d","e"]}]]);
+assert.match(pageSource,/layoutBoard\(activityScope,activityIds,activityIds/);
+assert.match(pageSource,/sc-loop-checks-below/);
+assert.match(pageSource,/new ResizeObserver\(measure\)/);
