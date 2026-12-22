@@ -1493,3 +1493,6 @@
 @container checklist-days (max-width:540px) {
  .sc-checklist-sheet .sc-weekly-sidebar-day.sc-checklist-single-period {grid-template-columns:minmax(0,1fr)}
 }
+
+/* Single-period views keep the period label beside the group title. */
+.sc-single-period-heading {display:inline-flex;align-items:center;gap:5px;margin-inline-start:12px;vertical-align:middle;font-family:"DM Sans",sans-serif;font-size:13px;font-weight:500;line-height:1.4;color:var(--sage)}
