@@ -369,7 +369,7 @@ assert.match(pageSource,/agenda\?<header>.*:checklistDayHeading\(d,s.id\)/);
 assert.match(pageSource,/setChecklistDayColors\(old=>\(\{\.\.\.old,\[day\]:next\}\)\)/);
 assert.match(cssSource,/writing-mode:vertical-rl;transform:rotate\(180deg\)/);
 
-assert.match(pageSource,/defaultChecklistLayout:ChecklistLayout=\{position:"auto",Morning:2,Afternoon:1\}/);
+assert.match(pageSource,/defaultChecklistLayout:ChecklistLayout=\{position:"auto"\}/);
 assert.match(pageSource,/checklistLayoutControl\(s.id,s.displayName\)/);
 assert.match(pageSource,/setChecklistLayouts\(old=>\(\{\.\.\.old,\[sid\]/);
 assert.match(pageSource,/weekdayCard\(p,sid,"planner",undefined,\{grip,dragProps,nudge/);
@@ -380,3 +380,15 @@ assert.match(cssSource,/sc-weekly-afternoon,\.sc-checklist-sheet \.sc-planning-p
 assert.doesNotMatch(pageSource,/<span>\{day\}<\/span><Pencil/);
 assert.match(cssSource,/sc-checklist-with-planning\.sc-checklist-position-auto/);
 assert.match(cssSource,/sc-checklist-with-planning\.sc-checklist-position-right/);
+
+// Checklist shares the compact loop activity line while leaving Agenda and board cards unchanged.
+assert.match(pageSource,/columnCount=section==="Morning"\?2:1/);
+assert.doesNotMatch(pageSource,/changeColumns\(|Morning lesson columns|Afternoon work columns/);
+assert.match(pageSource,/sc-checklist-layout-sample/);
+assert.match(pageSource,/compact=scope==="planner"&&!!layout/);
+assert.match(pageSource,/compactActivityDetails\(p.key,scope\+":"\+p.id,together\)/);
+assert.match(pageSource,/compactActivityDetails\(p.key,"loop:"\+p.id\)/);
+assert.match(pageSource,/sc-activity-list-row/);
+assert.doesNotMatch(pageSource,/<LoopActivityLine>\{grip\}/);
+assert.match(pageSource,/weekdayChecks\[p.id\]/);
+assert.match(pageSource,/guidance==="Guided"\|\|guidance==="Partly Guided"/);
