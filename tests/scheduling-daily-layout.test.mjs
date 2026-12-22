@@ -347,3 +347,14 @@ assert.match(cssSource,/sc-planning-create-trigger:hover:not\(:disabled\),\s*\.s
 assert.doesNotMatch(pageSource,/"Stack here"/);
 assert.match(pageSource,/\{target.kind==="row"\?"New row":null\}/);
 assert.match(cssSource,/\.sc-layout-stack-drop \{min-height:14px;padding:0;background:#e5e8e5\}/);
+
+assert.match(pageSource,/type PlanningKind="notes"\|"checklist"\|"bullets"/);
+assert.match(pageSource,/seededChecklistStudents.current.add\(s.id\)/);
+assert.match(pageSource,/title:"Goals",kind:"checklist".*title:"Priorities",kind:"checklist".*title:"Notes",kind:"notes"/);
+assert.match(pageSource,/attachedPlanning\("Checklist",s.id\)/);
+assert.match(pageSource,/view==="Loop"\|\|view==="Weekly Planner"\)\&\&createPlanningSection\(\)/);
+assert.match(pageSource,/section.kind==="bullets"\?<span className="sc-planning-bullet"/);
+assert.doesNotMatch(pageSource,/Term ____ · Week ____/);
+assert.doesNotMatch(pageSource,/sc-weekly-column-labels/);
+assert.match(cssSource,/@container checklist-sheet \(min-width:1100px\)/);
+assert.match(cssSource,/@container checklist-days \(max-width:540px\)/);
