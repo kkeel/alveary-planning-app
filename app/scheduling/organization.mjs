@@ -280,3 +280,12 @@ export function resizeLayoutColumn(rows,id,width){
  next.splice(at.r+(at.c===0?0:1),0,[col]);
  return next;
 }
+
+/** Position the loop editor relative to the viewport rather than the document. */
+export function fitLoopEditor(anchor,viewportWidth,viewportHeight,contentHeight){
+ const margin=8,gap=4,width=Math.max(1,Math.min(250,viewportWidth-2*margin));
+ const height=Math.min(Math.max(1,contentHeight),Math.max(1,viewportHeight-2*margin));
+ const below=anchor.bottom+gap,above=anchor.top-gap-height;
+ const top=below+height<=viewportHeight-margin?below:above>=margin?above:Math.max(margin,Math.min(below,viewportHeight-margin-height));
+ return {width,left:Math.max(margin,Math.min(anchor.right-width,viewportWidth-margin-width)),top:Math.max(margin,top)};
+}

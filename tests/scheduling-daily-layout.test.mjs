@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {dailyPrintProjection} from "../app/scheduling/daily-print.mjs";
 import {dailyLayout,contiguousRuns} from "../app/scheduling/daily-layout.mjs";
 import {resolveDailyAlignment} from "../app/scheduling/daily-alignment.mjs";
-import {intentKey,packSectionRows,moveSectionToRow,reconcileColumnLayout,initialActivityLayout,reconcileActivityLayout,projectColumnLayout,moveColumnLayoutItem,resizeLayoutColumn} from "../app/scheduling/organization.mjs";
+import {fitLoopEditor,intentKey,packSectionRows,moveSectionToRow,reconcileColumnLayout,initialActivityLayout,reconcileActivityLayout,projectColumnLayout,moveColumnLayoutItem,resizeLayoutColumn} from "../app/scheduling/organization.mjs";
 const key=(name,s)=>intentKey(JSON.stringify([name,s]),"row");
 const p=(id,name,s)=>({id,key:key(name,s),day:"Monday",section:"Morning"});
 const rows=[p("t1","math","t"),p("ta","art","t"),p("h1","copy","h"),p("ha","art","h"),p("a1","math","a")];
@@ -317,3 +317,12 @@ assert.deepEqual(reconcileActivityLayout(customActivities,["a","c","d","e"],[]),
 assert.match(pageSource,/layoutBoard\(activityScope,activityIds,activityIds/);
 assert.match(pageSource,/sc-loop-checks-below/);
 assert.match(pageSource,/new ResizeObserver\(measure\)/);
+
+assert.deepEqual(fitLoopEditor({top:100,bottom:125,right:600},1000,800,400),{width:250,left:350,top:129});
+assert.deepEqual(fitLoopEditor({top:690,bottom:715,right:980},1000,800,400),{width:250,left:730,top:286});
+assert.deepEqual(fitLoopEditor({top:210,bottom:230,right:180},200,300,600),{width:184,left:8,top:8});
+assert.match(pageSource,/editing===editId&&menu\(<div className="sc-loop-timing-options sc-loop-edit-fields"/);
+assert.match(pageSource,/fitLoopEditor\(rect,window.innerWidth,window.innerHeight,popup.scrollHeight\+2\)/);
+assert.ok(pageSource.indexOf('className="sc-more sc-settings-trigger"')<pageSource.indexOf('className="sc-show-desk"'));
+assert.match(pageSource,/sc-loop-time-value.*sc-loop-heading-controls/);
+assert.match(cssSource,/sc-page \.sc-planning-item-text,[\s\S]{0,300}font-size:var\(--sc-loop-body-size\)/);

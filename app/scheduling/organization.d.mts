@@ -65,3 +65,5 @@ export function reconcileActivityLayout(saved:ColumnLayout|undefined,ids:string[
 export function projectColumnLayout(rows:ColumnLayout,visible:string[]):ColumnLayout;
 export function moveColumnLayoutItem(rows:ColumnLayout,from:string,target:ColumnLayoutTarget):ColumnLayout;
 export function resizeLayoutColumn(rows:ColumnLayout,id:string,width:number):ColumnLayout;
+
+export function fitLoopEditor(anchor:{top:number;bottom:number;right:number},viewportWidth:number,viewportHeight:number,contentHeight:number):{width:number;left:number;top:number};
