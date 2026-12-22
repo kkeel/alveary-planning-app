@@ -28,27 +28,43 @@ import {resolveDailyAlignment,dailyOrderReview,dailyOrderPreview,applyDailyOrder
 import {AlignJustify,ListTree,Plus,Split} from "lucide-react";
 import "./scheduling.css";
 
-/** Measure the entire row with its real content before moving checks below the title. */
+/** Keep the checkboxes beside their lesson even when its title wraps. */
 function LoopActivityLine({children}:{children:ReactNode}){
+ return <div className="sc-tile-top sc-loop-line">{children}</div>;
+}
+
+/** Collapse only the affected activity row; never rewrite the member's saved columns. */
+function ResponsiveActivityRow({children,className,enabled}:{children:ReactNode;className:string;enabled:boolean}){
  const ref=useRef<HTMLDivElement>(null);
- const [split,setSplit]=useState(false);
+ const [stacked,setStacked]=useState(false);
  useEffect(()=>{
-  const row=ref.current;if(!row)return;
+  const row=ref.current;if(!row||!enabled){setStacked(false);return;}
   let active=true;
   const measure=()=>{
    if(!active||!row.clientWidth)return;
-   const width=row.clientWidth,old=row.style.cssText,wasSplit=row.classList.contains("sc-loop-checks-below");
-   row.classList.remove("sc-loop-checks-below");
-   row.style.cssText=old+";width:max-content;max-width:none;flex-wrap:nowrap;";
-   const needed=row.getBoundingClientRect().width;
-   row.style.cssText=old;row.classList.toggle("sc-loop-checks-below",wasSplit);
-   setSplit(needed>width+0.5);
+   const columns=Array.from(row.children).filter((node):node is HTMLElement=>node instanceof HTMLElement&&node.classList.contains("sc-layout-column"));
+   const gap=parseFloat(getComputedStyle(row).columnGap)||0;
+   const track=Math.max(0,(row.clientWidth-5*gap)/6);
+   const needsStack=columns.length>1&&columns.some(column=>{
+    const span=Number(column.style.getPropertyValue("--sc-layout-span"))||6;
+    const available=track*span+gap*(span-1);
+    return Array.from(column.querySelectorAll<HTMLElement>(".sc-loop-line")).some(line=>{
+     // Measure the real one-line content independently of the current stacked state.
+     const inset=Math.max(0,column.getBoundingClientRect().width-line.getBoundingClientRect().width);
+     line.classList.add("sc-loop-line-measuring");
+     const needed=line.getBoundingClientRect().width+inset;
+     line.classList.remove("sc-loop-line-measuring");
+     return needed>available+0.5;
+    });
+   });
+   setStacked(needsStack);
   };
-  measure();const observer=new ResizeObserver(measure);observer.observe(row);
+  measure();
+  const observer=new ResizeObserver(measure);observer.observe(row);
   document.fonts?.ready.then(measure);
   return ()=>{active=false;observer.disconnect();};
- },[children]);
- return <div ref={ref} className={"sc-tile-top sc-loop-line"+(split?" sc-loop-checks-below":"")}>{children}</div>;
+ },[children,enabled]);
+ return <div ref={ref} className={className+(enabled&&stacked?" sc-layout-content-stacked":"")}>{children}</div>;
 }
 type SectionWidth=2|3|4|6;
 type PlanningKind="notes"|"checklist"|"bullets";
@@ -505,7 +521,7 @@ export default function SchedulingPage(){
  function guidanceChoices(key:string,onDone:()=>void,nested=false){
   const found=lookup.get(key);if(!found)return nested?<button type="button" className="sc-action-back" onClick={onDone}>‹ Guidance</button>:null;
   const keys=cardKeys(key),value=commonGuidance(keys);
-  return <div className="sc-inline-menu">{nested?<button type="button" className="sc-action-back" onClick={onDone}>‹ Guidance{keys.length>1?" · "+keys.length+" students":""}</button>:<strong>Guidance{keys.length>1?" · "+keys.length+" students":""}</strong>}{(["Guided","Partly Guided","Independent"] as Guidance[]).map(g=><button key={g} type="button" aria-pressed={g===value} onClick={()=>{updateCardIntent(keys,{guidance:g===recommendedGuidance(found.r.teacher)?null:g});onDone();}}>{guidanceGlyph(g)} <span>{g}</span>{g===recommendedGuidance(found.r.teacher)&&<small className="sc-recommended-label">*Recommended</small>}</button>)}{!recommendedGuidance(found.r.teacher)&&<button type="button" onClick={()=>{updateCardIntent(keys,{guidance:null});onDone();}}>Clear choice</button>}<small>Applies to this activity throughout the recurring schedule.</small></div>;
+  return <div className="sc-inline-menu">{nested?<button type="button" className="sc-action-back" onClick={onDone}>‹ Guidance{keys.length>1?" · "+keys.length+" students":""}</button>:<strong>Guidance{keys.length>1?" · "+keys.length+" students":""}</strong>}{(["Guided","Partly Guided","Independent"] as Guidance[]).map(g=><button key={g} type="button" aria-pressed={g===value} onClick={()=>{updateCardIntent(keys,{guidance:g===recommendedGuidance(found.r.teacher)?null:g});cardAnchor.current?.focus({preventScroll:true});setEditing(null);}}>{guidanceGlyph(g)} <span>{g}</span>{g===recommendedGuidance(found.r.teacher)&&<small className="sc-recommended-label">*Recommended</small>}</button>)}{!recommendedGuidance(found.r.teacher)&&<button type="button" onClick={()=>{updateCardIntent(keys,{guidance:null});cardAnchor.current?.focus({preventScroll:true});setEditing(null);}}>Clear choice</button>}<small>Applies to this activity throughout the recurring schedule.</small></div>;
  }
  function cardGuidance(key:string,scope:string,hideTrigger=false){
   const found=lookup.get(key);if(!found)return null;
@@ -1235,7 +1251,7 @@ export default function SchedulingPage(){
   }
   return <div className={"sc-layout-board"+(outer?" sc-layout-outer":" sc-layout-inner")+(activity?" sc-layout-activities sc-layout-activities-"+activity.mode:"")}><div className="sc-layout-rows">
    {rows.length>0&&zone({kind:"row",anchor:rowAnchor(rows[0]),after:false})}
-   {rows.map(row=><div className="sc-layout-row-wrap" key={row[0].ids[0]}><div className={"sc-layout-row"+(row.every(col=>col.ids.length===1)?" sc-layout-single-row":"")}>
+   {rows.map(row=><div className="sc-layout-row-wrap" key={row[0].ids[0]}><ResponsiveActivityRow enabled={!!activity?.start&&row.length>1} className={"sc-layout-row"+(row.every(col=>col.ids.length===1)?" sc-layout-single-row":"")}>
     {row.map((col,ci)=><div className="sc-layout-column" key={col.ids[0]} style={{"--sc-layout-span":col.width} as CSSProperties}>
      {ci===0&&<div className="sc-layout-side-leading">{zone(columnBoundary(row,ci))}</div>}
      {col.ids.map((id,pi)=>{
@@ -1243,7 +1259,7 @@ export default function SchedulingPage(){
       function hoverTarget(e:DragEvent<HTMLElement>):ColumnLayoutTarget{
        const rect=e.currentTarget.getBoundingClientRect(),board=e.currentTarget.closest(".sc-layout-board")?.getBoundingClientRect(),x=(e.clientX-rect.left)/Math.max(1,rect.width);
        const side=columnBoundary(row,ci+(x>.5?1:0));
-       if(board&&board.width>(activity?(activity.mode==="auto"?569:420):550)&&(x<.12||x>.88)&&canMove(side))return side;
+       if(board&&!e.currentTarget.closest(".sc-layout-content-stacked")&&board.width>(activity?(activity.mode==="auto"?569:420):550)&&(x<.12||x>.88)&&canMove(side))return side;
        return e.clientY>rect.top+rect.height/2?after:before;
       }
       return <div className="sc-layout-item-wrap" key={id}>
@@ -1258,7 +1274,7 @@ export default function SchedulingPage(){
      })}
      <div className="sc-layout-side-trailing">{zone(columnBoundary(row,ci+1))}</div>
     </div>)}
-   </div>{zone({kind:"row",anchor:rowAnchor(row),after:true})}</div>)}
+   </ResponsiveActivityRow>{zone({kind:"row",anchor:rowAnchor(row),after:true})}</div>)}
   </div></div>;
  }
  function studentPanels(sid:string){
