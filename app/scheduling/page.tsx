@@ -1,5 +1,5 @@
 "use client";
-import {useMemo,useState,useRef,useEffect,type DragEvent,type CSSProperties,type ReactNode,type MouseEvent,type HTMLAttributes,type KeyboardEvent} from "react";
+import {useMemo,useState,useRef,useEffect,type DragEvent,type CSSProperties,type ReactNode,type MouseEvent,type HTMLAttributes,type KeyboardEvent as ReactKeyboardEvent} from "react";
 import {useCurriculum} from "../components/CurriculumProvider";
 import {useDemoPlan} from "../components/DemoPlanContext";
 import {resolveActivities,resolveCustomActivities,schedulingSubjectComparator,type Activity,type CustomActivity} from "./activity-resolver.mjs";
@@ -1176,7 +1176,7 @@ export default function SchedulingPage(){
    return left?{kind:"column",anchor:left,after:true}:right?{kind:"column",anchor:right,after:false}:{kind:"column",anchor:source,after:false};
   }
   function dragProps(id:string):LayoutDragProps{
-   return {draggable:true,onKeyDown:(e:KeyboardEvent<HTMLElement>)=>{if(e.key!=="ArrowUp"&&e.key!=="ArrowDown")return;e.preventDefault();const down=e.key==="ArrowDown",flat=rows.flatMap(row=>row.flatMap(col=>col.ids)),peer=flat[flat.indexOf(id)+(down?1:-1)];if(!peer)return;const sameColumn=rows.some(row=>row.some(col=>col.ids.includes(id)&&col.ids.includes(peer)));move(id,{kind:sameColumn||activity?"stack":"row",anchor:peer,after:down});},
+   return {draggable:true,onKeyDown:(e:ReactKeyboardEvent<HTMLElement>)=>{if(e.key!=="ArrowUp"&&e.key!=="ArrowDown")return;e.preventDefault();const down=e.key==="ArrowDown",flat=rows.flatMap(row=>row.flatMap(col=>col.ids)),peer=flat[flat.indexOf(id)+(down?1:-1)];if(!peer)return;const sameColumn=rows.some(row=>row.some(col=>col.ids.includes(id)&&col.ids.includes(peer)));move(id,{kind:sameColumn||activity?"stack":"row",anchor:peer,after:down});},
     onDragStart:(e:DragEvent<HTMLElement>)=>{e.stopPropagation();if(activity?.start)activity.start(e,id);else{e.dataTransfer.setData("text/plain",id);e.dataTransfer.effectAllowed="move";}setPanelDrag({sid:scope,id});setPanelTarget("");},onDragEnd:finish};
   }
   function grip(id:string){
