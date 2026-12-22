@@ -174,7 +174,7 @@ export default function SchedulingPage(){
  const [accepted,setAccepted]=useState<Set<string>>(new Set());
  const [reviewOnly,setReviewOnly]=useState(false);
  const [editing,setEditing]=useState<string|null>(null);
- const [loopMenuStage,setLoopMenuStage]=useState<"students"|"main"|"move"|"remove"|"destination">("main");
+ const [loopMenuStage,setLoopMenuStage]=useState<"students"|"main"|"move"|"remove"|"destination"|"guidance">("main");
  const [loopMoveAmount,setLoopMoveAmount]=useState<"one"|"all">("all");
  const [showTotals,setShowTotals]=useState(false);
  const [showPrint,setShowPrint]=useState(false);
@@ -243,7 +243,7 @@ export default function SchedulingPage(){
    if(e.key!=="Escape"||document.querySelector(".floating-choice-menu:not(.sc-card-roster)"))return;
    if(roster){setRoster(null);setLoopMenuStage("main");}
    else if(loopMenuStage!=="main")setLoopMenuStage("main");
-   else {if(editing.startsWith("loop-edit:")){if(document.activeElement instanceof HTMLElement&&menuRef.current?.contains(document.activeElement))document.activeElement.blur();loopEditAnchor.current?.focus({preventScroll:true});}setEditing(null);}
+   else {if(editing.startsWith("loop-edit:")){if(document.activeElement instanceof HTMLElement&&menuRef.current?.contains(document.activeElement))document.activeElement.blur();loopEditAnchor.current?.focus({preventScroll:true});}else cardAnchor.current?.focus({preventScroll:true});setEditing(null);}
   };const scroll=(e:Event)=>{
    if(roster||editing.startsWith("loop-edit:"))return;
    if(cardAnchor.current?.isConnected&&e.type==="scroll"){
@@ -428,11 +428,11 @@ export default function SchedulingPage(){
  },[creatingLoop]);
  function showMenu(e:MouseEvent<HTMLButtonElement>,id:string){
   setRoster(null);
-  cardAnchor.current=e.currentTarget.closest(".sc-tile-top")?e.currentTarget:null;
+  cardAnchor.current=e.currentTarget.closest(".sc-tile-top,.sc-activity-actions")?e.currentTarget:null;
   loopEditAnchor.current=id.startsWith("loop-edit:")?e.currentTarget:null;
   // Teacher overlap reviews are board context, not competing popup menus.
   // Keep their native disclosure open while cards and other controls are edited.
-  document.querySelectorAll<HTMLDetailsElement>(".sc-page details[open]:not(.sc-teacher-overlap)").forEach(d=>d.open=false);if(editing===id){setEditing(null);return;}setLoopMenuStage("main");setLoopMoveAmount("all");const r=e.currentTarget.getBoundingClientRect();if(id.startsWith("loop-edit:")){setMenuPosition({...fitLoopEditor(r,window.innerWidth,window.innerHeight,500),color:""});setEditing(id);return;}const width=Math.min(id.startsWith("gap-split:")?148:id==="settings"||id.startsWith("day:")||id.startsWith("planning-")?300:e.currentTarget.closest(".sc-tile-top")?260:220,window.innerWidth-16);const color=getComputedStyle(e.currentTarget).getPropertyValue("--sc-subject").trim();setMenuPosition({left:Math.max(8,Math.min(window.innerWidth-width-8,r.left)),top:Math.max(8,Math.min(window.innerHeight-(cardAnchor.current?360:100),r.bottom+4)),width,color});setEditing(id);}
+  document.querySelectorAll<HTMLDetailsElement>(".sc-page details[open]:not(.sc-teacher-overlap)").forEach(d=>d.open=false);if(editing===id){setEditing(null);return;}setLoopMenuStage("main");setLoopMoveAmount("all");const r=e.currentTarget.getBoundingClientRect();if(id.startsWith("loop-edit:")){setMenuPosition({...fitLoopEditor(r,window.innerWidth,window.innerHeight,500),color:""});setEditing(id);return;}const width=Math.min(id.startsWith("gap-split:")?148:id==="settings"||id.startsWith("day:")||id.startsWith("planning-")?300:e.currentTarget.closest(".sc-tile-top,.sc-activity-actions")?260:220,window.innerWidth-16);const color=getComputedStyle(e.currentTarget).getPropertyValue("--sc-subject").trim();setMenuPosition({left:Math.max(8,Math.min(window.innerWidth-width-8,r.left)),top:Math.max(8,Math.min(window.innerHeight-(cardAnchor.current?360:100),r.bottom+4)),width,color});setEditing(id);}
  function menu(children:ReactNode){return createPortal(<div className="sc-page sc-floating-root"><div ref={menuRef} className="sc-popover" style={{top:menuPosition.top,left:menuPosition.left,width:menuPosition.width,maxHeight:"calc(100dvh - "+(menuPosition.top+8)+"px)",...(menuPosition.color?{"--sc-subject":menuPosition.color}:{})} as CSSProperties}>{children}</div></div>,document.body);}
 
  function slot(target:string,valid:boolean,onDrop:(e:DragEvent)=>void){return <div aria-hidden="true" className={"sc-drop-slot"+(dragging&&valid?" sc-slot-ready":"")+(dropTarget===target&&valid?" sc-slot-active":"")} onDragOver={e=>{if(!panelDrag||panelDrag.sid.startsWith("activity:"))targetOver(e,target,valid);}} onDragLeave={()=>setDropTarget(v=>v===target?"":v)} onDrop={onDrop}/>;}
@@ -502,10 +502,15 @@ export default function SchedulingPage(){
  }
  function tint(key:string){return {"--sc-subject":subjectColor(lookup.get(key)?.a.subject)} as CSSProperties;}
  function guidanceGlyph(value:Guidance|null){return <span className={"sc-guidance-glyph"+(value==="Guided"?" is-guided":value==="Partly Guided"?" is-partly":value==="Independent"?"":" is-unspecified")}>{value==="Guided"?"T":value===null?"·":""}</span>;}
+ function guidanceChoices(key:string,onDone:()=>void,nested=false){
+  const found=lookup.get(key);if(!found)return nested?<button type="button" className="sc-action-back" onClick={onDone}>‹ Guidance</button>:null;
+  const keys=cardKeys(key),value=commonGuidance(keys);
+  return <div className="sc-inline-menu">{nested?<button type="button" className="sc-action-back" onClick={onDone}>‹ Guidance{keys.length>1?" · "+keys.length+" students":""}</button>:<strong>Guidance{keys.length>1?" · "+keys.length+" students":""}</strong>}{(["Guided","Partly Guided","Independent"] as Guidance[]).map(g=><button key={g} type="button" aria-pressed={g===value} onClick={()=>{updateCardIntent(keys,{guidance:g===recommendedGuidance(found.r.teacher)?null:g});onDone();}}>{guidanceGlyph(g)} <span>{g}</span>{g===recommendedGuidance(found.r.teacher)&&<small className="sc-recommended-label">*Recommended</small>}</button>)}{!recommendedGuidance(found.r.teacher)&&<button type="button" onClick={()=>{updateCardIntent(keys,{guidance:null});onDone();}}>Clear choice</button>}<small>Applies to this activity throughout the recurring schedule.</small></div>;
+ }
  function cardGuidance(key:string,scope:string,hideTrigger=false){
   const found=lookup.get(key);if(!found)return null;
   const keys=cardKeys(key),value=commonGuidance(keys),menuId="card-guide:"+scope;
-  return <>{!hideTrigger&&<button type="button" className="sc-more sc-inline-pref" title={value??"Choose guidance"} aria-label={"Guidance: "+(value??"Not specified")} aria-expanded={editing===menuId} onClick={e=>showMenu(e,menuId)}>{value==="Mixed"?<Layers size={13}/>:guidanceGlyph(value)}</button>}{editing===menuId&&menu(<div className="sc-inline-menu"><strong>Guidance{keys.length>1?" · "+keys.length+" students":""}</strong>{(["Guided","Partly Guided","Independent"] as Guidance[]).map(g=><button key={g} type="button" aria-pressed={g===value} onClick={()=>{updateCardIntent(keys,{guidance:g===recommendedGuidance(found.r.teacher)?null:g});setEditing(null);}}>{guidanceGlyph(g)} <span>{g}</span>{g===recommendedGuidance(found.r.teacher)&&<small className="sc-recommended-label">*Recommended</small>}</button>)}{!recommendedGuidance(found.r.teacher)&&<button type="button" onClick={()=>{updateCardIntent(keys,{guidance:null});setEditing(null);}}>Clear choice</button>}<small>Applies to this activity throughout the recurring schedule.</small></div>)}</>;
+  return <>{!hideTrigger&&<button type="button" className="sc-more sc-inline-pref" title={value??"Choose guidance"} aria-label={"Guidance: "+(value??"Not specified")} aria-expanded={editing===menuId} onClick={e=>showMenu(e,menuId)}>{value==="Mixed"?<Layers size={13}/>:guidanceGlyph(value)}</button>}{editing===menuId&&menu(guidanceChoices(key,()=>setEditing(null)))}</>;
  }
  function cardPreferences(key:string,scope:string){
   const found=lookup.get(key);if(!found||(!cardDetails.guidance&&!cardDetails.arrangement))return null;
@@ -601,9 +606,9 @@ export default function SchedulingPage(){
   return <article className={"sc-tile"+(compact?" sc-activity-list-row":"")+(teacherOverlap?" is-teacher-overlap":"")+(crossLaneOverlap?" is-cross-lane-overlap":"")+(dropTarget===scope+":w:"+p.id?" sc-card-target":"")} style={tint(p.key)} key={p.id} draggable={!open} tabIndex={compact?0:undefined} aria-label={compact?titleFor(p.key)+"; use up or down arrow keys to reorder":undefined} onKeyDown={compact?e=>{if(e.target===e.currentTarget)layout?.dragProps.onKeyDown?.(e);}:undefined} onDragStart={layout?.dragProps.onDragStart??(e=>startDrag(e,"weekday",p.id,sharedNames?occurrenceIds(p):undefined))} onDragEnd={layout?.dragProps.onDragEnd??endDrag} onDragOver={e=>targetOver(e,scope+":w:"+p.id,canDay(studentId))} onDrop={e=>dropDay(e,p.day,p.section,studentId,p.id)}>
    {compact?<LoopActivityLine><div className="sc-loop-checks"><input type="checkbox" aria-label={titleFor(p.key)+" complete"} checked={!!weekdayChecks[p.id]} onChange={e=>setWeekdayChecks(old=>({...old,[p.id]:e.target.checked}))}/></div><strong><button type="button" className="sc-more sc-inline-pref sc-loop-minutes" aria-label="Edit activity duration" onClick={e=>showMenu(e,"card-time:"+scope+":"+p.id)}>{duration(p.key)}m</button> {titleFor(p.key)}</strong><div className="sc-activity-actions">{compactActivityDetails(p.key,scope+":"+p.id,together)}<button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,scope+":"+p.id)}>⋯</button><button className="sc-remove" type="button" aria-label={"Remove "+titleFor(p.key)+(together?" for combined students":"")} title={together?"Remove for combined students":"Remove activity"} onClick={()=>{removeCard(p);setEditing(null);}}>×</button></div></LoopActivityLine>:<><div className="sc-tile-top">{layout?.grip??<span className="sc-grip" title={sharedNames?"Drag to move together":"Drag to move"} aria-hidden="true">⠿</span>}<strong>{titleFor(p.key)}</strong><button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,scope+":"+p.id)}>⋯</button><button className="sc-remove" type="button" aria-label={"Remove "+titleFor(p.key)+(together?" for combined students":"")} title={together?"Remove for combined students":"Remove activity"} onClick={()=>{removeCard(p);setEditing(null);}}>×</button></div>
    <div className="sc-card-footer"><button type="button" className="sc-more sc-inline-pref" onClick={e=>showMenu(e,"card-time:"+scope+":"+p.id)} aria-label="Edit activity duration">{duration(p.key)} min</button>{sharedNames&&<span className="sc-daily-shared-names" title={sharedNames.join(", ")}>· {sharedNames.join(", ")}</span>}{cardPreferences(p.key,scope+":"+p.id)}</div></>}{editing==="card-time:"+scope+":"+p.id&&durationMenu(p.key)}
-   {open&&!roster&&menu(loopMenuStage==="main"?<div className="sc-loop-action-menu sc-card-actions">
+   {open&&!roster&&menu(loopMenuStage==="guidance"?guidanceChoices(p.key,()=>setLoopMenuStage("main"),true):loopMenuStage==="main"?<div className="sc-loop-action-menu sc-card-actions">
     {editStudents(p)}
-    {compact&&<button type="button" onClick={e=>showMenu(e,"card-guide:"+scope+":"+p.id)}>Guidance <ChevronRight size={15}/></button>}
+    {compact&&<button type="button" onClick={()=>setLoopMenuStage("guidance")}>Guidance <ChevronRight size={15}/></button>}
     <button type="button" onClick={()=>setLoopMenuStage("move")}><ArrowRightLeft size={16} aria-hidden="true"/>Move <ChevronRight size={15} aria-hidden="true"/></button>
     <button type="button" onClick={()=>{removeCard(p);setEditing(null);}}><Trash2 size={16} aria-hidden="true"/>{together?"Remove together":"Remove"}</button>
    </div>:<div className="sc-tile-actions">
@@ -621,10 +626,10 @@ export default function SchedulingPage(){
   return <article className={"sc-tile sc-activity-list-row"+(dropTarget==="l:"+p.id?" sc-card-target":"")} key={p.id} {...dragProps} draggable={!open} tabIndex={0} aria-label={titleFor(p.key)+"; use up or down arrow keys to reorder"} onKeyDown={e=>{if(e.target===e.currentTarget)dragProps.onKeyDown?.(e);}} onDragOver={e=>targetOver(e,"l:"+p.id,canLoop(studentId,p.loopId))} onDrop={e=>dropLoop(e,p.loopId,p.id,studentId)}>
   <LoopActivityLine><div className="sc-loop-checks">{group.map((entry,j)=><input key={entry.id} type="checkbox" aria-label={titleFor(p.key)+" instance "+(j+1)+" complete"} checked={!!loopChecks[entry.id]} onChange={e=>setLoopChecks(old=>({...old,[entry.id]:e.target.checked}))}/>)}</div><strong><button type="button" className="sc-more sc-inline-pref sc-loop-minutes" aria-label="Edit activity duration" onClick={e=>showMenu(e,"loop-time:"+p.id)}>{duration(p.key)}m</button> {titleFor(p.key)}</strong><div className="sc-activity-actions">{compactActivityDetails(p.key,"loop:"+p.id)}<button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,p.id)}>⋯</button><button type="button" className="sc-remove" aria-label={"Remove "+titleFor(p.key)} title="Remove activity" onClick={e=>{if(ids.length===1){setState(s=>removeLoopEntry(s,p.id));setEditing(null);}else{if(!open)showMenu(e,p.id);setLoopMenuStage("remove");}}}>×</button></div></LoopActivityLine>
   {editing==="loop-time:"+p.id&&durationMenu(p.key)}
-  {open&&!roster&&menu(<div className={"sc-loop-action-menu"+(loopMenuStage==="main"?" sc-card-actions":"")}>
+  {open&&!roster&&menu(loopMenuStage==="guidance"?guidanceChoices(p.key,()=>setLoopMenuStage("main"),true):<div className={"sc-loop-action-menu"+(loopMenuStage==="main"?" sc-card-actions":"")}>
    {loopMenuStage==="main"?<>
     {editStudents(p)}
-    <button type="button" onClick={e=>showMenu(e,"card-guide:loop:"+p.id)}>Guidance <ChevronRight size={15}/></button>
+    <button type="button" onClick={()=>setLoopMenuStage("guidance")}>Guidance <ChevronRight size={15}/></button>
     {(group.length>1||(splitGroups[panelKey(p.loopId,studentForKey(p.key))]??[]).includes(p.key))&&<button type="button" onClick={()=>{const k=panelKey(p.loopId,studentForKey(p.key));setSplitGroups(v=>({...v,[k]:group.length>1?[...new Set([...(v[k]??[]),p.key])]:(v[k]??[]).filter(x=>x!==p.key)}));setEditing(null);}}><Layers size={16} aria-hidden="true"/>{group.length>1?"Separate":"Combine"}</button>}
     <button type="button" onClick={()=>setLoopMenuStage("move")}><ArrowRightLeft size={16} aria-hidden="true"/>Move <ChevronRight size={15} aria-hidden="true"/></button>
     <button type="button" onClick={()=>{if(ids.length===1){setState(s=>removeLoopEntry(s,p.id));setEditing(null);}else setLoopMenuStage("remove");}}><Trash2 size={16} aria-hidden="true"/>Remove {ids.length>1&&<ChevronRight size={15} aria-hidden="true"/>}</button>
@@ -887,21 +892,22 @@ export default function SchedulingPage(){
   const d=quickLook.day,week=quickLook.mode==="week",person=plan.students.find(s=>s.id===quickLook.studentId);
   const columns=weekdays.map(day=>({day,studentId:quickLook.studentId,title:day}));
   return <div className="sc-modal-shade" onClick={closeQuickLook}><section role="dialog" aria-modal="true" aria-label="Editable quick look" className="sc-quick-look" onClick={e=>e.stopPropagation()}>
-   <div className="sc-view-heading"><h2>{week?person?.displayName:d} · Quick look</h2><div className="sc-quick-look-actions">{periodFilterControls()}{!week&&dailyDensityControls()}<button ref={quickLookClose} type="button" aria-label="Close quick look" onClick={closeQuickLook}>×</button></div></div>
+   <div className="sc-view-heading"><h2>{week?person?.displayName:d} · Quick look{singlePeriodHeading()}</h2><div className="sc-quick-look-actions">{periodFilterControls()}{!week&&dailyDensityControls()}<button ref={quickLookClose} type="button" aria-label="Close quick look" onClick={closeQuickLook}>×</button></div></div>
    <p className="sc-preview">Edit placements here; changes appear immediately in the main schedule.</p>
    {dailyMoveNotice&&<div role="status" className="sc-daily-layout-note">{dailyMoveNotice} <button type="button" onClick={()=>setDailyMoveNotice("")}>Dismiss</button></div>}
    {!week?familyDailyBoard(d,orderedStudents,"quick-day"):<div className="sc-board-scroll"><div className="sc-board" style={{gridTemplateColumns:"repeat("+Math.max(1,columns.length)+",minmax(145px,1fr))",minWidth:Math.max(1,columns.length)*150}}>
     {columns.map(c=>columnHeading(c.title,c.day,c.studentId))}
     {showMorning&&columns.map(c=>daySection(c.day,"Morning",c.studentId,"quick"))}
-    {showAfternoon&&<><div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>{columns.map(c=>daySection(c.day,"Afternoon",c.studentId,"quick"))}</>}
+    {showAfternoon&&<>{periodFilter==="Both"&&<div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>}{columns.map(c=>daySection(c.day,"Afternoon",c.studentId,"quick"))}</>}
    </div></div>}
   </section></div>;
  }
+ function singlePeriodHeading(){return periodFilter==="Both"?null:<span className="sc-single-period-heading">{periodFilter==="Morning"?<><Sun size={14} aria-hidden="true"/>Morning Lessons</>:<><Sunset size={14} aria-hidden="true"/>Afternoon Work</>}</span>;}
  function studentWeek(s:typeof shownStudents[number]){
-  return <section key={s.id} className="sc-student-week"><h3>{s.displayName}</h3><div className="sc-board-scroll" ref={node=>{registerWeeklyScroll(s.id,node);}} onScroll={e=>syncWeeklyScroll(e.currentTarget)}><div className="sc-board" style={{gridTemplateColumns:"repeat("+weekdays.length+",minmax(var(--sc-column-min),1fr))",minWidth:"calc("+weekdays.length+" * var(--sc-column-min) + "+Math.max(0,weekdays.length-1)*6+"px)"}}>
+  return <section key={s.id} className="sc-student-week"><h3>{s.displayName}{singlePeriodHeading()}</h3><div className="sc-board-scroll" ref={node=>{registerWeeklyScroll(s.id,node);}} onScroll={e=>syncWeeklyScroll(e.currentTarget)}><div className="sc-board" style={{gridTemplateColumns:"repeat("+weekdays.length+",minmax(var(--sc-column-min),1fr))",minWidth:"calc("+weekdays.length+" * var(--sc-column-min) + "+Math.max(0,weekdays.length-1)*6+"px)"}}>
    {weekdays.map(d=>columnHeading(d,d,s.id,<button type="button" className="sc-look-button" aria-label={"Quick look at "+d+" for "+s.displayName} title="Compare students on this day" onClick={e=>openQuickLook(e,{day:d,studentId:s.id})}><Search size={14} aria-hidden="true"/></button>))}
    {showMorning&&weekdays.map(d=>daySection(d,"Morning",s.id))}
-   {showAfternoon&&<><div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>{weekdays.map(d=>daySection(d,"Afternoon",s.id))}</>}
+   {showAfternoon&&<>{periodFilter==="Both"&&<div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>}{weekdays.map(d=>daySection(d,"Afternoon",s.id))}</>}
   </div></div></section>;
  }
  function gapKey(g:OpenSpaceSource){return g.id??JSON.stringify([g.day,g.section,g.studentId,g.beforePlacementId]);}
@@ -1103,7 +1109,7 @@ export default function SchedulingPage(){
  }
  function dailyDensityControls(){return <div className="sc-tabs sc-view-switch" role="group" aria-label="Daily card sizing">{(["compact","expanded"] as const).map(v=><button key={v} type="button" aria-pressed={dailyDensity===v} onClick={()=>setDailyDensity(v)} title={v==="compact"?"Compact alignment with minimum spacing":"Relative duration sizing throughout the day"}>{v==="compact"?<AlignJustify size={14} aria-hidden="true"/>:<ListTree size={14} aria-hidden="true"/>}{v==="compact"?"Compact":"Expanded"}</button>)}</div>;}
  function dayBoard(d:string){
-  return <section key={d} id={"sc-day-"+d} className="sc-student-week"><h3 tabIndex={-1}>{d}</h3>{familyDailyBoard(d,shownStudents,"daily")}</section>;
+  return <section key={d} id={"sc-day-"+d} className="sc-student-week"><h3 tabIndex={-1}>{d}{singlePeriodHeading()}</h3>{familyDailyBoard(d,shownStudents,"daily")}</section>;
  }
  function checklistActivityScope(sid:string,d:string,section:string){return "activity:checklist:"+sid+":"+section+":"+d;}
  function checklistLayoutControl(sid:string,studentName:string){
@@ -1274,7 +1280,7 @@ export default function SchedulingPage(){
   return <article className={"sc-tile sc-activity-list-row"+(dropTarget==="shared:"+session.id?" sc-card-target":"")} {...dragProps} draggable={!open} tabIndex={0} aria-label={title+"; use up or down arrow keys to reorder"} onKeyDown={e=>{if(e.target===e.currentTarget)dragProps.onKeyDown?.(e);}} onDragOver={e=>targetOver(e,"shared:"+session.id,valid)} onDrop={e=>dropLoop(e,loopId,session.id,studentId)}>
    <LoopActivityLine><div className="sc-loop-checks"><input type="checkbox" aria-label={title+" complete for all participants"} checked={!!loopChecks[session.id]} onChange={e=>setLoopChecks(old=>({...old,[session.id]:e.target.checked}))}/></div><strong><span className="sc-loop-minutes">{minutes}</span> {title}</strong><div className="sc-activity-actions">{compactActivityDetails(key,menuId,true)}<button type="button" className="sc-more" aria-label={"Edit "+title} aria-expanded={open} onClick={e=>showMenu(e,menuId)}>⋯</button><button type="button" className="sc-remove" aria-label={"Remove "+title+" for everyone"} title="Remove for everyone" onClick={()=>{setState(s=>removeCombinedLoopSession(s,loopId,session.id));setEditing(null);}}>×</button></div></LoopActivityLine>
    {!complete&&<small className="sc-shared-loop-note">One or more student assignments are unavailable.</small>}
-   {open&&menu(<div className="sc-card-actions"><button type="button" onClick={e=>showMenu(e,"card-guide:"+menuId)}>Guidance <ChevronRight size={15}/></button><button type="button" onClick={()=>{nudge(-1);setEditing(null);}}><ArrowUp size={15}/> Move earlier</button><button type="button" onClick={()=>{nudge(1);setEditing(null);}}><ArrowDown size={15}/> Move later</button><button type="button" onClick={()=>{setState(s=>removeCombinedLoopSession(s,loopId,session.id));setEditing(null);}}><Trash2 size={15}/> Remove for everyone</button></div>)}
+   {open&&menu(loopMenuStage==="guidance"?guidanceChoices(key,()=>setLoopMenuStage("main"),true):<div className="sc-card-actions"><button type="button" onClick={()=>setLoopMenuStage("guidance")}>Guidance <ChevronRight size={15}/></button><button type="button" onClick={()=>{nudge(-1);setEditing(null);}}><ArrowUp size={15}/> Move earlier</button><button type="button" onClick={()=>{nudge(1);setEditing(null);}}><ArrowDown size={15}/> Move later</button><button type="button" onClick={()=>{setState(s=>removeCombinedLoopSession(s,loopId,session.id));setEditing(null);}}><Trash2 size={15}/> Remove for everyone</button></div>)}
   </article>;
  }
  function instructionAction(key:string){

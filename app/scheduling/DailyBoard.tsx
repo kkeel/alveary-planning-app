@@ -86,6 +86,6 @@ export default function DailyBoard(props:Props){
  return <div className="sc-board-scroll"><div className={"sc-board sc-family-day sc-smart-day sc-density-"+(props.mode??"compact")} style={{gridTemplateColumns:"repeat("+Math.max(1,students.length)+",minmax(var(--sc-column-min),1fr))",minWidth:"calc("+Math.max(1,students.length)+" * var(--sc-column-min) + "+Math.max(0,students.length-1)*6+"px)"}}>
   {students.map(heading)}
   {props.previewSection?period(props.previewSection):<>{props.periodFilter!=="Afternoon"&&period("Morning")}
-  {props.periodFilter!=="Morning"&&<><div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>{period("Afternoon")}</>}</>}
+  {props.periodFilter!=="Morning"&&<>{props.periodFilter!=="Afternoon"&&<div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>}{period("Afternoon")}</>}</>}
  </div></div>;
 }

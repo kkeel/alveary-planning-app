@@ -409,8 +409,20 @@ assert.match(pageSource,/showMorning&&<div className="sc-weekly-morning"/);
 assert.match(pageSource,/showAfternoon&&<div className="sc-weekly-afternoon"/);
 assert.match(pageSource,/<DailyBoard periodFilter=\{periodFilter\} mode=\{dailyDensity\}/);
 assert.match(boardSource,/props.periodFilter!=="Afternoon"&&period\("Morning"\)/);
-assert.match(boardSource,/props.periodFilter!=="Morning"&&<><div className="sc-section-divider"/);
+assert.match(boardSource,/props.periodFilter!=="Morning"&&<>\{props.periodFilter!=="Afternoon"&&<div className="sc-section-divider"/);
 assert.match(pageSource,/className="sc-checklist-period-meta"/);
 assert.match(pageSource,/className="sc-more sc-loop-width-trigger" aria-label=\{"Checklist layout for "/);
 assert.match(cssSource,/\.sc-weekly-sidebar-day.sc-checklist-single-period \{grid-template-columns:38px minmax\(0,1fr\)\}/);
 assert.match(cssSource,/\.sc-desk-toggle\[aria-expanded=false\]:hover:not\(:disabled\),/);
+
+// Single-period headings sit above the columns; the between-period divider is only for Both.
+assert.match(pageSource,/<h3>\{s.displayName\}\{singlePeriodHeading\(\)\}<\/h3><div className="sc-board-scroll"/);
+assert.match(pageSource,/<h3 tabIndex=\{-1\}>\{d\}\{singlePeriodHeading\(\)\}<\/h3>\{familyDailyBoard/);
+assert.match(pageSource,/Quick look\{singlePeriodHeading\(\)\}/);
+assert.equal((pageSource.match(/periodFilter==="Both"&&<div className="sc-section-divider"/g)??[]).length,2);
+// The three compact activity menus share a nested guidance screen without changing the opener.
+assert.equal((pageSource.match(/loopMenuStage==="guidance"\?guidanceChoices\(/g)??[]).length,3);
+assert.equal((pageSource.match(/onClick=\{\(\)=>setLoopMenuStage\("guidance"\)\}>Guidance/g)??[]).length,3);
+assert.match(pageSource,/cardAnchor.current=e.currentTarget.closest\("\.sc-tile-top,\.sc-activity-actions"\)/);
+assert.match(pageSource,/else if\(loopMenuStage!=="main"\)setLoopMenuStage\("main"\)/);
+assert.match(pageSource,/nested\?<button type="button" className="sc-action-back" onClick=\{onDone\}>‹ Guidance/);
