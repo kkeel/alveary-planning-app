@@ -56,6 +56,9 @@ type PlanningView="Student"|"Loop"|"Checklist";
 type PlanningSection={id:string;title:string;kind:PlanningKind;view:PlanningView;parentId:string|null;color:string;notes:string;items:{id:string;text:string;done:boolean}[]};
 type PlanningDraft=Pick<PlanningSection,"title"|"kind"|"view"|"parentId"|"color">&{instructions?:string};
 type LayoutDragProps=Pick<HTMLAttributes<HTMLElement>,"draggable"|"onDragStart"|"onDragEnd"|"onKeyDown">;
+const checklistSectionNeutral="#d2d6d2";
+type ChecklistLayout={position:"auto"|"right"|"bottom";Morning:1|2;Afternoon:1|2};
+const defaultChecklistLayout:ChecklistLayout={position:"auto",Morning:2,Afternoon:1};
 const checklistDayPalette=["#596e5e","#bdc5bf","#adb58f","#dee1d2","#babbac","#7b8b7f","#cecfbd"];
 function checklistDayInk(color:string){
  const luminance=(hex:string)=>{
@@ -130,6 +133,7 @@ export default function SchedulingPage(){
  const [planningSections,setPlanningSections]=useState<PlanningSection[]>([]);
  const seededChecklistStudents=useRef(new Set<string>());
  const [checklistDayColors,setChecklistDayColors]=useState<Record<string,string>>({});
+ const [checklistLayouts,setChecklistLayouts]=useState<Record<string,ChecklistLayout>>({});
  const [planningDraft,setPlanningDraft]=useState<PlanningDraft>({title:"",kind:"notes",view:"Student",parentId:null,color:"#babbac"});
  const [planningPaletteOpen,setPlanningPaletteOpen]=useState(false);
  const [planningContentDraft,setPlanningContentDraft]=useState<{sectionId:string;itemId?:string;text:string}|null>(null);
@@ -232,7 +236,7 @@ export default function SchedulingPage(){
   window.addEventListener("resize",reposition);window.addEventListener("scroll",reposition,true);
   return()=>{cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener("resize",reposition);window.removeEventListener("scroll",reposition,true);};
  },[editing]);
- useEffect(()=>{if(!editing)return;const close=(e:PointerEvent)=>{if(roster&&(e.target as Element)?.closest?.(".floating-choice-menu"))return;if(!menuRef.current?.contains(e.target as Node)&&!(e.target as Element)?.closest?.(".sc-more,.sc-gap-split-trigger")){if(editing.startsWith("loop-edit:")&&document.activeElement instanceof HTMLElement&&menuRef.current?.contains(document.activeElement))document.activeElement.blur();setEditing(null);}};const key=(e:KeyboardEvent)=>{
+ useEffect(()=>{if(!editing)return;const close=(e:PointerEvent)=>{if(roster&&(e.target as Element)?.closest?.(".floating-choice-menu"))return;if(!menuRef.current?.contains(e.target as Node)&&!(e.target as Element)?.closest?.(".sc-more,.sc-gap-split-trigger,.sc-checklist-day-color")){if(editing.startsWith("loop-edit:")&&document.activeElement instanceof HTMLElement&&menuRef.current?.contains(document.activeElement))document.activeElement.blur();setEditing(null);}};const key=(e:KeyboardEvent)=>{
    if(e.key!=="Escape"||document.querySelector(".floating-choice-menu:not(.sc-card-roster)"))return;
    if(roster){setRoster(null);setLoopMenuStage("main");}
    else if(loopMenuStage!=="main")setLoopMenuStage("main");
@@ -283,7 +287,7 @@ export default function SchedulingPage(){
   if(!fresh.length)return;
   fresh.forEach(s=>seededChecklistStudents.current.add(s.id));
   const defaults:{title:string;kind:PlanningKind}[]=[{title:"Goals",kind:"checklist"},{title:"Priorities",kind:"checklist"},{title:"Notes",kind:"notes"}];
-  setPlanningSections(old=>[...old,...fresh.flatMap(s=>defaults.map((entry,i):PlanningSection=>({...entry,id:"checklist-default:"+s.id+":"+i,view:"Checklist",parentId:s.id,color:"#babbac",notes:"",items:[]})))]);
+  setPlanningSections(old=>[...old,...fresh.flatMap(s=>defaults.map((entry,i):PlanningSection=>({...entry,id:"checklist-default:"+s.id+":"+i,view:"Checklist",parentId:s.id,color:checklistSectionNeutral,notes:"",items:[]})))]);
  },[view,plan.students]);
  function reorderStudents(source:string,target:string){
   setStudentOrder(old=>moveStudent(orderStudents(plan.students,old).map(s=>s.id),source,target));
@@ -582,13 +586,13 @@ export default function SchedulingPage(){
    {intentMenus(key,keys,members[0],row)}
   </>;
  }
- function weekdayCard(p:WeekdayPlacement,studentId:string,scope="main",sharedNames?:string[]){
+ function weekdayCard(p:WeekdayPlacement,studentId:string,scope="main",sharedNames?:string[],layout?:{grip:ReactNode;dragProps:LayoutDragProps;nudge:(delta:number)=>void}){
   const open=editing===scope+":"+p.id;
   const together=occurrenceIds(p).length>1;
   const teacherOverlap=conflictsVisible&&["daily","quick-day","quick"].includes(scope)&&teacherOverlapsFor(p.day,p.section).some(o=>o.first.placementIds.includes(p.id)||o.second.placementIds.includes(p.id));
   const crossLaneOverlap=conflictsVisible&&crossLaneReview?.scope===scope&&crossLaneReview.day===p.day&&crossLaneReview.section===p.section&&teacherOverlapsFor(p.day,p.section).some(o=>[...o.first.studentIds,...o.second.studentIds].includes(crossLaneReview.studentId)&&(o.first.placementIds.includes(p.id)||o.second.placementIds.includes(p.id)));
-  return <article className={"sc-tile"+(teacherOverlap?" is-teacher-overlap":"")+(crossLaneOverlap?" is-cross-lane-overlap":"")+(dropTarget===scope+":w:"+p.id?" sc-card-target":"")} style={tint(p.key)} key={p.id} draggable={!open} onDragStart={e=>startDrag(e,"weekday",p.id,sharedNames?occurrenceIds(p):undefined)} onDragEnd={endDrag} onDragOver={e=>targetOver(e,scope+":w:"+p.id,canDay(studentId))} onDrop={e=>dropDay(e,p.day,p.section,studentId,p.id)}>
-   <div className="sc-tile-top"><span className="sc-grip" title={sharedNames?"Drag to move together":"Drag to move"} aria-hidden="true">⠿</span><strong>{titleFor(p.key)}</strong><button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,scope+":"+p.id)}>⋯</button><button className="sc-remove" type="button" aria-label={"Remove "+titleFor(p.key)+(together?" for combined students":"")} title={together?"Remove for combined students":"Remove activity"} onClick={()=>{removeCard(p);setEditing(null);}}>×</button></div>
+  return <article className={"sc-tile"+(teacherOverlap?" is-teacher-overlap":"")+(crossLaneOverlap?" is-cross-lane-overlap":"")+(dropTarget===scope+":w:"+p.id?" sc-card-target":"")} style={tint(p.key)} key={p.id} draggable={!open} onDragStart={layout?.dragProps.onDragStart??(e=>startDrag(e,"weekday",p.id,sharedNames?occurrenceIds(p):undefined))} onDragEnd={layout?.dragProps.onDragEnd??endDrag} onDragOver={e=>targetOver(e,scope+":w:"+p.id,canDay(studentId))} onDrop={e=>dropDay(e,p.day,p.section,studentId,p.id)}>
+   <div className="sc-tile-top">{layout?.grip??<span className="sc-grip" title={sharedNames?"Drag to move together":"Drag to move"} aria-hidden="true">⠿</span>}<strong>{titleFor(p.key)}</strong><button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,scope+":"+p.id)}>⋯</button><button className="sc-remove" type="button" aria-label={"Remove "+titleFor(p.key)+(together?" for combined students":"")} title={together?"Remove for combined students":"Remove activity"} onClick={()=>{removeCard(p);setEditing(null);}}>×</button></div>
    <div className="sc-card-footer"><button type="button" className="sc-more sc-inline-pref" onClick={e=>showMenu(e,"card-time:"+scope+":"+p.id)} aria-label="Edit activity duration">{duration(p.key)} min</button>{sharedNames&&<span className="sc-daily-shared-names" title={sharedNames.join(", ")}>· {sharedNames.join(", ")}</span>}{cardPreferences(p.key,scope+":"+p.id)}</div>{editing==="card-time:"+scope+":"+p.id&&durationMenu(p.key)}
    {open&&!roster&&menu(loopMenuStage==="main"?<div className="sc-loop-action-menu sc-card-actions">
     {editStudents(p)}
@@ -598,8 +602,8 @@ export default function SchedulingPage(){
     <button className="sc-action-back" type="button" onClick={()=>setLoopMenuStage("main")}>‹ Move</button>{together&&<small>{sharedNames?"Moves apply to the combined students.":"Day and period changes apply to the combined students."}</small>}
     <select aria-label={"Day for "+titleFor(p.key)} value={p.day} onChange={e=>{const d=e.target.value;sharedNames?moveSharedDaily(occurrenceIds(p),d,p.section):moveCard(p,d,p.section);setEditing(null);}}>{weekdays.map(d=><option key={d}>{d}</option>)}</select>
     <button type="button" onClick={()=>{const section=p.section==="Morning"?"Afternoon":"Morning";sharedNames?moveSharedDaily(occurrenceIds(p),p.day,section):moveCard(p,p.day,section);setEditing(null);}}>{p.section==="Morning"?<Sunset size={15}/>:<Sun size={15}/>} Move to {p.section==="Morning"?"afternoon":"morning"}</button>
-    <button type="button" aria-label="Move earlier" onClick={()=>sharedNames?reorderSharedDaily(p,-1):setState(s=>reconcileDailySpacing(s,reorderWeekday(s,p.id,-1),[p.id],duration))}><ArrowUp size={14}/> Earlier</button>
-    <button type="button" aria-label="Move later" onClick={()=>sharedNames?reorderSharedDaily(p,1):setState(s=>reconcileDailySpacing(s,reorderWeekday(s,p.id,1),[p.id],duration))}><ArrowDown size={14}/> Later</button>
+    <button type="button" aria-label="Move earlier" onClick={()=>layout?layout.nudge(-1):sharedNames?reorderSharedDaily(p,-1):setState(s=>reconcileDailySpacing(s,reorderWeekday(s,p.id,-1),[p.id],duration))}><ArrowUp size={14}/> Earlier</button>
+    <button type="button" aria-label="Move later" onClick={()=>layout?layout.nudge(1):sharedNames?reorderSharedDaily(p,1):setState(s=>reconcileDailySpacing(s,reorderWeekday(s,p.id,1),[p.id],duration))}><ArrowDown size={14}/> Later</button>
    </div>)}
   </article>;
  }
@@ -1092,27 +1096,59 @@ export default function SchedulingPage(){
  function dayBoard(d:string){
   return <section key={d} id={"sc-day-"+d} className="sc-student-week"><h3 tabIndex={-1}>{d}</h3>{familyDailyBoard(d,shownStudents,"daily")}</section>;
  }
+ function checklistActivityScope(sid:string,d:string,section:string){return "activity:checklist:"+sid+":"+section+":"+d;}
+ function checklistLayoutControl(sid:string,studentName:string){
+  const layout=checklistLayouts[sid]??defaultChecklistLayout,key="planning-layout:"+sid;
+  const patch=(p:Partial<ChecklistLayout>)=>setChecklistLayouts(old=>({...old,[sid]:{...(old[sid]??defaultChecklistLayout),...p}}));
+  const changeColumns=(section:"Morning"|"Afternoon",value:1|2)=>{
+   patch({[section]:value});
+   setBoardLayouts(old=>Object.fromEntries(Object.entries(old).filter(([key])=>!key.startsWith("activity:checklist:"+sid+":"+section+":"))));
+  };
+  return <><button type="button" className="sc-more sc-checklist-layout-trigger" aria-label={"Checklist layout for "+studentName} aria-expanded={editing===key} title="Checklist layout" onClick={e=>showMenu(e,key)}><PanelLeft size={16} aria-hidden="true"/> Layout</button>
+   {editing===key&&menu(<div className="sc-inline-menu"><strong className="sc-popup-title">Checklist layout</strong>
+    <label>Planning sections<select value={layout.position} onChange={e=>patch({position:e.target.value as ChecklistLayout["position"]})}><option value="auto">Automatic</option><option value="right">On the right</option><option value="bottom">At the bottom</option></select></label>
+    <small>Sections move below the week on small screens.</small>
+    <label>Morning lesson columns<select value={layout.Morning} onChange={e=>changeColumns("Morning",Number(e.target.value) as 1|2)}><option value={1}>One column</option><option value={2}>Two columns</option></select></label>
+    <label>Afternoon work columns<select value={layout.Afternoon} onChange={e=>changeColumns("Afternoon",Number(e.target.value) as 1|2)}><option value={1}>One column</option><option value={2}>Two columns</option></select></label>
+    <small>Changing a column setting resets custom column arrangements for this student's period. Drag individual activities to arrange each day.</small>
+   </div>)}</>;
+ }
  function plannerSection(d:string,section:string,sid:string,agenda=false){
   const rows=dayRows(state,d,section,sid),valid=canDay(sid),target="planner:"+d+":"+section+":"+sid;
+  const activityScope=checklistActivityScope(sid,d,section),activityIds=rows.map(p=>p.id),layout=checklistLayouts[sid]??defaultChecklistLayout,columnCount=section==="Morning"?layout.Morning:layout.Afternoon;
+  const initial=initialActivityLayout(activityIds,columnCount);
+  const reorder=(id:string,next:ColumnLayout)=>{
+   const order=next.flatMap(row=>row.flatMap(col=>col.ids)),before=order[order.indexOf(id)+1];
+   setState(old=>reconcileDailySpacing(old,dropWeekday(old,id,d,section,sid,before),[id],duration));
+  };
+  const nudge=(id:string,delta:number)=>{
+   const full=reconcileActivityLayout(boardLayouts[activityScope],activityIds,initial),order=full.flatMap(row=>row.flatMap(col=>col.ids)),peer=order[order.indexOf(id)+delta];
+   if(!peer)return;
+   const next=moveColumnLayoutItem(full,id,{kind:"stack",anchor:peer,after:delta>0});
+   if(next!==full){setBoardLayouts(old=>({...old,[activityScope]:next}));reorder(id,next);}
+  };
   return <div key={target} className={"sc-planner-section"+(dragging&&valid?" sc-valid-zone":"")+(dropTarget===target?" sc-zone-target":"")} onDragOver={e=>targetOver(e,target,valid)} onDrop={e=>dropDay(e,d,section,sid)}>
    <div className="sc-planner-subtotal"><span>{section==="Afternoon"?(agenda?"Afternoon Work":"Afternoon work"):(agenda?"Morning":"Morning lessons")}</span><strong>{timeLabel(rows.reduce((n,p)=>n+duration(p.key),0))}</strong></div>
    {agenda&&hasLaneOrderConflict(d,section,sid)&&<div className="sc-quick-order-review">{orderReviewButton(d,section,true)}</div>}
    {agenda&&teacherOverlapNotice(d,section,[sid],true,"agenda")}
    {agenda&&trackingColumns&&<div className="sc-agenda-weeks" aria-hidden="true"><span>Activity</span>{Array.from({length:12},(_,i)=><span key={i}>{i+1}</span>)}</div>}
-   {rows.map(p=><div key={p.id}>{slot("planner:before:"+p.id,valid,e=>dropDay(e,d,section,sid,p.id))}<div className={"sc-planner-row"+(agenda&&trackingColumns?" sc-tracking-row":"")}>{weekdayCard(p,sid,agenda?"agenda":"planner")}{agenda&&trackingColumns&&Array.from({length:12},(_,i)=><span className="sc-print-check" key={i} aria-hidden="true"/>)}</div></div>)}
-   {slot("end:"+target,valid,e=>dropDay(e,d,section,sid))}
+   {agenda?rows.map(p=><div key={p.id}>{slot("planner:before:"+p.id,valid,e=>dropDay(e,d,section,sid,p.id))}<div className={"sc-planner-row"+(agenda&&trackingColumns?" sc-tracking-row":"")}>{weekdayCard(p,sid,agenda?"agenda":"planner")}{agenda&&trackingColumns&&Array.from({length:12},(_,i)=><span className="sc-print-check" key={i} aria-hidden="true"/>)}</div></div>):layoutBoard(activityScope,activityIds,activityIds,1,(id,grip,_control,dragProps)=>{
+    const p=rows.find(p=>p.id===id)!;
+    return <>{panelDrag?.sid!==activityScope&&slot("planner:before:"+id,valid,e=>dropDay(e,d,section,sid,id))}<div className="sc-planner-row">{weekdayCard(p,sid,"planner",undefined,{grip,dragProps,nudge:delta=>nudge(id,delta)})}</div></>;
+   },false,{initial,mode:boardLayouts[activityScope]?"custom":columnCount===2?"two":"one",start:(e,id)=>startDrag(e,"weekday",id),reorder})}
+   {(agenda||panelDrag?.sid!==activityScope)&&slot("end:"+target,valid,e=>dropDay(e,d,section,sid))}
    <button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day:d,section,studentId:sid});}}>+ Add activity</button>
   </div>;
  }
  function checklistDayHeading(day:string,sid:string){
   const color=checklistDayColors[day]??checklistDayPalette[Math.max(0,allDays.indexOf(day))%checklistDayPalette.length],key="day:checklist:"+sid+":"+day;
-  return <header className="sc-checklist-day-heading" style={{"--sc-day-color":color==="#7b8b7f"?"color-mix(in srgb,#7b8b7f 80%,#fbfbf9)":color,"--sc-day-ink":checklistDayInk(color)} as CSSProperties}><h4><button type="button" className="sc-checklist-day-color" title={"Change "+day+" color"} aria-label={"Change "+day+" color"} aria-expanded={editing===key} onClick={e=>showMenu(e,key)}><span>{day}</span><Pencil size={12} aria-hidden="true"/></button></h4>
+  return <header className="sc-checklist-day-heading" style={{"--sc-day-color":color==="#7b8b7f"?"color-mix(in srgb,#7b8b7f 80%,#fbfbf9)":color,"--sc-day-ink":checklistDayInk(color)} as CSSProperties}><h4><button type="button" className="sc-checklist-day-color" title={"Change "+day+" color"} aria-label={"Change "+day+" color"} aria-expanded={editing===key} onClick={e=>showMenu(e,key)}><span>{day}</span></button></h4>
    {editing===key&&menu(<div className="sc-inline-menu"><strong className="sc-popup-title">{day} color</strong>{loopPalette(color,next=>{setChecklistDayColors(old=>({...old,[day]:next}));setEditing(null);},true)}<button type="button" onClick={()=>{setChecklistDayColors(old=>{const next={...old};delete next[day];return next;});setEditing(null);}}>Restore default</button></div>)}
   </header>;
  }
  function plannerWeek(s:typeof shownStudents[number],agenda=false){
   const panels=agenda?[]:attachedPlanning("Checklist",s.id),panelIds=panels.map(p=>p.id),scope="checklist-planning:"+s.id;
-  return <section key={s.id} className={"sc-student-week sc-planner-sheet"+(agenda?"":" sc-checklist-sheet")}><h3>{s.displayName}</h3>{agenda&&<p className="sc-planner-meta">Term ____</p>}<div className={"sc-planner-layout"+(agenda?" sc-agenda-layout":" sc-weekly-sidebar-layout")+(panels.length?" sc-checklist-with-planning":"")}><div className="sc-planner-days">
+  return <section key={s.id} className={"sc-student-week sc-planner-sheet"+(agenda?"":" sc-checklist-sheet")}>{agenda?<h3>{s.displayName}</h3>:<div className="sc-checklist-student-heading"><h3>{s.displayName}</h3>{checklistLayoutControl(s.id,s.displayName)}</div>}{agenda&&<p className="sc-planner-meta">Term ____</p>}<div className={"sc-planner-layout"+(agenda?" sc-agenda-layout":" sc-weekly-sidebar-layout")+(panels.length?" sc-checklist-with-planning sc-checklist-position-"+(checklistLayouts[s.id]??defaultChecklistLayout).position:"")}><div className="sc-planner-days">
    {weekdays.map(d=><section key={d} className={"sc-planner-day"+(agenda?"":" sc-weekly-sidebar-day")}>{agenda?<header><h4>{d}</h4><button type="button" className="sc-look-button" onClick={e=>openQuickLook(e,{day:d,studentId:s.id})} aria-label="Quick look" title="Quick look"><Search size={14} aria-hidden="true"/></button></header>:checklistDayHeading(d,s.id)}{agenda?<div>{plannerSection(d,"Morning",s.id,true)}{plannerSection(d,"Afternoon",s.id,true)}</div>:<><div className="sc-weekly-morning">{plannerSection(d,"Morning",s.id)}</div><div className="sc-weekly-afternoon">{plannerSection(d,"Afternoon",s.id)}</div></>}</section>)}</div>
    {!agenda&&panels.length>0&&<aside className="sc-checklist-planning" aria-label={s.displayName+" planning sections"}>{layoutBoard(scope,panelIds,panelIds,3,(id,grip)=>planningPanel(panels.find(p=>p.id===id)!,scope,false,grip))}</aside>}
    </div>
@@ -1281,7 +1317,7 @@ export default function SchedulingPage(){
   </form>);
  }
  function createPlanningSection(){
-  return <><button type="button" className="sc-more sc-planning-create-trigger" aria-expanded={editing==="planning-create"} disabled={view==="Weekly Planner"&&!shownStudents.length} onClick={e=>{setPlanningDraft({title:"",kind:"notes",view:view==="Weekly Planner"?"Checklist":loopOrientation,parentId:view==="Weekly Planner"?shownStudents[0]?.id??null:loopOrientation==="Student"&&shownStudents.length===1?shownStudents[0].id:null,color:"#babbac"});setPlanningPaletteOpen(false);showMenu(e,"planning-create");}}>+ Section</button>{planningSectionForm()}</>;
+  return <><button type="button" className="sc-more sc-planning-create-trigger" aria-expanded={editing==="planning-create"} disabled={view==="Weekly Planner"&&!shownStudents.length} onClick={e=>{setPlanningDraft({title:"",kind:"notes",view:view==="Weekly Planner"?"Checklist":loopOrientation,parentId:view==="Weekly Planner"?shownStudents[0]?.id??null:loopOrientation==="Student"&&shownStudents.length===1?shownStudents[0].id:null,color:view==="Weekly Planner"?checklistSectionNeutral:"#babbac"});setPlanningPaletteOpen(false);showMenu(e,"planning-create");}}>+ Section</button>{planningSectionForm()}</>;
  }
  function planningEdit(section:PlanningSection){
   return <><button type="button" className="sc-more sc-planning-pencil" title="Edit section" aria-label={"Edit "+section.title} onClick={e=>{setPlanningDraft({title:section.title,kind:section.kind,view:section.view,parentId:planningRoot(section)?null:section.parentId,color:section.color});setPlanningPaletteOpen(false);showMenu(e,"planning-edit:"+section.id);}}><Pencil size={15}/></button>{planningSectionForm(section)}</>;
@@ -1306,7 +1342,7 @@ export default function SchedulingPage(){
    }
    setPlanningContentDraft(keepAdding?{sectionId:section.id,text:""}:null);
   };
-  return <section className={"sc-planning-panel"+(section.kind==="bullets"?" sc-planning-bullets":"")} style={{"--sc-planning-color":section.color} as CSSProperties}>
+  return <section className={"sc-planning-panel"+(section.kind==="bullets"?" sc-planning-bullets":"")+(section.view==="Checklist"&&section.color===checklistSectionNeutral?" sc-checklist-neutral":"")} style={{"--sc-planning-color":section.color} as CSSProperties}>
    {(!root||grip||control)&&<div className="sc-view-heading">{grip}{!root&&<><h3>{section.title}</h3>{section.view!=="Checklist"&&instructionAction(scope)}</>}{control}{!root&&planningEdit(section)}</div>}
    {!root&&panelScope&&instructions(scope)}
    {section.kind==="notes"?<>{draft?<form className="sc-planning-content-edit" onSubmit={e=>{e.preventDefault();updatePlanning(section.id,{notes:draft.text});setPlanningContentDraft(null);}}><textarea autoFocus rows={5} aria-label="Notes" placeholder="Write a goal, reminder or thought…" value={draft.text} onChange={e=>setPlanningContentDraft({...draft,text:e.target.value})}/><div><button type="button" onClick={()=>setPlanningContentDraft(null)}>Cancel</button><button type="submit">Save</button></div></form>:<>{section.notes&&<p className="sc-planning-note">{section.notes}</p>}<button type="button" className="sc-add-inline" onClick={()=>setPlanningContentDraft({sectionId:section.id,text:section.notes})}>{section.notes?"Edit notes":"+ Add notes"}</button></>}</>:<>
