@@ -399,3 +399,18 @@ assert.match(cssSource,/\.sc-activity-list-row \.sc-activity-actions \.sc-guidan
 assert.match(cssSource,/\.sc-activity-list-row \.sc-activity-actions \.sc-compact-combined>svg \{width:12px;height:12px/);
 assert.match(cssSource,/\.sc-loop-zone \.sc-activity-list-row\.sc-card-target,\s*\.sc-checklist-sheet \.sc-planner-row \.sc-activity-list-row\.sc-card-target \{box-shadow:0 -3px 0 var\(--sage\)\}/);
 assert.match(cssSource,/\.sc-loop-activity-list \.sc-drop-slot:not\(\.sc-slot-ready\):not\(\.sc-slot-active\)/);
+
+// The period filter is display-only; the Daily review renderer still uses its independent preview section.
+assert.match(pageSource,/useState<SchedulePeriodFilter>\("Both"\)/);
+assert.match(pageSource,/view!=="Loop"&&periodFilterControls\(\)/);
+assert.match(pageSource,/showMorning&&weekdays.map\(d=>daySection\(d,"Morning",s.id\)\)/);
+assert.match(pageSource,/showAfternoon&&plannerSection\(d,"Afternoon",s.id,true\)/);
+assert.match(pageSource,/showMorning&&<div className="sc-weekly-morning"/);
+assert.match(pageSource,/showAfternoon&&<div className="sc-weekly-afternoon"/);
+assert.match(pageSource,/<DailyBoard periodFilter=\{periodFilter\} mode=\{dailyDensity\}/);
+assert.match(boardSource,/props.periodFilter!=="Afternoon"&&period\("Morning"\)/);
+assert.match(boardSource,/props.periodFilter!=="Morning"&&<><div className="sc-section-divider"/);
+assert.match(pageSource,/className="sc-checklist-period-meta"/);
+assert.match(pageSource,/className="sc-more sc-loop-width-trigger" aria-label=\{"Checklist layout for "/);
+assert.match(cssSource,/\.sc-weekly-sidebar-day.sc-checklist-single-period \{grid-template-columns:38px minmax\(0,1fr\)\}/);
+assert.match(cssSource,/\.sc-desk-toggle\[aria-expanded=false\]:hover:not\(:disabled\),/);
