@@ -1352,3 +1352,28 @@
 @container sc-layout (max-width:420px) {
  .sc-layout-activities .sc-layout-row>.sc-layout-column {grid-column:1/-1!important}
 }
+
+/* Shared loop activity and custom planning text, not the larger section headings. */
+.sc-page {--sc-loop-body-size:11px;--sc-loop-body-weight:400}
+.sc-loop-zone .sc-tile-top strong,
+.sc-page .sc-planning-item-text,
+.sc-page .sc-planning-item-form input,
+.sc-page .sc-planning-note,
+.sc-page .sc-planning-content-edit textarea {
+ font-family:"DM Sans",sans-serif;font-size:var(--sc-loop-body-size);font-weight:var(--sc-loop-body-weight);color:var(--ink)
+}
+.sc-page .sc-planning-item-text {line-height:1.25}
+.sc-page .sc-planning-item-text.is-done {color:var(--muted)}
+.sc-page .sc-planning-note {line-height:1.5}
+.sc-planning-item input[type=checkbox] {width:13px;height:13px;margin:0;align-self:flex-start}
+/* Keep layout and edit controls together; time is part of the heading content. */
+.sc-layout-item>.sc-loop-zone>.sc-view-heading {flex-wrap:nowrap}
+.sc-loop-heading-main {display:flex;align-items:center;flex:1 1 0;min-width:0;flex-wrap:wrap;gap:5px}
+.sc-loop-zone .sc-loop-heading-main h3 {flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.sc-loop-heading-main .sc-loop-time-value {margin-left:auto}
+.sc-loop-heading-controls {display:flex;align-items:center;gap:5px;flex:none;margin-left:auto}
+.sc-page button.sc-loop-edit-trigger {display:inline-flex;align-items:center;justify-content:center;padding:5px;color:var(--muted)}
+.sc-page button.sc-loop-edit-trigger:hover:not(:disabled) {background:color-mix(in srgb,var(--ink) 7%,var(--surface));color:var(--ink)}
+/* The outer fixed popup owns all positioning, padding and scrolling. */
+.sc-floating-root .sc-loop-edit-fields {position:static;width:100%;max-width:none;max-height:none;overflow:visible;box-shadow:none;border:0;padding:0;margin:0}
+.sc-loop-edit-fields .sc-loop-palette {max-height:min(30vh,240px)}
