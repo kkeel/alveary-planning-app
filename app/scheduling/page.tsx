@@ -18,7 +18,7 @@ import CombinedRow from "./CombinedRow";
 import WeekdayQuickAdd from "./WeekdayQuickAdd";
 import {deskBatches,placementPattern,combinedOccurrenceIds,type Batch} from "./desk-groups.mjs";
 import {orderStudents,moveStudent} from "./student-order.mjs";
-import DailyBoard from "./DailyBoard";
+import DailyBoard, {type SchedulePeriodFilter} from "./DailyBoard";
 import DailyPrintPreview from "./DailyPrintPreview";
 import {Printer} from "lucide-react";
 import {laneOpenings,openingMoveTargets,openingSplitTargets,editBoundedOpenSpace,resetSpacing,reconcileDailySpacing,type OpenSpaceSource,type DailySpacing} from "./daily-spacing.mjs";
@@ -121,6 +121,8 @@ export default function SchedulingPage(){
   measure();const observer=new ResizeObserver(measure);observer.observe(toolbar);if(header)observer.observe(header);return()=>observer.disconnect();
  },[]);
  const [view,setView]=useState<View>("Weekly"),[student,setStudent]=useState("");
+ const [periodFilter,setPeriodFilter]=useState<SchedulePeriodFilter>("Both");
+ const showMorning=periodFilter!=="Afternoon",showAfternoon=periodFilter!=="Morning";
  const [enabledDays,setEnabledDays]=useState<string[]>(defaultWeekdays);
  const [hiddenDays,setHiddenDays]=useState<string[]>([]);
  const [desk,setDesk]=useState(true),[choices,setChoices]=useState<Record<string,string>>({}),[practice,setState]=useState(emptySchedule);
@@ -161,7 +163,7 @@ export default function SchedulingPage(){
  const supportsConflicts=view==="Weekly"||view==="Daily"||view==="Term Agenda";
  const conflictsVisible=supportsConflicts&&showConflicts;
  const [crossLaneReview,setCrossLaneReview]=useState<{scope:"main"|"agenda";day:string;section:string;studentId:string}|null>(null);
- useEffect(()=>{setCrossLaneReview(null);},[view,student,showConflicts]);
+ useEffect(()=>{setCrossLaneReview(null);},[view,student,showConflicts,periodFilter]);
  const [dismissedTeacherOverlaps,setDismissedTeacherOverlaps]=useState<Set<string>>(()=>new Set());
  type Card=WeekdayPlacement|LoopEntry;
  type Source={card:Card;activity:Activity;rowId:string};
@@ -885,23 +887,21 @@ export default function SchedulingPage(){
   const d=quickLook.day,week=quickLook.mode==="week",person=plan.students.find(s=>s.id===quickLook.studentId);
   const columns=weekdays.map(day=>({day,studentId:quickLook.studentId,title:day}));
   return <div className="sc-modal-shade" onClick={closeQuickLook}><section role="dialog" aria-modal="true" aria-label="Editable quick look" className="sc-quick-look" onClick={e=>e.stopPropagation()}>
-   <div className="sc-view-heading"><h2>{week?person?.displayName:d} · Quick look</h2><div className="sc-quick-look-actions">{!week&&dailyDensityControls()}<button ref={quickLookClose} type="button" aria-label="Close quick look" onClick={closeQuickLook}>×</button></div></div>
+   <div className="sc-view-heading"><h2>{week?person?.displayName:d} · Quick look</h2><div className="sc-quick-look-actions">{periodFilterControls()}{!week&&dailyDensityControls()}<button ref={quickLookClose} type="button" aria-label="Close quick look" onClick={closeQuickLook}>×</button></div></div>
    <p className="sc-preview">Edit placements here; changes appear immediately in the main schedule.</p>
    {dailyMoveNotice&&<div role="status" className="sc-daily-layout-note">{dailyMoveNotice} <button type="button" onClick={()=>setDailyMoveNotice("")}>Dismiss</button></div>}
    {!week?familyDailyBoard(d,orderedStudents,"quick-day"):<div className="sc-board-scroll"><div className="sc-board" style={{gridTemplateColumns:"repeat("+Math.max(1,columns.length)+",minmax(145px,1fr))",minWidth:Math.max(1,columns.length)*150}}>
     {columns.map(c=>columnHeading(c.title,c.day,c.studentId))}
-    {columns.map(c=>daySection(c.day,"Morning",c.studentId,"quick"))}
-    <div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>
-    {columns.map(c=>daySection(c.day,"Afternoon",c.studentId,"quick"))}
+    {showMorning&&columns.map(c=>daySection(c.day,"Morning",c.studentId,"quick"))}
+    {showAfternoon&&<><div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>{columns.map(c=>daySection(c.day,"Afternoon",c.studentId,"quick"))}</>}
    </div></div>}
   </section></div>;
  }
  function studentWeek(s:typeof shownStudents[number]){
   return <section key={s.id} className="sc-student-week"><h3>{s.displayName}</h3><div className="sc-board-scroll" ref={node=>{registerWeeklyScroll(s.id,node);}} onScroll={e=>syncWeeklyScroll(e.currentTarget)}><div className="sc-board" style={{gridTemplateColumns:"repeat("+weekdays.length+",minmax(var(--sc-column-min),1fr))",minWidth:"calc("+weekdays.length+" * var(--sc-column-min) + "+Math.max(0,weekdays.length-1)*6+"px)"}}>
    {weekdays.map(d=>columnHeading(d,d,s.id,<button type="button" className="sc-look-button" aria-label={"Quick look at "+d+" for "+s.displayName} title="Compare students on this day" onClick={e=>openQuickLook(e,{day:d,studentId:s.id})}><Search size={14} aria-hidden="true"/></button>))}
-   {weekdays.map(d=>daySection(d,"Morning",s.id))}
-   <div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>
-   {weekdays.map(d=>daySection(d,"Afternoon",s.id))}
+   {showMorning&&weekdays.map(d=>daySection(d,"Morning",s.id))}
+   {showAfternoon&&<><div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>{weekdays.map(d=>daySection(d,"Afternoon",s.id))}</>}
   </div></div></section>;
  }
  function gapKey(g:OpenSpaceSource){return g.id??JSON.stringify([g.day,g.section,g.studentId,g.beforePlacementId]);}
@@ -1084,7 +1084,7 @@ export default function SchedulingPage(){
  // Scope menu/drop identities so the covered main board cannot open duplicate popovers.
  function familyDailyBoard(d:string,students:typeof orderedStudents,scope:"daily"|"quick-day"){
   const batches=[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,state));
-  return <DailyBoard mode={dailyDensity} day={d} students={students} rows={state.weekday} batches={batches} spacing={state.dailySpacing}
+  return <DailyBoard periodFilter={periodFilter} mode={dailyDensity} day={d} students={students} rows={state.weekday} batches={batches} spacing={state.dailySpacing}
    duration={duration} timeLabel={timeLabel} tint={tint}
    heading={s=>columnHeading(s.displayName,d,s.id,scope==="daily"?<button type="button" className="sc-look-button" title="Edit this student’s week" aria-label={"Quick look at "+s.displayName+"’s week"} onClick={e=>openQuickLook(e,{day:d,studentId:s.id,mode:"week"})}><Search size={14} aria-hidden="true"/></button>:undefined)}
    card={(p,sid,names)=>weekdayCard(p,sid,scope,names)}
@@ -1098,6 +1098,9 @@ export default function SchedulingPage(){
    gapControl={g=>gapControl(g,scope)} spacingControls={(section,sid,unresolved)=>spacingControls(d,section,sid,unresolved,scope)}
   />;
  }
+ function periodFilterControls(){
+  return <div className="sc-tabs sc-view-switch sc-period-switch" role="group" aria-label="Visible schedule periods">{(["Both","Morning","Afternoon"] as const).map(value=><button key={value} type="button" aria-pressed={periodFilter===value} title={value==="Both"?"Show morning and afternoon":"Show "+value.toLowerCase()+" only"} onClick={()=>{setEditing(null);setPeriodFilter(value);}}>{value==="Morning"?<Sun size={14} aria-hidden="true"/>:value==="Afternoon"?<Sunset size={14} aria-hidden="true"/>:null}{value}</button>)}</div>;
+ }
  function dailyDensityControls(){return <div className="sc-tabs sc-view-switch" role="group" aria-label="Daily card sizing">{(["compact","expanded"] as const).map(v=><button key={v} type="button" aria-pressed={dailyDensity===v} onClick={()=>setDailyDensity(v)} title={v==="compact"?"Compact alignment with minimum spacing":"Relative duration sizing throughout the day"}>{v==="compact"?<AlignJustify size={14} aria-hidden="true"/>:<ListTree size={14} aria-hidden="true"/>}{v==="compact"?"Compact":"Expanded"}</button>)}</div>;}
  function dayBoard(d:string){
   return <section key={d} id={"sc-day-"+d} className="sc-student-week"><h3 tabIndex={-1}>{d}</h3>{familyDailyBoard(d,shownStudents,"daily")}</section>;
@@ -1106,7 +1109,7 @@ export default function SchedulingPage(){
  function checklistLayoutControl(sid:string,studentName:string){
   const layout=checklistLayouts[sid]??defaultChecklistLayout,key="planning-layout:"+sid;
   const options:{value:ChecklistLayout["position"];label:string}[]=[{value:"auto",label:"Automatic"},{value:"right",label:"Right"},{value:"bottom",label:"Bottom"}];
-  return <><button type="button" className="sc-more sc-checklist-layout-trigger" aria-label={"Checklist layout for "+studentName} aria-expanded={editing===key} title="Checklist layout" onClick={e=>showMenu(e,key)}><PanelLeft size={16} aria-hidden="true"/> Layout</button>
+  return <><button type="button" className="sc-more sc-loop-width-trigger" aria-label={"Checklist layout for "+studentName} aria-expanded={editing===key} title="Checklist layout" onClick={e=>showMenu(e,key)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M14 5v14"/></svg></button>
    {editing===key&&menu(<div className="sc-inline-menu sc-checklist-layout-menu"><strong className="sc-popup-title">Planning sections</strong>
     {options.map(({value,label})=><button type="button" key={value} aria-pressed={layout.position===value} title={value==="auto"?"Right when space allows; bottom on small screens":undefined} onClick={()=>{setChecklistLayouts(old=>({...old,[sid]:{position:value}}));setEditing(null);}}>
      <span className="sc-checklist-layout-sample" aria-hidden="true">{(value==="auto"?["right","bottom"]:[value]).map((position)=><svg key={position} viewBox="0 0 32 18" fill="none" stroke="currentColor"><rect x="1" y="1" width="30" height="16" rx="1.5" opacity=".45"/>{position==="right"?<><rect x="22" y="3" width="7" height="12" rx="1" fill="currentColor" stroke="none"/><path d="M4 5h15M4 9h15M4 13h15" opacity=".4"/></>:<><rect x="3" y="11" width="26" height="4" rx="1" fill="currentColor" stroke="none"/><path d="M4 4h24M4 7h24" opacity=".4"/></>}</svg>)}</span>{label}
@@ -1128,7 +1131,7 @@ export default function SchedulingPage(){
    if(next!==full){setBoardLayouts(old=>({...old,[activityScope]:next}));reorder(id,next);}
   };
   return <div key={target} className={"sc-planner-section"+(dragging&&valid?" sc-valid-zone":"")+(dropTarget===target?" sc-zone-target":"")} onDragOver={e=>targetOver(e,target,valid)} onDrop={e=>dropDay(e,d,section,sid)}>
-   <div className="sc-planner-subtotal"><span>{section==="Afternoon"?(agenda?"Afternoon Work":"Afternoon work"):(agenda?"Morning":"Morning lessons")}</span><strong>{timeLabel(rows.reduce((n,p)=>n+duration(p.key),0))}</strong></div>
+   {agenda?<div className="sc-planner-subtotal"><span>{section==="Afternoon"?"Afternoon Work":"Morning"}</span><strong>{timeLabel(rows.reduce((n,p)=>n+duration(p.key),0))}</strong></div>:<div className="sc-checklist-period-meta" title={section==="Afternoon"?"Afternoon work":"Morning lessons"}>{section==="Afternoon"?<Sunset size={13} aria-hidden="true"/>:<Sun size={13} aria-hidden="true"/>}<span className="sr-only">{section==="Afternoon"?"Afternoon work: ":"Morning lessons: "}</span><strong>{timeLabel(rows.reduce((n,p)=>n+duration(p.key),0))}</strong></div>}
    {agenda&&hasLaneOrderConflict(d,section,sid)&&<div className="sc-quick-order-review">{orderReviewButton(d,section,true)}</div>}
    {agenda&&teacherOverlapNotice(d,section,[sid],true,"agenda")}
    {agenda&&trackingColumns&&<div className="sc-agenda-weeks" aria-hidden="true"><span>Activity</span>{Array.from({length:12},(_,i)=><span key={i}>{i+1}</span>)}</div>}
@@ -1149,7 +1152,7 @@ export default function SchedulingPage(){
  function plannerWeek(s:typeof shownStudents[number],agenda=false){
   const panels=agenda?[]:attachedPlanning("Checklist",s.id),panelIds=panels.map(p=>p.id),scope="checklist-planning:"+s.id;
   return <section key={s.id} className={"sc-student-week sc-planner-sheet"+(agenda?"":" sc-checklist-sheet")}>{agenda?<h3>{s.displayName}</h3>:<div className="sc-checklist-student-heading"><h3>{s.displayName}</h3>{checklistLayoutControl(s.id,s.displayName)}</div>}{agenda&&<p className="sc-planner-meta">Term ____</p>}<div className={"sc-planner-layout"+(agenda?" sc-agenda-layout":" sc-weekly-sidebar-layout")+(panels.length?" sc-checklist-with-planning sc-checklist-position-"+(checklistLayouts[s.id]??defaultChecklistLayout).position:"")}><div className="sc-planner-days">
-   {weekdays.map(d=><section key={d} className={"sc-planner-day"+(agenda?"":" sc-weekly-sidebar-day")}>{agenda?<header><h4>{d}</h4><button type="button" className="sc-look-button" onClick={e=>openQuickLook(e,{day:d,studentId:s.id})} aria-label="Quick look" title="Quick look"><Search size={14} aria-hidden="true"/></button></header>:checklistDayHeading(d,s.id)}{agenda?<div>{plannerSection(d,"Morning",s.id,true)}{plannerSection(d,"Afternoon",s.id,true)}</div>:<><div className="sc-weekly-morning">{plannerSection(d,"Morning",s.id)}</div><div className="sc-weekly-afternoon">{plannerSection(d,"Afternoon",s.id)}</div></>}</section>)}</div>
+   {weekdays.map(d=><section key={d} className={"sc-planner-day"+(agenda?"":" sc-weekly-sidebar-day"+(periodFilter==="Both"?"":" sc-checklist-single-period"))}>{agenda?<header><h4>{d}</h4><button type="button" className="sc-look-button" onClick={e=>openQuickLook(e,{day:d,studentId:s.id})} aria-label="Quick look" title="Quick look"><Search size={14} aria-hidden="true"/></button></header>:checklistDayHeading(d,s.id)}{agenda?<div>{showMorning&&plannerSection(d,"Morning",s.id,true)}{showAfternoon&&plannerSection(d,"Afternoon",s.id,true)}</div>:<>{showMorning&&<div className="sc-weekly-morning">{plannerSection(d,"Morning",s.id)}</div>}{showAfternoon&&<div className="sc-weekly-afternoon">{plannerSection(d,"Afternoon",s.id)}</div>}</>}</section>)}</div>
    {!agenda&&panels.length>0&&<aside className="sc-checklist-planning" aria-label={s.displayName+" planning sections"}>{layoutBoard(scope,panelIds,panelIds,3,(id,grip)=>planningPanel(panels.find(p=>p.id===id)!,scope,false,grip))}</aside>}
    </div>
   </section>;
@@ -1412,6 +1415,7 @@ export default function SchedulingPage(){
   <div ref={toolbarRef} className="sc-toolbar">
    <div className="sc-format-select"><details ref={formatMenuRef} className="sc-format-menu"><summary aria-label="Choose scheduling format"><FormatIcon value={view}/><span>{formats.find(f=>f.value===view)?.label}</span><span className="sc-chevron" aria-hidden="true"/></summary><div className="sc-format-options">{formats.map(f=><button key={f.value} type="button" aria-pressed={view===f.value} onClick={e=>{setEditing(null);setView(f.value);e.currentTarget.closest("details")?.removeAttribute("open");formatMenuRef.current?.querySelector("summary")?.focus();}}><FormatIcon value={f.value}/><span>{f.label}<small>{f.description}</small></span>{view===f.value&&<span aria-hidden="true">✓</span>}</button>)}</div></details></div>
    <button type="button" className="sc-desk-toggle" aria-expanded={desk} aria-controls="sc-scheduling-desk" title={desk?"Hide Scheduling Desk":"Show Scheduling Desk"} onClick={()=>setDesk(v=>!v)}><PanelLeft size={15} aria-hidden="true"/> Scheduling Desk</button>
+   {view!=="Loop"&&periodFilterControls()}
    {view==="Daily"&&dailyDensityControls()}
    {view==="Loop"&&<div className="sc-tabs sc-view-switch" role="group" aria-label="Loop organization">{(["Student","Loop"] as const).map(v=><button key={v} type="button" aria-pressed={loopOrientation===v} onClick={()=>setLoopOrientation(v)}>By {v.toLowerCase()}</button>)}</div>}
    {view==="Loop"&&createLoopForm()}
@@ -1420,7 +1424,7 @@ export default function SchedulingPage(){
    <TriangleAlert size={15} aria-hidden="true"/>
    <button type="button" aria-pressed={reviewOnly} onClick={()=>{
     if(!reviewOnly){
-     setDesk(true);setStudent("");setDeskClosed([]);
+     setDesk(true);setStudent("");setDeskClosed([]);setPeriodFilter("Both");
      if(view==="Loop"&&hasDayConflict)setView("Weekly");
      requestAnimationFrame(()=>{
       const list=document.querySelector(".sc-desk-list");
