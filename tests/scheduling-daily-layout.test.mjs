@@ -315,7 +315,8 @@ assert.deepEqual(customActivities,[[{width:3,ids:["a","c"]},{width:3,ids:["d","b
 assert.deepEqual(reconcileActivityLayout(customActivities,["a","c","d","new","b","e"],[]),[[{width:3,ids:["a","c"]},{width:3,ids:["d","new","b","e"]}]]);
 assert.deepEqual(reconcileActivityLayout(customActivities,["a","c","d","e"],[]),[[{width:3,ids:["a","c"]},{width:3,ids:["d","e"]}]]);
 assert.match(pageSource,/layoutBoard\(activityScope,activityIds,activityIds/);
-assert.match(pageSource,/sc-loop-checks-below/);
+assert.doesNotMatch(pageSource,/sc-loop-checks-below/);
+assert.doesNotMatch(cssSource,/sc-loop-checks-below/);
 assert.match(pageSource,/new ResizeObserver\(measure\)/);
 
 assert.deepEqual(fitLoopEditor({top:100,bottom:125,right:600},1000,800,400),{width:250,left:350,top:129});
@@ -426,3 +427,14 @@ assert.equal((pageSource.match(/onClick=\{\(\)=>setLoopMenuStage\("guidance"\)\}
 assert.match(pageSource,/cardAnchor.current=e.currentTarget.closest\("\.sc-tile-top,\.sc-activity-actions"\)/);
 assert.match(pageSource,/else if\(loopMenuStage!=="main"\)setLoopMenuStage\("main"\)/);
 assert.match(pageSource,/nested\?<button type="button" className="sc-action-back" onClick=\{onDone\}>‹ Guidance/);
+
+// Measure true lesson content before stacking display columns, without changing saved spans.
+assert.match(pageSource,/function ResponsiveActivityRow\(/);
+assert.match(pageSource,/line.classList.add\("sc-loop-line-measuring"\)/);
+assert.match(pageSource,/return needed>available\+0.5/);
+assert.match(pageSource,/setStacked\(needsStack\)/);
+assert.match(pageSource,/<ResponsiveActivityRow enabled=\{!!activity\?\.start&&row.length>1\}/);
+assert.match(cssSource,/\.sc-layout-row\.sc-layout-content-stacked>\.sc-layout-column \{grid-column:1\/-1!important\}/);
+assert.match(cssSource,/\.sc-activity-list-row \.sc-loop-line strong \{white-space:normal;overflow-wrap:anywhere/);
+assert.match(cssSource,/\.sc-loop-checks input \{flex:none\}/);
+assert.match(pageSource,/updateCardIntent\(keys,\{guidance:g===recommendedGuidance\(found.r.teacher\)\?null:g\}\);cardAnchor.current\?\.focus\(\{preventScroll:true\}\);setEditing\(null\)/);
