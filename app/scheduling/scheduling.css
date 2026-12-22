@@ -1193,15 +1193,18 @@
 /* Loop planner polish: keep content and its controls together. */
 .sc-toolbar-right {display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
 /* Match the quiet white action buttons on Course List and other planning pages. */
+.sc-page .sc-toolbar button.sc-desk-toggle,
 .sc-page .sc-toolbar button.sc-loop-create-trigger,
 .sc-page .sc-toolbar button.sc-planning-create-trigger {
  min-height:35px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
  color:#4d5a50;background:#fff;border:1px solid #d8ddd1;border-radius:3px;
  padding:7px 10px;font-size:12px;font-weight:500;line-height:1.2;white-space:nowrap
 }
+.sc-page .sc-toolbar button.sc-desk-toggle[aria-expanded=false]:hover:not(:disabled),
 .sc-page .sc-toolbar button.sc-loop-create-trigger:hover:not(:disabled),
 .sc-page .sc-toolbar button.sc-planning-create-trigger:hover:not(:disabled),
 .sc-page .sc-toolbar .sc-toolbar-right > button:hover:not(:disabled) {border-color:#9eae9b;background:#f6f8f4;color:#4d5a50}
+.sc-page .sc-toolbar button.sc-desk-toggle:focus-visible,
 .sc-page .sc-toolbar button.sc-loop-create-trigger:focus-visible,
 .sc-page .sc-toolbar button.sc-planning-create-trigger:focus-visible,
 .sc-page .sc-toolbar .sc-toolbar-right > button:focus-visible {outline:2px solid #596e5e;outline-offset:2px}
@@ -1381,9 +1384,9 @@
 .sc-loop-edit-fields .sc-loop-palette {max-height:min(30vh,240px)}
 
 /* A fixed-location toolbar toggle replaces the floating, conditional desk link. */
-.sc-page button.sc-desk-toggle {display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;white-space:nowrap;color:var(--sage);font-weight:500}
+.sc-page button.sc-desk-toggle {gap:6px;flex:none}
 .sc-page button.sc-desk-toggle[aria-expanded=true] {background:#e5e8e5;border-color:#9da89f;color:#596e5e}
-.sc-page button.sc-desk-toggle:hover:not(:disabled) {background:#dee1d2;border-color:#9da89f;color:#262b26}
+.sc-page button.sc-desk-toggle[aria-expanded=true]:hover:not(:disabled) {background:#d2d6d2;border-color:#9da89f;color:#596e5e}
 /* Checklist items share the existing activity-column layout and quiet grips. */
 .sc-planning-checklist {min-width:0}
 .sc-planning-item .sc-panel-grip {padding:0 1px;align-self:flex-start}
@@ -1396,8 +1399,9 @@
 .sc-checklist-sheet>h3 {margin-bottom:16px}
 .sc-checklist-sheet .sc-weekly-sidebar-layout {grid-template-columns:minmax(0,1fr);align-items:start}
 .sc-checklist-sheet .sc-planner-days {container:checklist-days / inline-size}
-.sc-checklist-sheet .sc-weekly-sidebar-day .sc-planner-subtotal>span {position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;font-weight:500}
-.sc-checklist-sheet .sc-planner-subtotal {background:transparent;padding:4px 3px;border-bottom:1px solid var(--line);border-radius:0;color:var(--sage);font-size:var(--sc-loop-body-size)}
+.sc-checklist-period-meta {display:flex;align-items:center;justify-content:flex-end;gap:4px;color:var(--sage);font-size:var(--sc-loop-body-size);line-height:1.2;padding:0 3px;min-height:14px}
+.sc-checklist-period-meta strong {font-weight:500;font-variant-numeric:tabular-nums;color:var(--muted)}
+.sc-checklist-period-meta svg {flex:none}
 .sc-checklist-planning {min-width:0}
 .sc-checklist-planning .sc-planning-panel {min-height:104px}
 .sc-planning-bullet {flex:none;width:13px;text-align:center;line-height:1.25;color:var(--ink);font-size:var(--sc-loop-body-size)}
@@ -1442,7 +1446,7 @@
 .sc-checklist-sheet .sc-planning-panel.sc-checklist-neutral {border-color:var(--line)}
 .sc-checklist-student-heading {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
 .sc-checklist-student-heading h3 {font-family:var(--font-plantin),Georgia,serif;font-size:26px;line-height:1.25;font-weight:400;color:var(--ink);margin:0;min-width:0;padding-left:10px;border-left:3px solid var(--sage)}
-.sc-page button.sc-checklist-layout-trigger {display:inline-flex;align-items:center;gap:6px;color:var(--sage);flex:none}
+
 @container checklist-sheet (min-width:850px) {
  .sc-checklist-sheet .sc-checklist-with-planning.sc-checklist-position-right {grid-template-columns:minmax(0,2.3fr) minmax(0,1fr)}
 }
@@ -1482,3 +1486,10 @@
 .sc-checklist-layout-sample {width:48px;display:inline-flex;gap:2px;align-items:center;color:var(--sage);flex:none}
 .sc-checklist-layout-sample svg {width:23px;height:15px;display:block}
 .sc-checklist-layout-menu>button {gap:8px}
+
+/* The visible period fills the day without changing saved activity column widths. */
+.sc-checklist-sheet .sc-weekly-sidebar-day.sc-checklist-single-period {grid-template-columns:38px minmax(0,1fr)}
+.sc-checklist-sheet .sc-weekly-sidebar-day.sc-checklist-single-period>div.sc-weekly-afternoon {border-left:0;border-top:0}
+@container checklist-days (max-width:540px) {
+ .sc-checklist-sheet .sc-weekly-sidebar-day.sc-checklist-single-period {grid-template-columns:minmax(0,1fr)}
+}
