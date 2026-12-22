@@ -55,3 +55,11 @@ export function reorderLoopSections(ids:string[],from:string,to:string,after?:bo
 
 export function packSectionRows(ids:string[],widths:Record<string,number>,rowStarts:string[],compact?:boolean):string[][];
 export function moveSectionToRow(rows:string[][],widths:Record<string,number>,from:string,row:number,pos:number,newRow?:boolean,compact?:boolean):string[][];
+
+export type LayoutColumn={width:number;ids:string[]};
+export type ColumnLayout=LayoutColumn[][];
+export type ColumnLayoutTarget={kind:"row"|"column"|"stack";anchor:string;after:boolean};
+export function reconcileColumnLayout(saved:ColumnLayout|undefined,ids:string[],defaultColumns?:number):ColumnLayout;
+export function projectColumnLayout(rows:ColumnLayout,visible:string[]):ColumnLayout;
+export function moveColumnLayoutItem(rows:ColumnLayout,from:string,target:ColumnLayoutTarget):ColumnLayout;
+export function resizeLayoutColumn(rows:ColumnLayout,id:string,width:number):ColumnLayout;

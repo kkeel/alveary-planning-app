@@ -197,3 +197,67 @@ export function moveSectionToRow(rows,widths,from,row,pos,newRow=false,compact=f
  else next[row].splice(pos-(origin===row&&rows[row].indexOf(from)<pos?1:0),0,from);
  return next.filter(r=>r.length);
 }
+
+/** Layout-only rows of independent, ordered column stacks. Widths use six tracks. */
+const validLayoutWidths=[2,3,4,6];
+const equalColumnWidth=count=>count===3?2:count===2?3:6;
+const cloneLayout=rows=>rows.map(row=>row.map(col=>({width:col.width,ids:[...col.ids]})));
+const locateLayout=(rows,id)=>{for(let r=0;r<rows.length;r++)for(let c=0;c<rows[r].length;c++){const i=rows[r][c].ids.indexOf(id);if(i>=0)return {r,c,i};}return null;};
+const cleanLayout=rows=>rows.map(row=>row.filter(col=>col.ids.length)).filter(row=>row.length);
+const fillRow=row=>row.forEach(col=>{col.width=equalColumnWidth(row.length);});
+export function reconcileColumnLayout(saved,ids,defaultColumns=1){
+ const seen=new Set(),rows=[];
+ for(const row of saved??[]){
+  const next=[];
+  for(const col of row){const members=col.ids.filter(id=>ids.includes(id)&&!seen.has(id)&&(seen.add(id),true));if(members.length)next.push({width:col.width,ids:members});}
+  if(next.length){if(next.length!==row.length)fillRow(next);rows.push(next);}
+ }
+ const missing=ids.filter(id=>!seen.has(id));
+ if(!saved?.length){for(let i=0;i<missing.length;i+=defaultColumns){const group=missing.slice(i,i+defaultColumns);rows.push(group.map(id=>({width:equalColumnWidth(group.length),ids:[id]})));}}
+ else for(const id of missing)rows.push([{width:6,ids:[id]}]);
+ return rows;
+}
+export function projectColumnLayout(rows,visible){
+ const set=new Set(visible);
+ return rows.map(row=>row.map(col=>({...col,ids:col.ids.filter(id=>set.has(id))})).filter(col=>col.ids.length)).filter(row=>row.length);
+}
+/** An anchor is an item ID, not a visual index, so hidden siblings remain intact. */
+export function moveColumnLayoutItem(rows,from,target){
+ if(from===target.anchor)return rows;
+ const origin=locateLayout(rows,from),dest=locateLayout(rows,target.anchor);
+ if(!origin||!dest)return rows;
+ if(target.kind==="column"&&rows[dest.r].length-(origin.r===dest.r&&rows[origin.r][origin.c].ids.length===1?1:0)>=3)return rows;
+ const next=cloneLayout(rows),sourceRow=next[origin.r],source=sourceRow[origin.c],destinationRow=next[dest.r],destination=destinationRow[dest.c];
+ source.ids.splice(origin.i,1);
+ if(!source.ids.length){sourceRow.splice(origin.c,1);if(sourceRow!==destinationRow||target.kind!=="column")fillRow(sourceRow);}
+ if(target.kind==="stack"){
+  const index=destination.ids.indexOf(target.anchor);
+  destination.ids.splice(index+(target.after?1:0),0,from);
+ }else if(target.kind==="row"){
+  next.splice(next.indexOf(destinationRow)+(target.after?1:0),0,[{width:6,ids:[from]}]);
+ }else{
+  const index=destinationRow.indexOf(destination);
+  const newCol={width:3,ids:[from]};
+  destinationRow.splice(index+(target.after?1:0),0,newCol);
+  if(destinationRow.length===2){
+   const existing=destination.width;
+   destination.width=existing===2||existing===4?existing:3;
+   newCol.width=6-destination.width;
+  }else fillRow(destinationRow);
+ }
+ const result=cleanLayout(next);
+ return JSON.stringify(result)===JSON.stringify(rows)?rows:result;
+}
+export function resizeLayoutColumn(rows,id,width){
+ if(!validLayoutWidths.includes(width))return rows;
+ const at=locateLayout(rows,id);if(!at)return rows;
+ const next=cloneLayout(rows),row=next[at.r],col=row[at.c];
+ if(col.width===width)return rows;
+ if(row.length===1){col.width=width;return next;}
+ if(row.length===2&&width!==6){col.width=width;row[1-at.c].width=6-width;return next;}
+ // A wide column cannot share a three-column row. Give it its own row,
+ // keeping its entire stack and the other columns intact.
+ row.splice(at.c,1);fillRow(row);col.width=width;
+ next.splice(at.r+(at.c===0?0:1),0,[col]);
+ return next;
+}
