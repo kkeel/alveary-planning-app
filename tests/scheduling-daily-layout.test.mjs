@@ -358,3 +358,13 @@ assert.doesNotMatch(pageSource,/Term ____ · Week ____/);
 assert.doesNotMatch(pageSource,/sc-weekly-column-labels/);
 assert.match(cssSource,/@container checklist-sheet \(min-width:1100px\)/);
 assert.match(cssSource,/@container checklist-days \(max-width:540px\)/);
+
+assert.match(pageSource,/section.kind!=="bullets"&&grip/);
+assert.match(pageSource,/section.kind==="bullets"\?dragProps:\{\}/);
+assert.match(cssSource,/sc-planning-bullets \.sc-planning-item \{border-bottom:0;padding:2px 0/);
+assert.match(pageSource,/layoutBoard\(scope,panelIds,panelIds,3,\(id,grip\)=>planningPanel/);
+assert.match(pageSource,/section.view!=="Checklist"&&instructionAction\(scope\)/);
+assert.match(pageSource,/draft.view==="Checklist"&&draft.instructions!==undefined/);
+assert.match(pageSource,/agenda\?<header>.*:checklistDayHeading\(d,s.id\)/);
+assert.match(pageSource,/setChecklistDayColors\(old=>\(\{\.\.\.old,\[day\]:next\}\)\)/);
+assert.match(cssSource,/writing-mode:vertical-rl;transform:rotate\(180deg\)/);

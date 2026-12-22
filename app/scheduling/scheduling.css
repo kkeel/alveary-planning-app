@@ -1410,3 +1410,34 @@
  .sc-checklist-sheet .sc-weekly-sidebar-day>header h4 {margin:0}
  .sc-checklist-sheet .sc-weekly-sidebar-day>div.sc-weekly-afternoon {border-left:0;border-top:1px solid var(--line)}
 }
+
+/* Compact bullet lists keep the text itself draggable, without row furniture. */
+.sc-planning-bullets .sc-planning-item {border-bottom:0;padding:2px 0;gap:4px;align-items:baseline}
+.sc-planning-bullets>.sc-planning-checklist .sc-layout-activities .sc-layout-rows,
+.sc-planning-bullets>.sc-planning-checklist .sc-layout-activities .sc-layout-row-wrap {gap:0}
+.sc-planning-bullets .sc-planning-item-text[draggable=true] {cursor:grab}
+.sc-planning-bullets .sc-planning-item-text[draggable=true]:active {cursor:grabbing}
+.sc-planning-bullets .sc-planning-bullet {width:9px}
+
+/* Checklist day rails: contrast-aware colors, with a direct color edit action. */
+.sc-checklist-sheet .sc-weekly-sidebar-day {grid-template-columns:38px minmax(0,2fr) minmax(0,1fr);min-height:102px}
+.sc-checklist-sheet .sc-weekly-sidebar-day>header.sc-checklist-day-heading {display:flex;align-items:stretch;padding:0;background:var(--sc-day-color);color:var(--sc-day-ink);border-radius:3px 0 0 3px;border:0}
+.sc-checklist-day-heading h4 {flex:1;display:flex;min-width:0}
+.sc-checklist-sheet .sc-weekly-sidebar-day>header.sc-checklist-day-heading h4 {margin:0;color:inherit}
+.sc-page button.sc-checklist-day-color {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;flex:1;min-width:0;width:100%;border:0;background:transparent;color:var(--sc-day-ink);padding:6px 3px;font:inherit;border-radius:3px}
+.sc-checklist-day-color>span {writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
+.sc-page button.sc-checklist-day-color:hover:not(:disabled) {background:transparent;color:var(--sc-day-ink)}
+.sc-checklist-day-color:hover>span {text-decoration:underline}
+.sc-checklist-day-color>svg {opacity:.7;flex:none}
+.sc-page button.sc-checklist-day-color:focus-visible {outline:2px solid var(--sc-day-ink);outline-offset:-3px}
+@container checklist-sheet (min-width:1100px) {
+ .sc-checklist-planning>.sc-layout-board>.sc-layout-rows>.sc-layout-row-wrap>.sc-layout-row>.sc-layout-column {grid-column:1/-1!important}
+ .sc-checklist-planning>.sc-layout-board>.sc-layout-rows>.sc-layout-row-wrap>.sc-layout-row>.sc-layout-column>.sc-layout-side-leading,
+ .sc-checklist-planning>.sc-layout-board>.sc-layout-rows>.sc-layout-row-wrap>.sc-layout-row>.sc-layout-column>.sc-layout-side-trailing {display:none}
+}
+@container checklist-days (max-width:540px) {
+ .sc-checklist-sheet .sc-weekly-sidebar-day {grid-template-columns:minmax(0,1fr);min-height:0}
+ .sc-checklist-sheet .sc-weekly-sidebar-day>header.sc-checklist-day-heading {border-radius:3px 3px 0 0}
+ .sc-page button.sc-checklist-day-color {flex-direction:row;justify-content:space-between;padding:8px 10px}
+ .sc-checklist-day-color>span {writing-mode:horizontal-tb;transform:none}
+}
