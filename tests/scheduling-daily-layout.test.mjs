@@ -504,10 +504,10 @@ assert.match(cssSource,/@media print \{ \.sc-planner-meta \{display:block\} \}/)
 
 // Agenda shares compact lesson rows without a redundant single-day checkbox.
 assert.match(pageSource,/\{scope!=="agenda"&&<div className="sc-loop-checks"/);
-assert.match(pageSource,/function agendaWeekGroups\(labels=false\)/);
+assert.match(pageSource,/function agendaWeekGroups\(labels=false,lessonTitle=""\)/);
 assert.match(pageSource,/length:3.*length:4/);
 assert.match(pageSource,/className="sc-agenda-day-heading".*agendaWeekGroups\(true\)/);
-assert.match(pageSource,/className="sc-planner-row sc-tracking-row">\{weekdayCard\(p,sid,"agenda"\)\}\{agendaWeekGroups\(\)\}/);
+assert.match(pageSource,/className="sc-planner-row sc-tracking-row">\{weekdayCard\(p,sid,"agenda"\)\}\{agendaWeekGroups\(false,titleFor\(p.key\)\)\}/);
 assert.match(pageSource,/className="sc-agenda-afternoon-heading"/);
 assert.match(pageSource,/className="sc-agenda-content"><div className="sc-layout-column"/);
 assert.doesNotMatch(pageSource,/Show printable week columns|Blank checkboxes for paper tracking|trackingColumns/);
@@ -520,3 +520,8 @@ assert.match(cssSource,/\.sc-agenda-sheet \{max-width:620px;box-sizing:border-bo
 assert.match(cssSource,/\.sc-agenda-week-label>span \{[^}]*transform:rotate\(-50deg\)/);
 assert.match(cssSource,/\.sc-agenda-day \.sc-tracking-row \{[^}]*border-bottom:/);
 assert.match(cssSource,/\.sc-agenda-day \.sc-tracking-row:is\(:hover,:focus-within\)/);
+
+// Diagonal week labels have a tick at their column center; week cells carry row-specific tooltips.
+assert.match(pageSource,/className="sc-agenda-week-cell" key=\{i\} title=\{\(lessonTitle\?lessonTitle\+" · ":""\)\+"Week "\+\(group\*4\+i\+1\)\}/);
+assert.match(cssSource,/\.sc-agenda-week-label::after \{[^}]*left:50%;[^}]*border-left:/);
+assert.match(cssSource,/\.sc-agenda-week-cell \{[^}]*box-shadow:inset -1px 0/);
