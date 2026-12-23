@@ -1548,8 +1548,13 @@
 .sc-agenda-week-group {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;text-align:center;min-width:0;padding:3px 0}
 .sc-agenda-week-group:nth-child(2) {background:color-mix(in srgb,var(--sage) 7%,var(--surface))}
 .sc-agenda-day-heading .sc-agenda-week-group {font-size:10px;font-variant-numeric:tabular-nums;background:transparent;padding:0}
-.sc-agenda-week-label {position:relative;display:block;height:36px;min-width:0}
-.sc-agenda-week-label>span {position:absolute;left:50%;bottom:2px;white-space:nowrap;transform-origin:left center;transform:rotate(-50deg);line-height:1}
+.sc-agenda-week-label {position:relative;display:block;height:40px;min-width:0}
+.sc-agenda-week-label>span {position:absolute;left:50%;bottom:7px;white-space:nowrap;transform-origin:left center;transform:rotate(-50deg);line-height:1}
+.sc-agenda-week-label::after {content:"";position:absolute;left:50%;bottom:-5px;height:12px;border-left:1px solid color-mix(in srgb,var(--sage) 45%,var(--line))}
+.sc-agenda-day .sc-tracking-row .sc-agenda-week-group {padding:0;align-items:stretch}
+.sc-agenda-week-cell {display:grid;place-items:center;min-width:0;padding:3px 0;box-shadow:inset -1px 0 color-mix(in srgb,var(--line) 72%,transparent)}
+.sc-agenda-week-cell:first-child {box-shadow:inset 1px 0 color-mix(in srgb,var(--line) 72%,transparent),inset -1px 0 color-mix(in srgb,var(--line) 72%,transparent)}
+.sc-agenda-week-cell:hover {background:color-mix(in srgb,var(--sage) 9%,transparent)}
 .sc-agenda-layout .sc-agenda-day>.sc-agenda-content {padding:0}
 .sc-agenda-content>.sc-layout-column {gap:0}
 .sc-agenda-day .sc-agenda-period {padding:0}
