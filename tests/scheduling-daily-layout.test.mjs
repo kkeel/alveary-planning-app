@@ -191,7 +191,7 @@ console.log("Weekly and Agenda show the same optional conflict reviews, cross-la
   }
  }
 }
-assert.match(pageSource,/view==="Daily"&&<button ref=\{printTrigger\}/);
+assert.match(pageSource,/\(view==="Daily"\|\|view==="Term Agenda"\)&&<button ref=\{printTrigger\}/);
 assert.match(pageSource,/<DailyPrintPreview days=\{weekdays\} students=\{shownStudents\} rows=\{state.weekday\}/);
 const printSource=readFileSync(new URL("../app/scheduling/DailyPrintPreview.tsx",import.meta.url),"utf8");
 assert.match(printSource,/window.print\(\)/);
@@ -525,3 +525,21 @@ assert.match(cssSource,/\.sc-agenda-day \.sc-tracking-row:is\(:hover,:focus-with
 assert.match(pageSource,/className="sc-agenda-week-cell" key=\{i\} title=\{\(lessonTitle\?lessonTitle\+" · ":""\)\+"Week "\+\(group\*4\+i\+1\)\}/);
 assert.match(cssSource,/\.sc-agenda-week-label::after \{[^}]*left:50%;[^}]*border-left:/);
 assert.match(cssSource,/\.sc-agenda-week-cell \{[^}]*box-shadow:inset -1px 0/);
+
+// Agenda print is a dedicated, read-only portrait projection, independent of the interactive desk.
+assert.match(pageSource,/showPrint&&view==="Term Agenda"&&<AgendaPrintPreview days=\{weekdays\} students=\{shownStudents\} schedule=\{state\} initialPeriod=\{periodFilter\}/);
+const agendaPrintSource=readFileSync(new URL("../app/scheduling/AgendaPrintPreview.tsx",import.meta.url),"utf8");
+assert.match(agendaPrintSource,/createPortal\(/);
+assert.match(agendaPrintSource,/window\.print\(\)/);
+assert.match(agendaPrintSource,/length:12/);
+assert.match(agendaPrintSource,/dayRows\(schedule,d,section,s.id\)/);
+assert.match(agendaPrintSource,/colSpan=\{14\}/);
+assert.match(agendaPrintSource,/Term ____/);
+assert.match(agendaPrintSource,/selectedStudents\.map/);
+assert.match(agendaPrintSource,/selectedDays\.map/);
+assert.doesNotMatch(agendaPrintSource,/draggable|onDrop|setSchedule|sc-more|sc-remove/);
+assert.match(cssSource,/@page sc-agenda-paper \{size:letter portrait;margin:\.45in\}/);
+assert.match(cssSource,/\.sc-print-sheet\.sc-agenda-paper \{width:8.5in;min-height:11in;padding:\.45in/);
+assert.match(cssSource,/\.sc-print-root\.sc-agenda-print-root \{page:sc-agenda-paper\}/);
+assert.match(cssSource,/\.sc-agenda-paper-day \{[^}]*break-inside:avoid/);
+assert.match(cssSource,/\.sc-agenda-paper-table thead \{display:table-header-group\}/);
