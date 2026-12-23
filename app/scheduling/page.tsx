@@ -1196,8 +1196,8 @@ export default function SchedulingPage(){
     </button>)}
    </div>)}</>;
  }
- function agendaWeekGroups(labels=false){
-  return <div className="sc-agenda-week-groups" aria-hidden="true">{Array.from({length:3},(_,group)=><div className="sc-agenda-week-group" key={group}>{Array.from({length:4},(_,i)=>labels?<span className="sc-agenda-week-label" key={i}><span>Week {group*4+i+1}</span></span>:<span className="sc-print-check" key={i}/>)}</div>)}</div>;
+ function agendaWeekGroups(labels=false,lessonTitle=""){
+  return <div className="sc-agenda-week-groups" aria-hidden="true">{Array.from({length:3},(_,group)=><div className="sc-agenda-week-group" key={group}>{Array.from({length:4},(_,i)=>labels?<span className="sc-agenda-week-label" key={i}><span>Week {group*4+i+1}</span></span>:<span className="sc-agenda-week-cell" key={i} title={(lessonTitle?lessonTitle+" · ":"")+"Week "+(group*4+i+1)}><span className="sc-print-check"/></span>)}</div>)}</div>;
  }
  function agendaPeriodMeta(d:string,section:string,sid:string){
   const rows=dayRows(state,d,section,sid);
@@ -1221,7 +1221,7 @@ export default function SchedulingPage(){
    {agenda?(section==="Afternoon"&&showMorning?<div className="sc-agenda-afternoon-heading"><span>Afternoon Work</span>{agendaPeriodMeta(d,section,sid)}</div>:null):<div className="sc-checklist-period-meta" title={section==="Afternoon"?"Afternoon work":"Morning lessons"}>{section==="Afternoon"?<Sunset size={13} aria-hidden="true"/>:<Sun size={13} aria-hidden="true"/>}<span className="sr-only">{section==="Afternoon"?"Afternoon work: ":"Morning lessons: "}</span><strong>{timeLabel(rows.reduce((n,p)=>n+duration(p.key),0))}</strong>{rows.length>0&&<button type="button" className="sc-more sc-activity-add-control" title="Add activity" aria-label={"Add activity to "+d+" "+section.toLowerCase()} onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day:d,section,studentId:sid});}}><Plus size={15} aria-hidden="true"/></button>}</div>}
    {agenda&&hasLaneOrderConflict(d,section,sid)&&<div className="sc-quick-order-review">{orderReviewButton(d,section,true)}</div>}
    {agenda&&teacherOverlapNotice(d,section,[sid],true,"agenda")}
-   {agenda?rows.map(p=><div key={p.id}>{slot("planner:before:"+p.id,valid,e=>dropDay(e,d,section,sid,p.id))}<div className="sc-planner-row sc-tracking-row">{weekdayCard(p,sid,"agenda")}{agendaWeekGroups()}</div></div>):layoutBoard(activityScope,activityIds,activityIds,1,(id,grip,_control,dragProps)=>{
+   {agenda?rows.map(p=><div key={p.id}>{slot("planner:before:"+p.id,valid,e=>dropDay(e,d,section,sid,p.id))}<div className="sc-planner-row sc-tracking-row">{weekdayCard(p,sid,"agenda")}{agendaWeekGroups(false,titleFor(p.key))}</div></div>):layoutBoard(activityScope,activityIds,activityIds,1,(id,grip,_control,dragProps)=>{
     const p=rows.find(p=>p.id===id)!;
     return <>{panelDrag?.sid!==activityScope&&slot("planner:before:"+id,valid,e=>dropDay(e,d,section,sid,id))}<div className="sc-planner-row">{weekdayCard(p,sid,"planner",undefined,{grip,dragProps,nudge:delta=>nudge(id,delta)})}</div></>;
    },false,{initial,mode:boardLayouts[activityScope]?"custom":columnCount===2?"two":"one",start:(e,id)=>startDrag(e,"weekday",id),reorder})}
