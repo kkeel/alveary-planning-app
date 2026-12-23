@@ -142,7 +142,7 @@ assert.match(pageSource,/function orderReviewButton\([^\n]+\)\{\s*if\(!conflicts
 assert.match(pageSource,/scope==="main"&&teacherOverlapNotice\(d,section,\[studentId\],true,"main"\)/);
 assert.match(pageSource,/agenda&&teacherOverlapNotice\(d,section,\[sid\],true,"agenda"\)/);
 assert.match(pageSource,/agenda&&hasLaneOrderConflict\(d,section,sid\)/);
-assert.match(pageSource,/weekdayCard\(p,sid,agenda\?"agenda":"planner"\)/);
+assert.match(pageSource,/weekdayCard\(p,sid,"agenda"\)/);
 assert.match(pageSource,/crossLaneOverlap=conflictsVisible&&crossLaneReview\?\.scope===scope&&crossLaneReview.day===p.day&&crossLaneReview.section===p.section/);
 assert.match(pageSource,/crossLaneReview.studentId\)\&\&\(o.first.placementIds.includes\(p.id\)\|\|o.second.placementIds.includes\(p.id\)\)/);
 assert.match(pageSource,/if\(crossLaneReview&&!crossLaneReviewValid\)setCrossLaneReview\(null\)/);
@@ -366,7 +366,7 @@ assert.match(cssSource,/sc-planning-bullets \.sc-planning-item \{border-bottom:0
 assert.match(pageSource,/layoutBoard\(scope,panelIds,panelIds,3,\(id,grip\)=>planningPanel/);
 assert.match(pageSource,/section.view!=="Checklist"&&instructionAction\(scope\)/);
 assert.match(pageSource,/draft.view==="Checklist"&&draft.instructions!==undefined/);
-assert.match(pageSource,/agenda\?<header>.*:checklistDayHeading\(d,s.id\)/);
+assert.match(pageSource,/agenda\?<header className="sc-agenda-day-heading">.*:checklistDayHeading\(d,s.id\)/);
 assert.match(pageSource,/setChecklistDayColors\(old=>\(\{\.\.\.old,\[day\]:next\}\)\)/);
 assert.match(cssSource,/writing-mode:vertical-rl;transform:rotate\(180deg\)/);
 
@@ -386,7 +386,7 @@ assert.match(cssSource,/sc-checklist-with-planning\.sc-checklist-position-right/
 assert.match(pageSource,/columnCount=section==="Morning"\?2:1/);
 assert.doesNotMatch(pageSource,/changeColumns\(|Morning lesson columns|Afternoon work columns/);
 assert.match(pageSource,/sc-checklist-layout-sample/);
-assert.match(pageSource,/compact=scope==="planner"&&!!layout/);
+assert.match(pageSource,/compact=scope==="agenda"\|\|\(scope==="planner"&&!!layout\)/);
 assert.match(pageSource,/compactActivityDetails\(p.key,scope\+":"\+p.id,together\)/);
 assert.match(pageSource,/compactActivityDetails\(p.key,"loop:"\+p.id\)/);
 assert.match(pageSource,/sc-activity-list-row/);
@@ -459,7 +459,7 @@ assert.match(pageSource,/className="sc-activity-guidance"/);
 assert.match(pageSource,/className="sc-activity-combined"/);
 assert.match(cssSource,/width:min\(100%,var\(--sc-activity-line-width,100%\)\)/);
 assert.match(cssSource,/\.sc-activity-list-row \.sc-activity-actions \{gap:7px\}/);
-assert.equal((pageSource.match(/className="sc-more sc-activity-add-control"/g)??[]).length,2);
+assert.equal((pageSource.match(/className="sc-more sc-activity-add-control"/g)??[]).length,3);
 
 // A collapsed row uses one content measurement and one set of metadata slots; expansion remeasures independently.
 assert.match(pageSource,/row.dataset.activityAlignment="column";\s*const columnNeeds=columns.map\(measureColumn\)/);
@@ -474,7 +474,7 @@ assert.match(cssSource,/--sc-activity-force-stack:1/);
 assert.equal((pageSource.match(/sc-tile sc-activity-list-row sc-loop-completion-activity/g)??[]).length,2);
 assert.match(pageSource,/<\/strong>\{compactActivityDetails\(p.key,"loop:"\+p.id\)\}<\/div>\{checks\}<div className="sc-activity-actions">/);
 assert.match(pageSource,/<\/strong>\{compactActivityDetails\(key,menuId,true\)\}<\/div><div className="sc-loop-checks"><input type="checkbox" aria-label=\{title\+" complete for all participants"\}/);
-assert.match(pageSource,/compact\?<LoopActivityLine><div className="sc-loop-checks">/);
+assert.match(pageSource,/compact\?<LoopActivityLine>\{scope!=="agenda"&&<div className="sc-loop-checks">/);
 assert.match(pageSource,/column.style.setProperty\("--sc-loop-check-width",width\+"px"\)/);
 assert.match(pageSource,/const sharedCompletionWidth=Math.max\(0,...completionWidths\)/);
 assert.match(cssSource,/width:var\(--sc-loop-check-width,auto\);margin-inline:2px 3px;justify-content:flex-start/);
@@ -501,3 +501,15 @@ assert.match(cssSource,/\.sc-loop-minutes\.sc-loop-minutes-measuring \{width:max
 assert.match(pageSource,/\{agenda&&<p className="sc-planner-meta">Term ____<\/p>\}/);
 assert.match(cssSource,/\.sc-planner-meta \{display:none;/);
 assert.match(cssSource,/@media print \{ \.sc-planner-meta \{display:block\} \}/);
+
+// Agenda shares compact lesson rows without a redundant single-day checkbox.
+assert.match(pageSource,/\{scope!=="agenda"&&<div className="sc-loop-checks"/);
+assert.match(pageSource,/function agendaWeekGroups\(labels=false\)/);
+assert.match(pageSource,/length:3.*length:4/);
+assert.match(pageSource,/className="sc-agenda-day-heading".*agendaWeekGroups\(true\)/);
+assert.match(pageSource,/className="sc-planner-row sc-tracking-row">\{weekdayCard\(p,sid,"agenda"\)\}\{agendaWeekGroups\(\)\}/);
+assert.match(pageSource,/className="sc-agenda-afternoon-heading"/);
+assert.match(pageSource,/className="sc-agenda-content"><div className="sc-layout-column"/);
+assert.doesNotMatch(pageSource,/Show printable week columns|Blank checkboxes for paper tracking|trackingColumns/);
+assert.match(cssSource,/\.sc-agenda-week-group:nth-child\(2\)/);
+assert.match(cssSource,/\.sc-agenda-layout \.sc-planner-row \.sc-activity-list-row \{display:block;background:transparent;border:0/);
