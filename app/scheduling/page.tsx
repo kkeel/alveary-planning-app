@@ -21,13 +21,27 @@ import {orderStudents,moveStudent} from "./student-order.mjs";
 import DailyBoard, {type SchedulePeriodFilter} from "./DailyBoard";
 import DailyPrintPreview from "./DailyPrintPreview";
 import AgendaPrintPreview from "./AgendaPrintPreview";
-import {Printer} from "lucide-react";
+import {Printer,ChartNoAxesColumn} from "lucide-react";
 import {laneOpenings,openingMoveTargets,openingSplitTargets,editBoundedOpenSpace,resetSpacing,reconcileDailySpacing,type OpenSpaceSource,type DailySpacing} from "./daily-spacing.mjs";
 import {moveDailyOccurrence,insertDailyOpening} from "./daily-movement.mjs";
 import {customPlacementCount,removeCustomActivity,editCustomActivity} from "./custom-activity-management.mjs";
 import {resolveDailyAlignment,dailyOrderReview,dailyOrderPreview,applyDailyOrderReview,teacherGuidedOverlaps,teacherOverlapKey,teacherOverlapMinutes} from "./daily-alignment.mjs";
 import {AlignJustify,ListTree,Plus,Split} from "lucide-react";
 import "./scheduling.css";
+
+/** Try the largest readable toolbar first, then compact only as much as its actual width requires. */
+function fitSchedulingToolbar(toolbar:HTMLDivElement){
+ const available=toolbar.clientWidth;
+ if(!available)return;
+ const style=getComputedStyle(toolbar),gap=parseFloat(style.columnGap)||0;
+ const width=available-(parseFloat(style.paddingLeft)||0)-(parseFloat(style.paddingRight)||0);
+ const children=Array.from(toolbar.children).filter((child):child is HTMLElement=>child instanceof HTMLElement&&getComputedStyle(child).display!=="none");
+ for(const fit of ["full","actions","compact"] as const){
+  toolbar.dataset.fit=fit;
+  const needed=children.reduce((sum,child)=>sum+child.getBoundingClientRect().width,0)+Math.max(0,children.length-1)*gap;
+  if(needed<=width)break;
+ }
+}
 
 /** Keep the checkboxes beside their lesson even when its title wraps. */
 function LoopActivityLine({children}:{children:ReactNode}){
@@ -202,8 +216,19 @@ export default function SchedulingPage(){
  useEffect(()=>{
   const page=pageRef.current,toolbar=toolbarRef.current,header=document.querySelector(".shell-topbar");
   if(!page||!toolbar)return;
-  const measure=()=>{page.style.setProperty("--sc-shell-top",Math.ceil(header?.getBoundingClientRect().height??0)+"px");page.style.setProperty("--sc-toolbar-height",Math.ceil(toolbar.getBoundingClientRect().height)+"px");};
-  measure();const observer=new ResizeObserver(measure);observer.observe(toolbar);if(header)observer.observe(header);return()=>observer.disconnect();
+  let active=true;
+  const measure=()=>{
+   if(!active)return;
+   fitSchedulingToolbar(toolbar);
+   page.style.setProperty("--sc-shell-top",Math.ceil(header?.getBoundingClientRect().height??0)+"px");
+   page.style.setProperty("--sc-toolbar-height",Math.ceil(toolbar.getBoundingClientRect().height)+"px");
+  };
+  measure();const observer=new ResizeObserver(measure);observer.observe(toolbar);if(header)observer.observe(header);
+  // View switches, print availability and review counts can change the intrinsic width without resizing the page.
+  const contentObserver=new MutationObserver(measure);
+  contentObserver.observe(toolbar,{childList:true,subtree:true,characterData:true});
+  document.fonts?.ready.then(measure);
+  return()=>{active=false;observer.disconnect();contentObserver.disconnect();};
  },[]);
  const [view,setView]=useState<View>("Weekly"),[student,setStudent]=useState("");
  const [lastGridView,setLastGridView]=useState<"Weekly"|"Daily">("Weekly"),[lastChecklistView,setLastChecklistView]=useState<"Weekly Planner"|"Term Agenda">("Weekly Planner");
@@ -1198,9 +1223,9 @@ export default function SchedulingPage(){
   />;
  }
  function periodFilterControls(){
-  return <div className="sc-tabs sc-view-switch sc-period-switch" role="group" aria-label="Visible schedule periods">{(["Both","Morning","Afternoon"] as const).map(value=><button key={value} type="button" aria-pressed={periodFilter===value} title={value==="Both"?"Show morning and afternoon":"Show "+value.toLowerCase()+" only"} onClick={()=>{setEditing(null);setPeriodFilter(value);}}>{value==="Morning"?<Sun size={14} aria-hidden="true"/>:value==="Afternoon"?<Sunset size={14} aria-hidden="true"/>:null}{value}</button>)}</div>;
+  return <div className="sc-tabs sc-view-switch sc-period-switch" role="group" aria-label="Visible schedule periods">{(["Both","Morning","Afternoon"] as const).map(value=><button key={value} type="button" aria-pressed={periodFilter===value} aria-label={value} title={value==="Both"?"Show morning and afternoon":"Show "+value.toLowerCase()+" only"} onClick={()=>{setEditing(null);setPeriodFilter(value);}}>{value==="Morning"?<Sun size={14} aria-hidden="true"/>:value==="Afternoon"?<Sunset size={14} aria-hidden="true"/>:null}<span className={value==="Both"?undefined:"sc-toolbar-detail-label"}>{value}</span></button>)}</div>;
  }
- function dailyDensityControls(){return <div className="sc-tabs sc-view-switch" role="group" aria-label="Daily card sizing">{(["compact","expanded"] as const).map(v=><button key={v} type="button" aria-pressed={dailyDensity===v} onClick={()=>setDailyDensity(v)} title={v==="compact"?"Compact alignment with minimum spacing":"Relative duration sizing throughout the day"}>{v==="compact"?<AlignJustify size={14} aria-hidden="true"/>:<ListTree size={14} aria-hidden="true"/>}{v==="compact"?"Compact":"Expanded"}</button>)}</div>;}
+ function dailyDensityControls(){return <div className="sc-tabs sc-view-switch" role="group" aria-label="Daily card sizing">{(["compact","expanded"] as const).map(v=><button key={v} type="button" aria-pressed={dailyDensity===v} aria-label={v==="compact"?"Compact":"Expanded"} onClick={()=>setDailyDensity(v)} title={v==="compact"?"Compact — alignment with minimum spacing":"Expanded — relative duration sizing throughout the day"}>{v==="compact"?<AlignJustify size={14} aria-hidden="true"/>:<ListTree size={14} aria-hidden="true"/>}<span className="sc-toolbar-detail-label">{v==="compact"?"Compact":"Expanded"}</span></button>)}</div>;}
  function dayBoard(d:string){
   return <section key={d} id={"sc-day-"+d} className="sc-student-week"><h3 tabIndex={-1}>{d}{singlePeriodHeading()}</h3>{familyDailyBoard(d,shownStudents,"daily")}</section>;
  }
@@ -1539,7 +1564,7 @@ export default function SchedulingPage(){
    <div className="sc-format-select"><details ref={formatMenuRef} className="sc-format-menu"><summary aria-label="Choose schedule style"><FormatIcon value={scheduleStyle}/><span>{formats.find(f=>f.value===scheduleStyle)?.label}</span><span className="sc-chevron" aria-hidden="true"/></summary><div className="sc-format-options">{formats.map(f=><button key={f.value} type="button" aria-pressed={scheduleStyle===f.value} onClick={e=>{chooseStyle(f.value);e.currentTarget.closest("details")?.removeAttribute("open");formatMenuRef.current?.querySelector("summary")?.focus();}}><FormatIcon value={f.value}/><span>{f.label}<small>{f.description}</small></span>{scheduleStyle===f.value&&<span aria-hidden="true">✓</span>}</button>)}</div></details></div>
     {scheduleStyle==="Loops"?<div className="sc-tabs sc-view-switch" role="group" aria-label="Loop organization">{(["Student","Loop"] as const).map(v=><button key={v} type="button" aria-pressed={loopOrientation===v} onClick={()=>{setEditing(null);setLoopOrientation(v);}}>{v}</button>)}</div>:<div className="sc-tabs sc-view-switch" role="group" aria-label={scheduleStyle+" view"}>{styleViews[scheduleStyle].map(option=><button key={option.value} type="button" title={option.description} aria-pressed={view===option.value} onClick={()=>chooseScheduleView(option.value)}>{option.label}</button>)}</div>}
    </div>
-   <div className="sc-view-switch"><button type="button" className="sc-desk-toggle" aria-expanded={desk} aria-controls="sc-scheduling-desk" title={desk?"Hide Scheduling Desk":"Show Scheduling Desk"} onClick={()=>setDesk(v=>!v)}><PanelLeft size={15} aria-hidden="true"/> Scheduling Desk</button></div>
+   <div className="sc-view-switch"><button type="button" className="sc-desk-toggle" aria-expanded={desk} aria-controls="sc-scheduling-desk" aria-label={desk?"Hide Scheduling Desk":"Show Scheduling Desk"} title={desk?"Hide Scheduling Desk":"Show Scheduling Desk"} onClick={()=>setDesk(v=>!v)}><PanelLeft size={15} aria-hidden="true"/><span className="sc-toolbar-action-label">Scheduling Desk</span></button></div>
    {view!=="Loop"&&periodFilterControls()}
    {view==="Daily"&&dailyDensityControls()}
    {view==="Loop"&&createLoopForm()}
@@ -1560,11 +1585,11 @@ export default function SchedulingPage(){
    }}>{reviewOnly?"Show all activities":"Review activities ("+reviewIds.size+")"}</button>
    {reviewOnly&&!reviewIds.size&&<span>All caught up</span>}
   </div>}
-   <button type="button" className="sc-more sc-settings-trigger" aria-label="Schedule settings" aria-expanded={editing==="settings"} onClick={e=>{setSettingsPage("menu");showMenu(e,"settings");}}><Settings size={18}/></button>
+   <button type="button" className="sc-more sc-settings-trigger" aria-label="Schedule settings" title="Schedule settings" aria-expanded={editing==="settings"} onClick={e=>{setSettingsPage("menu");showMenu(e,"settings");}}><Settings size={18}/></button>
    {editing==="settings"&&menu(<div className="sc-inline-menu">{settingsPage==="menu"?<><strong>Settings</strong><button type="button" onClick={()=>setSettingsPage("days")}>Schedule Days</button><button type="button" onClick={()=>setSettingsPage("students")}>Student Order</button><button type="button" onClick={()=>setSettingsPage("cards")}>Card Details</button>{supportsConflicts&&<label className="sc-settings-option"><input type="checkbox" checked={showConflicts} onChange={e=>setShowConflicts(e.target.checked)}/><TriangleAlert size={15} aria-hidden="true"/> Show conflicts</label>}</>:<><button type="button" onClick={()=>setSettingsPage("menu")}>‹ Settings</button>{settingsPage==="students"?studentOrderSettings():settingsPage==="days"?<><strong>Schedule Days</strong><small>Hide days without changing your schedule. Disable a day to remove it from your school week.</small><div className="sc-school-days">{allDays.map(d=>{const enabled=enabledDays.includes(d),visible=enabled&&!hiddenDays.includes(d),count=state.weekday.filter(p=>p.day===d).length;return <div className="sc-school-day" key={d}><button className="sc-day-visibility" type="button" title={visible?"Hide "+d:"Show "+d} aria-label={visible?"Hide "+d:"Show "+d} disabled={!enabled||(visible&&weekdays.length===1)} onClick={()=>{setHiddenDays(v=>visible?[...v,d]:v.filter(x=>x!==d));setQuickLook(null);}}><strong>{d}</strong><span>{visible?<Eye size={15}/>:<EyeOff size={15}/>} {enabled?(visible?"Hide":"Show"):"Disabled"}</span></button><button type="button" className={enabled?"sc-disable-day":""} disabled={enabled&&schoolDays.length===1} onClick={()=>{if(!enabled){setEnabledDays(v=>[...v,d]);setHiddenDays(v=>v.filter(x=>x!==d));return;}setConfirmation({title:"Disable "+d+"?",message:count?count+" scheduled activities will return to the Scheduling Desk. Your course choices will not change.":"This day will no longer be available for scheduling.",action:"Disable "+d,apply:()=>{setState(s=>({...s,weekday:s.weekday.filter(p=>p.day!==d)}));setEnabledDays(v=>v.filter(x=>x!==d));setHiddenDays(v=>{const next=v.filter(x=>x!==d);const remaining=schoolDays.filter(x=>x!==d);return remaining.every(x=>next.includes(x))?next.filter(x=>x!==remaining[0]):next;});setQuickLook(null);}});}}>{enabled?"Disable":"Enable"}</button></div>;})}</div></>:<><strong>Card Details</strong><label className="sc-settings-option"><input type="checkbox" checked={cardDetails.guidance} onChange={e=>{const guidance=e.target.checked;setCardDetails(v=>({...v,guidance}));}}/>{guidanceGlyph("Guided")} Guidance</label><label className="sc-settings-option"><input type="checkbox" checked={cardDetails.arrangement} onChange={e=>{const arrangement=e.target.checked;setCardDetails(v=>({...v,arrangement}));}}/><ArrangementSymbol value="Combined" size={17}/> Arrangement</label></>}</>}</div>)}
    <div className="sc-toolbar-right">
-   {(view==="Daily"||view==="Term Agenda")&&<button ref={printTrigger} type="button" onClick={()=>{setEditing(null);setShowPrint(true);}}><Printer size={15} aria-hidden="true"/> Print</button>}
-   <button ref={timeSummaryTrigger} type="button" aria-expanded={showTotals} onClick={()=>setShowTotals(v=>!v)}>Time Summary</button>
+   {(view==="Daily"||view==="Term Agenda")&&<button ref={printTrigger} type="button" aria-label="Print" title="Print" onClick={()=>{setEditing(null);setShowPrint(true);}}><Printer size={15} aria-hidden="true"/><span className="sc-toolbar-action-label">Print</span></button>}
+   <button ref={timeSummaryTrigger} type="button" aria-label="Time Summary" title="Time Summary" aria-expanded={showTotals} onClick={()=>setShowTotals(v=>!v)}><ChartNoAxesColumn size={15} aria-hidden="true"/><span className="sc-toolbar-action-label">Time Summary</span></button>
    </div>
   </div>
   {issues.filter(i=>!student||i.studentId===student).map((i,n)=><p className="sc-preview" key={n}>{catalog.courses.find(c=>c.id===i.courseId)?.title??i.courseId}: {i.message}</p>)}
