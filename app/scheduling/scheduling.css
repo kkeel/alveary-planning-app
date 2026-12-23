@@ -1335,7 +1335,8 @@
 .sc-activity-list-row .sc-loop-line .sc-activity-title {display:block;flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sc-activity-list-row .sc-loop-line .sc-loop-checks {flex-wrap:wrap;max-width:max(13px,35%)}
 .sc-activity-list-row .sc-loop-line .sc-loop-checks input {flex:none}
-.sc-activity-list-row .sc-loop-line .sc-loop-minutes {white-space:nowrap;flex:none}
+.sc-activity-list-row .sc-loop-line .sc-loop-minutes {white-space:nowrap;flex:none;box-sizing:border-box;width:var(--sc-loop-minute-width,auto);text-align:left;font-variant-numeric:tabular-nums}
+.sc-activity-list-row .sc-loop-line .sc-loop-minutes.sc-loop-minutes-measuring {width:max-content;max-width:none}
 .sc-activity-list-row .sc-loop-line .sc-panel-grip {flex:none;align-self:flex-start;padding:0 1px}
 .sc-loop-time-value {color:var(--muted);font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sc-layout-activities>.sc-layout-rows,.sc-layout-activities>.sc-layout-rows>.sc-layout-row-wrap {gap:5px}
@@ -1527,7 +1528,6 @@
 .sc-loop-completion-activity .sc-loop-line .sc-loop-checks {width:var(--sc-loop-check-width,auto);margin-inline:2px 3px;justify-content:flex-start}
 .sc-loop-completion-activity .sc-loop-line.sc-loop-line-measuring .sc-loop-checks {max-width:none;flex-wrap:nowrap}
 .sc-loop-completion-activity .sc-loop-line .sc-loop-checks.sc-loop-checks-measuring {width:max-content;max-width:none;flex-wrap:nowrap}
-.sc-page .sc-loop-completion-activity .sc-loop-minutes {min-width:27px;text-align:left;font-variant-numeric:tabular-nums}
 
 /* Align Loop metadata after the longest title, before the completion track.
    The shared column/stack rules above reserve only the icon tracks actually used. */
