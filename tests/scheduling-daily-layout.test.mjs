@@ -589,9 +589,14 @@ assert.match(agendaPrintSource,/section\.notes\.trim\(\)\?<p>\{section.notes\}<\
 assert.match(cssSource,/\.sc-agenda-paper-blank-note \{min-height:18px\}/);
 assert.match(cssSource,/--sc-agenda-paper-body:"DM Sans",Arial,sans-serif/);
 assert.match(cssSource,/\.sc-agenda-paper-table \.sc-agenda-paper-day-header th\.sc-agenda-paper-day-heading \{font-family:var\(--sc-agenda-paper-period-heading\);font-weight:500/);
-assert.match(cssSource,/\.sc-agenda-paper-afternoon th \{[^}]*font:500 12pt\/1.15 var\(--sc-agenda-paper-period-heading\)/);
+assert.match(cssSource,/\.sc-agenda-paper-afternoon th \{[^}]*font:500 10pt\/1.25 var\(--sc-agenda-paper-body\)/);
 assert.match(cssSource,/\.sc-agenda-paper-title \{font-size:10pt;font-weight:400/);
 assert.match(cssSource,/\.sc-agenda-paper-minutes \{[^}]*font-size:9.5pt;font-weight:400/);
 assert.match(cssSource,/\.sc-agenda-paper-planning h3 \{font-family:var\(--sc-agenda-paper-heading\);font-size:12pt;font-weight:200/);
 
 assert.match(cssSource,/--sc-agenda-paper-period-heading:var\(--font-circular\),"DM Sans",Arial,sans-serif/);
+
+// Match digital and printed weekday fonts while retaining the quieter shaded afternoon divider.
+assert.match(cssSource,/\.sc-agenda-layout \.sc-agenda-day-title h4 \{font-family:var\(--font-circular\),"DM Sans",Arial,sans-serif;[^}]*font-weight:500/);
+assert.match(cssSource,/\.sc-agenda-afternoon-heading \{[^}]*font-family:"DM Sans",Arial,sans-serif;[^}]*font-size:12px;font-weight:500/);
+assert.match(cssSource,/\.sc-agenda-paper-day\+\.sc-agenda-paper-day \.sc-agenda-paper-day-header th \{height:66px\}/);

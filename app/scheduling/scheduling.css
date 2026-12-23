@@ -1540,7 +1540,7 @@
 .sc-agenda-day .sc-tracking-row {padding-inline-end:var(--sc-agenda-label-gutter);border-bottom:1px solid color-mix(in srgb,var(--line) 62%,transparent)}
 .sc-agenda-day .sc-tracking-row:is(:hover,:focus-within) {background:color-mix(in srgb,var(--sage) 8%,var(--surface))}
 .sc-agenda-day-title {display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap}
-.sc-agenda-layout .sc-agenda-day-title h4 {font-family:var(--font-plantin),Georgia,serif;color:var(--sage);font-size:20px;line-height:1.2;margin:0;font-weight:400}
+.sc-agenda-layout .sc-agenda-day-title h4 {font-family:var(--font-circular),"DM Sans",Arial,sans-serif;color:var(--sage);font-size:18px;line-height:1.2;margin:0;font-weight:500}
 .sc-agenda-period-meta {display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
 .sc-agenda-day-title .sc-agenda-period-meta {margin-inline-start:6px}
 .sc-agenda-only-period {font-size:11px;color:var(--sage);white-space:nowrap}
@@ -1559,7 +1559,7 @@
 .sc-agenda-content>.sc-layout-column {gap:0}
 .sc-agenda-day .sc-agenda-period {padding:0}
 .sc-agenda-day .sc-agenda-period+.sc-agenda-period {margin-top:5px;border:0}
-.sc-agenda-afternoon-heading {display:flex;align-items:center;gap:9px;background:color-mix(in srgb,var(--sage) 9%,var(--surface));color:var(--sage);font-size:12px;font-weight:500;padding:3px 6px;border-radius:3px}
+.sc-agenda-afternoon-heading {display:flex;align-items:center;gap:9px;font-family:"DM Sans",Arial,sans-serif;background:color-mix(in srgb,var(--sage) 9%,var(--surface));color:var(--sage);font-size:12px;font-weight:500;padding:3px 6px;border-radius:3px}
 .sc-agenda-afternoon-heading .sc-agenda-period-meta {font-weight:400}
 .sc-agenda-layout .sc-planner-row .sc-activity-list-row {display:block;background:transparent;border:0;border-radius:3px;padding:0 3px;margin:0;min-width:0}
 .sc-agenda-layout .sc-planner-row .sc-activity-list-row:hover {background:transparent}
@@ -1571,7 +1571,7 @@
 @container sc-agenda-sheet (min-width:620px) {
  .sc-agenda-layout {--sc-loop-body-size:13px;--sc-agenda-panel-title-size:19px;--sc-agenda-panel-padding:10px}
  .sc-agenda-sheet>h3 {font-size:30px}
- .sc-agenda-layout .sc-agenda-day-title h4 {font-size:23px}
+ .sc-agenda-layout .sc-agenda-day-title h4 {font-size:21px}
  .sc-agenda-period-meta,.sc-agenda-only-period {font-size:12px}
  .sc-agenda-day-heading .sc-agenda-week-group {font-size:11px}
  .sc-agenda-week-label {height:46px}
@@ -1585,7 +1585,7 @@
 @container sc-agenda-sheet (min-width:790px) {
  .sc-agenda-layout {--sc-loop-body-size:15px;--sc-agenda-panel-title-size:22px;--sc-agenda-panel-padding:12px}
  .sc-agenda-sheet>h3 {font-size:34px}
- .sc-agenda-layout .sc-agenda-day-title h4 {font-size:26px}
+ .sc-agenda-layout .sc-agenda-day-title h4 {font-size:23px}
  .sc-agenda-period-meta,.sc-agenda-only-period {font-size:14px}
  .sc-agenda-day-heading .sc-agenda-week-group {font-size:12px}
  .sc-agenda-week-label {height:50px}
@@ -1617,6 +1617,8 @@
 .sc-agenda-paper-table th,.sc-agenda-paper-table td {box-sizing:border-box}
 .sc-agenda-paper-table thead {display:table-header-group}
 .sc-agenda-paper-table .sc-agenda-paper-day-header th {height:54px;position:relative;vertical-align:bottom;border-bottom:1px solid #596e5e;font-weight:400;color:#596e5e}
+/* Reserve breathing room above later days without moving the labels off their columns. */
+.sc-agenda-paper-table .sc-agenda-paper-day+.sc-agenda-paper-day .sc-agenda-paper-day-header th {height:66px}
 .sc-agenda-paper-table .sc-agenda-paper-day-header th.sc-agenda-paper-day-heading {font-family:var(--sc-agenda-paper-period-heading);font-weight:500;text-align:left;padding:0 5px 4px 0;font-size:15pt;line-height:1.15}
 .sc-agenda-paper-day-heading small {font:400 9pt/1.2 var(--sc-agenda-paper-body);margin-left:8px;color:#505650;white-space:nowrap}
 .sc-agenda-paper-week-label {position:absolute;left:calc(50% - 4px);bottom:7px;font:400 8pt/1 var(--sc-agenda-paper-body);white-space:nowrap;transform-origin:left center;transform:rotate(-75deg)}
@@ -1641,7 +1643,7 @@
 .sc-agenda-paper-table tbody .sc-agenda-paper-lesson .sc-agenda-paper-group-start {border-inline-start-color:#9da89f}
 .sc-agenda-paper-table tbody .sc-agenda-paper-lesson .sc-agenda-paper-week:last-child {border-inline-end:1px solid var(--sc-agenda-paper-border)}
 .sc-agenda-paper-check {display:block;width:13px;height:13px;box-sizing:border-box;border:1px solid #505650;border-radius:1px;margin:0 auto;background:white}
-.sc-agenda-paper-afternoon th {padding:3px 5px;text-align:left;background:var(--sc-agenda-paper-band);color:#596e5e;font:500 12pt/1.15 var(--sc-agenda-paper-period-heading)}
+.sc-agenda-paper-afternoon th {padding:3px 5px;text-align:left;background:var(--sc-agenda-paper-band);color:#596e5e;font:500 10pt/1.25 var(--sc-agenda-paper-body)}
 .sc-agenda-paper-afternoon span {margin-left:8px;font:400 9pt/1.2 var(--sc-agenda-paper-body);color:#505650;white-space:nowrap}
 .sc-agenda-paper-empty td {padding:5px 0;color:#666d66;font-size:9pt}
 @page sc-agenda-paper {size:letter portrait;margin:.45in}
