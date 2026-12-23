@@ -58,8 +58,25 @@ function ResponsiveActivityRow({children,className,enabled}:{children:ReactNode;
     if(width)column.style.setProperty("--sc-loop-check-width",width+"px");
     else column.style.removeProperty("--sc-loop-check-width");
    };
+   const durationWidth=(column:HTMLElement)=>{
+    let widest=0;
+    for(const minutes of column.querySelectorAll<HTMLElement>(".sc-loop-line .sc-loop-minutes")){
+     minutes.classList.add("sc-loop-minutes-measuring");
+     widest=Math.max(widest,minutes.getBoundingClientRect().width);
+     minutes.classList.remove("sc-loop-minutes-measuring");
+    }
+    return Math.ceil(widest);
+   };
+   const setDurationWidth=(column:HTMLElement,width:number)=>{
+    if(width)column.style.setProperty("--sc-loop-minute-width",width+"px");
+    else column.style.removeProperty("--sc-loop-minute-width");
+   };
    const completionWidths=columns.map(completionWidth);
-   columns.forEach((column,index)=>setCompletionWidth(column,completionWidths[index]));
+   const durationWidths=columns.map(durationWidth);
+   columns.forEach((column,index)=>{
+    setCompletionWidth(column,completionWidths[index]);
+    setDurationWidth(column,durationWidths[index]);
+   });
    const measureColumn=(column:HTMLElement)=>{
     const span=Number(column.style.getPropertyValue("--sc-layout-span"))||6;
     const available=track*span+gap*(span-1);
@@ -86,7 +103,11 @@ function ResponsiveActivityRow({children,className,enabled}:{children:ReactNode;
    row.dataset.activityAlignment=needsStack?"stack":"column";
    if(needsStack){
     const sharedCompletionWidth=Math.max(0,...completionWidths);
-    columns.forEach(column=>setCompletionWidth(column,sharedCompletionWidth));
+    const sharedDurationWidth=Math.max(0,...durationWidths);
+    columns.forEach(column=>{
+     setCompletionWidth(column,sharedCompletionWidth);
+     setDurationWidth(column,sharedDurationWidth);
+    });
    }
    const sharedWidth=needsStack?Math.max(0,...columns.map(column=>measureColumn(column).widest)):0;
    columns.forEach((column,index)=>{
