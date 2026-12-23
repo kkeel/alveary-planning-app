@@ -326,6 +326,7 @@ assert.match(pageSource,/editing===editId&&menu\(<div className="sc-loop-timing-
 assert.match(pageSource,/fitLoopEditor\(rect,window.innerWidth,window.innerHeight,popup.scrollHeight\+2\)/);
 assert.match(pageSource,/className="sc-schedule-style-controls">\s*<div className="sc-format-select"/);
 assert.match(pageSource,/styleViews\[scheduleStyle\]\.map\(option=>/);
+assert.match(pageSource,/aria-label="Loop organization"[^\n]*setLoopOrientation\(v\);\}\}>\{v\}<\/button>/);
 assert.match(pageSource,/Grid:\[\{value:"Weekly",label:"Weekly"[^\n]*value:"Daily",label:"Daily"/);
 assert.match(pageSource,/Checklist:\[\{value:"Weekly Planner",label:"Weekly"[^\n]*value:"Term Agenda",label:"Term"/);
 assert.match(pageSource,/chooseScheduleView\(next==="Grid"\?lastGridView:next==="Checklist"\?lastChecklistView:"Loop"\)/);
