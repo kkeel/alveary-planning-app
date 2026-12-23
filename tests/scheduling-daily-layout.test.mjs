@@ -550,7 +550,7 @@ assert.match(cssSource,/\.sc-agenda-paper-day \{[^}]*break-inside:avoid/);
 assert.match(cssSource,/\.sc-agenda-paper-table thead \{display:table-header-group\}/);
 
 assert.match(cssSource,/\.sc-agenda-paper-table \{[^}]*width:calc\(100% - \.24in\)/);
-assert.match(cssSource,/\.sc-agenda-paper-week-label \{[^}]*transform:rotate\(-60deg\)/);
+assert.match(cssSource,/\.sc-agenda-paper-week-label \{[^}]*transform:rotate\(-75deg\)/);
 
 // Agenda sections are explicitly student- or day-scoped, and do not use the Checklist sidebar.
 assert.match(pageSource,/type PlanningView="Student"\|"Loop"\|"Checklist"\|"Agenda"/);
@@ -562,3 +562,14 @@ assert.match(agendaPrintSource,/includePlanning&&planningFor\(s.id,d\).map/);
 assert.match(agendaPrintSource,/includePlanning&&planningFor\(s.id\).map/);
 assert.match(agendaPrintSource,/function PlanningPrintRow/);
 assert.match(agendaPrintSource,/hasPlanning&&<label><input type="checkbox" checked=\{includePlanning\}/);
+
+// Agenda planning uses the shared board, and print follows its visual reading order.
+assert.match(pageSource,/reconcileColumnLayout\(boardLayouts\[agendaPlanningScope\(sid,day\)\],ids,1\)/);
+assert.match(pageSource,/layoutBoard\(scope,ids,ids,1,\(id,grip,control\)=>planningPanel/);
+assert.match(pageSource,/<label>Location<select value=\{agendaStudent\?\.id/);
+assert.match(pageSource,/<label>Assignment<select value=\{agendaDay\}/);
+assert.match(cssSource,/\.sc-agenda-paper-table \{[^}]*border-collapse:separate;border-spacing:0/);
+assert.match(cssSource,/\.sc-agenda-paper-student \{[^}]*background:var\(--sc-agenda-paper-band\)/);
+assert.match(cssSource,/\.sc-agenda-paper-afternoon th \{[^}]*background:var\(--sc-agenda-paper-band\)/);
+assert.match(cssSource,/--sc-agenda-paper-week-wash:color-mix\(in srgb,var\(--sc-agenda-paper-band\)/);
+assert.match(agendaPrintSource,/<path d="M1 1H11L1 11Z"/);

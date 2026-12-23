@@ -1237,15 +1237,20 @@ export default function SchedulingPage(){
    {editing===key&&menu(<div className="sc-inline-menu"><strong className="sc-popup-title">{day} color</strong>{loopPalette(color,next=>{setChecklistDayColors(old=>({...old,[day]:next}));setEditing(null);},true)}<button type="button" onClick={()=>{setChecklistDayColors(old=>{const next={...old};delete next[day];return next;});setEditing(null);}}>Restore default</button></div>)}
   </header>;
  }
- function agendaPlanningSections(sid:string,day?:string){return attachedPlanning("Agenda",day?agendaDayParent(sid,day):sid);}
+ function agendaPlanningScope(sid:string,day?:string){return "agenda-planning:"+JSON.stringify([sid,day??null]);}
+ function agendaPlanningSections(sid:string,day?:string){
+  const panels=attachedPlanning("Agenda",day?agendaDayParent(sid,day):sid),ids=panels.map(p=>p.id);
+  const order=reconcileColumnLayout(boardLayouts[agendaPlanningScope(sid,day)],ids,1).flatMap(row=>row.flatMap(col=>col.ids));
+  return order.map(id=>panels.find(p=>p.id===id)!);
+ }
  function agendaPlanningPanels(sid:string,day?:string){
-  const panels=agendaPlanningSections(sid,day);
-  return panels.length>0&&<div className="sc-agenda-planning-panels" aria-label={day?day+" planning sections":"Term planning sections"}>{panels.map(section=><div key={section.id}>{planningPanel(section,"agenda-planning")}</div>)}</div>;
+  const panels=attachedPlanning("Agenda",day?agendaDayParent(sid,day):sid),ids=panels.map(p=>p.id),scope=agendaPlanningScope(sid,day);
+  return panels.length>0&&<div className="sc-agenda-planning-panels" aria-label={day?day+" planning sections":"Term planning sections"}>{layoutBoard(scope,ids,ids,1,(id,grip,control)=>planningPanel(panels.find(p=>p.id===id)!,scope,false,ids.length>1?grip:null,control))}</div>;
  }
  function plannerWeek(s:typeof shownStudents[number],agenda=false){
   const panels=agenda?[]:attachedPlanning("Checklist",s.id),panelIds=panels.map(p=>p.id),scope="checklist-planning:"+s.id;
   return <section key={s.id} className={"sc-student-week sc-planner-sheet"+(agenda?" sc-agenda-sheet":" sc-checklist-sheet")}>{agenda?<h3>{s.displayName}</h3>:<div className="sc-checklist-student-heading"><h3>{s.displayName}</h3>{checklistLayoutControl(s.id,s.displayName)}</div>}{agenda&&<p className="sc-planner-meta">Term ____</p>}<div className={"sc-planner-layout"+(agenda?" sc-agenda-layout":" sc-weekly-sidebar-layout")+(panels.length?" sc-checklist-with-planning sc-checklist-position-"+(checklistLayouts[s.id]??defaultChecklistLayout).position:"")}><div className="sc-planner-days">
-   {weekdays.map(d=><section key={d} className={"sc-planner-day"+(agenda?" sc-agenda-day":" sc-weekly-sidebar-day"+(periodFilter==="Both"?"":" sc-checklist-single-period"))}>{agenda?<header className="sc-agenda-day-heading"><div className="sc-agenda-day-title"><h4>{d}</h4><button type="button" className="sc-look-button" onClick={e=>openQuickLook(e,{day:d,studentId:s.id})} aria-label="Quick look" title="Quick look"><Search size={14} aria-hidden="true"/></button>{!showMorning&&<span className="sc-agenda-only-period">Afternoon Work</span>}{agendaPeriodMeta(d,showMorning?"Morning":"Afternoon",s.id)}</div>{agendaWeekGroups(true)}</header>:checklistDayHeading(d,s.id)}{agenda?<ResponsiveActivityRow enabled className="sc-agenda-content"><div className="sc-layout-column">{showMorning&&plannerSection(d,"Morning",s.id,true)}{showAfternoon&&plannerSection(d,"Afternoon",s.id,true)}{agendaPlanningPanels(s.id,d)}</div></ResponsiveActivityRow>:<>{showMorning&&<div className="sc-weekly-morning">{plannerSection(d,"Morning",s.id)}</div>}{showAfternoon&&<div className="sc-weekly-afternoon">{plannerSection(d,"Afternoon",s.id)}</div>}</>}</section>)}</div>
+   {weekdays.map(d=><section key={d} className={"sc-planner-day"+(agenda?" sc-agenda-day":" sc-weekly-sidebar-day"+(periodFilter==="Both"?"":" sc-checklist-single-period"))}>{agenda?<header className="sc-agenda-day-heading"><div className="sc-agenda-day-title"><h4>{d}</h4><button type="button" className="sc-look-button" onClick={e=>openQuickLook(e,{day:d,studentId:s.id})} aria-label="Quick look" title="Quick look"><Search size={14} aria-hidden="true"/></button>{!showMorning&&<span className="sc-agenda-only-period">Afternoon Work</span>}{agendaPeriodMeta(d,showMorning?"Morning":"Afternoon",s.id)}</div>{agendaWeekGroups(true)}</header>:checklistDayHeading(d,s.id)}{agenda?<><ResponsiveActivityRow enabled className="sc-agenda-content"><div className="sc-layout-column">{showMorning&&plannerSection(d,"Morning",s.id,true)}{showAfternoon&&plannerSection(d,"Afternoon",s.id,true)}</div></ResponsiveActivityRow>{agendaPlanningPanels(s.id,d)}</>:<>{showMorning&&<div className="sc-weekly-morning">{plannerSection(d,"Morning",s.id)}</div>}{showAfternoon&&<div className="sc-weekly-afternoon">{plannerSection(d,"Afternoon",s.id)}</div>}</>}</section>)}</div>
    {agenda&&agendaPlanningPanels(s.id)}
    {!agenda&&panels.length>0&&<aside className="sc-checklist-planning" aria-label={s.displayName+" planning sections"}>{layoutBoard(scope,panelIds,panelIds,3,(id,grip)=>planningPanel(panels.find(p=>p.id===id)!,scope,false,grip))}</aside>}
    </div>
@@ -1394,6 +1399,8 @@ export default function SchedulingPage(){
  function planningSectionForm(section?:PlanningSection){
   const key=section?"planning-edit:"+section.id:"planning-create",draft=planningDraft,targets=planningTargets(draft.view,section?.id).filter(x=>!section||!planningSections.some(p=>p.id===x.id&&p.parentId===section.id));
   const patch=(p:Partial<PlanningDraft>)=>setPlanningDraft(v=>({...v,...p}));
+  const agendaStudent=draft.view==="Agenda"?shownStudents.find(s=>draft.parentId===s.id||weekdays.some(d=>draft.parentId===agendaDayParent(s.id,d))):undefined;
+  const agendaDay=agendaStudent?weekdays.find(d=>draft.parentId===agendaDayParent(agendaStudent.id,d))??"":"";
   return editing===key&&menu(<form className="sc-inline-menu sc-planning-form" onSubmit={e=>{e.preventDefault();if(!draft.title.trim()||(draft.view==="Checklist"||draft.view==="Agenda")&&!draft.parentId||draft.parentId&&!targets.some(x=>x.id===draft.parentId))return;
    const id=section?.id??crypto.randomUUID();
    setPlanningSections(v=>{
@@ -1407,7 +1414,10 @@ export default function SchedulingPage(){
    <strong className="sc-popup-title">{section?"Edit section":"New section"}</strong>
    <label>Title<input autoFocus value={draft.title} onChange={e=>patch({title:e.target.value})} placeholder="e.g. Family goals"/></label>
    {(!section||section.kind!=="notes")&&<label>Type<select value={draft.kind} onChange={e=>patch({kind:e.target.value as PlanningKind})}>{!section&&<option value="notes">Free writing</option>}<option value="checklist">Checklist</option><option value="bullets">Bulleted list</option></select></label>}
-   <label>Location<select value={draft.parentId??""} onChange={e=>patch({parentId:e.target.value||null})}>{draft.view!=="Checklist"&&draft.view!=="Agenda"&&<option value="">Own section</option>}{targets.map(x=><option key={x.id} value={x.id}>{x.title}</option>)}</select></label>
+   {draft.view==="Agenda"?<>
+    <label>Location<select value={agendaStudent?.id??""} onChange={e=>patch({parentId:e.target.value?(agendaDay?agendaDayParent(e.target.value,agendaDay):e.target.value):null})}>{!agendaStudent&&<option value="">Choose student</option>}{shownStudents.map(s=><option key={s.id} value={s.id}>{s.displayName}</option>)}</select></label>
+    <label>Assignment<select value={agendaDay} disabled={!agendaStudent} onChange={e=>{if(agendaStudent)patch({parentId:e.target.value?agendaDayParent(agendaStudent.id,e.target.value):agendaStudent.id});}}><option value="">Term planning</option>{weekdays.map(d=><option key={d} value={d}>{d}</option>)}</select></label>
+   </>:<label>Location<select value={draft.parentId??""} onChange={e=>patch({parentId:e.target.value||null})}>{draft.view!=="Checklist"&&<option value="">Own section</option>}{targets.map(x=><option key={x.id} value={x.id}>{x.title}</option>)}</select></label>}
    <div className="sc-loop-create-color"><span>Color</span><button type="button" className="sc-loop-current-swatch" style={{background:draft.color}} aria-label="Choose section color" aria-expanded={planningPaletteOpen} onClick={()=>setPlanningPaletteOpen(v=>!v)}/><button type="button" className="sc-loop-change-color" aria-expanded={planningPaletteOpen} onClick={()=>setPlanningPaletteOpen(v=>!v)}>Change</button></div>
    {planningPaletteOpen&&loopPalette(draft.color,color=>{patch({color});setPlanningPaletteOpen(false);})}
    {section&&draft.view==="Checklist"&&(draft.instructions===undefined?<button type="button" onClick={()=>patch({instructions:loopInstructions["section:"+section.id]??""})}>{loopInstructions["section:"+section.id]?"Edit instructions":"+ Instructions"}</button>:<label>Instructions<textarea rows={3} value={draft.instructions} onChange={e=>patch({instructions:e.target.value})}/></label>)}
