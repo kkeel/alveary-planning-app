@@ -1338,6 +1338,8 @@
 .sc-activity-list-row .sc-loop-line .sc-panel-grip {flex:none;align-self:flex-start;padding:0 1px}
 .sc-loop-time-value {color:var(--muted);font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sc-layout-activities>.sc-layout-rows,.sc-layout-activities>.sc-layout-rows>.sc-layout-row-wrap {gap:5px}
+/* A collapsed activity row is a continuous list, not separate panel rows. */
+.sc-layout-activities .sc-layout-row {row-gap:0}
 .sc-layout-activities .sc-layout-column {gap:0}
 .sc-layout-activities .sc-layout-item-wrap {gap:0}
 .sc-layout-activities .sc-layout-new-row {min-height:17px;font-size:10px;padding:1px 3px}
