@@ -607,3 +607,15 @@ assert.match(cssSource,/--sc-agenda-paper-period-heading:var\(--font-circular\),
 assert.match(cssSource,/\.sc-agenda-layout \.sc-agenda-day-title h4 \{font-family:var\(--font-circular\),"DM Sans",Arial,sans-serif;[^}]*font-weight:500/);
 assert.match(cssSource,/\.sc-agenda-afternoon-heading \{[^}]*font-family:"DM Sans",Arial,sans-serif;[^}]*font-size:12px;font-weight:500/);
 assert.match(cssSource,/\.sc-agenda-paper-day\+\.sc-agenda-paper-day \.sc-agenda-paper-day-header th \{height:66px\}/);
+
+// The toolbar retains its largest fitting label set, without changing underlying view selections.
+assert.match(pageSource,/function fitSchedulingToolbar\(toolbar:HTMLDivElement\)/);
+assert.match(pageSource,/for\(const fit of \["full","actions","compact"\] as const\)/);
+assert.match(pageSource,/toolbar\.dataset\.fit=fit/);
+assert.match(pageSource,/if\(needed<=width\)break/);
+assert.match(pageSource,/contentObserver\.observe\(toolbar,\{childList:true,subtree:true,characterData:true\}\)/);
+assert.match(pageSource,/aria-label="Print" title="Print"/);
+assert.match(pageSource,/aria-label="Time Summary" title="Time Summary"/);
+assert.match(pageSource,/aria-label=\{value\} title=\{value==="Both"/);
+assert.match(cssSource,/\.sc-toolbar\[data-fit="compact"\] \.sc-toolbar-detail-label \{display:none\}/);
+assert.match(cssSource,/\.sc-toolbar > \.sc-toolbar-right \{flex-wrap:nowrap\}/);
