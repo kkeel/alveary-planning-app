@@ -458,3 +458,27 @@ assert.match(pageSource,/className="sc-activity-combined"/);
 assert.match(cssSource,/width:min\(100%,var\(--sc-activity-line-width,100%\)\)/);
 assert.match(cssSource,/\.sc-activity-list-row \.sc-activity-actions \{gap:7px\}/);
 assert.equal((pageSource.match(/className="sc-more sc-activity-add-control"/g)??[]).length,2);
+
+// A collapsed row uses one content measurement and one set of metadata slots; expansion remeasures independently.
+assert.match(pageSource,/row.dataset.activityAlignment="column";\s*const columnNeeds=columns.map\(measureColumn\)/);
+assert.match(pageSource,/const needsStack=columns.length>1&&\(forcedStack\|\|columnNeeds.some\(result=>result.needsStack\)\)/);
+assert.match(pageSource,/row.dataset.activityAlignment=needsStack\?"stack":"column"/);
+assert.match(pageSource,/const widest=needsStack\?sharedWidth:columnNeeds\[index\].widest/);
+assert.match(cssSource,/data-activity-alignment="stack"\]:has\(>\.sc-layout-column \.sc-activity-guidance:not\(:empty\)\)/);
+assert.match(cssSource,/data-activity-alignment="stack"\]:has\(>\.sc-layout-column \.sc-activity-combined:not\(:empty\)\)/);
+assert.match(cssSource,/--sc-activity-force-stack:1/);
+
+// Loop activities use one consistent trailing completion track, including shared and single-instance rows.
+assert.equal((pageSource.match(/sc-tile sc-activity-list-row sc-loop-completion-activity/g)??[]).length,2);
+assert.match(pageSource,/<\/strong>\{compactActivityDetails\(p.key,"loop:"\+p.id\)\}<\/div>\{checks\}<div className="sc-activity-actions">/);
+assert.match(pageSource,/<\/strong>\{compactActivityDetails\(key,menuId,true\)\}<\/div><div className="sc-loop-checks"><input type="checkbox" aria-label=\{title\+" complete for all participants"\}/);
+assert.match(pageSource,/compact\?<LoopActivityLine><div className="sc-loop-checks">/);
+assert.match(pageSource,/column.style.setProperty\("--sc-loop-check-width",width\+"px"\)/);
+assert.match(pageSource,/const sharedCompletionWidth=Math.max\(0,...completionWidths\)/);
+assert.match(cssSource,/width:var\(--sc-loop-check-width,auto\);margin-inline:2px 3px;justify-content:flex-start/);
+
+// Loop title metadata occupies only its actual space before the completion track.
+assert.equal((pageSource.match(/className="sc-loop-lesson-info"/g)??[]).length,2);
+assert.match(cssSource,/\.sc-loop-completion-activity \.sc-loop-lesson-info strong \{flex:0 1 auto\}/);
+assert.match(cssSource,/\.sc-loop-completion-activity \.sc-loop-lesson-info \.sc-activity-guidance:empty,/);
+assert.match(cssSource,/\.sc-loop-completion-activity \.sc-loop-lesson-info \.sc-activity-combined:empty,/);

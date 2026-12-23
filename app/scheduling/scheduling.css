@@ -1341,6 +1341,7 @@
 .sc-layout-activities>.sc-layout-rows,.sc-layout-activities>.sc-layout-rows>.sc-layout-row-wrap {gap:5px}
 /* A collapsed activity row is a continuous list, not separate panel rows. */
 .sc-layout-activities .sc-layout-row {row-gap:0}
+.sc-layout-activities .sc-layout-row {--sc-activity-force-stack:0}
 .sc-layout-activities .sc-layout-column {gap:0}
 .sc-layout-activities .sc-layout-item-wrap {gap:0}
 .sc-layout-activities .sc-layout-new-row {min-height:17px;font-size:10px;padding:1px 3px}
@@ -1350,10 +1351,12 @@
  .sc-layout-activities .sc-layout-side-leading:empty,.sc-layout-activities .sc-layout-side-trailing:empty {display:none!important}
 }
 @container sc-layout (max-width:569px) {
+ .sc-layout-activities-auto .sc-layout-row {--sc-activity-force-stack:1}
  .sc-layout-activities-auto .sc-layout-row>.sc-layout-column {grid-column:1/-1!important}
  .sc-layout-activities-auto .sc-layout-side-leading,.sc-layout-activities-auto .sc-layout-side-trailing {display:none!important}
 }
 @container sc-layout (max-width:420px) {
+ .sc-layout-activities .sc-layout-row {--sc-activity-force-stack:1}
  .sc-layout-activities .sc-layout-row>.sc-layout-column {grid-column:1/-1!important}
 }
 
@@ -1514,3 +1517,26 @@
 .sc-layout-column:not(:has(.sc-activity-guidance:not(:empty),.sc-activity-combined:not(:empty))) .sc-activity-details {display:none}
 .sc-page button.sc-activity-add-control {display:inline-flex;align-items:center;justify-content:center;padding:2px 3px;color:var(--sage);flex:none}
 .sc-page button.sc-activity-add-control:hover:not(:disabled),.sc-page button.sc-activity-add-control:focus-visible {background:var(--surface);color:var(--ink)}
+
+/* A responsive stack is one visual list: reserve the same metadata slots across its former columns. */
+.sc-layout-row[data-activity-alignment="stack"]:has(>.sc-layout-column .sc-activity-guidance:not(:empty))>.sc-layout-column .sc-activity-guidance,
+.sc-layout-row[data-activity-alignment="stack"]:has(>.sc-layout-column .sc-activity-combined:not(:empty))>.sc-layout-column .sc-activity-combined {display:flex}
+.sc-layout-row[data-activity-alignment="stack"]:has(>.sc-layout-column :is(.sc-activity-guidance,.sc-activity-combined):not(:empty))>.sc-layout-column .sc-activity-details {display:flex}
+
+/* Loop lessons: the text and its metadata lead, then a content-sized completion track and editing. */
+.sc-loop-completion-activity .sc-loop-line .sc-loop-checks {width:var(--sc-loop-check-width,auto);margin-inline:2px 3px;justify-content:flex-start}
+.sc-loop-completion-activity .sc-loop-line.sc-loop-line-measuring .sc-loop-checks {max-width:none;flex-wrap:nowrap}
+.sc-loop-completion-activity .sc-loop-line .sc-loop-checks.sc-loop-checks-measuring {width:max-content;max-width:none;flex-wrap:nowrap}
+.sc-page .sc-loop-completion-activity .sc-loop-minutes {min-width:27px;text-align:left;font-variant-numeric:tabular-nums}
+
+/* Loop metadata belongs to its lesson title, not the aligned editing area. */
+.sc-loop-completion-activity .sc-loop-lesson-info {display:flex;align-items:center;gap:3px;flex:1 1 auto;min-width:0}
+.sc-loop-completion-activity .sc-loop-lesson-info strong {flex:0 1 auto}
+.sc-loop-completion-activity .sc-loop-line-measuring .sc-loop-lesson-info,
+.sc-loop-completion-activity .sc-loop-line-measuring .sc-loop-lesson-info strong {flex:none}
+.sc-loop-completion-activity .sc-loop-lesson-info .sc-activity-guidance:empty,
+.sc-loop-completion-activity .sc-loop-lesson-info .sc-activity-combined:empty,
+.sc-loop-completion-activity .sc-loop-lesson-info .sc-activity-details:not(:has(.sc-activity-guidance:not(:empty),.sc-activity-combined:not(:empty))) {display:none!important}
+.sc-loop-completion-activity .sc-loop-lesson-info .sc-guidance-glyph {width:10px;height:10px;font-size:8px}
+.sc-loop-completion-activity .sc-loop-lesson-info .sc-card-arrangement button>svg,
+.sc-loop-completion-activity .sc-loop-lesson-info .sc-compact-combined>svg {width:12px;height:12px;flex:none}

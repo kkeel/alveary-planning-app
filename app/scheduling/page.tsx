@@ -45,7 +45,22 @@ function ResponsiveActivityRow({children,className,enabled}:{children:ReactNode;
    const columns=Array.from(row.children).filter((node):node is HTMLElement=>node instanceof HTMLElement&&node.classList.contains("sc-layout-column"));
    const gap=parseFloat(getComputedStyle(row).columnGap)||0;
    const track=Math.max(0,(row.clientWidth-5*gap)/6);
-   const columnNeeds=columns.map(column=>{
+   const completionWidth=(column:HTMLElement)=>{
+    let widest=0;
+    for(const checks of column.querySelectorAll<HTMLElement>(".sc-loop-completion-activity .sc-loop-checks")){
+     checks.classList.add("sc-loop-checks-measuring");
+     widest=Math.max(widest,checks.getBoundingClientRect().width);
+     checks.classList.remove("sc-loop-checks-measuring");
+    }
+    return Math.ceil(widest);
+   };
+   const setCompletionWidth=(column:HTMLElement,width:number)=>{
+    if(width)column.style.setProperty("--sc-loop-check-width",width+"px");
+    else column.style.removeProperty("--sc-loop-check-width");
+   };
+   const completionWidths=columns.map(completionWidth);
+   columns.forEach((column,index)=>setCompletionWidth(column,completionWidths[index]));
+   const measureColumn=(column:HTMLElement)=>{
     const span=Number(column.style.getPropertyValue("--sc-layout-span"))||6;
     const available=track*span+gap*(span-1);
     let widest=0,needsStack=false;
@@ -60,11 +75,25 @@ function ResponsiveActivityRow({children,className,enabled}:{children:ReactNode;
      widest=Math.max(widest,natural);
      needsStack ||= natural+inset>available+0.5;
     }
+    return {widest,needsStack};
+   };
+   // Test the original columns independently so shared metadata cannot prevent expansion.
+   row.dataset.activityAlignment="column";
+   const columnNeeds=columns.map(measureColumn);
+   const forcedStack=getComputedStyle(row).getPropertyValue("--sc-activity-force-stack").trim()==="1";
+   const needsStack=columns.length>1&&(forcedStack||columnNeeds.some(result=>result.needsStack));
+   // Once stacked, the former columns are a single visual list, including metadata slots.
+   row.dataset.activityAlignment=needsStack?"stack":"column";
+   if(needsStack){
+    const sharedCompletionWidth=Math.max(0,...completionWidths);
+    columns.forEach(column=>setCompletionWidth(column,sharedCompletionWidth));
+   }
+   const sharedWidth=needsStack?Math.max(0,...columns.map(column=>measureColumn(column).widest)):0;
+   columns.forEach((column,index)=>{
+    const widest=needsStack?sharedWidth:columnNeeds[index].widest;
     if(widest)column.style.setProperty("--sc-activity-line-width",Math.ceil(widest)+"px");
     else column.style.removeProperty("--sc-activity-line-width");
-    return needsStack;
    });
-   const needsStack=columns.length>1&&columnNeeds.some(Boolean);
    setStacked(needsStack);
   };
   measure();
@@ -647,8 +676,9 @@ export default function SchedulingPage(){
  function loopCard(group:LoopEntry[],studentId:string|undefined,dragProps:LayoutDragProps,nudge:(delta:number)=>void){
   const p=group[0],ids=group.map(x=>x.id);
   const open=editing===p.id;
-  return <article className={"sc-tile sc-activity-list-row"+(dropTarget==="l:"+p.id?" sc-card-target":"")} key={p.id} {...dragProps} draggable={!open} tabIndex={0} aria-label={titleFor(p.key)+"; use up or down arrow keys to reorder"} onKeyDown={e=>{if(e.target===e.currentTarget)dragProps.onKeyDown?.(e);}} onDragOver={e=>targetOver(e,"l:"+p.id,canLoop(studentId,p.loopId))} onDrop={e=>dropLoop(e,p.loopId,p.id,studentId)}>
-  <LoopActivityLine><div className="sc-loop-checks">{group.map((entry,j)=><input key={entry.id} type="checkbox" aria-label={titleFor(p.key)+" instance "+(j+1)+" complete"} checked={!!loopChecks[entry.id]} onChange={e=>setLoopChecks(old=>({...old,[entry.id]:e.target.checked}))}/>)}</div><strong><button type="button" className="sc-more sc-inline-pref sc-loop-minutes" aria-label="Edit activity duration" onClick={e=>showMenu(e,"loop-time:"+p.id)}>{duration(p.key)}m</button><span className="sc-activity-title" title={titleFor(p.key)}>{titleFor(p.key)}</span></strong><div className="sc-activity-actions">{compactActivityDetails(p.key,"loop:"+p.id)}<div className="sc-activity-edit-controls"><button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,p.id)}>⋯</button><button type="button" className="sc-remove" aria-label={"Remove "+titleFor(p.key)} title="Remove activity" onClick={e=>{if(ids.length===1){setState(s=>removeLoopEntry(s,p.id));setEditing(null);}else{if(!open)showMenu(e,p.id);setLoopMenuStage("remove");}}}>×</button></div></div></LoopActivityLine>
+  const checks=<div className="sc-loop-checks">{group.map((entry,j)=><input key={entry.id} type="checkbox" aria-label={titleFor(p.key)+" instance "+(j+1)+" complete"} checked={!!loopChecks[entry.id]} onChange={e=>setLoopChecks(old=>({...old,[entry.id]:e.target.checked}))}/>)}</div>;
+  return <article className={"sc-tile sc-activity-list-row sc-loop-completion-activity"+(dropTarget==="l:"+p.id?" sc-card-target":"")} key={p.id} {...dragProps} draggable={!open} tabIndex={0} aria-label={titleFor(p.key)+"; use up or down arrow keys to reorder"} onKeyDown={e=>{if(e.target===e.currentTarget)dragProps.onKeyDown?.(e);}} onDragOver={e=>targetOver(e,"l:"+p.id,canLoop(studentId,p.loopId))} onDrop={e=>dropLoop(e,p.loopId,p.id,studentId)}>
+  <LoopActivityLine><div className="sc-loop-lesson-info"><strong><button type="button" className="sc-more sc-inline-pref sc-loop-minutes" aria-label="Edit activity duration" onClick={e=>showMenu(e,"loop-time:"+p.id)}>{duration(p.key)}m</button><span className="sc-activity-title" title={titleFor(p.key)}>{titleFor(p.key)}</span></strong>{compactActivityDetails(p.key,"loop:"+p.id)}</div>{checks}<div className="sc-activity-actions"><div className="sc-activity-edit-controls"><button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,p.id)}>⋯</button><button type="button" className="sc-remove" aria-label={"Remove "+titleFor(p.key)} title="Remove activity" onClick={e=>{if(ids.length===1){setState(s=>removeLoopEntry(s,p.id));setEditing(null);}else{if(!open)showMenu(e,p.id);setLoopMenuStage("remove");}}}>×</button></div></div></LoopActivityLine>
   {editing==="loop-time:"+p.id&&durationMenu(p.key)}
   {open&&!roster&&menu(loopMenuStage==="guidance"?guidanceChoices(p.key,()=>setLoopMenuStage("main"),true):<div className={"sc-loop-action-menu"+(loopMenuStage==="main"?" sc-card-actions":"")}>
    {loopMenuStage==="main"?<>
@@ -1301,8 +1331,8 @@ export default function SchedulingPage(){
   const minutes=times.length===1?times[0]+"m":times.length?times[0]+"–"+times[times.length-1]+"m":"—";
   const menuId="shared-loop:"+session.id+":"+(studentId??"all"),open=editing===menuId;
   const valid=canLoop(studentId,loopId),complete=keys.every(k=>lookup.has(k))&&combinedLoopMembers(state,loopId).every(s=>entries.some(e=>studentForKey(e.key)===s));
-  return <article className={"sc-tile sc-activity-list-row"+(dropTarget==="shared:"+session.id?" sc-card-target":"")} {...dragProps} draggable={!open} tabIndex={0} aria-label={title+"; use up or down arrow keys to reorder"} onKeyDown={e=>{if(e.target===e.currentTarget)dragProps.onKeyDown?.(e);}} onDragOver={e=>targetOver(e,"shared:"+session.id,valid)} onDrop={e=>dropLoop(e,loopId,session.id,studentId)}>
-   <LoopActivityLine><div className="sc-loop-checks"><input type="checkbox" aria-label={title+" complete for all participants"} checked={!!loopChecks[session.id]} onChange={e=>setLoopChecks(old=>({...old,[session.id]:e.target.checked}))}/></div><strong><span className="sc-loop-minutes">{minutes}</span><span className="sc-activity-title" title={title}>{title}</span></strong><div className="sc-activity-actions">{compactActivityDetails(key,menuId,true)}<div className="sc-activity-edit-controls"><button type="button" className="sc-more" aria-label={"Edit "+title} aria-expanded={open} onClick={e=>showMenu(e,menuId)}>⋯</button><button type="button" className="sc-remove" aria-label={"Remove "+title+" for everyone"} title="Remove for everyone" onClick={()=>{setState(s=>removeCombinedLoopSession(s,loopId,session.id));setEditing(null);}}>×</button></div></div></LoopActivityLine>
+  return <article className={"sc-tile sc-activity-list-row sc-loop-completion-activity"+(dropTarget==="shared:"+session.id?" sc-card-target":"")} {...dragProps} draggable={!open} tabIndex={0} aria-label={title+"; use up or down arrow keys to reorder"} onKeyDown={e=>{if(e.target===e.currentTarget)dragProps.onKeyDown?.(e);}} onDragOver={e=>targetOver(e,"shared:"+session.id,valid)} onDrop={e=>dropLoop(e,loopId,session.id,studentId)}>
+   <LoopActivityLine><div className="sc-loop-lesson-info"><strong><span className="sc-loop-minutes">{minutes}</span><span className="sc-activity-title" title={title}>{title}</span></strong>{compactActivityDetails(key,menuId,true)}</div><div className="sc-loop-checks"><input type="checkbox" aria-label={title+" complete for all participants"} checked={!!loopChecks[session.id]} onChange={e=>setLoopChecks(old=>({...old,[session.id]:e.target.checked}))}/></div><div className="sc-activity-actions"><div className="sc-activity-edit-controls"><button type="button" className="sc-more" aria-label={"Edit "+title} aria-expanded={open} onClick={e=>showMenu(e,menuId)}>⋯</button><button type="button" className="sc-remove" aria-label={"Remove "+title+" for everyone"} title="Remove for everyone" onClick={()=>{setState(s=>removeCombinedLoopSession(s,loopId,session.id));setEditing(null);}}>×</button></div></div></LoopActivityLine>
    {!complete&&<small className="sc-shared-loop-note">One or more student assignments are unavailable.</small>}
    {open&&menu(loopMenuStage==="guidance"?guidanceChoices(key,()=>setLoopMenuStage("main"),true):<div className="sc-card-actions"><button type="button" onClick={()=>setLoopMenuStage("guidance")}>Guidance <ChevronRight size={15}/></button><button type="button" onClick={()=>{nudge(-1);setEditing(null);}}><ArrowUp size={15}/> Move earlier</button><button type="button" onClick={()=>{nudge(1);setEditing(null);}}><ArrowDown size={15}/> Move later</button><button type="button" onClick={()=>{setState(s=>removeCombinedLoopSession(s,loopId,session.id));setEditing(null);}}><Trash2 size={15}/> Remove for everyone</button></div>)}
   </article>;
