@@ -534,7 +534,12 @@ assert.match(agendaPrintSource,/window\.print\(\)/);
 assert.match(agendaPrintSource,/length:12/);
 assert.match(agendaPrintSource,/dayRows\(schedule,d,section,s.id\)/);
 assert.match(agendaPrintSource,/colSpan=\{14\}/);
-assert.match(agendaPrintSource,/Term ____/);
+assert.match(agendaPrintSource,/term\?"Term "\+term:"Term ____"/);
+assert.match(agendaPrintSource,/<label>Term<select value=\{term\}/);
+assert.match(agendaPrintSource,/<thead><tr><th colSpan=\{14\}><div className="sc-agenda-paper-student"/);
+assert.match(agendaPrintSource,/<tbody className="sc-agenda-paper-day"/);
+assert.match(agendaPrintSource,/sc-agenda-paper-guidance-slot/);
+assert.match(agendaPrintSource,/sc-agenda-paper-combined-slot/);
 assert.match(agendaPrintSource,/selectedStudents\.map/);
 assert.match(agendaPrintSource,/selectedDays\.map/);
 assert.doesNotMatch(agendaPrintSource,/draggable|onDrop|setSchedule|sc-more|sc-remove/);
@@ -543,3 +548,6 @@ assert.match(cssSource,/\.sc-print-sheet\.sc-agenda-paper \{width:8.5in;min-heig
 assert.match(cssSource,/\.sc-print-root\.sc-agenda-print-root \{page:sc-agenda-paper\}/);
 assert.match(cssSource,/\.sc-agenda-paper-day \{[^}]*break-inside:avoid/);
 assert.match(cssSource,/\.sc-agenda-paper-table thead \{display:table-header-group\}/);
+
+assert.match(cssSource,/\.sc-agenda-paper-table \{[^}]*width:calc\(100% - \.24in\)/);
+assert.match(cssSource,/\.sc-agenda-paper-week-label \{[^}]*transform:rotate\(-60deg\)/);
