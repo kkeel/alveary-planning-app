@@ -395,7 +395,7 @@ assert.match(pageSource,/weekdayChecks\[p.id\]/);
 assert.match(pageSource,/guidance==="Guided"\|\|guidance==="Partly Guided"/);
 
 // Quiet list styling is scoped to the two handle-free activity views, not schedule cards elsewhere.
-assert.match(cssSource,/\.sc-loop-zone \.sc-activity-list-row,\s*\.sc-checklist-sheet \.sc-planner-row \.sc-activity-list-row \{[^}]*border:0;[^}]*padding:2px 3px/);
+assert.match(cssSource,/\.sc-loop-zone \.sc-activity-list-row,\s*\.sc-checklist-sheet \.sc-planner-row \.sc-activity-list-row \{[^}]*border:0;[^}]*padding:0 3px/);
 assert.match(cssSource,/\.sc-activity-list-row \.sc-activity-actions \.sc-guidance-glyph \{width:10px;height:10px;font-size:8px\}/);
 assert.match(cssSource,/\.sc-activity-list-row \.sc-activity-actions \.sc-compact-combined>svg \{width:12px;height:12px/);
 assert.match(cssSource,/\.sc-loop-zone \.sc-activity-list-row\.sc-card-target,\s*\.sc-checklist-sheet \.sc-planner-row \.sc-activity-list-row\.sc-card-target \{box-shadow:0 -3px 0 var\(--sage\)\}/);

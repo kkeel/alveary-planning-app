@@ -1467,7 +1467,7 @@
 .sc-activity-list-row .sc-compact-combined {display:inline-flex;align-items:center;color:var(--sage)}
 /* Loops and Checklist read as lists, not individual subject-colored cards. */
 .sc-loop-zone .sc-activity-list-row,
-.sc-checklist-sheet .sc-planner-row .sc-activity-list-row {display:block;background:transparent;border:0;border-radius:3px;padding:2px 3px;margin:0}
+.sc-checklist-sheet .sc-planner-row .sc-activity-list-row {display:block;background:transparent;border:0;border-radius:3px;padding:0 3px;margin:0}
 .sc-loop-zone .sc-activity-list-row:hover,
 .sc-checklist-sheet .sc-planner-row .sc-activity-list-row:hover {background:color-mix(in srgb,var(--ink) 5%,transparent)}
 .sc-loop-zone .sc-activity-list-row.sc-card-target,
