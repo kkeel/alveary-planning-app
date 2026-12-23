@@ -324,7 +324,13 @@ assert.deepEqual(fitLoopEditor({top:690,bottom:715,right:980},1000,800,400),{wid
 assert.deepEqual(fitLoopEditor({top:210,bottom:230,right:180},200,300,600),{width:184,left:8,top:8});
 assert.match(pageSource,/editing===editId&&menu\(<div className="sc-loop-timing-options sc-loop-edit-fields"/);
 assert.match(pageSource,/fitLoopEditor\(rect,window.innerWidth,window.innerHeight,popup.scrollHeight\+2\)/);
-assert.match(pageSource,/className="sc-format-select"[^\n]*\n\s*<div className="sc-view-switch"><button type="button" className="sc-desk-toggle"/);
+assert.match(pageSource,/className="sc-schedule-style-controls">\s*<div className="sc-format-select"/);
+assert.match(pageSource,/styleViews\[scheduleStyle\]\.map\(option=>/);
+assert.match(pageSource,/Grid:\[\{value:"Weekly",label:"Weekly"[^\n]*value:"Daily",label:"Daily"/);
+assert.match(pageSource,/Checklist:\[\{value:"Weekly Planner",label:"Weekly"[^\n]*value:"Term Agenda",label:"Term"/);
+assert.match(pageSource,/chooseScheduleView\(next==="Grid"\?lastGridView:next==="Checklist"\?lastChecklistView:"Loop"\)/);
+assert.match(pageSource,/value==="Checklist"\?<path d="m5 12 4 4 10-10"/);
+assert.match(pageSource,/<\/div>\s*<div className="sc-view-switch"><button type="button" className="sc-desk-toggle"/);
 assert.ok(pageSource.indexOf('className="sc-desk-toggle"')<pageSource.indexOf('className="sc-more sc-settings-trigger"'));
 assert.match(pageSource,/className="sc-desk-toggle" aria-expanded=\{desk\}/);
 assert.doesNotMatch(pageSource,/\{!desk&&<button type="button" className="sc-desk-toggle"/);
