@@ -467,3 +467,12 @@ assert.match(pageSource,/const widest=needsStack\?sharedWidth:columnNeeds\[index
 assert.match(cssSource,/data-activity-alignment="stack"\]:has\(>\.sc-layout-column \.sc-activity-guidance:not\(:empty\)\)/);
 assert.match(cssSource,/data-activity-alignment="stack"\]:has\(>\.sc-layout-column \.sc-activity-combined:not\(:empty\)\)/);
 assert.match(cssSource,/--sc-activity-force-stack:1/);
+
+// Loop activities use one consistent trailing completion track, including shared and single-instance rows.
+assert.equal((pageSource.match(/sc-tile sc-activity-list-row sc-loop-completion-activity/g)??[]).length,2);
+assert.match(pageSource,/<\/strong>\{checks\}<div className="sc-activity-actions">\{compactActivityDetails\(p.key,"loop:"\+p.id\)\}/);
+assert.match(pageSource,/<\/strong><div className="sc-loop-checks"><input type="checkbox" aria-label=\{title\+" complete for all participants"\}/);
+assert.match(pageSource,/compact\?<LoopActivityLine><div className="sc-loop-checks">/);
+assert.match(pageSource,/column.style.setProperty\("--sc-loop-check-width",width\+"px"\)/);
+assert.match(pageSource,/const sharedCompletionWidth=Math.max\(0,...completionWidths\)/);
+assert.match(cssSource,/width:var\(--sc-loop-check-width,auto\);margin-inline:2px 3px;justify-content:flex-start/);
