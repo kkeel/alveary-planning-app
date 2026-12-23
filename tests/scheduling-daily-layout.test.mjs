@@ -583,3 +583,15 @@ assert.match(cssSource,/\.sc-agenda-paper-planning-column \{grid-column:auto \/ 
 assert.match(pageSource,/function PlanningNotesEditor\([^]*?const \[text,setText\]=useState\(initialText\);[^]*?onChange=\{e=>setText\(e.target.value\)\}/);
 assert.match(pageSource,/<PlanningNotesEditor key=\{section.id\} initialText=\{draft.text\} onSave=\{text=>\{updatePlanning\(section.id,\{notes:text\}\)/);
 assert.match(cssSource,/@container sc-agenda-sheet \(min-width:790px\)/);
+
+// Printable notes reserve blank writing space; real notes retain their contents.
+assert.match(agendaPrintSource,/section\.notes\.trim\(\)\?<p>\{section.notes\}<\/p>:<div className="sc-agenda-paper-blank-note" aria-hidden="true"\/>/);
+assert.match(cssSource,/\.sc-agenda-paper-blank-note \{min-height:18px\}/);
+assert.match(cssSource,/--sc-agenda-paper-body:"DM Sans",Arial,sans-serif/);
+assert.match(cssSource,/\.sc-agenda-paper-table \.sc-agenda-paper-day-header th\.sc-agenda-paper-day-heading \{font-family:var\(--sc-agenda-paper-period-heading\);font-weight:500/);
+assert.match(cssSource,/\.sc-agenda-paper-afternoon th \{[^}]*font:500 12pt\/1.15 var\(--sc-agenda-paper-period-heading\)/);
+assert.match(cssSource,/\.sc-agenda-paper-title \{font-size:10pt;font-weight:400/);
+assert.match(cssSource,/\.sc-agenda-paper-minutes \{[^}]*font-size:9.5pt;font-weight:400/);
+assert.match(cssSource,/\.sc-agenda-paper-planning h3 \{font-family:var\(--sc-agenda-paper-heading\);font-size:12pt;font-weight:200/);
+
+assert.match(cssSource,/--sc-agenda-paper-period-heading:var\(--font-circular\),"DM Sans",Arial,sans-serif/);
