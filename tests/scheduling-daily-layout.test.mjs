@@ -477,8 +477,10 @@ assert.match(pageSource,/column.style.setProperty\("--sc-loop-check-width",width
 assert.match(pageSource,/const sharedCompletionWidth=Math.max\(0,...completionWidths\)/);
 assert.match(cssSource,/width:var\(--sc-loop-check-width,auto\);margin-inline:2px 3px;justify-content:flex-start/);
 
-// Loop title metadata occupies only its actual space before the completion track.
+// Loop title metadata aligns before the completion track, using the same conditional slots as Checklist.
 assert.equal((pageSource.match(/className="sc-loop-lesson-info"/g)??[]).length,2);
-assert.match(cssSource,/\.sc-loop-completion-activity \.sc-loop-lesson-info strong \{flex:0 1 auto\}/);
-assert.match(cssSource,/\.sc-loop-completion-activity \.sc-loop-lesson-info \.sc-activity-guidance:empty,/);
-assert.match(cssSource,/\.sc-loop-completion-activity \.sc-loop-lesson-info \.sc-activity-combined:empty,/);
+assert.match(cssSource,/\.sc-loop-completion-activity \.sc-loop-lesson-info strong \{flex:1 1 auto\}/);
+assert.doesNotMatch(cssSource,/\.sc-loop-completion-activity \.sc-loop-lesson-info \.sc-activity-guidance:empty,/);
+assert.doesNotMatch(cssSource,/\.sc-loop-completion-activity \.sc-loop-lesson-info \.sc-activity-combined:empty,/);
+assert.match(cssSource,/\.sc-layout-column:not\(:has\(\.sc-activity-guidance:not\(:empty\)\)\) \.sc-activity-guidance,/);
+assert.match(cssSource,/\.sc-layout-column:not\(:has\(\.sc-activity-combined:not\(:empty\)\)\) \.sc-activity-combined \{display:none\}/);
