@@ -1529,14 +1529,12 @@
 .sc-loop-completion-activity .sc-loop-line .sc-loop-checks.sc-loop-checks-measuring {width:max-content;max-width:none;flex-wrap:nowrap}
 .sc-page .sc-loop-completion-activity .sc-loop-minutes {min-width:27px;text-align:left;font-variant-numeric:tabular-nums}
 
-/* Loop metadata belongs to its lesson title, not the aligned editing area. */
+/* Align Loop metadata after the longest title, before the completion track.
+   The shared column/stack rules above reserve only the icon tracks actually used. */
 .sc-loop-completion-activity .sc-loop-lesson-info {display:flex;align-items:center;gap:3px;flex:1 1 auto;min-width:0}
-.sc-loop-completion-activity .sc-loop-lesson-info strong {flex:0 1 auto}
+.sc-loop-completion-activity .sc-loop-lesson-info strong {flex:1 1 auto}
 .sc-loop-completion-activity .sc-loop-line-measuring .sc-loop-lesson-info,
 .sc-loop-completion-activity .sc-loop-line-measuring .sc-loop-lesson-info strong {flex:none}
-.sc-loop-completion-activity .sc-loop-lesson-info .sc-activity-guidance:empty,
-.sc-loop-completion-activity .sc-loop-lesson-info .sc-activity-combined:empty,
-.sc-loop-completion-activity .sc-loop-lesson-info .sc-activity-details:not(:has(.sc-activity-guidance:not(:empty),.sc-activity-combined:not(:empty))) {display:none!important}
 .sc-loop-completion-activity .sc-loop-lesson-info .sc-guidance-glyph {width:10px;height:10px;font-size:8px}
 .sc-loop-completion-activity .sc-loop-lesson-info .sc-card-arrangement button>svg,
 .sc-loop-completion-activity .sc-loop-lesson-info .sc-compact-combined>svg {width:12px;height:12px;flex:none}
