@@ -1331,10 +1331,11 @@
 
 /* Activity rows use the same width-aware drop zones as their enclosing sections. */
 .sc-activity-list-row .sc-loop-line {width:100%;flex-wrap:nowrap;align-items:flex-start}
-.sc-activity-list-row .sc-loop-line strong {white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.sc-activity-list-row .sc-loop-line strong {display:flex;align-items:center;gap:5px;white-space:nowrap;line-height:1.35}
+.sc-activity-list-row .sc-loop-line .sc-activity-title {display:block;flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sc-activity-list-row .sc-loop-line .sc-loop-checks {flex-wrap:wrap;max-width:max(13px,35%)}
 .sc-activity-list-row .sc-loop-line .sc-loop-checks input {flex:none}
-.sc-activity-list-row .sc-loop-line .sc-loop-minutes {white-space:nowrap}
+.sc-activity-list-row .sc-loop-line .sc-loop-minutes {white-space:nowrap;flex:none}
 .sc-activity-list-row .sc-loop-line .sc-panel-grip {flex:none;align-self:flex-start;padding:0 1px}
 .sc-loop-time-value {color:var(--muted);font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sc-layout-activities>.sc-layout-rows,.sc-layout-activities>.sc-layout-rows>.sc-layout-row-wrap {gap:5px}
@@ -1500,4 +1501,5 @@
 .sc-layout-activities .sc-layout-row.sc-layout-content-stacked>.sc-layout-column>:is(.sc-layout-side-leading,.sc-layout-side-trailing) {display:none!important}
 .sc-activity-list-row .sc-loop-line.sc-loop-line-measuring {width:max-content;max-width:none;flex:none;flex-wrap:nowrap}
 .sc-activity-list-row .sc-loop-line.sc-loop-line-measuring strong {white-space:nowrap;max-width:none;overflow-wrap:normal}
+.sc-activity-list-row .sc-loop-line.sc-loop-line-measuring .sc-activity-title {flex:none;max-width:none;overflow:visible;text-overflow:clip}
 .sc-activity-list-row .sc-loop-line.sc-loop-line-measuring .sc-loop-checks {max-width:none;flex-wrap:nowrap}
