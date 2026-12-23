@@ -1341,6 +1341,7 @@
 .sc-layout-activities>.sc-layout-rows,.sc-layout-activities>.sc-layout-rows>.sc-layout-row-wrap {gap:5px}
 /* A collapsed activity row is a continuous list, not separate panel rows. */
 .sc-layout-activities .sc-layout-row {row-gap:0}
+.sc-layout-activities .sc-layout-row {--sc-activity-force-stack:0}
 .sc-layout-activities .sc-layout-column {gap:0}
 .sc-layout-activities .sc-layout-item-wrap {gap:0}
 .sc-layout-activities .sc-layout-new-row {min-height:17px;font-size:10px;padding:1px 3px}
@@ -1350,10 +1351,12 @@
  .sc-layout-activities .sc-layout-side-leading:empty,.sc-layout-activities .sc-layout-side-trailing:empty {display:none!important}
 }
 @container sc-layout (max-width:569px) {
+ .sc-layout-activities-auto .sc-layout-row {--sc-activity-force-stack:1}
  .sc-layout-activities-auto .sc-layout-row>.sc-layout-column {grid-column:1/-1!important}
  .sc-layout-activities-auto .sc-layout-side-leading,.sc-layout-activities-auto .sc-layout-side-trailing {display:none!important}
 }
 @container sc-layout (max-width:420px) {
+ .sc-layout-activities .sc-layout-row {--sc-activity-force-stack:1}
  .sc-layout-activities .sc-layout-row>.sc-layout-column {grid-column:1/-1!important}
 }
 
@@ -1514,3 +1517,8 @@
 .sc-layout-column:not(:has(.sc-activity-guidance:not(:empty),.sc-activity-combined:not(:empty))) .sc-activity-details {display:none}
 .sc-page button.sc-activity-add-control {display:inline-flex;align-items:center;justify-content:center;padding:2px 3px;color:var(--sage);flex:none}
 .sc-page button.sc-activity-add-control:hover:not(:disabled),.sc-page button.sc-activity-add-control:focus-visible {background:var(--surface);color:var(--ink)}
+
+/* A responsive stack is one visual list: reserve the same metadata slots across its former columns. */
+.sc-layout-row[data-activity-alignment="stack"]:has(>.sc-layout-column .sc-activity-guidance:not(:empty))>.sc-layout-column .sc-activity-guidance,
+.sc-layout-row[data-activity-alignment="stack"]:has(>.sc-layout-column .sc-activity-combined:not(:empty))>.sc-layout-column .sc-activity-combined {display:flex}
+.sc-layout-row[data-activity-alignment="stack"]:has(>.sc-layout-column :is(.sc-activity-guidance,.sc-activity-combined):not(:empty))>.sc-layout-column .sc-activity-details {display:flex}
