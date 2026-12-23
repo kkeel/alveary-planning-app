@@ -516,7 +516,7 @@ assert.match(cssSource,/\.sc-agenda-layout \.sc-planner-row \.sc-activity-list-r
 
 // Keep a compact portrait-oriented Agenda, with diagonal week labels and full-width row guides.
 assert.match(pageSource,/className="sc-agenda-week-label" key=\{i\}><span>Week \{group\*4\+i\+1\}/);
-assert.match(cssSource,/\.sc-agenda-sheet \{max-width:620px;box-sizing:border-box\}/);
+assert.match(cssSource,/\.sc-agenda-sheet \{width:100%;max-width:960px;margin-inline:auto;[^}]*container:sc-agenda-sheet/);
 assert.match(cssSource,/\.sc-agenda-week-label>span \{[^}]*transform:rotate\(-50deg\)/);
 assert.match(cssSource,/\.sc-agenda-day \.sc-tracking-row \{[^}]*border-bottom:/);
 assert.match(cssSource,/\.sc-agenda-day \.sc-tracking-row:is\(:hover,:focus-within\)/);
@@ -557,7 +557,7 @@ assert.match(pageSource,/type PlanningView="Student"\|"Loop"\|"Checklist"\|"Agen
 assert.match(pageSource,/agendaDayParent=\(studentId:string,day:string\)=>"agenda-day:"\+JSON.stringify\(\[studentId,day\]\)/);
 assert.match(pageSource,/agendaPlanningPanels\(s.id,d\)/);
 assert.match(pageSource,/agenda&&agendaPlanningPanels\(s.id\)/);
-assert.match(pageSource,/planningFor=\{agendaPlanningSections\}/);
+assert.match(pageSource,/planningFor=\{agendaPlanningRows\}/);
 assert.match(agendaPrintSource,/includePlanning&&planningFor\(s.id,d\).map/);
 assert.match(agendaPrintSource,/includePlanning&&planningFor\(s.id\).map/);
 assert.match(agendaPrintSource,/function PlanningPrintRow/);
@@ -573,3 +573,13 @@ assert.match(cssSource,/\.sc-agenda-paper-student \{[^}]*background:var\(--sc-ag
 assert.match(cssSource,/\.sc-agenda-paper-afternoon th \{[^}]*background:var\(--sc-agenda-paper-band\)/);
 assert.match(cssSource,/--sc-agenda-paper-week-wash:color-mix\(in srgb,var\(--sc-agenda-paper-band\)/);
 assert.match(agendaPrintSource,/<path d="M1 1H11L1 11Z"/);
+
+// Print preserves each row, column width and stack instead of flattening section order.
+assert.match(pageSource,/\.map\(row=>row\.map\(col=>\(\{width:col.width,sections:col.ids.map/);
+assert.match(agendaPrintSource,/row\.map\(col=>/);
+assert.match(agendaPrintSource,/--sc-agenda-paper-span":col.width/);
+assert.match(agendaPrintSource,/col.sections.map\(section=><PlanningPrintPanel/);
+assert.match(cssSource,/\.sc-agenda-paper-planning-column \{grid-column:auto \/ span var\(--sc-agenda-paper-span,6\)/);
+assert.match(pageSource,/function PlanningNotesEditor\([^]*?const \[text,setText\]=useState\(initialText\);[^]*?onChange=\{e=>setText\(e.target.value\)\}/);
+assert.match(pageSource,/<PlanningNotesEditor key=\{section.id\} initialText=\{draft.text\} onSave=\{text=>\{updatePlanning\(section.id,\{notes:text\}\)/);
+assert.match(cssSource,/@container sc-agenda-sheet \(min-width:790px\)/);

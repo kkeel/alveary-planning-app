@@ -1,5 +1,5 @@
 "use client";
-import {Fragment,useState,useRef,useEffect} from "react";
+import {Fragment,useState,useRef,useEffect,type CSSProperties} from "react";
 import {createPortal} from "react-dom";
 import {Printer} from "lucide-react";
 import {ArrangementSymbol} from "../components/StudentArrangementControl";
@@ -7,15 +7,19 @@ import {dayRows,type ScheduleState,type WeekdayPlacement} from "./organization.m
 import type {SchedulePeriodFilter} from "./DailyBoard";
 
 type PrintPlanningSection={id:string;title:string;kind:"notes"|"checklist"|"bullets";color:string;notes:string;items:{id:string;text:string;done:boolean}[]};
-function PlanningPrintRow({section}:{section:PrintPlanningSection}){
- return <tr className="sc-agenda-paper-planning-row"><td colSpan={14}><section className="sc-agenda-paper-planning"><h3 style={{borderColor:section.color}}>{section.title}</h3>{section.kind==="notes"?(section.notes?<p>{section.notes}</p>:<div className="sc-agenda-paper-writing-line"/>):<ul>{section.items.length?section.items.map(item=><li key={item.id}>{section.kind==="checklist"?<span className="sc-agenda-paper-planning-check" aria-label={item.done?"Complete":"Incomplete"}>{item.done?"✓":""}</span>:<span aria-hidden="true">•</span>}<span>{item.text}</span></li>):<li>{section.kind==="checklist"?<span className="sc-agenda-paper-planning-check"/>:<span aria-hidden="true">•</span>}<span className="sc-agenda-paper-writing-line"/></li>}</ul>}</section></td></tr>;
+type PrintPlanningRow={width:number;sections:PrintPlanningSection[]}[];
+function PlanningPrintPanel({section}:{section:PrintPlanningSection}){
+ return <section className="sc-agenda-paper-planning"><h3 style={{borderColor:section.color}}>{section.title}</h3>{section.kind==="notes"?(section.notes?<p>{section.notes}</p>:<div className="sc-agenda-paper-writing-line"/>):<ul>{section.items.length?section.items.map(item=><li key={item.id}>{section.kind==="checklist"?<span className="sc-agenda-paper-planning-check" aria-label={item.done?"Complete":"Incomplete"}>{item.done?"✓":""}</span>:<span aria-hidden="true">•</span>}<span>{item.text}</span></li>):<li>{section.kind==="checklist"?<span className="sc-agenda-paper-planning-check"/>:<span aria-hidden="true">•</span>}<span className="sc-agenda-paper-writing-line"/></li>}</ul>}</section>;
+}
+function PlanningPrintRow({row}:{row:PrintPlanningRow}){
+ return <tr className="sc-agenda-paper-planning-row"><td colSpan={14}><div className={"sc-agenda-paper-planning-grid"+(row.every(col=>col.sections.length===1)?" is-single-row":"")}>{row.map(col=><div key={col.sections[0].id} className="sc-agenda-paper-planning-column" style={{"--sc-agenda-paper-span":col.width} as CSSProperties}>{col.sections.map(section=><PlanningPrintPanel section={section} key={section.id}/>)}</div>)}</div></td></tr>;
 }
 
 type Props={
  days:string[];students:{id:string;displayName:string}[];schedule:ScheduleState;
  initialPeriod:SchedulePeriodFilter;duration:(key:string)=>number;titleFor:(key:string)=>string;
  timeLabel:(minutes:number)=>string;guidanceFor:(key:string)=>string|null;
- combinedFor:(p:WeekdayPlacement)=>boolean;planningFor:(studentId:string,day?:string)=>PrintPlanningSection[];onClose:()=>void;
+ combinedFor:(p:WeekdayPlacement)=>boolean;planningFor:(studentId:string,day?:string)=>PrintPlanningRow[];onClose:()=>void;
 };
 
 const weeks=Array.from({length:12},(_,i)=>i+1);
@@ -65,10 +69,10 @@ export default function AgendaPrintPreview({days,students,schedule,initialPeriod
          })}
         </Fragment>;
        })}
-       {includePlanning&&planningFor(s.id,d).map(section=><PlanningPrintRow section={section} key={section.id}/>)}
+       {includePlanning&&planningFor(s.id,d).map(row=><PlanningPrintRow row={row} key={row[0].sections[0].id}/>)}
      </tbody>;
     })}
-    {includePlanning&&planningFor(s.id).map(section=><tbody className="sc-agenda-paper-student-planning" key={section.id}><PlanningPrintRow section={section}/></tbody>)}
+    {includePlanning&&planningFor(s.id).map(row=><tbody className="sc-agenda-paper-student-planning" key={row[0].sections[0].id}><PlanningPrintRow row={row}/></tbody>)}
     </table>
    </article>)}</div>
   </section>
