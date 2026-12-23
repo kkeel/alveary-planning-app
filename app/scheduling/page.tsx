@@ -45,7 +45,7 @@ function ResponsiveActivityRow({children,className,enabled}:{children:ReactNode;
    const columns=Array.from(row.children).filter((node):node is HTMLElement=>node instanceof HTMLElement&&node.classList.contains("sc-layout-column"));
    const gap=parseFloat(getComputedStyle(row).columnGap)||0;
    const track=Math.max(0,(row.clientWidth-5*gap)/6);
-   const columnNeeds=columns.map(column=>{
+   const measureColumn=(column:HTMLElement)=>{
     const span=Number(column.style.getPropertyValue("--sc-layout-span"))||6;
     const available=track*span+gap*(span-1);
     let widest=0,needsStack=false;
@@ -60,11 +60,21 @@ function ResponsiveActivityRow({children,className,enabled}:{children:ReactNode;
      widest=Math.max(widest,natural);
      needsStack ||= natural+inset>available+0.5;
     }
+    return {widest,needsStack};
+   };
+   // Test the original columns independently so shared metadata cannot prevent expansion.
+   row.dataset.activityAlignment="column";
+   const columnNeeds=columns.map(measureColumn);
+   const forcedStack=getComputedStyle(row).getPropertyValue("--sc-activity-force-stack").trim()==="1";
+   const needsStack=columns.length>1&&(forcedStack||columnNeeds.some(result=>result.needsStack));
+   // Once stacked, the former columns are a single visual list, including metadata slots.
+   row.dataset.activityAlignment=needsStack?"stack":"column";
+   const sharedWidth=needsStack?Math.max(0,...columns.map(column=>measureColumn(column).widest)):0;
+   columns.forEach((column,index)=>{
+    const widest=needsStack?sharedWidth:columnNeeds[index].widest;
     if(widest)column.style.setProperty("--sc-activity-line-width",Math.ceil(widest)+"px");
     else column.style.removeProperty("--sc-activity-line-width");
-    return needsStack;
    });
-   const needsStack=columns.length>1&&columnNeeds.some(Boolean);
    setStacked(needsStack);
   };
   measure();
