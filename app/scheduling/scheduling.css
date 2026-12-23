@@ -377,12 +377,7 @@
 .sc-planner-notes {display:grid;align-content:start;gap:18px;min-width:0}
 .sc-planner-notes label {display:grid;gap:6px;font-size:15px;color:var(--ink)}
 .sc-planner-notes textarea {width:100%;min-width:0;box-sizing:border-box;resize:vertical;font:inherit;font-size:12px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:3px;padding:7px;line-height:1.6}
-.sc-agenda-tracking {display:flex;gap:8px;align-items:center;font-size:12px}
-.sc-agenda-tracking input {accent-color:var(--sage)}
-.sc-agenda-weeks,.sc-tracking-row {display:grid;grid-template-columns:minmax(0,1fr) repeat(12, minmax(12px,18px));gap:3px;align-items:center}
-.sc-agenda-weeks {font-size:10px;color:var(--muted);text-align:center;padding:5px 0 0}
-.sc-agenda-weeks>span:first-child {text-align:left}
-.sc-print-check {width:10px;height:10px;border:1px solid var(--muted);border-radius:1px;justify-self:center}
+.sc-print-check {width:10px;height:10px;border:1px solid var(--muted);border-radius:2px;justify-self:center;box-sizing:border-box}
 .sc-daily-planner-columns {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;align-items:start}
 .sc-daily-planner-columns .sc-planner-notes {margin-top:18px}
 .sc-planner-day-select label {font-size:12px;display:flex;align-items:center;gap:7px}
@@ -1534,3 +1529,36 @@
 .sc-loop-completion-activity .sc-loop-lesson-info .sc-guidance-glyph {width:10px;height:10px;font-size:8px}
 .sc-loop-completion-activity .sc-loop-lesson-info .sc-card-arrangement button>svg,
 .sc-loop-completion-activity .sc-loop-lesson-info .sc-compact-combined>svg {width:12px;height:12px;flex:none}
+
+/* Agenda: a term checklist with one week grid per day, not individual activity cards. */
+.sc-agenda-layout .sc-planner-days {overflow-x:auto}
+.sc-agenda-layout .sc-planner-day.sc-agenda-day {display:block;min-width:490px;border:0;border-radius:0;margin:12px 0 22px;--sc-agenda-week-width:minmax(216px,36%);--sc-agenda-grid-gap:8px}
+.sc-agenda-layout .sc-agenda-day:last-child {margin-bottom:0}
+.sc-agenda-day .sc-agenda-day-heading,.sc-agenda-day .sc-tracking-row {display:grid;grid-template-columns:minmax(0,1fr) var(--sc-agenda-week-width);gap:var(--sc-agenda-grid-gap);align-items:center}
+.sc-agenda-layout .sc-agenda-day>header.sc-agenda-day-heading {background:transparent;border:0;border-bottom:1px solid var(--line);padding:0 0 5px}
+.sc-agenda-day-title {display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap}
+.sc-agenda-layout .sc-agenda-day-title h4 {font-family:var(--font-plantin),Georgia,serif;color:var(--sage);font-size:20px;line-height:1.2;margin:0;font-weight:400}
+.sc-agenda-period-meta {display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.sc-agenda-day-title .sc-agenda-period-meta {margin-inline-start:6px}
+.sc-agenda-only-period {font-size:11px;color:var(--sage);white-space:nowrap}
+.sc-agenda-week-groups {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-self:stretch;min-width:0;color:var(--muted)}
+.sc-agenda-week-group {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;text-align:center;min-width:0;padding:3px 0}
+.sc-agenda-week-group:nth-child(2) {background:color-mix(in srgb,var(--sage) 7%,var(--surface))}
+.sc-agenda-day-heading .sc-agenda-week-group {font-size:10px;font-variant-numeric:tabular-nums}
+.sc-agenda-layout .sc-agenda-day>.sc-agenda-content {padding:0}
+.sc-agenda-content>.sc-layout-column {gap:0}
+.sc-agenda-day .sc-agenda-period {padding:0}
+.sc-agenda-day .sc-agenda-period+.sc-agenda-period {margin-top:5px;border:0}
+.sc-agenda-afternoon-heading {display:flex;align-items:center;gap:9px;background:color-mix(in srgb,var(--sage) 9%,var(--surface));color:var(--sage);font-size:12px;font-weight:500;padding:3px 6px;border-radius:3px}
+.sc-agenda-afternoon-heading .sc-agenda-period-meta {font-weight:400}
+.sc-agenda-layout .sc-planner-row .sc-activity-list-row {display:block;background:transparent;border:0;border-radius:3px;padding:0 3px;margin:0;min-width:0}
+.sc-agenda-layout .sc-planner-row .sc-activity-list-row:hover {background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.sc-agenda-layout .sc-planner-row .sc-activity-list-row strong {font-family:"DM Sans",sans-serif;font-size:var(--sc-loop-body-size);font-weight:var(--sc-loop-body-weight);color:var(--ink)}
+.sc-agenda-layout .sc-planner-row .sc-activity-list-row.sc-card-target {box-shadow:0 -3px 0 var(--sage)}
+.sc-agenda-day .sc-drop-slot:not(.sc-slot-ready):not(.sc-slot-active) {height:2px}
+.sc-agenda-day .sc-print-check {width:12px;height:12px}
+@media print {
+ .sc-agenda-layout .sc-planner-days {overflow:visible}
+ .sc-agenda-layout .sc-planner-day.sc-agenda-day {min-width:0}
+ .sc-agenda-day .sc-agenda-week-group {print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
