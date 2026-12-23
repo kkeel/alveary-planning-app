@@ -298,6 +298,6 @@ For example, open Arrangement, choose Assign students, then choose + Student. Sa
 
 ### Schedule style navigation
 
-Use a style selector followed immediately by a view toggle. The initial supported styles are Grid (Weekly, Daily), Checklist (Weekly, Term), and Loops (By student, By loop). The selector uses a grid, a single checkmark, and a simple loop arrow respectively. Keep the most recent variant when changing styles during the session. Preserve the existing schedules and data; these are navigation labels, not new data models.
+Use a style selector followed immediately by a view toggle. The initial supported styles are Grid (Weekly, Daily), Checklist (Weekly, Term), and Loops (Student, Loop). The selector uses a grid, a single checkmark, and a simple loop arrow respectively. Keep the most recent variant when changing styles during the session. Preserve the existing schedules and data; these are navigation labels, not new data models.
 
 Planned fourth style: Time, with **Timetable** first (a traditional clock-based schedule in ten-minute intervals) and **Blocks** second (flexible time blocks). Add the Time style only when functional views are ready, not as an inactive menu option.
