@@ -435,6 +435,17 @@ assert.match(pageSource,/return needed>available\+0.5/);
 assert.match(pageSource,/setStacked\(needsStack\)/);
 assert.match(pageSource,/<ResponsiveActivityRow enabled=\{!!activity\?\.start&&row.length>1\}/);
 assert.match(cssSource,/\.sc-layout-row\.sc-layout-content-stacked>\.sc-layout-column \{grid-column:1\/-1!important\}/);
-assert.match(cssSource,/\.sc-activity-list-row \.sc-loop-line strong \{white-space:normal;overflow-wrap:anywhere/);
+assert.match(cssSource,/\.sc-activity-list-row \.sc-loop-line \.sc-activity-title \{[^}]*white-space:nowrap;overflow:hidden;text-overflow:ellipsis/);
 assert.match(cssSource,/\.sc-loop-checks input \{flex:none\}/);
 assert.match(pageSource,/updateCardIntent\(keys,\{guidance:g===recommendedGuidance\(found.r.teacher\)\?null:g\}\);cardAnchor.current\?\.focus\(\{preventScroll:true\}\);setEditing\(null\)/);
+
+// Stacked activity columns use the same vertical rhythm as items within a column.
+// The normal column gap and outer panel spacing remain intact.
+assert.match(cssSource,/\.sc-layout-activities \.sc-layout-row \{row-gap:0\}/);
+assert.match(cssSource,/\.sc-layout-activities \.sc-layout-column \{gap:0\}/);
+assert.match(cssSource,/\.sc-layout-row \{[^}]*gap:12px/);
+
+// Measure full titles before collapse; only the visible title may ellipsize.
+assert.equal((pageSource.match(/className="sc-activity-title" title=\{/g)??[]).length,3);
+assert.match(cssSource,/\.sc-loop-line \.sc-loop-minutes \{white-space:nowrap;flex:none\}/);
+assert.match(cssSource,/\.sc-loop-line\.sc-loop-line-measuring \.sc-activity-title \{flex:none;max-width:none;overflow:visible;text-overflow:clip\}/);
