@@ -151,16 +151,20 @@ function checklistDayInk(color:string){
 }
 const sectionWidths:{value:SectionWidth;label:string}[]=[{value:6,label:"Full width"},{value:4,label:"Two-thirds"},{value:3,label:"Half"},{value:2,label:"One-third"}];
 type View="Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda";
-const formats:{value:View;label:string;description:string}[]=[
- {value:"Weekly",label:"Weekly",description:"Week by student"},
- {value:"Daily",label:"Daily",description:"Students by day"},
- {value:"Loop",label:"Loops",description:"Daily work and rotations"},
- {value:"Weekly Planner",label:"Checklist",description:"Stacked weekday lists"},
- {value:"Term Agenda",label:"Agenda",description:"Lists with term tracking columns"}
+type ScheduleStyle="Grid"|"Checklist"|"Loops";
+const formats:{value:ScheduleStyle;label:string;description:string}[]=[
+ {value:"Grid",label:"Grid",description:"Weekly or daily schedule"},
+ {value:"Checklist",label:"Checklist",description:"Weekly lists or term tracking"},
+ {value:"Loops",label:"Loops",description:"Daily work and rotations"}
 ];
-function FormatIcon({value}:{value:View}){
- return <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
- {value==="Weekly"?<>{[2,6.5,11,15.5,20].map(x=><rect key={x} x={x} y="6" width="2.5" height="15" rx=".5"/>)}<path d="M2 3h20"/></>:value==="Daily"?<>{[2,9,16].map(x=><g key={x}><rect x={x} y="7" width="6" height="14" rx="1"/><circle cx={x+3} cy="3.5" r="1.5"/></g>)}</>:value==="Loop"?<><path d="M5 5h14M5 10h10M5 15h10M5 20h10M18 10c6 2 6 8 0 10m0 0 1-4m-1 4 4-1"/></>:value==="Weekly Planner"?<>{[2,6.5,11,15.5,20].map(y=><g key={y}><rect x="2" y={y} width="20" height="3.2" rx=".5"/><path d={"M6 "+y+"v3.2 M17 "+y+"v3.2"}/></g>)}</>:<>{[4,9,14,19].map(y=><g key={y}><path d={"M2 "+(y+1)+"h8"}/>{[13,17,21].map(x=><rect key={x} x={x} y={y} width="2.5" height="2.5" rx=".3"/>)}</g>)}</>}
+const styleForView=(view:View):ScheduleStyle=>view==="Loop"?"Loops":view==="Weekly Planner"||view==="Term Agenda"?"Checklist":"Grid";
+const styleViews:Record<"Grid"|"Checklist",{value:View;label:string;description:string}[]>={
+ Grid:[{value:"Weekly",label:"Weekly",description:"Week by student"},{value:"Daily",label:"Daily",description:"Students by day"}],
+ Checklist:[{value:"Weekly Planner",label:"Weekly",description:"Weekly checklist"},{value:"Term Agenda",label:"Term",description:"Term agenda"}]
+};
+function FormatIcon({value}:{value:ScheduleStyle}){
+ return <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+ {value==="Grid"?<><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M9 4v16M15 4v16M3 9h18M3 14h18"/></>:value==="Checklist"?<path d="m5 12 4 4 10-10"/>:<path d="M20 7a9 9 0 1 0 1 8M20 2v5h-5"/>}
  </svg>;
 }
 
@@ -202,6 +206,14 @@ export default function SchedulingPage(){
   measure();const observer=new ResizeObserver(measure);observer.observe(toolbar);if(header)observer.observe(header);return()=>observer.disconnect();
  },[]);
  const [view,setView]=useState<View>("Weekly"),[student,setStudent]=useState("");
+ const [lastGridView,setLastGridView]=useState<"Weekly"|"Daily">("Weekly"),[lastChecklistView,setLastChecklistView]=useState<"Weekly Planner"|"Term Agenda">("Weekly Planner");
+ const scheduleStyle=styleForView(view);
+ function chooseScheduleView(next:View){
+  setEditing(null);setView(next);
+  if(next==="Weekly"||next==="Daily")setLastGridView(next);
+  else if(next==="Weekly Planner"||next==="Term Agenda")setLastChecklistView(next);
+ }
+ function chooseStyle(next:ScheduleStyle){chooseScheduleView(next==="Grid"?lastGridView:next==="Checklist"?lastChecklistView:"Loop");}
  const [periodFilter,setPeriodFilter]=useState<SchedulePeriodFilter>("Both");
  const showMorning=periodFilter!=="Afternoon",showAfternoon=periodFilter!=="Morning";
  const [enabledDays,setEnabledDays]=useState<string[]>(defaultWeekdays);
@@ -1521,13 +1533,15 @@ export default function SchedulingPage(){
  return <div ref={pageRef} className={"sc-page"+" sc-compact"+(dragging?" sc-dragging":"")}>
   <h1>Scheduling</h1>
   <p className="lead">Create a rhythm that works for your family.</p>
-  <p className="sc-preview">Student assignments, arrangements and priorities save to My Plan. Practice schedules and time edits reset when you leave or refresh.</p><p className="sc-preview sc-look-hint">Quick look: open a weekday in Weekly or a student in Daily to compare and edit without leaving your place.</p>
+  <p className="sc-preview">Student assignments, arrangements and priorities save to My Plan. Practice schedules and time edits reset when you leave or refresh.</p><p className="sc-preview sc-look-hint">Quick look: in Grid, open a weekday in Weekly or a student in Daily to compare and edit without leaving your place.</p>
   <div ref={toolbarRef} className="sc-toolbar">
-   <div className="sc-format-select"><details ref={formatMenuRef} className="sc-format-menu"><summary aria-label="Choose scheduling format"><FormatIcon value={view}/><span>{formats.find(f=>f.value===view)?.label}</span><span className="sc-chevron" aria-hidden="true"/></summary><div className="sc-format-options">{formats.map(f=><button key={f.value} type="button" aria-pressed={view===f.value} onClick={e=>{setEditing(null);setView(f.value);e.currentTarget.closest("details")?.removeAttribute("open");formatMenuRef.current?.querySelector("summary")?.focus();}}><FormatIcon value={f.value}/><span>{f.label}<small>{f.description}</small></span>{view===f.value&&<span aria-hidden="true">✓</span>}</button>)}</div></details></div>
+   <div className="sc-schedule-style-controls">
+   <div className="sc-format-select"><details ref={formatMenuRef} className="sc-format-menu"><summary aria-label="Choose schedule style"><FormatIcon value={scheduleStyle}/><span>{formats.find(f=>f.value===scheduleStyle)?.label}</span><span className="sc-chevron" aria-hidden="true"/></summary><div className="sc-format-options">{formats.map(f=><button key={f.value} type="button" aria-pressed={scheduleStyle===f.value} onClick={e=>{chooseStyle(f.value);e.currentTarget.closest("details")?.removeAttribute("open");formatMenuRef.current?.querySelector("summary")?.focus();}}><FormatIcon value={f.value}/><span>{f.label}<small>{f.description}</small></span>{scheduleStyle===f.value&&<span aria-hidden="true">✓</span>}</button>)}</div></details></div>
+    {scheduleStyle==="Loops"?<div className="sc-tabs sc-view-switch" role="group" aria-label="Loop organization">{(["Student","Loop"] as const).map(v=><button key={v} type="button" aria-pressed={loopOrientation===v} onClick={()=>{setEditing(null);setLoopOrientation(v);}}>{v}</button>)}</div>:<div className="sc-tabs sc-view-switch" role="group" aria-label={scheduleStyle+" view"}>{styleViews[scheduleStyle].map(option=><button key={option.value} type="button" title={option.description} aria-pressed={view===option.value} onClick={()=>chooseScheduleView(option.value)}>{option.label}</button>)}</div>}
+   </div>
    <div className="sc-view-switch"><button type="button" className="sc-desk-toggle" aria-expanded={desk} aria-controls="sc-scheduling-desk" title={desk?"Hide Scheduling Desk":"Show Scheduling Desk"} onClick={()=>setDesk(v=>!v)}><PanelLeft size={15} aria-hidden="true"/> Scheduling Desk</button></div>
    {view!=="Loop"&&periodFilterControls()}
    {view==="Daily"&&dailyDensityControls()}
-   {view==="Loop"&&<div className="sc-tabs sc-view-switch" role="group" aria-label="Loop organization">{(["Student","Loop"] as const).map(v=><button key={v} type="button" aria-pressed={loopOrientation===v} onClick={()=>setLoopOrientation(v)}>By {v.toLowerCase()}</button>)}</div>}
    {view==="Loop"&&createLoopForm()}
    {(view==="Loop"||view==="Weekly Planner"||view==="Term Agenda")&&createPlanningSection()}
   {(reviewIds.size>0||reviewOnly)&&<div className="sc-review-strip" role="status">
@@ -1535,7 +1549,7 @@ export default function SchedulingPage(){
    <button type="button" aria-pressed={reviewOnly} onClick={()=>{
     if(!reviewOnly){
      setDesk(true);setStudent("");setDeskClosed([]);setPeriodFilter("Both");
-     if(view==="Loop"&&hasDayConflict)setView("Weekly");
+     if(view==="Loop"&&hasDayConflict)chooseScheduleView("Weekly");
      requestAnimationFrame(()=>{
       const list=document.querySelector(".sc-desk-list");
       list?.scrollTo(0,0);

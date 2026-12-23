@@ -1675,3 +1675,6 @@
 .sc-agenda-paper-blank-note {min-height:18px}
 .sc-agenda-paper-writing-line {min-height:14px;flex:1;border-bottom:1px solid #bdc5bf}
 .sc-agenda-paper-student-planning {break-inside:avoid}
+
+/* Keep the schedule family and its view toggle together, including when the toolbar wraps. */
+.sc-schedule-style-controls {display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}

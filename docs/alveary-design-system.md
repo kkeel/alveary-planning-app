@@ -295,3 +295,9 @@ Portaled organization/display menus use an explicit opaque approved surface beca
 For related planning tasks, keep the same anchored window and replace its contents as the member moves through each step. Save or Done returns one level with updated data. Back, Cancel and Escape return one level without submitting the active draft. Preserve autosaved choices. A failed form submission keeps the draft and error visible. Return keyboard focus to the previous control. Direct entry opens at the requested screen, so closing a directly opened roster never introduces an arrangement screen.
 
 For example, open Arrangement, choose Assign students, then choose + Student. Save student returns to the roster for assignment. Done returns to the updated arrangement, even if the new assignments change which teaching options are available.
+
+### Schedule style navigation
+
+Use a style selector followed immediately by a view toggle. The initial supported styles are Grid (Weekly, Daily), Checklist (Weekly, Term), and Loops (Student, Loop). The selector uses a grid, a single checkmark, and a simple loop arrow respectively. Keep the most recent variant when changing styles during the session. Preserve the existing schedules and data; these are navigation labels, not new data models.
+
+Planned fourth style: Time, with **Timetable** first (a traditional clock-based schedule in ten-minute intervals) and **Blocks** second (flexible time blocks). Add the Time style only when functional views are ready, not as an inactive menu option.
