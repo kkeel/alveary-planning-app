@@ -1522,3 +1522,9 @@
 .sc-layout-row[data-activity-alignment="stack"]:has(>.sc-layout-column .sc-activity-guidance:not(:empty))>.sc-layout-column .sc-activity-guidance,
 .sc-layout-row[data-activity-alignment="stack"]:has(>.sc-layout-column .sc-activity-combined:not(:empty))>.sc-layout-column .sc-activity-combined {display:flex}
 .sc-layout-row[data-activity-alignment="stack"]:has(>.sc-layout-column :is(.sc-activity-guidance,.sc-activity-combined):not(:empty))>.sc-layout-column .sc-activity-details {display:flex}
+
+/* Loop lessons: the text leads, then a content-sized completion track, then metadata and editing. */
+.sc-loop-completion-activity .sc-loop-line .sc-loop-checks {width:var(--sc-loop-check-width,auto);margin-inline:2px 3px;justify-content:flex-start}
+.sc-loop-completion-activity .sc-loop-line.sc-loop-line-measuring .sc-loop-checks {max-width:none;flex-wrap:nowrap}
+.sc-loop-completion-activity .sc-loop-line .sc-loop-checks.sc-loop-checks-measuring {width:max-content;max-width:none;flex-wrap:nowrap}
+.sc-page .sc-loop-completion-activity .sc-loop-minutes {min-width:27px;text-align:left;font-variant-numeric:tabular-nums}
