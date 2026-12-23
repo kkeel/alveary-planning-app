@@ -353,7 +353,7 @@ assert.match(pageSource,/type PlanningKind="notes"\|"checklist"\|"bullets"/);
 assert.match(pageSource,/seededChecklistStudents.current.add\(s.id\)/);
 assert.match(pageSource,/title:"Goals",kind:"checklist".*title:"Priorities",kind:"checklist".*title:"Notes",kind:"notes"/);
 assert.match(pageSource,/attachedPlanning\("Checklist",s.id\)/);
-assert.match(pageSource,/view==="Loop"\|\|view==="Weekly Planner"\)\&\&createPlanningSection\(\)/);
+assert.match(pageSource,/view==="Loop"\|\|view==="Weekly Planner"\|\|view==="Term Agenda"\)\&\&createPlanningSection\(\)/);
 assert.match(pageSource,/section.kind==="bullets"\?<span className="sc-planning-bullet"/);
 assert.doesNotMatch(pageSource,/Term ____ · Week ____/);
 assert.doesNotMatch(pageSource,/sc-weekly-column-labels/);
@@ -364,7 +364,7 @@ assert.match(pageSource,/section.kind!=="bullets"&&grip/);
 assert.match(pageSource,/section.kind==="bullets"\?dragProps:\{\}/);
 assert.match(cssSource,/sc-planning-bullets \.sc-planning-item \{border-bottom:0;padding:2px 0/);
 assert.match(pageSource,/layoutBoard\(scope,panelIds,panelIds,3,\(id,grip\)=>planningPanel/);
-assert.match(pageSource,/section.view!=="Checklist"&&instructionAction\(scope\)/);
+assert.match(pageSource,/section.view!=="Checklist"&&section.view!=="Agenda"&&instructionAction\(scope\)/);
 assert.match(pageSource,/draft.view==="Checklist"&&draft.instructions!==undefined/);
 assert.match(pageSource,/agenda\?<header className="sc-agenda-day-heading">.*:checklistDayHeading\(d,s.id\)/);
 assert.match(pageSource,/setChecklistDayColors\(old=>\(\{\.\.\.old,\[day\]:next\}\)\)/);
@@ -551,3 +551,14 @@ assert.match(cssSource,/\.sc-agenda-paper-table thead \{display:table-header-gro
 
 assert.match(cssSource,/\.sc-agenda-paper-table \{[^}]*width:calc\(100% - \.24in\)/);
 assert.match(cssSource,/\.sc-agenda-paper-week-label \{[^}]*transform:rotate\(-60deg\)/);
+
+// Agenda sections are explicitly student- or day-scoped, and do not use the Checklist sidebar.
+assert.match(pageSource,/type PlanningView="Student"\|"Loop"\|"Checklist"\|"Agenda"/);
+assert.match(pageSource,/agendaDayParent=\(studentId:string,day:string\)=>"agenda-day:"\+JSON.stringify\(\[studentId,day\]\)/);
+assert.match(pageSource,/agendaPlanningPanels\(s.id,d\)/);
+assert.match(pageSource,/agenda&&agendaPlanningPanels\(s.id\)/);
+assert.match(pageSource,/planningFor=\{agendaPlanningSections\}/);
+assert.match(agendaPrintSource,/includePlanning&&planningFor\(s.id,d\).map/);
+assert.match(agendaPrintSource,/includePlanning&&planningFor\(s.id\).map/);
+assert.match(agendaPrintSource,/function PlanningPrintRow/);
+assert.match(agendaPrintSource,/hasPlanning&&<label><input type="checkbox" checked=\{includePlanning\}/);

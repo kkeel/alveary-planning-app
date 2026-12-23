@@ -1622,3 +1622,18 @@
  .sc-agenda-paper-student {break-after:avoid}
  .sc-agenda-paper-afternoon {break-after:avoid}
 }
+
+/* Agenda planning is optional and flows below its own day or student, never beside the week grid. */
+.sc-agenda-planning-panels {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:10px;min-width:0}
+.sc-agenda-planning-panels .sc-planning-panel.sc-checklist-neutral {border-color:var(--line);background:color-mix(in srgb,var(--ink) 4%,var(--surface))}
+.sc-agenda-planning-panels .sc-planning-panel {gap:5px;padding:8px}
+.sc-agenda-planning-panels .sc-planning-panel .sc-view-heading h3 {font-size:17px}
+.sc-agenda-paper-table tbody .sc-agenda-paper-planning-row>td {padding:7px 0 3px;border:0}
+.sc-agenda-paper-planning {padding:5px 7px;border:1px solid #d2d6d2;border-radius:2px;color:#262b26;text-align:left;font-size:9pt;overflow-wrap:anywhere}
+.sc-agenda-paper-planning h3 {font-family:var(--font-plantin),Georgia,serif;font-size:13pt;font-weight:400;color:#596e5e;margin:0 0 4px;border-inline-start:3px solid;padding-inline-start:6px;break-after:avoid}
+.sc-agenda-paper-planning p {white-space:pre-wrap;margin:0}
+.sc-agenda-paper-planning ul {list-style:none;padding:0;margin:0;display:grid;gap:3px}
+.sc-agenda-paper-planning li {display:flex;align-items:baseline;gap:5px;break-inside:avoid}
+.sc-agenda-paper-planning-check {display:inline-flex;align-items:center;justify-content:center;width:11px;height:11px;border:1px solid #505650;border-radius:1px;flex:none;font-size:9px;line-height:1}
+.sc-agenda-paper-writing-line {min-height:14px;flex:1;border-bottom:1px solid #bdc5bf}
+.sc-agenda-paper-student-planning {break-inside:avoid}
