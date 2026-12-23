@@ -1330,8 +1330,8 @@
 }
 
 /* Activity rows use the same width-aware drop zones as their enclosing sections. */
-.sc-activity-list-row .sc-loop-line {width:100%;flex-wrap:nowrap;align-items:flex-start}
-.sc-activity-list-row .sc-loop-line strong {display:flex;align-items:center;gap:5px;white-space:nowrap;line-height:1.35}
+.sc-activity-list-row .sc-loop-line {width:min(100%,var(--sc-activity-line-width,100%));flex-wrap:nowrap;align-items:center}
+.sc-activity-list-row .sc-loop-line strong {display:flex;flex:1 1 auto;align-items:center;gap:5px;white-space:nowrap;line-height:1.35}
 .sc-activity-list-row .sc-loop-line .sc-activity-title {display:block;flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sc-activity-list-row .sc-loop-line .sc-loop-checks {flex-wrap:wrap;max-width:max(13px,35%)}
 .sc-activity-list-row .sc-loop-line .sc-loop-checks input {flex:none}
@@ -1474,7 +1474,7 @@
 .sc-checklist-sheet .sc-planner-row .sc-activity-list-row.sc-card-target {box-shadow:0 -3px 0 var(--sage)}
 .sc-activity-list-row .sc-loop-line .sc-loop-checks {padding:1px 0}
 .sc-activity-list-row .sc-activity-actions .sc-guidance-glyph {width:10px;height:10px;font-size:8px}
-.sc-activity-list-row .sc-activity-actions>button>svg,
+.sc-activity-list-row .sc-activity-details button>svg,
 .sc-activity-list-row .sc-activity-actions .sc-card-arrangement button>svg,
 .sc-activity-list-row .sc-activity-actions .sc-compact-combined>svg {width:12px;height:12px;flex:none}
 /* Keep a narrow resting gap; the full insertion targets still appear during a drag. */
@@ -1500,6 +1500,17 @@
 .sc-layout-activities .sc-layout-row.sc-layout-content-stacked>.sc-layout-column {grid-column:1/-1!important}
 .sc-layout-activities .sc-layout-row.sc-layout-content-stacked>.sc-layout-column>:is(.sc-layout-side-leading,.sc-layout-side-trailing) {display:none!important}
 .sc-activity-list-row .sc-loop-line.sc-loop-line-measuring {width:max-content;max-width:none;flex:none;flex-wrap:nowrap}
-.sc-activity-list-row .sc-loop-line.sc-loop-line-measuring strong {white-space:nowrap;max-width:none;overflow-wrap:normal}
+.sc-activity-list-row .sc-loop-line.sc-loop-line-measuring strong {flex:none;white-space:nowrap;max-width:none;overflow-wrap:normal}
 .sc-activity-list-row .sc-loop-line.sc-loop-line-measuring .sc-activity-title {flex:none;max-width:none;overflow:visible;text-overflow:clip}
 .sc-activity-list-row .sc-loop-line.sc-loop-line-measuring .sc-loop-checks {max-width:none;flex-wrap:nowrap}
+
+/* Compact activity rows: align metadata and edits within the natural content width of each column. */
+.sc-activity-list-row .sc-activity-title {font-weight:500}
+.sc-activity-list-row .sc-activity-actions {gap:7px}
+.sc-activity-details,.sc-activity-edit-controls {display:flex;align-items:center;gap:3px;flex:none}
+.sc-activity-guidance,.sc-activity-combined {display:flex;align-items:center;justify-content:center;width:19px;flex:none}
+.sc-layout-column:not(:has(.sc-activity-guidance:not(:empty))) .sc-activity-guidance,
+.sc-layout-column:not(:has(.sc-activity-combined:not(:empty))) .sc-activity-combined {display:none}
+.sc-layout-column:not(:has(.sc-activity-guidance:not(:empty),.sc-activity-combined:not(:empty))) .sc-activity-details {display:none}
+.sc-page button.sc-activity-add-control {display:inline-flex;align-items:center;justify-content:center;padding:2px 3px;color:var(--sage);flex:none}
+.sc-page button.sc-activity-add-control:hover:not(:disabled),.sc-page button.sc-activity-add-control:focus-visible {background:var(--surface);color:var(--ink)}
