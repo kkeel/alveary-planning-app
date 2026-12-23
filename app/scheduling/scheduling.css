@@ -417,7 +417,7 @@
 .sc-format-menu svg {flex:none}
 .sc-format-select {display:flex}
 .sc-format-menu {position:relative}
-.sc-format-menu summary {display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;border:1px solid var(--line);background:var(--surface);padding:7px 10px;border-radius:4px;color:var(--ink);min-width:155px}
+.sc-format-menu summary {display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;border:1px solid var(--line);background:var(--surface);padding:7px 10px;border-radius:4px;color:var(--ink);min-width:120px}
 .sc-format-menu summary::-webkit-details-marker {display:none}
 .sc-chevron {width:7px;height:7px;border-right:1.5px solid var(--sage);border-bottom:1.5px solid var(--sage);transform:rotate(45deg);margin:-4px 2px 0 auto;flex:none}
 .sc-format-menu[open] .sc-chevron {transform:rotate(225deg);margin-top:3px}
@@ -1678,3 +1678,16 @@
 
 /* Keep the schedule family and its view toggle together, including when the toolbar wraps. */
 .sc-schedule-style-controls {display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+
+/* Intrinsic fit stages: retain labels whenever the current set of controls fits. */
+.sc-toolbar > * {flex:0 0 auto;max-width:100%}
+.sc-toolbar > .sc-toolbar-right {flex-wrap:nowrap}
+.sc-page .sc-toolbar .sc-toolbar-right > button {display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:33px;white-space:nowrap}
+.sc-toolbar[data-fit="actions"] .sc-toolbar-action-label,
+.sc-toolbar[data-fit="compact"] .sc-toolbar-action-label,
+.sc-toolbar[data-fit="compact"] .sc-toolbar-detail-label {display:none}
+.sc-page .sc-toolbar[data-fit="actions"] .sc-desk-toggle,
+.sc-page .sc-toolbar[data-fit="compact"] .sc-desk-toggle,
+.sc-page .sc-toolbar[data-fit="compact"] .sc-view-switch button:has(.sc-toolbar-detail-label),
+.sc-page .sc-toolbar[data-fit="actions"] .sc-toolbar-right > button,
+.sc-page .sc-toolbar[data-fit="compact"] .sc-toolbar-right > button {min-width:32px;justify-content:center}
