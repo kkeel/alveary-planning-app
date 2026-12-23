@@ -431,9 +431,10 @@ assert.match(pageSource,/nested\?<button type="button" className="sc-action-back
 // Measure true lesson content before stacking display columns, without changing saved spans.
 assert.match(pageSource,/function ResponsiveActivityRow\(/);
 assert.match(pageSource,/line.classList.add\("sc-loop-line-measuring"\)/);
-assert.match(pageSource,/return needed>available\+0.5/);
+assert.match(pageSource,/natural\+inset>available\+0.5/);
+assert.match(pageSource,/column.style.setProperty\("--sc-activity-line-width",Math.ceil\(widest\)\+"px"\)/);
 assert.match(pageSource,/setStacked\(needsStack\)/);
-assert.match(pageSource,/<ResponsiveActivityRow enabled=\{!!activity\?\.start&&row.length>1\}/);
+assert.match(pageSource,/<ResponsiveActivityRow enabled=\{!!activity\?\.start\}/);
 assert.match(cssSource,/\.sc-layout-row\.sc-layout-content-stacked>\.sc-layout-column \{grid-column:1\/-1!important\}/);
 assert.match(cssSource,/\.sc-activity-list-row \.sc-loop-line \.sc-activity-title \{[^}]*white-space:nowrap;overflow:hidden;text-overflow:ellipsis/);
 assert.match(cssSource,/\.sc-loop-checks input \{flex:none\}/);
@@ -449,3 +450,11 @@ assert.match(cssSource,/\.sc-layout-row \{[^}]*gap:12px/);
 assert.equal((pageSource.match(/className="sc-activity-title" title=\{/g)??[]).length,3);
 assert.match(cssSource,/\.sc-loop-line \.sc-loop-minutes \{white-space:nowrap;flex:none\}/);
 assert.match(cssSource,/\.sc-loop-line\.sc-loop-line-measuring \.sc-activity-title \{flex:none;max-width:none;overflow:visible;text-overflow:clip\}/);
+
+// Content-sized aligned metadata and editing groups keep the quick remove button visible.
+assert.equal((pageSource.match(/className="sc-activity-edit-controls"/g)??[]).length,3);
+assert.match(pageSource,/className="sc-activity-guidance"/);
+assert.match(pageSource,/className="sc-activity-combined"/);
+assert.match(cssSource,/width:min\(100%,var\(--sc-activity-line-width,100%\)\)/);
+assert.match(cssSource,/\.sc-activity-list-row \.sc-activity-actions \{gap:7px\}/);
+assert.equal((pageSource.match(/className="sc-more sc-activity-add-control"/g)??[]).length,2);
