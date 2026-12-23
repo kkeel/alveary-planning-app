@@ -324,7 +324,7 @@ assert.deepEqual(fitLoopEditor({top:690,bottom:715,right:980},1000,800,400),{wid
 assert.deepEqual(fitLoopEditor({top:210,bottom:230,right:180},200,300,600),{width:184,left:8,top:8});
 assert.match(pageSource,/editing===editId&&menu\(<div className="sc-loop-timing-options sc-loop-edit-fields"/);
 assert.match(pageSource,/fitLoopEditor\(rect,window.innerWidth,window.innerHeight,popup.scrollHeight\+2\)/);
-assert.match(pageSource,/className="sc-format-select"[^\n]*\n\s*<button type="button" className="sc-desk-toggle"/);
+assert.match(pageSource,/className="sc-format-select"[^\n]*\n\s*<div className="sc-view-switch"><button type="button" className="sc-desk-toggle"/);
 assert.ok(pageSource.indexOf('className="sc-desk-toggle"')<pageSource.indexOf('className="sc-more sc-settings-trigger"'));
 assert.match(pageSource,/className="sc-desk-toggle" aria-expanded=\{desk\}/);
 assert.doesNotMatch(pageSource,/\{!desk&&<button type="button" className="sc-desk-toggle"/);
@@ -414,7 +414,9 @@ assert.match(boardSource,/props.periodFilter!=="Morning"&&<>\{props.periodFilter
 assert.match(pageSource,/className="sc-checklist-period-meta"/);
 assert.match(pageSource,/className="sc-more sc-loop-width-trigger" aria-label=\{"Checklist layout for "/);
 assert.match(cssSource,/\.sc-weekly-sidebar-day.sc-checklist-single-period \{grid-template-columns:38px minmax\(0,1fr\)\}/);
-assert.match(cssSource,/\.sc-desk-toggle\[aria-expanded=false\]:hover:not\(:disabled\),/);
+assert.match(cssSource,/\.sc-view-switch \.sc-desk-toggle\[aria-expanded=false\]:hover:not\(:disabled\) \{background:#e7eee3;color:#355a3d\}/);
+assert.match(cssSource,/\.sc-view-switch \.sc-desk-toggle\[aria-expanded=true\]:hover \{background:#fff;color:#355a3d;box-shadow:0 1px 3px #334b3317\}/);
+assert.doesNotMatch(cssSource,/\.sc-page button\.sc-desk-toggle\[aria-expanded=true\]/);
 
 // Single-period headings sit above the columns; the between-period divider is only for Both.
 assert.match(pageSource,/<h3>\{s.displayName\}\{singlePeriodHeading\(\)\}<\/h3><div className="sc-board-scroll"/);

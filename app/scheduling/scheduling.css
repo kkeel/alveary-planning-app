@@ -994,8 +994,10 @@
 /* Match the Course/Book List detail switch palette and icon treatment. */
 .sc-page .sc-view-switch {display:inline-flex;align-items:center;flex:none;gap:2px;padding:2px;border:1px solid #d9e2d4;background:#f0f3eb;border-radius:4px}
 .sc-page .sc-view-switch button {display:inline-flex;align-items:center;gap:5px;min-height:29px;padding:5px 9px;border:0;border-radius:3px;background:transparent;color:#6a816d;font-family:"DM Sans",sans-serif;font-size:12px;font-weight:550;white-space:nowrap}
-.sc-page .sc-view-switch button[aria-pressed=true],.sc-page .sc-view-switch button[aria-pressed=true]:hover {background:#fff;color:#355a3d;box-shadow:0 1px 3px #334b3317}
-.sc-page .sc-view-switch button[aria-pressed=false]:hover {background:#e7eee3;color:#355a3d}
+.sc-page .sc-view-switch button[aria-pressed=true],.sc-page .sc-view-switch button[aria-pressed=true]:hover,
+.sc-page .sc-view-switch .sc-desk-toggle[aria-expanded=true],.sc-page .sc-view-switch .sc-desk-toggle[aria-expanded=true]:hover {background:#fff;color:#355a3d;box-shadow:0 1px 3px #334b3317}
+.sc-page .sc-view-switch button[aria-pressed=false]:hover,
+.sc-page .sc-view-switch .sc-desk-toggle[aria-expanded=false]:hover:not(:disabled) {background:#e7eee3;color:#355a3d}
 .sc-page .sc-view-switch button:focus-visible {outline:2px solid #557961;outline-offset:2px}
 /* Compact cards fill their existing alignment tracks without adding duration-based height. */
 .sc-density-compact .sc-daily-cell .sc-tile {flex:1}
@@ -1193,18 +1195,15 @@
 /* Loop planner polish: keep content and its controls together. */
 .sc-toolbar-right {display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
 /* Match the quiet white action buttons on Course List and other planning pages. */
-.sc-page .sc-toolbar button.sc-desk-toggle,
 .sc-page .sc-toolbar button.sc-loop-create-trigger,
 .sc-page .sc-toolbar button.sc-planning-create-trigger {
  min-height:35px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
  color:#4d5a50;background:#fff;border:1px solid #d8ddd1;border-radius:3px;
  padding:7px 10px;font-size:12px;font-weight:500;line-height:1.2;white-space:nowrap
 }
-.sc-page .sc-toolbar button.sc-desk-toggle[aria-expanded=false]:hover:not(:disabled),
 .sc-page .sc-toolbar button.sc-loop-create-trigger:hover:not(:disabled),
 .sc-page .sc-toolbar button.sc-planning-create-trigger:hover:not(:disabled),
 .sc-page .sc-toolbar .sc-toolbar-right > button:hover:not(:disabled) {border-color:#9eae9b;background:#f6f8f4;color:#4d5a50}
-.sc-page .sc-toolbar button.sc-desk-toggle:focus-visible,
 .sc-page .sc-toolbar button.sc-loop-create-trigger:focus-visible,
 .sc-page .sc-toolbar button.sc-planning-create-trigger:focus-visible,
 .sc-page .sc-toolbar .sc-toolbar-right > button:focus-visible {outline:2px solid #596e5e;outline-offset:2px}
@@ -1386,10 +1385,6 @@
 .sc-floating-root .sc-loop-edit-fields {position:static;width:100%;max-width:none;max-height:none;overflow:visible;box-shadow:none;border:0;padding:0;margin:0}
 .sc-loop-edit-fields .sc-loop-palette {max-height:min(30vh,240px)}
 
-/* A fixed-location toolbar toggle replaces the floating, conditional desk link. */
-.sc-page button.sc-desk-toggle {gap:6px;flex:none}
-.sc-page button.sc-desk-toggle[aria-expanded=true] {background:#e5e8e5;border-color:#9da89f;color:#596e5e}
-.sc-page button.sc-desk-toggle[aria-expanded=true]:hover:not(:disabled) {background:#d2d6d2;border-color:#9da89f;color:#596e5e}
 /* Checklist items share the existing activity-column layout and quiet grips. */
 .sc-planning-checklist {min-width:0}
 .sc-planning-item .sc-panel-grip {padding:0 1px;align-self:flex-start}
