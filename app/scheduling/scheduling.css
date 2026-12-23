@@ -354,7 +354,8 @@
 .sc-format-select {display:flex;align-items:center;gap:8px;font-size:12px}
 .sc-planner-sheet {min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:16px}
 .sc-planner-sheet>h3 {font-size:26px;font-weight:400;color:var(--ink);margin:0 0 6px}
-.sc-planner-meta {font-size:13px;color:var(--sage);margin:0 0 16px}
+.sc-planner-meta {display:none;font-size:13px;color:var(--sage);margin:0 0 16px}
+@media print { .sc-planner-meta {display:block} }
 .sc-planner-layout {display:grid;grid-template-columns:minmax(0,3fr) minmax(120px,1fr);gap:18px}
 .sc-agenda-layout {grid-template-columns:minmax(0,1fr)}
 .sc-planner-days {min-width:0}
