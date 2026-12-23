@@ -496,3 +496,8 @@ assert.match(pageSource,/const sharedDurationWidth=Math.max\(0,...durationWidths
 assert.match(pageSource,/setDurationWidth\(column,sharedDurationWidth\)/);
 assert.match(cssSource,/width:var\(--sc-loop-minute-width,auto\);text-align:left;font-variant-numeric:tabular-nums/);
 assert.match(cssSource,/\.sc-loop-minutes\.sc-loop-minutes-measuring \{width:max-content;max-width:none\}/);
+
+// The Agenda's blank term field belongs on paper, not the interactive schedule.
+assert.match(pageSource,/\{agenda&&<p className="sc-planner-meta">Term ____<\/p>\}/);
+assert.match(cssSource,/\.sc-planner-meta \{display:none;/);
+assert.match(cssSource,/@media print \{ \.sc-planner-meta \{display:block\} \}/);
