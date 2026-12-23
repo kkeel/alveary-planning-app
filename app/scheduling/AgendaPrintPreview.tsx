@@ -6,23 +6,30 @@ import {ArrangementSymbol} from "../components/StudentArrangementControl";
 import {dayRows,type ScheduleState,type WeekdayPlacement} from "./organization.mjs";
 import type {SchedulePeriodFilter} from "./DailyBoard";
 
+type PrintPlanningSection={id:string;title:string;kind:"notes"|"checklist"|"bullets";color:string;notes:string;items:{id:string;text:string;done:boolean}[]};
+function PlanningPrintRow({section}:{section:PrintPlanningSection}){
+ return <tr className="sc-agenda-paper-planning-row"><td colSpan={14}><section className="sc-agenda-paper-planning"><h3 style={{borderColor:section.color}}>{section.title}</h3>{section.kind==="notes"?(section.notes?<p>{section.notes}</p>:<div className="sc-agenda-paper-writing-line"/>):<ul>{section.items.length?section.items.map(item=><li key={item.id}>{section.kind==="checklist"?<span className="sc-agenda-paper-planning-check" aria-label={item.done?"Complete":"Incomplete"}>{item.done?"✓":""}</span>:<span aria-hidden="true">•</span>}<span>{item.text}</span></li>):<li>{section.kind==="checklist"?<span className="sc-agenda-paper-planning-check"/>:<span aria-hidden="true">•</span>}<span className="sc-agenda-paper-writing-line"/></li>}</ul>}</section></td></tr>;
+}
+
 type Props={
  days:string[];students:{id:string;displayName:string}[];schedule:ScheduleState;
  initialPeriod:SchedulePeriodFilter;duration:(key:string)=>number;titleFor:(key:string)=>string;
  timeLabel:(minutes:number)=>string;guidanceFor:(key:string)=>string|null;
- combinedFor:(p:WeekdayPlacement)=>boolean;onClose:()=>void;
+ combinedFor:(p:WeekdayPlacement)=>boolean;planningFor:(studentId:string,day?:string)=>PrintPlanningSection[];onClose:()=>void;
 };
 
 const weeks=Array.from({length:12},(_,i)=>i+1);
 function weekClass(week:number){return "sc-agenda-paper-week"+(week>=5&&week<=8?" sc-agenda-paper-middle":"")+(week===5||week===9?" sc-agenda-paper-group-start":"");}
-export default function AgendaPrintPreview({days,students,schedule,initialPeriod,duration,titleFor,timeLabel,guidanceFor,combinedFor,onClose}:Props){
+export default function AgendaPrintPreview({days,students,schedule,initialPeriod,duration,titleFor,timeLabel,guidanceFor,combinedFor,planningFor,onClose}:Props){
  const [student,setStudent]=useState("all"),[day,setDay]=useState("all"),[period,setPeriod]=useState<SchedulePeriodFilter>(initialPeriod);
  const [term,setTerm]=useState("1");
+ const [includePlanning,setIncludePlanning]=useState(true);
  const closeRef=useRef<HTMLButtonElement>(null);
  useEffect(()=>{closeRef.current?.focus({preventScroll:true});},[]);
  const selectedStudents=student==="all"?students:students.filter(s=>s.id===student);
  const selectedDays=day==="all"?days:days.filter(d=>d===day);
  const periods=period==="Both"?["Morning","Afternoon"]:[period];
+ const hasPlanning=selectedStudents.some(s=>planningFor(s.id).length>0||selectedDays.some(d=>planningFor(s.id,d).length>0));
  return createPortal(<div className="sc-print-root sc-agenda-print-root" role="dialog" aria-modal="true" aria-label="Agenda print preview" onClick={onClose}>
   <section className="sc-print-preview sc-agenda-print-preview" onClick={e=>e.stopPropagation()}>
    <header className="sc-print-toolbar"><h2>Print agenda</h2><button ref={closeRef} type="button" aria-label="Close print preview" onClick={onClose}>×</button>
@@ -31,6 +38,7 @@ export default function AgendaPrintPreview({days,students,schedule,initialPeriod
      <label>Days<select value={day} onChange={e=>setDay(e.target.value)}><option value="all">All visible days</option>{days.map(d=><option key={d}>{d}</option>)}</select></label>
      <label>Term<select value={term} onChange={e=>setTerm(e.target.value)}><option value="1">Term 1</option><option value="2">Term 2</option><option value="3">Term 3</option><option value="">Blank</option></select></label>
      <label>Include<select value={period} onChange={e=>setPeriod(e.target.value as SchedulePeriodFilter)}><option value="Both">Morning and afternoon</option><option value="Morning">Morning only</option><option value="Afternoon">Afternoon only</option></select></label>
+     {hasPlanning&&<label><input type="checkbox" checked={includePlanning} onChange={e=>setIncludePlanning(e.target.checked)}/> Planning sections</label>}
      <button className="sc-print-action" type="button" onClick={()=>window.print()} disabled={!selectedStudents.length||!selectedDays.length}><Printer size={16} aria-hidden="true"/> Print / Save PDF</button>
     </div>
    </header>
@@ -56,8 +64,11 @@ export default function AgendaPrintPreview({days,students,schedule,initialPeriod
           </tr>;
          })}
         </Fragment>;
-       })}</tbody>;
+       })}
+       {includePlanning&&planningFor(s.id,d).map(section=><PlanningPrintRow section={section} key={section.id}/>)}
+     </tbody>;
     })}
+    {includePlanning&&planningFor(s.id).map(section=><tbody className="sc-agenda-paper-student-planning" key={section.id}><PlanningPrintRow section={section}/></tbody>)}
     </table>
    </article>)}</div>
   </section>
