@@ -513,3 +513,10 @@ assert.match(pageSource,/className="sc-agenda-content"><div className="sc-layout
 assert.doesNotMatch(pageSource,/Show printable week columns|Blank checkboxes for paper tracking|trackingColumns/);
 assert.match(cssSource,/\.sc-agenda-week-group:nth-child\(2\)/);
 assert.match(cssSource,/\.sc-agenda-layout \.sc-planner-row \.sc-activity-list-row \{display:block;background:transparent;border:0/);
+
+// Keep a compact portrait-oriented Agenda, with diagonal week labels and full-width row guides.
+assert.match(pageSource,/className="sc-agenda-week-label" key=\{i\}><span>Week \{group\*4\+i\+1\}/);
+assert.match(cssSource,/\.sc-agenda-sheet \{max-width:620px;box-sizing:border-box\}/);
+assert.match(cssSource,/\.sc-agenda-week-label>span \{[^}]*transform:rotate\(-50deg\)/);
+assert.match(cssSource,/\.sc-agenda-day \.sc-tracking-row \{[^}]*border-bottom:/);
+assert.match(cssSource,/\.sc-agenda-day \.sc-tracking-row:is\(:hover,:focus-within\)/);
