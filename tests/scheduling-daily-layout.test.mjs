@@ -438,3 +438,9 @@ assert.match(cssSource,/\.sc-layout-row\.sc-layout-content-stacked>\.sc-layout-c
 assert.match(cssSource,/\.sc-activity-list-row \.sc-loop-line strong \{white-space:normal;overflow-wrap:anywhere/);
 assert.match(cssSource,/\.sc-loop-checks input \{flex:none\}/);
 assert.match(pageSource,/updateCardIntent\(keys,\{guidance:g===recommendedGuidance\(found.r.teacher\)\?null:g\}\);cardAnchor.current\?\.focus\(\{preventScroll:true\}\);setEditing\(null\)/);
+
+// Stacked activity columns use the same vertical rhythm as items within a column.
+// The normal column gap and outer panel spacing remain intact.
+assert.match(cssSource,/\.sc-layout-activities \.sc-layout-row \{row-gap:0\}/);
+assert.match(cssSource,/\.sc-layout-activities \.sc-layout-column \{gap:0\}/);
+assert.match(cssSource,/\.sc-layout-row \{[^}]*gap:12px/);
