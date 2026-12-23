@@ -1625,6 +1625,7 @@
 
 /* Agenda planning is optional and flows below its own day or student, never beside the week grid. */
 .sc-agenda-planning-panels {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:10px;min-width:0}
+.sc-agenda-layout .sc-agenda-day>.sc-agenda-planning-panels {padding:0}
 .sc-agenda-planning-panels .sc-planning-panel.sc-checklist-neutral {border-color:var(--line);background:color-mix(in srgb,var(--ink) 4%,var(--surface))}
 .sc-agenda-planning-panels .sc-planning-panel {gap:5px;padding:8px}
 .sc-agenda-planning-panels .sc-planning-panel .sc-view-heading h3 {font-size:17px}
