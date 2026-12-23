@@ -458,3 +458,12 @@ assert.match(pageSource,/className="sc-activity-combined"/);
 assert.match(cssSource,/width:min\(100%,var\(--sc-activity-line-width,100%\)\)/);
 assert.match(cssSource,/\.sc-activity-list-row \.sc-activity-actions \{gap:7px\}/);
 assert.equal((pageSource.match(/className="sc-more sc-activity-add-control"/g)??[]).length,2);
+
+// A collapsed row uses one content measurement and one set of metadata slots; expansion remeasures independently.
+assert.match(pageSource,/row.dataset.activityAlignment="column";\s*const columnNeeds=columns.map\(measureColumn\)/);
+assert.match(pageSource,/const needsStack=columns.length>1&&\(forcedStack\|\|columnNeeds.some\(result=>result.needsStack\)\)/);
+assert.match(pageSource,/row.dataset.activityAlignment=needsStack\?"stack":"column"/);
+assert.match(pageSource,/const widest=needsStack\?sharedWidth:columnNeeds\[index\].widest/);
+assert.match(cssSource,/data-activity-alignment="stack"\]:has\(>\.sc-layout-column \.sc-activity-guidance:not\(:empty\)\)/);
+assert.match(cssSource,/data-activity-alignment="stack"\]:has\(>\.sc-layout-column \.sc-activity-combined:not\(:empty\)\)/);
+assert.match(cssSource,/--sc-activity-force-stack:1/);
