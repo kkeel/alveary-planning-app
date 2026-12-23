@@ -448,7 +448,7 @@ assert.match(cssSource,/\.sc-layout-row \{[^}]*gap:12px/);
 
 // Measure full titles before collapse; only the visible title may ellipsize.
 assert.equal((pageSource.match(/className="sc-activity-title" title=\{/g)??[]).length,3);
-assert.match(cssSource,/\.sc-loop-line \.sc-loop-minutes \{white-space:nowrap;flex:none\}/);
+assert.match(cssSource,/\.sc-loop-line \.sc-loop-minutes \{white-space:nowrap;flex:none;/);
 assert.match(cssSource,/\.sc-loop-line\.sc-loop-line-measuring \.sc-activity-title \{flex:none;max-width:none;overflow:visible;text-overflow:clip\}/);
 
 // Content-sized aligned metadata and editing groups keep the quick remove button visible.
@@ -484,3 +484,13 @@ assert.doesNotMatch(cssSource,/\.sc-loop-completion-activity \.sc-loop-lesson-in
 assert.doesNotMatch(cssSource,/\.sc-loop-completion-activity \.sc-loop-lesson-info \.sc-activity-combined:empty,/);
 assert.match(cssSource,/\.sc-layout-column:not\(:has\(\.sc-activity-guidance:not\(:empty\)\)\) \.sc-activity-guidance,/);
 assert.match(cssSource,/\.sc-layout-column:not\(:has\(\.sc-activity-combined:not\(:empty\)\)\) \.sc-activity-combined \{display:none\}/);
+
+// All compact lesson durations reserve only the widest actual value in their visual column.
+assert.match(pageSource,/column\.querySelectorAll<HTMLElement>\("\.sc-loop-line \.sc-loop-minutes"\)/);
+assert.match(pageSource,/minutes\.classList\.add\("sc-loop-minutes-measuring"\)/);
+assert.match(pageSource,/column\.style\.setProperty\("--sc-loop-minute-width",width\+"px"\)/);
+assert.match(pageSource,/setDurationWidth\(column,durationWidths\[index\]\)/);
+assert.match(pageSource,/const sharedDurationWidth=Math.max\(0,...durationWidths\)/);
+assert.match(pageSource,/setDurationWidth\(column,sharedDurationWidth\)/);
+assert.match(cssSource,/width:var\(--sc-loop-minute-width,auto\);text-align:left;font-variant-numeric:tabular-nums/);
+assert.match(cssSource,/\.sc-loop-minutes\.sc-loop-minutes-measuring \{width:max-content;max-width:none\}/);
