@@ -32,7 +32,7 @@ type Area = { id:string; title:string; icon:string; description:string; tools:st
 const destinations: Record<string,{label:string;icon:string}> = {
   "/students":{label:"Students",icon:"students"}, "/courses":{label:"Course List",icon:"courses"},
   "/books":{label:"Book List",icon:"books"}, "/library":{label:"My Library",icon:"library"},
-  "/scheduling":{label:"Schedule",icon:"schedule"}, "/lesson-plans":{label:"Lesson Plans",icon:"lesson-plans"},
+  "/scheduling":{label:"Schedule Builder",icon:"schedule"}, "/lesson-plans":{label:"Lesson Plans",icon:"lesson-plans"},
   "/supplies":{label:"Supply List",icon:"supplies"}, "/exams":{label:"Exams",icon:"exams"},
   "/year-at-a-glance":{label:"Year at a glance",icon:"year-at-a-glance"},
 };
@@ -59,11 +59,11 @@ const areas: Area[] = [
     tasks:[["our-work","Our Work books (grades 1–8)"],["art","Art Prints"],["music","Hymns & Folk Songs"],["language","Modern Language Student Notebooks"],["science","Science Lab Books"],["copywork","Copywork & Dictation Books"],["kits","Science Lab Kits"]],
     tip:"Look for these resources in the Book List, Supply List and Quicklinks in your lesson plans."},
 ];
-const toolActions: Record<string,string> = {"/students":"Open Students","/courses":"Explore the Course List","/books":"Explore the Book List","/library":"Open My Library","/scheduling":"Open Scheduling","/year-at-a-glance":"View Year at a Glance","/lesson-plans":"Open Lesson Plans","/supplies":"Explore the Supply List"};
+const toolActions: Record<string,string> = {"/students":"Open Students","/courses":"Explore the Course List","/books":"Explore the Book List","/library":"Open My Library","/scheduling":"Open Schedule Builder","/year-at-a-glance":"View Year at a Glance","/lesson-plans":"Open Lesson Plans","/supplies":"Explore the Supply List"};
 const taskLinks: Record<string,{href:string;label:string}> = {
   "getting-started:groups":{href:"/students",label:"Students"}, "getting-started:foundations":{href:resources.foundations[1],label:"Foundations"}, "getting-started:students":{href:resources.students[1],label:"Open template"}, "getting-started:teachers":{href:resources.educator[1],label:"Open template"},
   "courses:guide":{href:"/companion",label:"Course guidance"}, "courses:assign":{href:"/courses",label:"Course List"}, "courses:custom":{href:"/courses",label:"Course List"}, "courses:review":{href:"/courses",label:"Course List"},
-  "schedule:draft":{href:"/scheduling",label:"Scheduling"}, "schedule:combine":{href:"/scheduling",label:"Scheduling"},
+  "schedule:draft":{href:"/scheduling",label:"Schedule Builder"}, "schedule:combine":{href:"/scheduling",label:"Schedule Builder"},
   "books:review":{href:"/books",label:"Book List"}, "books:owned":{href:"/library",label:"My Library"}, "books:scope":{href:"/books",label:"Book List"}, "books:budget":{href:"/books",label:"Book List"},
   "lessons:format":{href:"/lesson-plans",label:"Lesson Plans"}, "lessons:intro":{href:"/lesson-plans",label:"Lesson Plans"}, "lessons:quicklinks":{href:"/lesson-plans",label:"Lesson Plans"}, "supplies:gather":{href:"/supplies",label:"Supply List"}, "supplies:substitute":{href:"/supplies",label:"Supply List"},
 };
