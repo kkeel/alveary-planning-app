@@ -2,11 +2,14 @@ import {draftFingerprint,emptyWorkingDraft,validWorkingDraft,withinDraftLimit} f
 // This store survives internal route changes, not a browser reload. Server acknowledgement
 // is authoritative; retry retains the same idempotency key and the newest unsaved draft.
 export const idleScheduleState=Object.freeze({phase:"idle",revision:0,draft:null,epoch:0,pending:false,dirty:false,error:null,conflict:false});
-export function createWorkingScheduleStore(request,newId=()=>crypto.randomUUID()){
- let state=idleScheduleState,confirmed=null,latest=null,flight=null,stopped=false;
+// A short in-memory freshness window avoids repeated network waits on internal navigation.
+// Full reloads/new tabs start empty; server compare-and-swap still protects against stale writes.
+export const workingScheduleFreshMs=5*60*1000;
+export function createWorkingScheduleStore(request,newId=()=>crypto.randomUUID(),now=()=>Date.now()){
+ let state=idleScheduleState,confirmed=null,latest=null,flight=null,stopped=false,confirmedAt=null;
  const listeners=new Set();
  const emit=patch=>{if(stopped)return;state={...state,...patch};listeners.forEach(fn=>fn());};
- function stop(){stopped=true;listeners.clear();confirmed=null;latest=null;flight=null;state=idleScheduleState;}
+ function stop(){stopped=true;listeners.clear();confirmed=null;latest=null;flight=null;confirmedAt=null;state=idleScheduleState;}
  async function load(discard=false){
   if(stopped||state.pending||state.phase==="loading"||state.dirty&&!discard)return;
   const old=state;
@@ -16,12 +19,19 @@ export function createWorkingScheduleStore(request,newId=()=>crypto.randomUUID()
    if(stopped)return;
    if(!Number.isSafeInteger(result.revision)||result.revision<0||(result.revision===0?result.draft!==null:!validWorkingDraft(result.draft)))throw Error("invalid_schedule");
    const draft=result.draft??emptyWorkingDraft();
-   latest=draft;confirmed=draftFingerprint(draft);flight=null;
+   latest=draft;confirmed=draftFingerprint(draft);flight=null;confirmedAt=now();
    emit({phase:"ready",revision:result.revision,draft,epoch:state.epoch+1,dirty:false,pending:false,error:null,conflict:false});
   }catch{
    if(stopped)return;
    emit({phase:old.draft?"ready":"error",error:"Your saved schedule could not be loaded. Please try again.",conflict:old.conflict,dirty:old.dirty});
   }
+ }
+ // Navigation/prefetch only: skip redundant loads while recent or while edits need preservation.
+ // Explicit retry/reload continues to use load(), including conflict recovery.
+ function ensureLoaded(){
+  if(stopped||state.phase==="loading"||state.pending||state.dirty)return;
+  if(state.phase==="ready"&&!state.error&&confirmedAt!==null&&now()-confirmedAt<workingScheduleFreshMs)return;
+  return load();
  }
  function stage(draft){
   if(stopped||state.phase!=="ready")return;
@@ -47,7 +57,7 @@ export function createWorkingScheduleStore(request,newId=()=>crypto.randomUUID()
    const result=await request(sent);
    if(stopped)return;
    if(result.revision!==sent.revision+1)throw Error("invalid_schedule");
-   confirmed=draftFingerprint(sent.draft);flight=null;
+   confirmed=draftFingerprint(sent.draft);flight=null;confirmedAt=now();
    const dirty=draftFingerprint(latest)!==confirmed;
    emit({revision:result.revision,dirty,pending:false,error:null});
    if(dirty)void pump();
@@ -64,5 +74,5 @@ export function createWorkingScheduleStore(request,newId=()=>crypto.randomUUID()
   if(!flight&&(!validWorkingDraft(latest)||!withinDraftLimit(latest)))return;
   return pump();
  }
- return {getSnapshot:()=>state,subscribe:fn=>{listeners.add(fn);return()=>listeners.delete(fn);},load,stage,retry,stop};
+ return {getSnapshot:()=>state,subscribe:fn=>{listeners.add(fn);return()=>listeners.delete(fn);},load,ensureLoaded,stage,retry,stop};
 }

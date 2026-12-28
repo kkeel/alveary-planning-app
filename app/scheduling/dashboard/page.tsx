@@ -1,4 +1,9 @@
+"use client";
+import {useEffect} from "react";
 import Link from "next/link";
+import {usePlannerAuth} from "../../components/PlannerAuthProvider";
+import {useDemoPlan} from "../../components/DemoPlanContext";
+import {getWorkingScheduleStore,workingScheduleEnabled} from "../working-schedule-client";
 import {ArrowRight,CalendarRange,Files,ListChecks,FolderOpen,Grid3X3,Check,RotateCw,Clock} from "lucide-react";
 import "./dashboard.css";
 
@@ -19,6 +24,14 @@ const styles = [
 ] as const;
 
 export default function SchedulingDashboard(){
+  const {status,userId,getAccessToken}=usePlannerAuth();
+  const {confirmedSinceLoad}=useDemoPlan();
+  // Warm the private draft while the member is choosing a schedule view, not across unrelated pages.
+  // The server still verifies the current family and membership on every actual request.
+  useEffect(()=>{
+    if(!workingScheduleEnabled||status!=="signed-in"||!userId||!confirmedSinceLoad)return;
+    void getWorkingScheduleStore(userId,getAccessToken).ensureLoaded();
+  },[status,userId,getAccessToken,confirmedSinceLoad]);
   return <div className="sd-workspace">
     <header className="sd-heading">
       <h1>Scheduling</h1>
