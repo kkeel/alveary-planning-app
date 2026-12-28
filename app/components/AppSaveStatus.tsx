@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { Check, CircleAlert, LoaderCircle, Cloud } from "lucide-react";
 import { usePlannerAuth } from "./PlannerAuthProvider";
 import { useDemoPlan } from "./DemoPlanContext";
+import {subscribeWorkingSchedule,getWorkingScheduleState,getWorkingScheduleServerState,setWorkingScheduleMember} from "../scheduling/working-schedule-client";
 import { subscribeOverviewSave, getOverviewSaveState, getOverviewServerSaveState, setOverviewSaveMember } from "./overview-preferences-client";
 
 /** The DemoPlanProvider is mounted above the entire app shell: a queued save
@@ -13,22 +14,23 @@ export default function AppSaveStatus() {
   const { status, userId } = usePlannerAuth();
   const { saving:planSaving, ready, refreshing, error:planError, confirmedSinceLoad } = useDemoPlan();
   const overview=useSyncExternalStore(subscribeOverviewSave,getOverviewSaveState,getOverviewServerSaveState);
-  const saving=planSaving||overview.pending>0;
-  const error=planError||overview.error;
+  const schedule=useSyncExternalStore(subscribeWorkingSchedule,getWorkingScheduleState,getWorkingScheduleServerState);
+  const saving=planSaving||overview.pending>0||schedule.pending||schedule.dirty&&!schedule.error;
+  const error=planError||overview.error||schedule.error;
   const signedIn = status === "signed-in";
-  useEffect(()=>{setOverviewSaveMember(signedIn?userId:null);},[signedIn,userId]);
+  useEffect(()=>{setOverviewSaveMember(signedIn?userId:null);setWorkingScheduleMember(userId);},[signedIn,userId]);
 
   // Internal page switches keep the provider and pending queue alive. When
   // leaving the website entirely, let the browser warn about pending writes.
   useEffect(() => {
-    if (!signedIn || !saving) return;
+    if (!signedIn || (!saving&&!schedule.dirty)) return;
     function beforeUnload(event: BeforeUnloadEvent) {
       event.preventDefault();
       event.returnValue = "";
     }
     window.addEventListener("beforeunload", beforeUnload);
     return () => window.removeEventListener("beforeunload", beforeUnload);
-  }, [signedIn, saving]);
+  }, [signedIn, saving, schedule.dirty]);
 
   if (!signedIn) return null;
   const state = error ? "error" : saving ? "saving" :
