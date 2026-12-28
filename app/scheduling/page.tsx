@@ -1,9 +1,12 @@
 "use client";
-import {Suspense,useMemo,useState,useRef,useEffect,type DragEvent,type CSSProperties,type ReactNode,type MouseEvent,type HTMLAttributes,type KeyboardEvent as ReactKeyboardEvent} from "react";
+import {Suspense,useMemo,useState,useRef,useEffect,useSyncExternalStore,type DragEvent,type CSSProperties,type ReactNode,type MouseEvent,type HTMLAttributes,type KeyboardEvent as ReactKeyboardEvent} from "react";
 import {useSearchParams} from "next/navigation";
 import {useCurriculum} from "../components/CurriculumProvider";
 import {useDemoPlan} from "../components/DemoPlanContext";
 import {usePlannerAuth} from "../components/PlannerAuthProvider";
+import {getWorkingScheduleStore,workingScheduleEnabled} from "./working-schedule-client";
+import {type ScheduleStore} from "./working-schedule-store.mjs";
+import {emptyWorkingDraft,type WorkingDraft} from "../../supabase/functions/demo-working-schedule/snapshot.mjs";
 import {normalizeSchedulePreferences,scheduleEntryPreferences,schedulingPreferenceKey,readSchedulePreferences,writeSchedulePreferences,type ScheduleViewPreferences} from "./view-preferences.mjs";
 import {resolveActivities,resolveCustomActivities,schedulingSubjectComparator,type Activity,type CustomActivity} from "./activity-resolver.mjs";
 import {weekdays as defaultWeekdays,allDays,sections,dailyWorkId,studentForKey,dropWeekday,emptySchedule,intentKey,changeIntent,recommendedGuidance,effectiveGuidance,type Guidance,addWeekday,moveWeekday,removeWeekday,reorderWeekday,fitLoopEditor,reconcileColumnLayout,initialActivityLayout,reconcileActivityLayout,projectColumnLayout,moveColumnLayoutItem,resizeLayoutColumn,type ColumnLayout,type ColumnLayoutTarget,addScopedLoop,loopAllows,toggleDailyWork,colorLoop,allocateLoopInstances,remainingLoopInstances,groupLoopInstances,moveLoopInstances,removeLoopEntry,dayRows,loopRows,combinedLoopMembers,addCombinedLoop,combinedLoopSessions,moveCombinedLoopSession,removeCombinedLoopSession,commonLoopOptions,addConnectedLoopSession,type ConnectedCandidate,type WeekdayPlacement,type LoopEntry,type Intent} from "./organization.mjs";
@@ -199,7 +202,8 @@ export default function SchedulingPage(){
 }
 
 function ScheduleEntry(){
- const {userId,status}=usePlannerAuth();
+ const {userId,status,getAccessToken}=usePlannerAuth();
+ const plan=useDemoPlan();
  const key=schedulingPreferenceKey(userId);
  const [loaded,setLoaded]=useState<{key:string|null;preferences:ScheduleViewPreferences}|null>(null);
  useEffect(()=>{
@@ -210,10 +214,42 @@ function ScheduleEntry(){
  },[key,status]);
  // Wait for the account-specific preference before mounting so defaults cannot overwrite it.
  if(status==="checking"||!loaded||loaded.key!==key)return <ScheduleLoading/>;
+ if(workingScheduleEnabled&&status==="signed-in"&&userId){
+  if(!plan.confirmedSinceLoad)return plan.error?<div className="notice" role="alert"><p>Connect to your saved plan before opening your schedule.</p><button type="button" onClick={()=>void plan.refresh()}>Try again</button></div>:<ScheduleLoading/>;
+  return <WorkingScheduleEntry key={userId} member={userId} getAccessToken={getAccessToken} preferenceKey={key} savedPreferences={loaded.preferences}/>;
+ }
  return <SchedulingBuilder key={key??"public"} preferenceKey={key} savedPreferences={loaded.preferences}/>;
 }
 
-function SchedulingBuilder({preferenceKey,savedPreferences}:{preferenceKey:string|null;savedPreferences:ScheduleViewPreferences}){
+function WorkingScheduleEntry({member,getAccessToken,preferenceKey,savedPreferences}:{member:string;getAccessToken:()=>Promise<string|null>;preferenceKey:string|null;savedPreferences:ScheduleViewPreferences}){
+ const [store,setStore]=useState<ScheduleStore|null>(null);
+ useEffect(()=>{
+  let active=true;
+  const next=getWorkingScheduleStore(member,getAccessToken);
+  void next.load().then(()=>{if(active)setStore(next);});
+  return()=>{active=false;};
+ },[member,getAccessToken]);
+ if(!store)return <ScheduleLoading/>;
+ return <WorkingScheduleWorkspace store={store} preferenceKey={preferenceKey} savedPreferences={savedPreferences}/>;
+}
+
+function WorkingScheduleWorkspace({store,preferenceKey,savedPreferences}:{store:ScheduleStore;preferenceKey:string|null;savedPreferences:ScheduleViewPreferences}){
+ const saved=useSyncExternalStore(store.subscribe,store.getSnapshot,store.getSnapshot);
+ if(saved.phase==="loading"||saved.phase==="idle")return <ScheduleLoading/>;
+ if(!saved.draft)return <div className="notice" role="alert"><p>{saved.error??"Your saved schedule is unavailable."}</p><button type="button" onClick={()=>void store.load()}>Try again</button></div>;
+ function downloadRecovery(){
+  const latest=store.getSnapshot().draft;if(!latest)return;
+  const url=URL.createObjectURL(new Blob([JSON.stringify(latest,null,2)],{type:"application/json"}));
+  const a=document.createElement("a");a.href=url;a.download="alveary-working-schedule-recovery.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
+ return <>
+  {saved.error&&<div className="notice" role="alert"><p>{saved.error}</p>{saved.conflict?<><button type="button" onClick={downloadRecovery}>Download unsaved draft</button>{" "}<button type="button" onClick={()=>{if(window.confirm("Reload the saved schedule and discard this tab’s unsaved changes?"))void store.load(true);}}>Reload saved schedule</button></>:<button type="button" onClick={()=>void store.retry()}>Try again</button>}</div>}
+  <SchedulingBuilder key={saved.epoch} preferenceKey={preferenceKey} savedPreferences={savedPreferences} initialDraft={saved.draft} workingStore={store}/>
+ </>;
+}
+
+function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingStore}:{preferenceKey:string|null;savedPreferences:ScheduleViewPreferences;initialDraft?:WorkingDraft;workingStore?:ScheduleStore}){
+ const draft=useRef(initialDraft??emptyWorkingDraft()).current;
  const requestedStyle=useSearchParams().get("style");
  const initialPreferences=useRef(scheduleEntryPreferences(requestedStyle,savedPreferences)).current;
  const previousStyle=useRef(requestedStyle);
@@ -278,31 +314,31 @@ function SchedulingBuilder({preferenceKey,savedPreferences}:{preferenceKey:strin
  },[requestedStyle]);
  const [periodFilter,setPeriodFilter]=useState<SchedulePeriodFilter>(initialPreferences.periodFilter);
  const showMorning=periodFilter!=="Afternoon",showAfternoon=periodFilter!=="Morning";
- const [enabledDays,setEnabledDays]=useState<string[]>(defaultWeekdays);
- const [hiddenDays,setHiddenDays]=useState<string[]>([]);
- const [desk,setDesk]=useState(initialPreferences.desk),[choices,setChoices]=useState<Record<string,string>>({}),[practice,setState]=useState(emptySchedule);
+ const [enabledDays,setEnabledDays]=useState<string[]>(draft.enabledDays);
+ const [hiddenDays,setHiddenDays]=useState<string[]>(draft.hiddenDays);
+ const [desk,setDesk]=useState(initialPreferences.desk),[choices,setChoices]=useState<Record<string,string>>(draft.choices),[practice,setState]=useState(()=>draft.practice);
  const activities=useMemo(()=>[...curriculumActivities,...resolveCustomActivities(practice.customActivities??[],plan.students)],[curriculumActivities,practice.customActivities,plan.students]);
  const [pinned,setPinned]=useState<Activity[]|null>(null);
  const [activeBatch,setActiveBatch]=useState("");
  const schoolDays=allDays.filter(d=>enabledDays.includes(d));
  const weekdays=schoolDays.filter(d=>!hiddenDays.includes(d));
- const [boardLayouts,setBoardLayouts]=useState<Record<string,ColumnLayout>>({});
- const [planningSections,setPlanningSections]=useState<PlanningSection[]>([]);
- const seededChecklistStudents=useRef(new Set<string>());
+ const [boardLayouts,setBoardLayouts]=useState<Record<string,ColumnLayout>>(draft.boardLayouts);
+ const [planningSections,setPlanningSections]=useState<PlanningSection[]>(draft.planningSections);
+ const seededChecklistStudents=useRef(new Set<string>(draft.seededChecklistStudents));
  const [checklistDayColors,setChecklistDayColors]=useState<Record<string,string>>(initialPreferences.checklistDayColors);
- const [checklistLayouts,setChecklistLayouts]=useState<Record<string,ChecklistLayout>>({});
+ const [checklistLayouts,setChecklistLayouts]=useState<Record<string,ChecklistLayout>>(draft.checklistLayouts);
  const [planningDraft,setPlanningDraft]=useState<PlanningDraft>({title:"",kind:"notes",view:"Student",parentId:null,color:"#babbac"});
  const [planningPaletteOpen,setPlanningPaletteOpen]=useState(false);
  const [planningContentDraft,setPlanningContentDraft]=useState<{sectionId:string;itemId?:string;text:string}|null>(null);
- const [loopInstructions,setLoopInstructions]=useState<Record<string,string>>({});
+ const [loopInstructions,setLoopInstructions]=useState<Record<string,string>>(draft.loopInstructions);
  const [instructionDraft,setInstructionDraft]=useState<{key:string;text:string;location?:string}|null>(null);
- const [panelColumns,setPanelColumns]=useState<Record<string,"auto"|"one"|"two">>({});
+ const [panelColumns,setPanelColumns]=useState<Record<string,"auto"|"one"|"two">>(draft.panelColumns);
  const [panelDrag,setPanelDrag]=useState<{sid:string;id:string}|null>(null);
  const [panelTarget,setPanelTarget]=useState("");
  const [loopNames,setLoopNames]=useState<Record<string,string>>({});
  const [loopDraftStyles,setLoopDraftStyles]=useState<Record<string,"header"|"full">>({});
  const [editPalette,setEditPalette]=useState<string|null>(null);
- const [loopDefaultStyles,setLoopDefaultStyles]=useState<Record<string,"header"|"full">>({});
+ const [loopDefaultStyles,setLoopDefaultStyles]=useState<Record<string,"header"|"full">>(draft.loopDefaultStyles);
  const [loopDraftColors,setLoopDraftColors]=useState<Record<string,string>>({});
  const [creatingLoop,setCreatingLoop]=useState<string|null>(null);
  const [loopDraftArrangement,setLoopDraftArrangement]=useState<"Combined"|"Separate">("Separate");
@@ -310,7 +346,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences}:{preferenceKey:strin
  const [createPaletteOpen,setCreatePaletteOpen]=useState(false);
  const [confirmation,setConfirmation]=useState<{title:string;message:string;action:string;apply:()=>void}|null>(null);
  const [settingsPage,setSettingsPage]=useState<"menu"|"days"|"cards"|"students">("menu");
- const [studentOrder,setStudentOrder]=useState<string[]>([]);
+ const [studentOrder,setStudentOrder]=useState<string[]>(draft.studentOrder);
  const studentOrderDrag=useRef<string|null>(null);
  const [studentOrderTarget,setStudentOrderTarget]=useState("");
  const [cardDetails,setCardDetails]=useState(initialPreferences.cardDetails);
@@ -358,12 +394,12 @@ function SchedulingBuilder({preferenceKey,savedPreferences}:{preferenceKey:strin
 
  const [loopChecks,setLoopChecks]=useState<Record<string,boolean>>({});
  const [weekdayChecks,setWeekdayChecks]=useState<Record<string,boolean>>({});
- const [splitGroups,setSplitGroups]=useState<Record<string,string[]>>({});
- const [panelAppearance,setPanelAppearance]=useState<Record<string,{color?:string;style?:"full"|"header";title?:string}>>({});
+ const [splitGroups,setSplitGroups]=useState<Record<string,string[]>>(draft.splitGroups);
+ const [panelAppearance,setPanelAppearance]=useState<Record<string,{color?:string;style?:"full"|"header";title?:string}>>(draft.panelAppearance);
  const panelKey=(loopId:string,sid:string|null|undefined)=>"loop:"+loopId+":"+sid;
  const groupedRows=(rows:LoopEntry[],loopId:string,sid:string|null|undefined)=>groupLoopInstances(rows,splitGroups[panelKey(loopId,sid)]??[]);
  const dailyTitle=(sid:string|null|undefined)=>panelAppearance[panelKey(dailyWorkId,sid)]?.title??"Daily work";
- const [loopTiming,setLoopTiming]=useState<Record<string,{mode:"none"|"budget"|"range"|"average";minutes:number}>>({});
+ const [loopTiming,setLoopTiming]=useState<Record<string,{mode:"none"|"budget"|"range"|"average";minutes:number}>>(draft.loopTiming);
  const [dailyDensity,setDailyDensity]=useState<"compact"|"expanded">(initialPreferences.dailyDensity);
  const [loopOrientation,setLoopOrientation]=useState<"Student"|"Loop">(initialPreferences.loopOrientation);
  // Only display preferences are persisted here. Draft placements and tracker completion remain separate.
@@ -371,6 +407,12 @@ function SchedulingBuilder({preferenceKey,savedPreferences}:{preferenceKey:strin
   if(!preferenceKey)return;
   try{writeSchedulePreferences(window.localStorage,preferenceKey,{view,lastGridView,lastChecklistView,loopOrientation,desk,periodFilter,dailyDensity,cardDetails,showConflicts,showCompleted,checklistDayColors});}catch{/* optional browser storage */}
  },[preferenceKey,view,lastGridView,lastChecklistView,loopOrientation,desk,periodFilter,dailyDensity,cardDetails,showConflicts,showCompleted,checklistDayColors]);
+ // Persist original (including currently unassigned/held) placements, not the filtered UI.
+ // Completion marks are deliberately excluded from the recurring working schedule.
+ useEffect(()=>{
+  if(!workingStore)return;
+  workingStore.stage({version:1,practice,choices,enabledDays,hiddenDays,boardLayouts,planningSections:planningSections.map(section=>({...section,items:section.items.map(item=>({...item,done:false}))})),seededChecklistStudents:[...seededChecklistStudents.current],checklistLayouts,loopInstructions,panelColumns,loopDefaultStyles,studentOrder,splitGroups,panelAppearance,loopTiming});
+ },[workingStore,practice,choices,enabledDays,hiddenDays,boardLayouts,planningSections,checklistLayouts,loopInstructions,panelColumns,loopDefaultStyles,studentOrder,splitGroups,panelAppearance,loopTiming]);
  const [dropTarget,setDropTarget]=useState("");
  const [menuPosition,setMenuPosition]=useState({top:0,left:0,width:220,color:""});
  const cardAnchor=useRef<HTMLButtonElement|null>(null),loopEditAnchor=useRef<HTMLButtonElement|null>(null);
@@ -1600,7 +1642,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences}:{preferenceKey:strin
  return <div ref={pageRef} className={"sc-page"+" sc-compact"+(dragging?" sc-dragging":"")}>
   <h1>Schedule Builder</h1>
   <p className="lead">Create a rhythm that works for your family.</p>
-  <p className="sc-preview">Student assignments, arrangements and priorities save to My Plan. Practice schedules and time edits reset when you leave or refresh.</p><p className="sc-preview sc-look-hint">Quick look: in Grid, open a weekday in Weekly or a student in Daily to compare and edit without leaving your place.</p>
+  <p className="sc-preview">{workingStore?"Your working schedule saves automatically. Checkmarks are for practice until you create a tracker.":"Student assignments, arrangements and priorities save to My Plan. Practice schedules and time edits reset when you leave or refresh."}</p><p className="sc-preview sc-look-hint">Quick look: in Grid, open a weekday in Weekly or a student in Daily to compare and edit without leaving your place.</p>
   <div ref={toolbarRef} className="sc-toolbar">
    <div className="sc-schedule-style-controls">
    <div className="sc-format-select"><details ref={formatMenuRef} className="sc-format-menu"><summary aria-label="Choose schedule style"><FormatIcon value={scheduleStyle}/><span>{formats.find(f=>f.value===scheduleStyle)?.label}</span><span className="sc-chevron" aria-hidden="true"/></summary><div className="sc-format-options">{formats.map(f=><button key={f.value} type="button" aria-pressed={scheduleStyle===f.value} onClick={e=>{chooseStyle(f.value);e.currentTarget.closest("details")?.removeAttribute("open");formatMenuRef.current?.querySelector("summary")?.focus();}}><FormatIcon value={f.value}/><span>{f.label}<small>{f.description}</small></span>{scheduleStyle===f.value&&<span aria-hidden="true">✓</span>}</button>)}</div></details></div>
