@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {emptyWorkingDraft,validWorkingDraft,draftFingerprint} from "../supabase/functions/demo-working-schedule/snapshot.mjs";
-import {createWorkingScheduleStore} from "../app/scheduling/working-schedule-store.mjs";
+import {createWorkingScheduleStore,workingScheduleFreshMs} from "../app/scheduling/working-schedule-store.mjs";
 const fixture=()=>{
  const d=emptyWorkingDraft();
  d.practice={intentions:{held:{minutes:40,weekly:2,section:"Afternoon",guidance:"Partly Guided"}},weekday:[{id:"one",key:"held",day:"Monday",section:"Morning"}],loops:[{id:"rotation",title:"Fine Arts",studentIds:["student-a","student-b"],arrangement:"Combined",color:"#596e5e"}],entries:[{id:"entry-a",key:"held",loopId:"rotation",sessionId:"shared"},{id:"entry-b",key:"other",loopId:"rotation",sessionId:"shared"}],hiddenDaily:["student-a"],dailySpacing:[{id:"gap",studentId:"student-a",day:"Monday",section:"Morning",beforePlacementId:"one",minutes:10}],customActivities:[{id:"lunch",studentId:"student-a",studentIds:["student-a","student-b"],arrangement:"Combined",title:"Lunch",minutes:30,guidance:"Independent",section:"Afternoon"}]};
@@ -59,6 +59,34 @@ test("load failure never enables initial write; stopping account ignores old res
  const load=store.load();store.stage(fixture());assert.equal(calls.length,1);store.stop();wait.resolve({revision:0,draft:null});await load;assert.equal(store.getSnapshot().phase,"idle");assert.equal(store.getSnapshot().draft,null);
  const failed=createWorkingScheduleStore(async()=>{throw Error("offline");});await failed.load();failed.stage(fixture());assert.equal(failed.getSnapshot().phase,"error");assert.equal(failed.getSnapshot().draft,null);
 });
+test("dashboard prefetch and recent builder re-entry reuse one confirmed draft; expired entries check the server",async()=>{
+ let now=1000;const calls=[],initial=deferred();
+ const store=createWorkingScheduleStore(p=>{calls.push(p);return calls.length===1?initial.promise:Promise.resolve({revision:9,draft:fixture()});},()=>String(calls.length),()=>now);
+ const loading=store.ensureLoaded();assert.equal(store.getSnapshot().phase,"loading");
+ await store.ensureLoaded();assert.equal(calls.length,1);
+ initial.resolve({revision:8,draft:fixture()});await loading;
+ const epoch=store.getSnapshot().epoch;
+ now+=workingScheduleFreshMs-1;await store.ensureLoaded();assert.equal(calls.length,1);assert.equal(store.getSnapshot().epoch,epoch);
+ now++;await store.ensureLoaded();assert.equal(calls.length,2);assert.equal(store.getSnapshot().revision,9);
+ await store.load();assert.equal(calls.length,3,"explicit reload checks the server even when the draft is recent");
+});
+test("navigation never reloads over pending/failed changes; successful saves renew freshness",async()=>{
+ let now=0;const calls=[],save=deferred();
+ const store=createWorkingScheduleStore(p=>{calls.push(p);return p.action==="load"?Promise.resolve({revision:3,draft:fixture()}):save.promise;},()=>String(calls.length),()=>now);
+ await store.ensureLoaded();
+ now+=workingScheduleFreshMs;const edited=fixture();edited.practice.weekday=[];store.stage(edited);
+ await store.ensureLoaded();assert.equal(calls.length,2);assert.deepEqual(store.getSnapshot().draft,edited);
+ save.resolve({revision:4});await tick();await store.ensureLoaded();assert.equal(calls.length,2);
+ const failed=createWorkingScheduleStore(async p=>{if(p.action==="load")return {revision:3,draft:fixture()};throw Error("schedule_conflict");},()=>String(calls.length),()=>now);
+ await failed.ensureLoaded();failed.stage(edited);await tick();now+=workingScheduleFreshMs*2;
+ await failed.ensureLoaded();assert.equal(failed.getSnapshot().conflict,true);assert.deepEqual(failed.getSnapshot().draft,edited);
+});
+test("failed background load can retry on entry and a stopped account never retains its draft",async()=>{
+ let calls=0;const store=createWorkingScheduleStore(async()=>{if(++calls===1)throw Error("offline");return {revision:0,draft:null};});
+ await store.ensureLoaded();assert.equal(store.getSnapshot().phase,"error");
+ await store.ensureLoaded();assert.equal(store.getSnapshot().phase,"ready");assert.equal(calls,2);
+ store.stop();await store.ensureLoaded();assert.equal(store.getSnapshot().draft,null);assert.equal(calls,2);
+});
 test("server and UI retain family/year boundaries, atomic compare-and-swap, and rollout guard",()=>{
  const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
  const api=read("supabase/functions/demo-working-schedule/index.ts");
@@ -66,7 +94,8 @@ test("server and UI retain family/year boundaries, atomic compare-and-swap, and 
  const sql=read("supabase/schema-proposals/working_schedule.sql");
  assert.match(sql,/enable row level security/);assert.match(sql,/revoke all on table public.plan_working_schedules from public, anon, authenticated/);assert.match(sql,/foreign key \(year_plan_id, workspace_id\)/);
  const page=read("app/scheduling/page.tsx");
- assert.ok(page.includes("workingStore.stage({version:1,practice,choices"));assert.ok(page.includes("items:section.items.map(item=>({...item,done:false}))"));assert.ok(!page.includes("workingStore.stage({version:1,practice:state"));assert.ok(page.includes("plan.confirmedSinceLoad"));
+ assert.ok(page.includes("workingStore.stage({version:1,practice,choices"));assert.ok(page.includes("items:section.items.map(item=>({...item,done:false}))"));assert.ok(!page.includes("workingStore.stage({version:1,practice:state"));assert.ok(page.includes("plan.confirmedSinceLoad"));assert.ok(page.includes("next.ensureLoaded()"));
+ const dashboard=read("app/scheduling/dashboard/page.tsx");assert.ok(dashboard.includes("status!==\"signed-in\"||!userId||!confirmedSinceLoad"));assert.ok(dashboard.includes(".ensureLoaded()"));
  assert.match(read("app/scheduling/working-schedule-client.ts"),/tokenMember\(token\)!==member/);
  assert.match(read("app/components/AppSaveStatus.tsx"),/schedule\.dirty/);
  assert.match(read("app/components/PlannerAuthProvider.tsx"),/getWorkingScheduleState\(\).dirty&&!window.confirm/);
