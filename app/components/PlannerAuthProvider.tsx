@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {getWorkingScheduleState} from "../scheduling/working-schedule-client";
 import { clearConfirmedPlans } from "./confirmed-plan-cache.mjs";
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 
@@ -259,6 +260,7 @@ export function PlannerAuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     if (!client) return;
+    if(getWorkingScheduleState().dirty&&!window.confirm("Your schedule has unsaved changes. Sign out and discard them?"))return;
     setBusy(true);
     setError(null);
     try {

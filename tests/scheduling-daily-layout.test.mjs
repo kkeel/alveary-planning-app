@@ -232,7 +232,7 @@ assert.match(pageSource,/join\(" · "\)/);
 assert.match(pageSource,/Reorder with up or down arrow keys/);
 
 // Standalone planning content is not a lesson placement or time allocation.
-assert.match(pageSource,/const \[planningSections,setPlanningSections\]=useState<PlanningSection\[\]>\(\[\]\)/);
+assert.match(pageSource,/const \[planningSections,setPlanningSections\]=useState<PlanningSection\[\]>\(draft.planningSections\)/);
 assert.match(pageSource,/layoutBoard\("board:"\+loopOrientation/);
 assert.match(pageSource,/layoutBoard\("panel:"\+sid/);
 assert.match(pageSource,/resizeLayoutColumn\(full,id,w.value\)/);
