@@ -3,12 +3,19 @@
   width:100%; max-width:1080px; min-width:0; color:var(--ink);
   container: scheduling-dashboard / inline-size;
 }
+/* Match the Course List / Book List heading geometry without importing list-only styles. */
+.sd-heading {margin-bottom:31px;}
+.sd-heading h1 {font-family:var(--font-plantin),Georgia,serif; font-weight:200; font-size:clamp(38px,3vw,47px); line-height:1.18; color:#262b26; margin:0 0 13px;}
+.sd-heading .lead {max-width:none; font-size:15px; color:#262b26; font-weight:400; line-height:1.5; margin:0 0 7px;}
+@media (max-width:600px) {.sd-heading {margin-bottom:23px;}}
 .sd-primary, .sd-tool {
   background:#fbfbf9; border:1px solid #d2d6d2; border-radius:5px;
   padding:22px 24px; min-width:0;
 }
 .sd-primary {display:flex; align-items:flex-start; gap:16px; margin-bottom:16px; border-left:4px solid var(--sage);}
 .sd-icon {color:var(--sage); flex:none;}
+.sd-nav-icon {display:block; width:30px; height:30px; background:currentColor; mask-size:contain; mask-position:center; mask-repeat:no-repeat;}
+@media (forced-colors:active) {.sd-nav-icon {forced-color-adjust:none; color:CanvasText;}}
 .sd-primary-copy {min-width:0;}
 .sd-primary h2, .sd-tool h2 {margin:0 0 6px; font-size:24px;}
 .sd-workspace p:not(.lead) {font-size:14px; line-height:1.5; color:#505650; margin:0;}
@@ -28,7 +35,11 @@
 .sd-styles {margin-top:30px;}
 .sd-styles>h2 {color:var(--sage); margin-bottom:12px;}
 .sd-style {min-width:0; background:#e8e9e2; border:1px solid #dee1d2; border-radius:5px; padding:17px 20px;}
+.sd-style-link {display:block; text-decoration:none; color:inherit; transition:background-color .15s ease,border-color .15s ease;}
+.sd-style-link:hover {background:color-mix(in srgb,#adb58f 22%,#fbfbf9); border-color:var(--sage);}
+.sd-style-link:focus-visible {outline:2px solid var(--sage); outline-offset:3px;}
 .sd-style-heading {display:flex; align-items:center; gap:9px; margin-bottom:8px;}
+.sd-style-arrow {margin-left:auto; color:var(--sage); flex:none;}
 .sd-style-heading h3 {font-family:var(--font-circular),"DM Sans",sans-serif; font-size:17px; font-weight:500; margin:0;}
 .sd-workspace p.sd-views {font-weight:600; color:var(--sage); margin-bottom:4px; font-size:13px;}
 @container scheduling-dashboard (max-width:570px) {

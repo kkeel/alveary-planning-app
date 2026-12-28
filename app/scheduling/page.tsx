@@ -1,5 +1,6 @@
 "use client";
-import {useMemo,useState,useRef,useEffect,type DragEvent,type CSSProperties,type ReactNode,type MouseEvent,type HTMLAttributes,type KeyboardEvent as ReactKeyboardEvent} from "react";
+import {Suspense,useMemo,useState,useRef,useEffect,type DragEvent,type CSSProperties,type ReactNode,type MouseEvent,type HTMLAttributes,type KeyboardEvent as ReactKeyboardEvent} from "react";
+import {useSearchParams} from "next/navigation";
 import {useCurriculum} from "../components/CurriculumProvider";
 import {useDemoPlan} from "../components/DemoPlanContext";
 import {resolveActivities,resolveCustomActivities,schedulingSubjectComparator,type Activity,type CustomActivity} from "./activity-resolver.mjs";
@@ -187,7 +188,17 @@ type CustomDraft={title:string;minutes:string;guidance:Guidance;studentIds:strin
 type DeskCustomDraft=CustomDraft&{section:"Morning"|"Afternoon";arrangement:"Combined"|"Separate";notice:string};
 const id=()=>crypto.randomUUID();
 
+/** Dashboard links select an initial style without changing scheduling data. */
+function initialScheduleView(style:string|null):View {
+ return style==="checklist"?"Weekly Planner":style==="loops"?"Loop":"Weekly";
+}
+
 export default function SchedulingPage(){
+ return <Suspense fallback={<div className="sc-page"><h1>Schedule Builder</h1><p className="lead">Opening your schedule…</p></div>}><SchedulingBuilder/></Suspense>;
+}
+
+function SchedulingBuilder(){
+ const requestedStyle=useSearchParams().get("style");
  const {courses:catalog}=useCurriculum(),plan=useDemoPlan();
  const compareSubjects=useMemo(()=>schedulingSubjectComparator(catalog.courses),[catalog.courses]);
  const {activities:curriculumActivities,issues}=useMemo(()=>resolveActivities(catalog,plan),[catalog,plan]);
@@ -230,7 +241,7 @@ export default function SchedulingPage(){
   document.fonts?.ready.then(measure);
   return()=>{active=false;observer.disconnect();contentObserver.disconnect();};
  },[]);
- const [view,setView]=useState<View>("Weekly"),[student,setStudent]=useState("");
+ const [view,setView]=useState<View>(()=>initialScheduleView(requestedStyle)),[student,setStudent]=useState("");
  const [lastGridView,setLastGridView]=useState<"Weekly"|"Daily">("Weekly"),[lastChecklistView,setLastChecklistView]=useState<"Weekly Planner"|"Term Agenda">("Weekly Planner");
  const scheduleStyle=styleForView(view);
  function chooseScheduleView(next:View){
@@ -239,6 +250,8 @@ export default function SchedulingPage(){
   else if(next==="Weekly Planner"||next==="Term Agenda")setLastChecklistView(next);
  }
  function chooseStyle(next:ScheduleStyle){chooseScheduleView(next==="Grid"?lastGridView:next==="Checklist"?lastChecklistView:"Loop");}
+ // A new entry URL can change the view without remounting or resetting placements.
+ useEffect(()=>{chooseScheduleView(initialScheduleView(requestedStyle));},[requestedStyle]);
  const [periodFilter,setPeriodFilter]=useState<SchedulePeriodFilter>("Both");
  const showMorning=periodFilter!=="Afternoon",showAfternoon=periodFilter!=="Morning";
  const [enabledDays,setEnabledDays]=useState<string[]>(defaultWeekdays);
