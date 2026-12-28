@@ -16,7 +16,9 @@ export default function AppSaveStatus() {
   const overview=useSyncExternalStore(subscribeOverviewSave,getOverviewSaveState,getOverviewServerSaveState);
   const schedule=useSyncExternalStore(subscribeWorkingSchedule,getWorkingScheduleState,getWorkingScheduleServerState);
   const saving=planSaving||overview.pending>0||schedule.pending||schedule.dirty&&!schedule.error;
-  const error=planError||overview.error||schedule.error;
+  // A background schedule load can fail before anything has been edited.
+  // The builder handles load/retry notices; the global indicator is for actual unsaved edits.
+  const error=planError||overview.error||(schedule.dirty?schedule.error:null);
   const signedIn = status === "signed-in";
   useEffect(()=>{setOverviewSaveMember(signedIn?userId:null);setWorkingScheduleMember(userId);},[signedIn,userId]);
 
