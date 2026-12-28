@@ -1556,7 +1556,7 @@ export default function SchedulingPage(){
   </section>;
  }
  return <div ref={pageRef} className={"sc-page"+" sc-compact"+(dragging?" sc-dragging":"")}>
-  <h1>Scheduling</h1>
+  <h1>Schedule Builder</h1>
   <p className="lead">Create a rhythm that works for your family.</p>
   <p className="sc-preview">Student assignments, arrangements and priorities save to My Plan. Practice schedules and time edits reset when you leave or refresh.</p><p className="sc-preview sc-look-hint">Quick look: in Grid, open a weekday in Weekly or a student in Daily to compare and edit without leaving your place.</p>
   <div ref={toolbarRef} className="sc-toolbar">

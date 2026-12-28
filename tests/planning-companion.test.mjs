@@ -399,3 +399,25 @@ test("Member support links are shared and available from relevant planning surfa
  assert.match(home,/supportLinks\.slice\(0,2\)/);
  assert.match(home,/companion\.chooseSection\("topic\/support"\)/);
 });
+
+test("Scheduling dashboard is the member-only Schedule entry; existing planning links still open the builder",()=>{
+ const dashboard=read("app/scheduling/dashboard/page.tsx");
+ const dashboardCss=read("app/scheduling/dashboard/dashboard.css");
+ const builder=read("app/scheduling/page.tsx");
+ assert.match(shell,/href: "\/scheduling\/dashboard", label: "Schedule"/);
+ assert.match(shell,/memberOnlyPaths = new Set\(\[[^\n]*"\/scheduling\/dashboard"/);
+ assert.match(shell,/currentPath === "\/scheduling\/dashboard" \? "\/scheduling" : currentPath/);
+ assert.match(shell,/navigationPath = activePath === "\/scheduling" \? "\/scheduling\/dashboard" : activePath/);
+ assert.match(shell,/const active = navigationPath === item.href/);
+ assert.match(shell,/<Link href="\/scheduling\/dashboard">Schedule<\/Link>/);
+ assert.match(home,/tools:\["\/scheduling","\/year-at-a-glance"\]/);
+ assert.match(home,/"\/scheduling":"Open Schedule Builder"/);
+ assert.match(builder,/<h1>Schedule Builder<\/h1>/);
+ assert.match(dashboard,/<Link className="sd-primary-link" href="\/scheduling">Open Schedule Builder/);
+ for(const title of ["School Year Calendar","Sample Schedules","My Trackers","Saved Schedules"]) assert.ok(dashboard.includes('title:"'+title+'"'));
+ assert.match(dashboard,/tools\.map[\s\S]*?<span className="sd-coming-soon">Coming soon<\/span>/);
+ assert.match(dashboard,/title:"Time",views:"Timetable \/ Blocks"[^\n]*comingSoon:true/);
+ assert.match(dashboard,/"comingSoon" in status/);
+ assert.equal((dashboard.match(/<Link /g)||[]).length,1,"Only the working builder is linked until other tools are ready");
+ assert.match(dashboardCss,/@container scheduling-dashboard \(max-width:570px\)/);
+});

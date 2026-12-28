@@ -34,7 +34,7 @@ const navigation: NavItem[] = [
   { href: "/", label: "Plan Your Year", icon: "planning" },
   { href: "/students", label: "Students", icon: "students" },
   { href: "/courses", label: "Courses", icon: "courses" },
-  { href: "/scheduling", label: "Schedule", icon: "schedule" },
+  { href: "/scheduling/dashboard", label: "Schedule", icon: "schedule" },
   { href: "/books", label: "Books", icon: "books" },
   { href: "/lesson-plans", label: "Lesson plans", icon: "lesson-plans" },
   { href: "/supplies", label: "Supplies", icon: "supplies" },
@@ -44,7 +44,7 @@ const navigation: NavItem[] = [
 // The Companion is the dedicated shortcut above ordinary page navigation.
 const companionItem: NavItem = { href: "/companion", label: "Planning Companion", icon: "planning" };
 
-const memberOnlyPaths = new Set(["/companion", "/library", "/students", "/scheduling", "/lesson-plans", "/exams", "/year-at-a-glance"]);
+const memberOnlyPaths = new Set(["/companion", "/library", "/students", "/scheduling", "/scheduling/dashboard", "/lesson-plans", "/exams", "/year-at-a-glance"]);
 
 const planningItems: NavItem[] = [
   { href: "/year-at-a-glance", label: "Year at a glance", icon: "year-at-a-glance" },
@@ -63,8 +63,11 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const router = useRouter();
   const currentPath = pathname.replace(/\/$/, "") || "/";
   // The old /planning URL is a compatibility alias for the new home page.
-  const activePath = currentPath === "/planning" ? "/" : currentPath;
-  const current = [...navigation, ...planningItems, companionItem].find((item) => item.href === activePath);
+  // Keep existing builder links and persisted overview destinations compatible.
+  // Both scheduling routes share one member-only navigation section.
+  const activePath = currentPath === "/planning" ? "/" : currentPath === "/scheduling/dashboard" ? "/scheduling" : currentPath;
+  const navigationPath = activePath === "/scheduling" ? "/scheduling/dashboard" : activePath;
+  const current = [...navigation, ...planningItems, companionItem].find((item) => item.href === navigationPath);
   const isTutorial = activePath.startsWith("/tutorials/");
   const overviewSection: Record<string,string> = {"/students":"getting-started","/courses":"courses","/books":"books","/library":"books","/scheduling":"schedule","/year-at-a-glance":"schedule","/lesson-plans":"lessons","/supplies":"supplies"};
   const currentName = isTutorial ? "Tutorial" : current?.label ?? "Planning";
@@ -104,13 +107,13 @@ function AppShellInner({ children }: { children: ReactNode }) {
     : [];
 
   function renderItem(item: NavItem) {
-    const active = activePath === item.href;
+    const active = navigationPath === item.href;
     return (
       <Link
         href={item.href}
         key={item.href}
         className={`side-link ${active ? "is-active" : ""}`}
-        aria-current={active ? "page" : undefined}
+        aria-current={active ? (currentPath === "/scheduling" ? "location" : "page") : undefined}
         title={collapsed ? item.label : undefined}
         onClick={() => setMobileOpen(false)}
       >
@@ -208,7 +211,11 @@ function AppShellInner({ children }: { children: ReactNode }) {
             <ChevronRight size={13} aria-hidden="true" />
             <Link href="/">Planning</Link>
             <ChevronRight size={13} aria-hidden="true" />
-            <strong>{currentName}</strong>
+            {currentPath === "/scheduling" ? <>
+              <Link href="/scheduling/dashboard">Schedule</Link>
+              <ChevronRight size={13} aria-hidden="true" />
+              <strong>Builder</strong>
+            </> : <strong>{currentName}</strong>}
           </div>
 
           <div className="shell-top-actions">
