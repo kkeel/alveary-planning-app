@@ -224,10 +224,10 @@ function ScheduleEntry(){
 function WorkingScheduleEntry({member,getAccessToken,preferenceKey,savedPreferences}:{member:string;getAccessToken:()=>Promise<string|null>;preferenceKey:string|null;savedPreferences:ScheduleViewPreferences}){
  const [store,setStore]=useState<ScheduleStore|null>(null);
  useEffect(()=>{
-  let active=true;
   const next=getWorkingScheduleStore(member,getAccessToken);
-  void next.load().then(()=>{if(active)setStore(next);});
-  return()=>{active=false;};
+  // A dashboard prefetch may already be in flight; subscribe immediately instead of waiting twice.
+  void next.ensureLoaded();
+  setStore(next);
  },[member,getAccessToken]);
  if(!store)return <ScheduleLoading/>;
  return <WorkingScheduleWorkspace store={store} preferenceKey={preferenceKey} savedPreferences={savedPreferences}/>;
