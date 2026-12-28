@@ -1,28 +1,32 @@
 import Link from "next/link";
-import {ArrowRight,CalendarDays,CalendarRange,BookOpen,ListChecks,FolderOpen,Grid3X3,Check,RotateCw,Clock} from "lucide-react";
+import {ArrowRight,CalendarRange,Files,ListChecks,FolderOpen,Grid3X3,Check,RotateCw,Clock} from "lucide-react";
 import "./dashboard.css";
+
+const assetsBase=process.env.NEXT_PUBLIC_BASE_PATH||"";
 
 const tools = [
   {title:"School Year Calendar",description:"Plan your terms, school weeks, holidays and breaks.",icon:CalendarRange},
-  {title:"Sample Schedules",description:"Explore completed examples by grade and scheduling style.",icon:BookOpen},
+  {title:"Sample Schedules",description:"Explore completed examples by grade and scheduling style.",icon:Files},
   {title:"My Trackers",description:"Track completed work using your saved schedules.",icon:ListChecks},
   {title:"Saved Schedules",description:"Revisit saved schedule versions and printable PDFs.",icon:FolderOpen},
 ] as const;
 
 const styles = [
-  {title:"Grid",views:"Weekly / Daily",description:"Organize lessons by day and student.",icon:Grid3X3},
-  {title:"Checklist",views:"Weekly / Term",description:"Work through lists of lessons each week or track them across a term.",icon:Check},
-  {title:"Loops",views:"Student / Loop",description:"Create flexible daily routines and recurring rotations.",icon:RotateCw},
-  {title:"Time",views:"Timetable / Blocks",description:"Plan with clock-based timetables or flexible time blocks.",icon:Clock,comingSoon:true},
+  {title:"Grid",views:"Weekly / Daily",description:"Organize lessons by day and student.",icon:Grid3X3,href:"/scheduling?style=grid"},
+  {title:"Checklist",views:"Weekly / Term",description:"Work through lists of lessons each week or track them across a term.",icon:Check,href:"/scheduling?style=checklist"},
+  {title:"Loops",views:"Student / Loop",description:"Create flexible daily routines and recurring rotations.",icon:RotateCw,href:"/scheduling?style=loops"},
+  {title:"Time",views:"Timetable / Blocks",description:"Plan with clock-based timetables or flexible time blocks.",icon:Clock,href:null,comingSoon:true},
 ] as const;
 
 export default function SchedulingDashboard(){
   return <div className="sd-workspace">
-    <h1>Scheduling</h1>
-    <p className="lead">Create a rhythm that works for your family.</p>
+    <header className="sd-heading">
+      <h1>Scheduling</h1>
+      <p className="lead">Create a rhythm that works for your family.</p>
+    </header>
 
     <section className="sd-primary" aria-labelledby="sd-my-schedule">
-      <CalendarDays size={30} strokeWidth={1.6} aria-hidden="true" className="sd-icon"/>
+      <span className="sd-icon sd-nav-icon" aria-hidden="true" style={{maskImage:`url("${assetsBase}/brand/navigation/schedule.svg")`}}/>
       <div className="sd-primary-copy">
         <h2 id="sd-my-schedule">My Schedule</h2>
         <p>Build and refine your family's schedule using your selected courses.</p>
@@ -42,12 +46,16 @@ export default function SchedulingDashboard(){
     <section className="sd-styles" aria-labelledby="sd-style-heading">
       <h2 id="sd-style-heading">Find your scheduling style</h2>
       <div className="sd-grid">
-        {styles.map(({title,views,description,icon:Icon,...status})=><article className="sd-style" key={title}>
-          <div className="sd-style-heading"><Icon size={22} strokeWidth={1.7} aria-hidden="true" className="sd-icon"/><h3>{title}</h3></div>
-          <p className="sd-views">{views}</p>
-          <p>{description}</p>
-          {"comingSoon" in status&&<span className="sd-coming-soon">Coming soon</span>}
-        </article>)}
+        {styles.map(({title,views,description,icon:Icon,href})=>{
+          const content=<>
+            <div className="sd-style-heading"><Icon size={22} strokeWidth={1.7} aria-hidden="true" className="sd-icon"/><h3>{title}</h3>{href&&<ArrowRight size={17} className="sd-style-arrow" aria-hidden="true"/>}</div>
+            <p className="sd-views">{views}</p>
+            <p>{description}</p>
+          </>;
+          return href
+            ? <Link className="sd-style sd-style-link" key={title} href={href} aria-label={"Open My Schedule in "+title+" style"}>{content}</Link>
+            : <article className="sd-style" key={title}>{content}<span className="sd-coming-soon">Coming soon</span></article>;
+        })}
       </div>
     </section>
   </div>;
