@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {normalizeSchedulePreferences,scheduleEntryPreferences,schedulingPreferenceKey,readSchedulePreferences,writeSchedulePreferences} from "../app/scheduling/view-preferences.mjs";
 import { readFileSync } from "node:fs";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
@@ -400,7 +401,7 @@ test("Member support links are shared and available from relevant planning surfa
  assert.match(home,/companion\.chooseSection\("topic\/support"\)/);
 });
 
-test("Scheduling dashboard is the member-only Schedule entry; existing planning links still open the builder",()=>{
+test("Scheduling dashboard is the member-only Schedule entry; primary planning action opens dashboard and checklist steps resume builder",()=>{
  const dashboard=read("app/scheduling/dashboard/page.tsx");
  const dashboardCss=read("app/scheduling/dashboard/dashboard.css");
  const builder=read("app/scheduling/page.tsx");
@@ -410,8 +411,9 @@ test("Scheduling dashboard is the member-only Schedule entry; existing planning 
  assert.match(shell,/navigationPath = activePath === "\/scheduling" \? "\/scheduling\/dashboard" : activePath/);
  assert.match(shell,/const active = navigationPath === item.href/);
  assert.match(shell,/<Link href="\/scheduling\/dashboard">Schedule<\/Link>/);
- assert.match(home,/tools:\["\/scheduling","\/year-at-a-glance"\]/);
- assert.match(home,/"\/scheduling":"Open Schedule Builder"/);
+ assert.match(home,/tools:\["\/scheduling\/dashboard","\/year-at-a-glance"\]/);
+ assert.match(home,/"\/scheduling\/dashboard":"Open Schedule Builder"/);
+ assert.match(home,/"schedule:draft":\{href:"\/scheduling",label:"Schedule Builder"\}, "schedule:combine":\{href:"\/scheduling",label:"Schedule Builder"\}/);
  assert.match(builder,/<h1>Schedule Builder<\/h1>/);
  assert.match(dashboard,/<Link className="sd-primary-link" href="\/scheduling">Open Schedule Builder/);
  for(const title of ["School Year Calendar","Sample Schedules","My Trackers","Saved Schedules"]) assert.ok(dashboard.includes('title:"'+title+'"'));
@@ -422,12 +424,46 @@ test("Scheduling dashboard is the member-only Schedule entry; existing planning 
  for(const style of ["grid","checklist","loops"]) assert.ok(dashboard.includes('href:"/scheduling?style='+style+'"'));
  assert.match(dashboard,/<Link className="sd-style sd-style-link" key=\{title\} href=\{href\}/);
  assert.match(builder,/useSearchParams\(\).get\("style"\)/);
- assert.match(builder,/style==="checklist"\?"Weekly Planner":style==="loops"\?"Loop":"Weekly"/);
- assert.match(builder,/useState<View>\(\(\)=>initialScheduleView\(requestedStyle\)\)/);
+ assert.match(builder,/scheduleEntryPreferences\(requestedStyle,savedPreferences\)/);
+ assert.match(builder,/useState<View>\(initialPreferences.view\)/);
+ assert.match(builder,/loaded.key!==key\)return <ScheduleLoading\/>/);
+ assert.match(builder,/writeSchedulePreferences\(window.localStorage,preferenceKey/);
  assert.match(builder,/<Suspense fallback=/);
  assert.match(dashboard,/brand\/navigation\/schedule\.svg/);
  assert.match(dashboard,/icon:Files/);
  assert.match(dashboard,/className="sd-heading"/);
  assert.match(dashboardCss,/font-size:clamp\(38px,3vw,47px\)/);
  assert.match(dashboardCss,/@container scheduling-dashboard \(max-width:570px\)/);
+});
+
+test("Scheduling display preferences resume exact variants; explicit dashboard style links take priority",()=>{
+ const stored=normalizeSchedulePreferences({view:"Term Agenda",lastGridView:"Daily",lastChecklistView:"Term Agenda",loopOrientation:"Loop",desk:false,periodFilter:"Afternoon",dailyDensity:"expanded",cardDetails:{guidance:false,arrangement:true},checklistDayColors:{Monday:"#596e5e"},showCompleted:true,showConflicts:false});
+ assert.equal(scheduleEntryPreferences(null,stored),stored);
+ assert.equal(scheduleEntryPreferences("unknown",stored),stored);
+ assert.equal(scheduleEntryPreferences("grid",stored).view,"Weekly");
+ assert.equal(scheduleEntryPreferences("checklist",stored).view,"Weekly Planner");
+ assert.equal(scheduleEntryPreferences("loops",stored).loopOrientation,"Student");
+ assert.equal(stored.view,"Term Agenda");
+ assert.equal(stored.loopOrientation,"Loop");
+ assert.equal(scheduleEntryPreferences("grid",stored).desk,false);
+ assert.equal(scheduleEntryPreferences(null,normalizeSchedulePreferences({view:"Loop",loopOrientation:"Loop"})).loopOrientation,"Loop");
+});
+test("Scheduling preferences isolate users and years, validate and tolerate storage failures",()=>{
+ const records=new Map();
+ const storage={getItem:key=>records.get(key)??null,setItem:(key,value)=>records.set(key,value)};
+ const a=schedulingPreferenceKey("member-a"),b=schedulingPreferenceKey("member-b"),next=schedulingPreferenceKey("member-a","2028-29");
+ assert.equal(schedulingPreferenceKey(null),null);
+ const pref=normalizeSchedulePreferences({view:"Daily",desk:false,periodFilter:"Morning",checklistDayColors:{Monday:"#596e5e",Tuesday:"bad",fake:"#596e5e"}});
+ assert.ok(writeSchedulePreferences(storage,a,pref));
+ assert.deepEqual(readSchedulePreferences(storage,a),pref);
+ assert.equal(readSchedulePreferences(storage,b).view,"Weekly");
+ assert.equal(readSchedulePreferences(storage,next).view,"Weekly");
+ assert.deepEqual(pref.checklistDayColors,{Monday:"#596e5e"});
+ assert.equal(writeSchedulePreferences(storage,null,pref),false);
+ records.set(a,"not json");
+ assert.equal(readSchedulePreferences(storage,a).view,"Weekly");
+ const blocked={getItem(){throw Error("blocked")},setItem(){throw Error("blocked")}};
+ assert.equal(readSchedulePreferences(blocked,a).view,"Weekly");
+ assert.equal(writeSchedulePreferences(blocked,a,pref),false);
+ assert.deepEqual(normalizeSchedulePreferences({view:"invalid",desk:"false",periodFilter:"invalid",cardDetails:null}),normalizeSchedulePreferences(null));
 });

@@ -1,0 +1,41 @@
+/** A personal display preference, not a schedule or a completion record. */
+/** @typedef {"Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda"} ScheduleView */
+/** @typedef {{view:ScheduleView,lastGridView:"Weekly"|"Daily",lastChecklistView:"Weekly Planner"|"Term Agenda",loopOrientation:"Student"|"Loop",desk:boolean,periodFilter:"Both"|"Morning"|"Afternoon",dailyDensity:"compact"|"expanded",cardDetails:{guidance:boolean,arrangement:boolean},showConflicts:boolean,showCompleted:boolean,checklistDayColors:Record<string,string>}} ScheduleViewPreferences */
+const views=["Weekly","Daily","Loop","Weekly Planner","Term Agenda"];
+const days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+/** @returns {ScheduleViewPreferences} */
+export function normalizeSchedulePreferences(raw){
+ const v=raw&&typeof raw==="object"?raw:{};
+ const colors=v.checklistDayColors&&typeof v.checklistDayColors==="object"?v.checklistDayColors:{};
+ return {
+  view:views.includes(v.view)?v.view:"Weekly",
+  lastGridView:v.lastGridView==="Daily"?"Daily":"Weekly",
+  lastChecklistView:v.lastChecklistView==="Term Agenda"?"Term Agenda":"Weekly Planner",
+  loopOrientation:v.loopOrientation==="Loop"?"Loop":"Student",
+  desk:typeof v.desk==="boolean"?v.desk:true,
+  periodFilter:v.periodFilter==="Morning"||v.periodFilter==="Afternoon"?v.periodFilter:"Both",
+  dailyDensity:v.dailyDensity==="expanded"?"expanded":"compact",
+  cardDetails:{guidance:typeof v.cardDetails?.guidance==="boolean"?v.cardDetails.guidance:true,arrangement:typeof v.cardDetails?.arrangement==="boolean"?v.cardDetails.arrangement:true},
+  showConflicts:typeof v.showConflicts==="boolean"?v.showConflicts:true,
+  showCompleted:typeof v.showCompleted==="boolean"?v.showCompleted:false,
+  checklistDayColors:Object.fromEntries(days.filter(day=>typeof colors[day]==="string"&&/^#[0-9a-f]{6}$/i.test(colors[day])).map(day=>[day,colors[day]])),
+ };
+}
+/** @param {string|null} style @param {ScheduleViewPreferences} saved @returns {ScheduleViewPreferences} */
+export function scheduleEntryPreferences(style,saved){
+ if(style==="grid")return {...saved,view:"Weekly",lastGridView:"Weekly"};
+ if(style==="checklist")return {...saved,view:"Weekly Planner",lastChecklistView:"Weekly Planner"};
+ if(style==="loops")return {...saved,view:"Loop",loopOrientation:"Student"};
+ return saved;
+}
+/** No global or anonymous key; never share preferences between accounts or years. */
+export const schedulingPreferenceKey=(userId,year="2027-28")=>userId?"alveary:schedule-view:"+year+":"+userId:null;
+export function readSchedulePreferences(storage,key){
+ try{return normalizeSchedulePreferences(key?JSON.parse(storage.getItem(key)??"null"):null);}
+ catch{return normalizeSchedulePreferences(null);}
+}
+export function writeSchedulePreferences(storage,key,preferences){
+ if(!key)return false;
+ try{storage.setItem(key,JSON.stringify(normalizeSchedulePreferences(preferences)));return true;}
+ catch{return false;}
+}

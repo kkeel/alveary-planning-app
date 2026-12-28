@@ -3,6 +3,8 @@ import {Suspense,useMemo,useState,useRef,useEffect,type DragEvent,type CSSProper
 import {useSearchParams} from "next/navigation";
 import {useCurriculum} from "../components/CurriculumProvider";
 import {useDemoPlan} from "../components/DemoPlanContext";
+import {usePlannerAuth} from "../components/PlannerAuthProvider";
+import {normalizeSchedulePreferences,scheduleEntryPreferences,schedulingPreferenceKey,readSchedulePreferences,writeSchedulePreferences,type ScheduleViewPreferences} from "./view-preferences.mjs";
 import {resolveActivities,resolveCustomActivities,schedulingSubjectComparator,type Activity,type CustomActivity} from "./activity-resolver.mjs";
 import {weekdays as defaultWeekdays,allDays,sections,dailyWorkId,studentForKey,dropWeekday,emptySchedule,intentKey,changeIntent,recommendedGuidance,effectiveGuidance,type Guidance,addWeekday,moveWeekday,removeWeekday,reorderWeekday,fitLoopEditor,reconcileColumnLayout,initialActivityLayout,reconcileActivityLayout,projectColumnLayout,moveColumnLayoutItem,resizeLayoutColumn,type ColumnLayout,type ColumnLayoutTarget,addScopedLoop,loopAllows,toggleDailyWork,colorLoop,allocateLoopInstances,remainingLoopInstances,groupLoopInstances,moveLoopInstances,removeLoopEntry,dayRows,loopRows,combinedLoopMembers,addCombinedLoop,combinedLoopSessions,moveCombinedLoopSession,removeCombinedLoopSession,commonLoopOptions,addConnectedLoopSession,type ConnectedCandidate,type WeekdayPlacement,type LoopEntry,type Intent} from "./organization.mjs";
 import {subjectColor,subjectColors} from "../courses/legacy-subject-colors.mjs";
@@ -188,17 +190,33 @@ type CustomDraft={title:string;minutes:string;guidance:Guidance;studentIds:strin
 type DeskCustomDraft=CustomDraft&{section:"Morning"|"Afternoon";arrangement:"Combined"|"Separate";notice:string};
 const id=()=>crypto.randomUUID();
 
-/** Dashboard links select an initial style without changing scheduling data. */
-function initialScheduleView(style:string|null):View {
- return style==="checklist"?"Weekly Planner":style==="loops"?"Loop":"Weekly";
+function ScheduleLoading(){
+ return <div className="sc-page"><h1>Schedule Builder</h1><p className="lead">Opening your schedule…</p></div>;
 }
 
 export default function SchedulingPage(){
- return <Suspense fallback={<div className="sc-page"><h1>Schedule Builder</h1><p className="lead">Opening your schedule…</p></div>}><SchedulingBuilder/></Suspense>;
+ return <Suspense fallback={<ScheduleLoading/>}><ScheduleEntry/></Suspense>;
 }
 
-function SchedulingBuilder(){
+function ScheduleEntry(){
+ const {userId,status}=usePlannerAuth();
+ const key=schedulingPreferenceKey(userId);
+ const [loaded,setLoaded]=useState<{key:string|null;preferences:ScheduleViewPreferences}|null>(null);
+ useEffect(()=>{
+  if(status==="checking")return;
+  let preferences=normalizeSchedulePreferences(null);
+  try{preferences=readSchedulePreferences(window.localStorage,key);}catch{/* unavailable storage */}
+  setLoaded({key,preferences});
+ },[key,status]);
+ // Wait for the account-specific preference before mounting so defaults cannot overwrite it.
+ if(status==="checking"||!loaded||loaded.key!==key)return <ScheduleLoading/>;
+ return <SchedulingBuilder key={key??"public"} preferenceKey={key} savedPreferences={loaded.preferences}/>;
+}
+
+function SchedulingBuilder({preferenceKey,savedPreferences}:{preferenceKey:string|null;savedPreferences:ScheduleViewPreferences}){
  const requestedStyle=useSearchParams().get("style");
+ const initialPreferences=useRef(scheduleEntryPreferences(requestedStyle,savedPreferences)).current;
+ const previousStyle=useRef(requestedStyle);
  const {courses:catalog}=useCurriculum(),plan=useDemoPlan();
  const compareSubjects=useMemo(()=>schedulingSubjectComparator(catalog.courses),[catalog.courses]);
  const {activities:curriculumActivities,issues}=useMemo(()=>resolveActivities(catalog,plan),[catalog,plan]);
@@ -241,8 +259,8 @@ function SchedulingBuilder(){
   document.fonts?.ready.then(measure);
   return()=>{active=false;observer.disconnect();contentObserver.disconnect();};
  },[]);
- const [view,setView]=useState<View>(()=>initialScheduleView(requestedStyle)),[student,setStudent]=useState("");
- const [lastGridView,setLastGridView]=useState<"Weekly"|"Daily">("Weekly"),[lastChecklistView,setLastChecklistView]=useState<"Weekly Planner"|"Term Agenda">("Weekly Planner");
+ const [view,setView]=useState<View>(initialPreferences.view),[student,setStudent]=useState("");
+ const [lastGridView,setLastGridView]=useState<"Weekly"|"Daily">(initialPreferences.lastGridView),[lastChecklistView,setLastChecklistView]=useState<"Weekly Planner"|"Term Agenda">(initialPreferences.lastChecklistView);
  const scheduleStyle=styleForView(view);
  function chooseScheduleView(next:View){
   setEditing(null);setView(next);
@@ -250,13 +268,19 @@ function SchedulingBuilder(){
   else if(next==="Weekly Planner"||next==="Term Agenda")setLastChecklistView(next);
  }
  function chooseStyle(next:ScheduleStyle){chooseScheduleView(next==="Grid"?lastGridView:next==="Checklist"?lastChecklistView:"Loop");}
- // A new entry URL can change the view without remounting or resetting placements.
- useEffect(()=>{chooseScheduleView(initialScheduleView(requestedStyle));},[requestedStyle]);
- const [periodFilter,setPeriodFilter]=useState<SchedulePeriodFilter>("Both");
+ // A changed explicit entry URL selects its style only; ordinary navigation resumes the current view.
+ useEffect(()=>{
+  if(previousStyle.current===requestedStyle)return;
+  previousStyle.current=requestedStyle;
+  if(requestedStyle==="grid")chooseScheduleView("Weekly");
+  else if(requestedStyle==="checklist")chooseScheduleView("Weekly Planner");
+  else if(requestedStyle==="loops"){chooseScheduleView("Loop");setLoopOrientation("Student");}
+ },[requestedStyle]);
+ const [periodFilter,setPeriodFilter]=useState<SchedulePeriodFilter>(initialPreferences.periodFilter);
  const showMorning=periodFilter!=="Afternoon",showAfternoon=periodFilter!=="Morning";
  const [enabledDays,setEnabledDays]=useState<string[]>(defaultWeekdays);
  const [hiddenDays,setHiddenDays]=useState<string[]>([]);
- const [desk,setDesk]=useState(true),[choices,setChoices]=useState<Record<string,string>>({}),[practice,setState]=useState(emptySchedule);
+ const [desk,setDesk]=useState(initialPreferences.desk),[choices,setChoices]=useState<Record<string,string>>({}),[practice,setState]=useState(emptySchedule);
  const activities=useMemo(()=>[...curriculumActivities,...resolveCustomActivities(practice.customActivities??[],plan.students)],[curriculumActivities,practice.customActivities,plan.students]);
  const [pinned,setPinned]=useState<Activity[]|null>(null);
  const [activeBatch,setActiveBatch]=useState("");
@@ -265,7 +289,7 @@ function SchedulingBuilder(){
  const [boardLayouts,setBoardLayouts]=useState<Record<string,ColumnLayout>>({});
  const [planningSections,setPlanningSections]=useState<PlanningSection[]>([]);
  const seededChecklistStudents=useRef(new Set<string>());
- const [checklistDayColors,setChecklistDayColors]=useState<Record<string,string>>({});
+ const [checklistDayColors,setChecklistDayColors]=useState<Record<string,string>>(initialPreferences.checklistDayColors);
  const [checklistLayouts,setChecklistLayouts]=useState<Record<string,ChecklistLayout>>({});
  const [planningDraft,setPlanningDraft]=useState<PlanningDraft>({title:"",kind:"notes",view:"Student",parentId:null,color:"#babbac"});
  const [planningPaletteOpen,setPlanningPaletteOpen]=useState(false);
@@ -289,8 +313,8 @@ function SchedulingBuilder(){
  const [studentOrder,setStudentOrder]=useState<string[]>([]);
  const studentOrderDrag=useRef<string|null>(null);
  const [studentOrderTarget,setStudentOrderTarget]=useState("");
- const [cardDetails,setCardDetails]=useState({guidance:true,arrangement:true});
- const [showConflicts,setShowConflicts]=useState(true);
+ const [cardDetails,setCardDetails]=useState(initialPreferences.cardDetails);
+ const [showConflicts,setShowConflicts]=useState(initialPreferences.showConflicts);
  const supportsConflicts=view==="Weekly"||view==="Daily"||view==="Term Agenda";
  const conflictsVisible=supportsConflicts&&showConflicts;
  const [crossLaneReview,setCrossLaneReview]=useState<{scope:"main"|"agenda";day:string;section:string;studentId:string}|null>(null);
@@ -319,7 +343,7 @@ function SchedulingBuilder(){
  const [closedSubjects,setClosedSubjects]=useState<string[]>([]);
  const [deskClosed,setDeskClosed]=useState<string[]>([]);
  const [pickerChoices,setPickerChoices]=useState<Record<string,string>>({});
- const [showCompleted,setShowCompleted]=useState(false);
+ const [showCompleted,setShowCompleted]=useState(initialPreferences.showCompleted);
  const [picker,setPicker]=useState<{day?:string;section?:string;loopId?:string;studentId:string;opening?:OpenSpaceSource}|null>(null);
  const [pickerSearch,setPickerSearch]=useState("");
  const [pickerNotice,setPickerNotice]=useState("");
@@ -340,8 +364,13 @@ function SchedulingBuilder(){
  const groupedRows=(rows:LoopEntry[],loopId:string,sid:string|null|undefined)=>groupLoopInstances(rows,splitGroups[panelKey(loopId,sid)]??[]);
  const dailyTitle=(sid:string|null|undefined)=>panelAppearance[panelKey(dailyWorkId,sid)]?.title??"Daily work";
  const [loopTiming,setLoopTiming]=useState<Record<string,{mode:"none"|"budget"|"range"|"average";minutes:number}>>({});
- const [dailyDensity,setDailyDensity]=useState<"compact"|"expanded">("compact");
- const [loopOrientation,setLoopOrientation]=useState<"Student"|"Loop">("Student");
+ const [dailyDensity,setDailyDensity]=useState<"compact"|"expanded">(initialPreferences.dailyDensity);
+ const [loopOrientation,setLoopOrientation]=useState<"Student"|"Loop">(initialPreferences.loopOrientation);
+ // Only display preferences are persisted here. Draft placements and tracker completion remain separate.
+ useEffect(()=>{
+  if(!preferenceKey)return;
+  try{writeSchedulePreferences(window.localStorage,preferenceKey,{view,lastGridView,lastChecklistView,loopOrientation,desk,periodFilter,dailyDensity,cardDetails,showConflicts,showCompleted,checklistDayColors});}catch{/* optional browser storage */}
+ },[preferenceKey,view,lastGridView,lastChecklistView,loopOrientation,desk,periodFilter,dailyDensity,cardDetails,showConflicts,showCompleted,checklistDayColors]);
  const [dropTarget,setDropTarget]=useState("");
  const [menuPosition,setMenuPosition]=useState({top:0,left:0,width:220,color:""});
  const cardAnchor=useRef<HTMLButtonElement|null>(null),loopEditAnchor=useRef<HTMLButtonElement|null>(null);

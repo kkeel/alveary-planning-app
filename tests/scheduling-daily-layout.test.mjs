@@ -114,7 +114,7 @@ assert.match(boardSource,/!props.previewSection&&props.teacherReview\?\.\(sectio
 assert.match(pageSource,/if\(!conflictsVisible\)return null/);
 console.log("Teacher review uses full-family timing and optional conflict visibility");
 
-assert.match(pageSource,/useState\(\{guidance:true,arrangement:true\}\)/);
+assert.match(pageSource,/useState\(initialPreferences.cardDetails\)/);
 assert.match(pageSource,/conflictsVisible&&\["daily","quick-day","quick"\]\.includes\(scope\)&&teacherOverlapsFor\(p.day,p.section\)/);
 assert.match(pageSource,/o.first.placementIds.includes\(p.id\)\|\|o.second.placementIds.includes\(p.id\)/);
 assert.match(pageSource,/teacherOverlapsFor\(day,section\).filter/);
@@ -134,7 +134,7 @@ assert.doesNotMatch(pageSource,/querySelectorAll<HTMLDetailsElement>\("\.sc-page
 console.log("Opening card menus preserves active teacher overlap review disclosures");
 
 // Conflict visibility is one setting shared by supported timed weekday views.
-assert.match(pageSource,/const \[showConflicts,setShowConflicts\]=useState\(true\)/);
+assert.match(pageSource,/const \[showConflicts,setShowConflicts\]=useState\(initialPreferences.showConflicts\)/);
 assert.match(pageSource,/supportsConflicts=view==="Weekly"\|\|view==="Daily"\|\|view==="Term Agenda"/);
 assert.match(pageSource,/conflictsVisible=supportsConflicts&&showConflicts/);
 assert.match(pageSource,/className="sc-desk-toggles"[^\n]*Show completed[^\n]*supportsConflicts&&[^\n]*checked=\{showConflicts\}[^\n]*Show conflicts/);
@@ -409,7 +409,7 @@ assert.match(cssSource,/\.sc-loop-zone \.sc-activity-list-row\.sc-card-target,\s
 assert.match(cssSource,/\.sc-loop-activity-list \.sc-drop-slot:not\(\.sc-slot-ready\):not\(\.sc-slot-active\)/);
 
 // The period filter is display-only; the Daily review renderer still uses its independent preview section.
-assert.match(pageSource,/useState<SchedulePeriodFilter>\("Both"\)/);
+assert.match(pageSource,/useState<SchedulePeriodFilter>\(initialPreferences.periodFilter\)/);
 assert.match(pageSource,/view!=="Loop"&&periodFilterControls\(\)/);
 assert.match(pageSource,/showMorning&&weekdays.map\(d=>daySection\(d,"Morning",s.id\)\)/);
 assert.match(pageSource,/showAfternoon&&plannerSection\(d,"Afternoon",s.id,true\)/);
