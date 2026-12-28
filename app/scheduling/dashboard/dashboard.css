@@ -1,0 +1,39 @@
+/* Scheduling landing page. Reuse the shared shell and approved Alveary palette. */
+.sd-workspace {
+  width:100%; max-width:1080px; min-width:0; color:var(--ink);
+  container: scheduling-dashboard / inline-size;
+}
+.sd-primary, .sd-tool {
+  background:#fbfbf9; border:1px solid #d2d6d2; border-radius:5px;
+  padding:22px 24px; min-width:0;
+}
+.sd-primary {display:flex; align-items:flex-start; gap:16px; margin-bottom:16px; border-left:4px solid var(--sage);}
+.sd-icon {color:var(--sage); flex:none;}
+.sd-primary-copy {min-width:0;}
+.sd-primary h2, .sd-tool h2 {margin:0 0 6px; font-size:24px;}
+.sd-workspace p:not(.lead) {font-size:14px; line-height:1.5; color:#505650; margin:0;}
+.sd-primary-link {
+  display:inline-flex; align-items:center; gap:10px; margin-top:17px;
+  background:var(--sage); color:#fbfbf9; border-radius:4px;
+  padding:11px 15px; text-decoration:none; font-size:14px; font-weight:600;
+}
+.sd-primary-link svg {flex:none;}
+.sd-primary-link:hover {background:color-mix(in srgb,var(--sage) 83%,#262b26);}
+.sd-primary-link:focus-visible {outline:2px solid var(--sage); outline-offset:3px;}
+.sd-grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px;}
+.sd-tool {display:flex; flex-direction:column; align-items:flex-start; gap:9px;}
+.sd-tool h2 {margin:0;}
+.sd-tool p {flex:1;}
+.sd-coming-soon {display:block; color:#666d66; font-size:12px; font-weight:500; margin-top:5px;}
+.sd-styles {margin-top:30px;}
+.sd-styles>h2 {color:var(--sage); margin-bottom:12px;}
+.sd-style {min-width:0; background:#e8e9e2; border:1px solid #dee1d2; border-radius:5px; padding:17px 20px;}
+.sd-style-heading {display:flex; align-items:center; gap:9px; margin-bottom:8px;}
+.sd-style-heading h3 {font-family:var(--font-circular),"DM Sans",sans-serif; font-size:17px; font-weight:500; margin:0;}
+.sd-workspace p.sd-views {font-weight:600; color:var(--sage); margin-bottom:4px; font-size:13px;}
+@container scheduling-dashboard (max-width:570px) {
+  .sd-grid {grid-template-columns:minmax(0,1fr);}
+  .sd-primary,.sd-tool {padding:18px;}
+  .sd-primary {gap:12px;}
+  .sd-style {padding:16px 18px;}
+}
