@@ -50,3 +50,13 @@
 }
 
 .sd-tool-open {display:flex;align-items:center;gap:8px;color:var(--sage);font-size:14px;font-weight:600;margin-top:5px;}
+
+.sd-sample-choice {position:relative;min-width:0;display:flex;flex-direction:column;}
+.sd-sample-choice>summary.sd-tool {list-style:none;cursor:pointer;display:flex;flex:1;box-sizing:border-box;}
+.sd-sample-choice>summary::-webkit-details-marker {display:none}
+.sd-sample-chevron-open {transform:rotate(180deg)}
+.sd-grade-menu {position:absolute;top:calc(100% + 5px);inset-inline:0;z-index:20;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:10px;border:1px solid var(--line);border-radius:5px;background:var(--surface);box-shadow:0 6px 18px #262b2618}
+.sd-grade-menu a {display:flex;align-items:center;justify-content:space-between;gap:4px;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:8px;font-size:13px;white-space:nowrap}
+.sd-grade-menu a:hover,.sd-grade-menu a:focus-visible {background:var(--sage-light);border-color:var(--sage);color:var(--sage)}
+.sd-grade-menu a svg {flex:none;color:var(--sage)}
+@container scheduling-dashboard (max-width:330px) {.sd-grade-menu {grid-template-columns:repeat(2,minmax(0,1fr))}}

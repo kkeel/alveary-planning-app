@@ -54,7 +54,9 @@ console.log("Expanded bounded equal-duration harmonization passed");
 
 // Keep reciprocal Quick Look wired to the actual Daily and Weekly projections,
 // with distinct menu/drop scopes when the main board is still mounted.
-const pageSource=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
+const builderSource=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
+const presentationSource=readFileSync(new URL("../app/scheduling/SchedulePresentation.tsx",import.meta.url),"utf8");
+const pageSource=builderSource+"\n"+presentationSource;
 assert.equal((pageSource.match(/<DailyBoard\b/g)??[]).length,2);
 assert.match(pageSource,/familyDailyBoard\(d,orderedStudents,"quick-day"\)/);
 assert.match(pageSource,/familyDailyBoard\(d,shownStudents,"daily"\)/);
@@ -328,7 +330,8 @@ assert.deepEqual(fitLoopEditor({top:690,bottom:715,right:980},1000,800,400),{wid
 assert.deepEqual(fitLoopEditor({top:210,bottom:230,right:180},200,300,600),{width:184,left:8,top:8});
 assert.match(pageSource,/editing===editId&&menu\(<div className="sc-loop-timing-options sc-loop-edit-fields"/);
 assert.match(pageSource,/fitLoopEditor\(rect,window.innerWidth,window.innerHeight,popup.scrollHeight\+2\)/);
-assert.match(pageSource,/className="sc-schedule-style-controls">\s*<div className="sc-format-select"/);
+assert.match(builderSource,/className="sc-schedule-style-controls">\s*<ScheduleFormatSelector/);
+assert.match(presentationSource,/className="sc-format-select"/);
 assert.match(pageSource,/styleViews\[scheduleStyle\]\.map\(option=>/);
 assert.match(pageSource,/aria-label="Loop organization"[^\n]*setLoopOrientation\(v\);\}\}>\{v\}<\/button>/);
 assert.match(pageSource,/Grid:\[\{value:"Weekly",label:"Weekly"[^\n]*value:"Daily",label:"Daily"/);
@@ -485,7 +488,7 @@ assert.match(cssSource,/--sc-activity-force-stack:1/);
 assert.equal((pageSource.match(/sc-tile sc-activity-list-row sc-loop-completion-activity/g)??[]).length,2);
 assert.match(pageSource,/<\/strong>\{compactActivityDetails\(p.key,"loop:"\+p.id\)\}<\/div>\{checks\}<div className="sc-activity-actions">/);
 assert.match(pageSource,/<\/strong>\{compactActivityDetails\(key,menuId,true\)\}<\/div><div className="sc-loop-checks"><input type="checkbox" aria-label=\{title\+" complete for all participants"\}/);
-assert.match(pageSource,/compact\?<LoopActivityLine>\{scope!=="agenda"&&<div className="sc-loop-checks">/);
+assert.match(builderSource,/compact\?<CompactLessonBody checks=\{scope!=="agenda"\?<div className="sc-loop-checks">/);
 assert.match(pageSource,/column.style.setProperty\("--sc-loop-check-width",width\+"px"\)/);
 assert.match(pageSource,/const sharedCompletionWidth=Math.max\(0,...completionWidths\)/);
 assert.match(cssSource,/width:var\(--sc-loop-check-width,auto\);margin-inline:2px 3px;justify-content:flex-start/);
@@ -514,7 +517,7 @@ assert.match(cssSource,/\.sc-planner-meta \{display:none;/);
 assert.match(cssSource,/@media print \{ \.sc-planner-meta \{display:block\} \}/);
 
 // Agenda shares compact lesson rows without a redundant single-day checkbox.
-assert.match(pageSource,/\{scope!=="agenda"&&<div className="sc-loop-checks"/);
+assert.match(builderSource,/checks=\{scope!=="agenda"\?<div className="sc-loop-checks"/);
 assert.match(pageSource,/function agendaWeekGroups\(labels=false,lessonTitle=""\)/);
 assert.match(pageSource,/length:3.*length:4/);
 assert.match(pageSource,/className="sc-agenda-day-heading".*agendaWeekGroups\(true\)/);

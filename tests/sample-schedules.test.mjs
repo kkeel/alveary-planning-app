@@ -22,5 +22,13 @@ test("route is member-only and samples never mount editable builder or write mem
  assert.doesNotMatch(page,/working-schedule|useDemoPlan|localStorage|sessionStorage|SchedulingBuilder/);
  assert.match(api,/admin.auth.getUser/);assert.match(api,/memberstack-plan-access/);assert.match(api,/grant\?\.access!=="demo"\|\|grant.schoolYear!==YEAR/);
  assert.match(api,/\.eq\("lifecycle","draft"\)/);assert.doesNotMatch(api,/\.insert\(|\.update\(|\.upsert\(|\.delete\(|plan_working_schedules/);
- assert.match(page,/ss-term-row/);assert.match(page,/Read-only sample/);
+ assert.match(page,/sc-tracking-row/);assert.match(page,/Read-only sample/);
+ const shared=read("app/scheduling/SchedulePresentation.tsx"),builder=read("app/scheduling/page.tsx"),cache=read("app/scheduling/sample-catalog-client.ts");
+ for(const component of ["GridLessonBody","CompactLessonBody","ResponsiveActivityRow","PeriodFilterControls","ScheduleFormatSelector","agendaWeekGroups","guidanceGlyph"]){
+  assert.ok(shared.includes(component));assert.ok(builder.includes(component));assert.ok(page.includes(component));
+ }
+ assert.match(dashboard,/sd-grade-menu/);assert.match(dashboard,/loadSampleCatalog\(userId,getAccessToken\)/);assert.match(dashboard,/\?grade=\$\{i\+1\}/);
+ assert.match(page,/sampleCatalogCached/);assert.match(cache,/current\?\.owner===owner/);assert.match(cache,/current\.expires>Date\.now\(\)/);
+ assert.doesNotMatch(cache,/localStorage|sessionStorage|plan_working_schedules/);
+ assert.doesNotMatch(page,/ss-grade-preview|ss-grade-card|draggable=|onDrop=|setWeekdayChecks/);
 });
