@@ -1761,3 +1761,9 @@
 .sc-daily-gap .sc-gap-split-trigger {position:absolute;left:calc(50% + 48px);opacity:0;transition:opacity .12s}
 .sc-daily-gap:hover .sc-gap-grip,.sc-daily-gap:focus-within .sc-gap-grip,.sc-daily-gap:hover .sc-gap-split-trigger,.sc-daily-gap:focus-within .sc-gap-split-trigger,.sc-daily-gap .sc-gap-split-trigger[aria-expanded="true"] {opacity:1}
 @media (hover:none) {.sc-daily-gap .sc-gap-grip,.sc-daily-gap .sc-gap-split-trigger {opacity:1}}
+
+/* Keep the clock rail and period heading visible during horizontal scroll. */
+.sc-timetable-rail {position:sticky;left:0;z-index:12;background:var(--paper)}
+.sc-timetable-period-heading {z-index:13}
+.sc-timetable-heading-scroll {position:relative}
+.sc-timetable-heading-scroll::after {content:"";position:absolute;left:0;top:0;bottom:0;width:64px;background:var(--paper);pointer-events:none}
