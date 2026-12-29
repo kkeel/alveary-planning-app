@@ -1,4 +1,4 @@
-.sc-page {min-width:0}
+.sc-page {min-width:0;--sc-inactive-switch-bg:#f0f3eb;--sc-inactive-switch-ink:#6a816d}
 .sc-page .lead {margin-bottom:8px}
 .sc-page button,.sc-page select,.sc-page input {font:inherit;font-size:12px;color:var(--ink);border:1px solid var(--line);border-radius:4px;background:var(--surface);padding:7px 9px;min-width:0}
 .sc-page button:hover:not(:disabled),.sc-page button:focus-visible {background:var(--sage-light);border-color:var(--olive)}
@@ -988,8 +988,8 @@
 .sc-daily-layout-note {grid-column:1/-1;color:var(--muted);font-size:12px;padding:5px 8px;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
 
 /* Match the Course/Book List detail switch palette and icon treatment. */
-.sc-page .sc-view-switch {display:inline-flex;align-items:center;flex:none;gap:2px;padding:2px;border:1px solid #d9e2d4;background:#f0f3eb;border-radius:4px}
-.sc-page .sc-view-switch button {display:inline-flex;align-items:center;gap:5px;min-height:29px;padding:5px 9px;border:0;border-radius:3px;background:transparent;color:#6a816d;font-family:"DM Sans",sans-serif;font-size:12px;font-weight:550;white-space:nowrap}
+.sc-page .sc-view-switch {display:inline-flex;align-items:center;flex:none;gap:2px;padding:2px;border:1px solid #d9e2d4;background:var(--sc-inactive-switch-bg);border-radius:4px}
+.sc-page .sc-view-switch button {display:inline-flex;align-items:center;gap:5px;min-height:29px;padding:5px 9px;border:0;border-radius:3px;background:transparent;color:var(--sc-inactive-switch-ink);font-family:"DM Sans",sans-serif;font-size:12px;font-weight:550;white-space:nowrap}
 .sc-page .sc-view-switch button[aria-pressed=true],.sc-page .sc-view-switch button[aria-pressed=true]:hover,
 .sc-page .sc-view-switch .sc-desk-toggle[aria-expanded=true],.sc-page .sc-view-switch .sc-desk-toggle[aria-expanded=true]:hover {background:#fff;color:#355a3d;box-shadow:0 1px 3px #334b3317}
 .sc-page .sc-view-switch button[aria-pressed=false]:hover,
@@ -1701,7 +1701,7 @@
 .sc-page .sc-timetable-settings input,.sc-page .sc-timetable-settings select {min-height:34px;box-sizing:border-box}
 .sc-timetable-settings select {appearance:none;-webkit-appearance:none;padding-inline-end:30px;background-image:linear-gradient(45deg,transparent 50%,var(--sage) 50%),linear-gradient(135deg,var(--sage) 50%,transparent 50%);background-position:calc(100% - 15px) 50%,calc(100% - 11px) 50%;background-size:4px 4px;background-repeat:no-repeat}
 .sc-timetable-period {margin-bottom:24px}
-.sc-timetable-period-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;background:var(--sage-light);color:var(--sage);font-size:13px;font-weight:500;border-radius:4px}
+.sc-timetable-period-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;background:var(--sc-inactive-switch-bg);color:var(--sc-inactive-switch-ink);font-size:13px;font-weight:500;border-radius:4px}
 .sc-timetable-period-heading span:last-child {font-weight:400}
 .sc-timetable-board {min-width:0;padding:8px 0 12px}
 .sc-timetable-headers,.sc-timetable-add,.sc-timetable-fallback {display:grid;margin-inline-start:64px;gap:6px}
