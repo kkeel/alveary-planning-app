@@ -1234,6 +1234,59 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   if(result.spacing!==input.spacing)setState(s=>({...s,dailySpacing:result.spacing}));
   setTimeEditor(null);
  }
+ function clockDropInfo(sid:string){
+  const item=drag.current;if(!item||!canDay(sid)||gapDragging)return null;
+  const keys=item.kind==="weekday"?state.weekday.filter(p=>(item.keys??[item.id]).includes(p.id)).map(p=>p.key):item.kind==="group"?item.keys??[]:[item.id];
+  const minutes=Math.max(0,...keys.map(duration));return minutes>0?minutes:null;
+ }
+ function dropAtClock(e:DragEvent,day:string,section:string,sid:string,minute:number){
+  const item=drag.current;if(!item||!clockDropInfo(sid))return;
+  e.preventDefault();e.stopPropagation();
+  const fail=(reason:string)=>{setDailyMoveNotice(reason);endDrag();};
+  const timing=dayClock(day),period=section==="Morning"?timing.Morning:timing.Afternoon;
+  if(!period)return fail("Resolve lesson order before placing at a clock time.");
+  const target=minute-period.start,input=alignmentInput({day,section},state),aligned=resolveDailyAlignment(input);
+  const moving=item.kind==="weekday"?state.weekday.find(p=>p.id===item.id):undefined;
+  const ids=moving?occurrenceIds(moving):[];
+  const keys=moving?state.weekday.filter(p=>ids.includes(p.id)).map(p=>p.key):item.kind==="group"?item.keys??[]:[item.id];
+  const members=new Set(keys.map(studentForKey));
+  const length=clockDropInfo(sid)!;
+  if(target<0||minute+length>1440)return fail("Choose a time within this period.");
+  if(aligned.lanes.some(l=>members.has(l.studentId)&&l.activities.some(a=>!ids.includes(a.placementId)&&a.start!==null&&a.end!==null&&a.start<target+length&&a.end>target)))return fail("That time overlaps another lesson. Choose an empty clock slot.");
+  const anchor=aligned.nodes.filter(n=>n.start!==null&&n.start>=target&&!n.placementIds.some(k=>ids.includes(k))).sort((a,b)=>a.start!-b.start!)[0]?.placementIds[0];
+  let next=state,placedId:string;
+  if(moving){
+   const result=moveDailyOccurrence(state,{ids,day,section,beforeId:anchor,studentIds:input.studentIds,batches:input.batches,duration});
+   if(result.reason)return fail(result.reason);
+   next=result.state;placedId=moving.id;
+  }else{
+   if(keys.some(k=>{const row=lookup.get(k)?.r;return !row||!available(k,row);}))return fail("An activity has reached its placement target.");
+   const added=keys.map(key=>({key,id:id()}));
+   for(const p of added){next=addWeekday(next,p.id,p.key,day,section);const lane=aligned.lanes.find(l=>l.studentId===studentForKey(p.key));const before=lane?.activities.find(a=>a.start!==null&&a.start>=target)?.placementId;next=dropWeekday(next,p.id,day,section,studentForKey(p.key),before);}
+   placedId=added.find(p=>studentForKey(p.key)===sid)!.id;
+  }
+  let adjusted=alignmentInput({day,section},next);
+  const result=setTimetableStart(adjusted,placedId,target,id());
+  if(result.error)return fail(result.error);
+  next={...next,dailySpacing:result.spacing};
+  // Restore unaffected lesson starts in chronological order. Reject atomically
+  // if the shared sequence cannot represent the requested clock placement.
+  const periods=[{day,section,original:aligned}];
+  if(moving&&(moving.day!==day||moving.section!==section))periods.push({day:moving.day,section:moving.section,original:projectGap(moving,state)});
+  for(const p of periods){
+   for(const n of [...p.original.nodes].sort((a,b)=>(a.start??0)-(b.start??0))){
+    if(n.start===null||n.placementIds.some(k=>ids.includes(k)))continue;
+    adjusted=alignmentInput(p,next);
+    const restore=setTimetableStart(adjusted,n.placementIds[0],n.start,id());
+    if(restore.error)return fail("That placement would shift another lesson. Choose a different opening.");
+    next={...next,dailySpacing:restore.spacing};
+   }
+  }
+  const final=projectGap({day,section},next);
+  if(final.nodes.find(n=>n.placementIds.includes(placedId))?.start!==target||elapsedClock(final)===null||period.start+elapsedClock(final)!>1440)return fail("That clock placement cannot be represented without shifting lessons.");
+  if(!dayClock(day,next).Morning||!dayClock(day,next).Afternoon)return fail("That placement would extend the schedule past midnight.");
+  setState(next);setDailyMoveNotice("");endDrag();
+ }
  function timetableView(){
   const day=weekdays.includes(timetableDay)?timetableDay:weekdays[0];
   if(!day)return null;
@@ -1251,7 +1304,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
     const alignment=section==="Morning"?timing.morning:timing.afternoon;
     return <TimetableBoard key={section} day={day} section={section} students={shownStudents} rows={state.weekday} alignment={alignment} clock={timing[section]}
      startGoal={section==="Morning"?clockMorning:clockAfternoon} onStartChange={section==="Morning"?setClockMorning:setClockAfternoon}
-     onAdd={()=>openPicker(section,shownStudents[0]?.id??"",true)} onAddAt={(sid,minute)=>openPicker(section,sid,false,minute)} dragging={dragging||gapDragging}
+     onAdd={()=>openPicker(section,shownStudents[0]?.id??"",true)} onAddAt={(sid,minute)=>openPicker(section,sid,false,minute)} dragging={dragging||gapDragging} clockDropInfo={clockDropInfo} onClockDrop={(e,sid,minute)=>dropAtClock(e,day,section,sid,minute)}
      review={<>{section==="Afternoon"&&timing.afternoonDelayed&&<p className="sc-daily-layout-note">Morning work runs past the afternoon start time. Afternoon work begins after it finishes.</p>}{alignment.conflict&&orderReviewButton(day,section)}{teacherOverlapNotice(day,section,shownStudents.map(s=>s.id))}</>}
      card={(p,sid,names)=>weekdayCard(p,sid,"timetable",names)} fallback={sid=>daySection(day,section,sid,"timetable")} tint={tint}
      drop={(sid,before,opening)=>dailySlot(day,section,sid,before,opening,"timetable")} gap={g=>gapControl(g,"timetable")} spacing={(sid,lane)=>spacingControls(day,section,sid,lane.unresolvedSpacing,"timetable")}/>;
