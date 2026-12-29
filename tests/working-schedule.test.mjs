@@ -100,3 +100,14 @@ test("server and UI retain family/year boundaries, atomic compare-and-swap, and 
  assert.match(read("app/components/AppSaveStatus.tsx"),/schedule\.dirty/);
  assert.match(read("app/components/PlannerAuthProvider.tsx"),/getWorkingScheduleState\(\).dirty&&!window.confirm/);
 });
+
+test("block editing capability is opt-in from a successful server load",async()=>{
+ let capability=false;
+ const store=createWorkingScheduleStore(async()=>({revision:0,draft:null,...(capability?{familyBlocks:true}:{})}));
+ assert.equal(store.getSnapshot().familyBlocks,false);
+ await store.load();
+ assert.equal(store.getSnapshot().familyBlocks,false);
+ capability=true;await store.load();
+ assert.equal(store.getSnapshot().familyBlocks,true);
+ store.stop();assert.equal(store.getSnapshot().familyBlocks,false);
+});

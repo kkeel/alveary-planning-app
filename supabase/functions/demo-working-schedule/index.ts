@@ -212,7 +212,7 @@ Deno.serve(async (req: Request) => {
     if(p.action==="load"){
       const row=await load();
       if(row&&!validWorkingDraft(row.snapshot))return response(req,503,{error:"invalid_saved_schedule"});
-      return response(req,200,{revision:row?.revision??0,draft:row?.snapshot??null});
+      return response(req,200,{revision:row?.revision??0,draft:row?.snapshot??null,familyBlocks:true});
     }
     // Compare-and-swap at the database, not only in the client. The initial insert
     // is protected by the year-plan PK; retries of the same write are idempotent.

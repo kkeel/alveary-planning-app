@@ -89,7 +89,8 @@ assert.match(pageSource,/<DailyBoard previewSection=\{section\} mode=\{dailyDens
 assert.match(pageSource,/dailyOrderPreview\(input,review,orderReviewChoice\)/);
 assert.match(pageSource,/onClick=\{\(\)=>applyOrderReview\(suggestion.id\)\}>Apply resolution/);
 assert.match(boardSource,/props.previewSection\?period\(props.previewSection\):/);
-assert.match(boardSource,/!props.previewSection&&aligned.lanes.flatMap/);
+assert.match(boardSource,/const isPreview=!!props.previewSection&&!props.groupMode/);
+assert.match(boardSource,/!isPreview&&aligned.lanes.flatMap/);
 console.log("Review preview reuses the Daily board and applies only on confirmation");
 
 assert.match(pageSource,/<button type="button" className="sc-order-review-trigger" aria-label=/);
@@ -112,7 +113,7 @@ assert.match(pageSource,/teacherGuidedOverlaps\(gapProjection\(\{day,section\}\)
 assert.match(pageSource,/effectiveGuidance\(state.intentions\[p.key\],lookup.get\(p.key\)\?\.r.teacher\)/);
 assert.match(pageSource,/scope==="quick"&&teacherOverlapNotice\(d,section,\[studentId\],true\)/);
 assert.match(pageSource,/teacherReview=\{section=>teacherOverlapNotice\(d,section,students.map\(s=>s.id\)\)\}/);
-assert.match(boardSource,/!props.previewSection&&props.teacherReview\?\.\(section\)/);
+assert.match(boardSource,/!isPreview&&props.teacherReview\?\.\(section\)/);
 assert.match(pageSource,/if\(!conflictsVisible\)return null/);
 console.log("Teacher review uses full-family timing and optional conflict visibility");
 

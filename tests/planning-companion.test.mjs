@@ -419,13 +419,14 @@ test("Scheduling dashboard is the member-only Schedule entry; primary planning a
  for(const title of ["School Year Calendar","Sample Schedules","My Trackers","Saved Schedules"]) assert.ok(dashboard.includes('title:"'+title+'"'));
  assert.match(dashboard,/tools\.map[\s\S]*?<span className="sd-coming-soon">Coming soon<\/span>/);
  assert.match(dashboard,/title:"Time",views:"Timetable \/ Blocks"[^\n]*href:"\/scheduling\?style=time"/);
- assert.match(builder,/disabled title="Blocks — coming soon"/);
+ assert.match(builder,/disabled=\{option.value==="Blocks"&&!blocksAvailable\}/);
+ assert.match(builder,/blocksAvailable=\{saved.familyBlocks\}/);
  assert.match(dashboard,/<article className="sd-style" key=\{title\}>\{content\}<span className="sd-coming-soon">Coming soon<\/span>/);
  for(const style of ["grid","checklist","loops"]) assert.ok(dashboard.includes('href:"/scheduling?style='+style+'"'));
  assert.match(dashboard,/<Link className="sd-style sd-style-link" key=\{title\} href=\{href\}/);
  assert.match(builder,/useSearchParams\(\).get\("style"\)/);
  assert.match(builder,/scheduleEntryPreferences\(requestedStyle,savedPreferences\)/);
- assert.match(builder,/useState<View>\(initialPreferences.view\)/);
+ assert.match(builder,/useState<View>\(initialPreferences.view==="Blocks"&&!blocksAvailable\?"Timetable":initialPreferences.view\)/);
  assert.match(builder,/loaded.key!==key\)return <ScheduleLoading\/>/);
  assert.match(builder,/writeSchedulePreferences\(window.localStorage,preferenceKey/);
  assert.match(builder,/<Suspense fallback=/);

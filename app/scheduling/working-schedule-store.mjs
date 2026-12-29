@@ -1,7 +1,7 @@
 import {draftFingerprint,emptyWorkingDraft,validWorkingDraft,withinDraftLimit} from "../../supabase/functions/demo-working-schedule/snapshot.mjs";
 // This store survives internal route changes, not a browser reload. Server acknowledgement
 // is authoritative; retry retains the same idempotency key and the newest unsaved draft.
-export const idleScheduleState=Object.freeze({phase:"idle",revision:0,draft:null,epoch:0,pending:false,dirty:false,error:null,conflict:false});
+export const idleScheduleState=Object.freeze({phase:"idle",revision:0,draft:null,epoch:0,pending:false,dirty:false,error:null,conflict:false,familyBlocks:false});
 // A short in-memory freshness window avoids repeated network waits on internal navigation.
 // Full reloads/new tabs start empty; server compare-and-swap still protects against stale writes.
 export const workingScheduleFreshMs=5*60*1000;
@@ -20,7 +20,7 @@ export function createWorkingScheduleStore(request,newId=()=>crypto.randomUUID()
    if(!Number.isSafeInteger(result.revision)||result.revision<0||(result.revision===0?result.draft!==null:!validWorkingDraft(result.draft)))throw Error("invalid_schedule");
    const draft=result.draft??emptyWorkingDraft();
    latest=draft;confirmed=draftFingerprint(draft);flight=null;confirmedAt=now();
-   emit({phase:"ready",revision:result.revision,draft,epoch:state.epoch+1,dirty:false,pending:false,error:null,conflict:false});
+   emit({phase:"ready",revision:result.revision,draft,epoch:state.epoch+1,dirty:false,pending:false,error:null,conflict:false,familyBlocks:result.familyBlocks===true});
   }catch{
    if(stopped)return;
    emit({phase:old.draft?"ready":"error",error:"Your saved schedule could not be loaded. Please try again.",conflict:old.conflict,dirty:old.dirty});

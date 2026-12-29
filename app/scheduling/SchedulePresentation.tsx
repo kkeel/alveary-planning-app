@@ -125,7 +125,7 @@ export function checklistDayInk(color:string){
  return (bg+.05)/(dark+.05)> (light+.05)/(bg+.05)?"#262b26":"#fbfbf9";
 }
 
-export type View="Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda"|"Timetable";
+export type View="Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda"|"Timetable"|"Blocks";
 export type ScheduleStyle="Grid"|"Checklist"|"Loops"|"Time";
 export const formats:{value:ScheduleStyle;label:string;description:string}[]=[
  {value:"Grid",label:"Rhythm",description:"Weekly or daily flow"},
@@ -133,11 +133,11 @@ export const formats:{value:ScheduleStyle;label:string;description:string}[]=[
  {value:"Loops",label:"Loops",description:"Daily work and rotations"},
  {value:"Time",label:"Time",description:"Clock-based timetable"}
 ];
-export const styleForView=(view:View):ScheduleStyle=>view==="Timetable"?"Time":view==="Loop"?"Loops":view==="Weekly Planner"||view==="Term Agenda"?"Checklist":"Grid";
+export const styleForView=(view:View):ScheduleStyle=>(view==="Timetable"||view==="Blocks")?"Time":view==="Loop"?"Loops":view==="Weekly Planner"||view==="Term Agenda"?"Checklist":"Grid";
 export const styleViews:Record<"Grid"|"Checklist"|"Time",{value:View;label:string;description:string}[]>={
  Grid:[{value:"Weekly",label:"Weekly",description:"Week by student"},{value:"Daily",label:"Daily",description:"Students by day"}],
  Checklist:[{value:"Weekly Planner",label:"Weekly",description:"Weekly checklist"},{value:"Term Agenda",label:"Term",description:"Term agenda"}],
- Time:[{value:"Timetable",label:"Timetable",description:"Clock-based scheduling"}]
+ Time:[{value:"Timetable",label:"Timetable",description:"Clock-based scheduling"},{value:"Blocks",label:"Blocks",description:"Flexible family time blocks"}]
 };
 export function FormatIcon({value}:{value:ScheduleStyle}){
  return <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

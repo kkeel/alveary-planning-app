@@ -1,7 +1,7 @@
 /** A personal display preference, not a schedule or a completion record. */
-/** @typedef {"Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda"|"Timetable"} ScheduleView */
+/** @typedef {"Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda"|"Timetable"|"Blocks"} ScheduleView */
 /** @typedef {{view:ScheduleView,lastGridView:"Weekly"|"Daily",lastChecklistView:"Weekly Planner"|"Term Agenda",loopOrientation:"Student"|"Loop",desk:boolean,periodFilter:"Both"|"Morning"|"Afternoon",dailyDensity:"compact"|"expanded",cardDetails:{guidance:boolean,arrangement:boolean},showConflicts:boolean,showCompleted:boolean,checklistDayColors:Record<string,string>,clockMorning:string,clockAfternoon:string}} ScheduleViewPreferences */
-const views=["Weekly","Daily","Loop","Weekly Planner","Term Agenda","Timetable"];
+const views=["Weekly","Daily","Loop","Weekly Planner","Term Agenda","Timetable","Blocks"];
 const days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 /** @returns {ScheduleViewPreferences} */
 export function normalizeSchedulePreferences(raw){

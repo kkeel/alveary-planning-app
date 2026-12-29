@@ -1,4 +1,4 @@
-export type ScheduleView="Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda"|"Timetable";
+export type ScheduleView="Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda"|"Timetable"|"Blocks";
 export type ScheduleViewPreferences={
  view:ScheduleView;lastGridView:"Weekly"|"Daily";lastChecklistView:"Weekly Planner"|"Term Agenda";loopOrientation:"Student"|"Loop";
  desk:boolean;periodFilter:"Both"|"Morning"|"Afternoon";dailyDensity:"compact"|"expanded";cardDetails:{guidance:boolean;arrangement:boolean};

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {intentKey} from "../app/scheduling/organization.mjs";
-import {resolveFamilyBlocks,activeFamilyBlocks,blockForPlacement,assignFamilyBlock,removeFamilyBlock} from "../app/scheduling/family-blocks.mjs";
+import {resolveFamilyBlocks,activeFamilyBlocks,blockForPlacement,assignFamilyBlock,removeFamilyBlock,moveFamilyBlockOccurrence} from "../app/scheduling/family-blocks.mjs";
 import {emptyWorkingDraft,validWorkingDraft,draftFingerprint} from "../supabase/functions/demo-working-schedule/snapshot.mjs";
 const block=(id,options={})=>({id,title:id,color:"#596e5e",days:["Monday","Wednesday"],section:"Morning",...options});
 const row=(id,name,s,blockId,day="Monday")=>({id,key:intentKey(JSON.stringify([name,s]),"row"),day,section:"Morning",...(blockId?{blockId}:{})});
@@ -98,4 +98,50 @@ test("an empty block may anchor open family time; unassigned work remains includ
  const result=resolveFamilyBlocks(makeInput(rows,{a:15}),[block("empty",{startGoal:"09:45"} )],540);
  assert.deepEqual(result.groups.map(g=>[g.elapsed,g.start,g.end]),[[0,585,585],[15,585,600]]);
  assert.deepEqual(result.groups[1].placementIds,["a"]);
+});
+
+test("explicit block move places a lesson before the unassigned tail without disturbing other lessons",()=>{
+ const rows=[row("a","math","a"),row("b","grammar","a"),row("c","science","a"),row("d","music","b")];
+ const input=makeInput(rows,{a:15,b:20,c:25,d:10});
+ const state={...emptyWorkingDraft().practice,weekday:rows,blocks:[block("core")]};
+ const result=moveFamilyBlockOccurrence(state,input,"c","core");
+ assert.equal(result.error,null);
+ assert.deepEqual(result.state.weekday.map(p=>p.id),["c","a","b","d"]);
+ assert.equal(result.state.weekday[0].blockId,"core");
+ assert.equal(resolveFamilyBlocks({...input,rows:result.state.weekday},state.blocks,540).issues.length,0);
+ assert.deepEqual(state.weekday,rows);
+});
+test("move combined peers together and retain existing unassigned lesson order",()=>{
+ const rows=[row("a","math","a"),row("b","read","b"),row("a2","art","a"),row("b2","art","b")];
+ const input=makeInput(rows,{a:15,b:20,a2:10,b2:10},[{keys:[rows[2].key,rows[3].key]}]);
+ const state={...emptyWorkingDraft().practice,weekday:rows,blocks:[block("core")]};
+ const result=moveFamilyBlockOccurrence(state,input,"a2","core");
+ assert.equal(result.error,null);
+ assert.deepEqual(result.state.weekday.map(p=>p.id),["a2","b2","a","b"]);
+ assert.deepEqual(result.state.weekday.filter(p=>p.blockId==="core").map(p=>p.id),["a2","b2"]);
+});
+test("same-block insertion moves just the requested card before the target",()=>{
+ const rows=[row("a","math","a","core"),row("b","grammar","a","core"),row("c","science","a","core")];
+ const state={...emptyWorkingDraft().practice,weekday:rows,blocks:[block("core")]};
+ const result=moveFamilyBlockOccurrence(state,makeInput(rows,{a:10,b:10,c:10}),"c","core","a");
+ assert.equal(result.error,null);
+ assert.deepEqual(result.state.weekday.map(p=>p.id),["c","a","b"]);
+});
+test("a block move cannot silently swap ordinal partners",()=>{
+ const rows=[row("a1","art","a"),row("b1","art","b"),row("a2","art","a"),row("b2","art","b")];
+ const state={...emptyWorkingDraft().practice,weekday:rows,blocks:[block("core")]};
+ const input=makeInput(rows,{a1:10,b1:10,a2:10,b2:10},[{keys:[rows[0].key,rows[1].key]}]);
+ // Moving both partners together is valid; moving into a different ordinal
+ // order in only one lane must be rejected by the helper.
+ const result=moveFamilyBlockOccurrence(state,input,"a2","core");
+ assert.equal(result.error,null);
+ assert.deepEqual(result.state.weekday.filter(p=>p.blockId==="core").map(p=>p.id),["a2","b2"]);
+});
+
+test("moving a third unmatched repeated lesson ahead of a paired session is rejected",()=>{
+ const rows=[row("a1","art","a","core"),row("b1","art","b","core"),row("a2","art","a","core")];
+ const input=makeInput(rows,{a1:10,b1:10,a2:10},[{keys:[rows[0].key,rows[1].key]}]);
+ const state={...emptyWorkingDraft().practice,weekday:rows,blocks:[block("core")]};
+ const result=moveFamilyBlockOccurrence(state,input,"a2","core","a1");
+ assert.ok(result.error);assert.equal(result.state,state);
 });
