@@ -1,18 +1,97 @@
 import {resolveDailyAlignment} from "./daily-alignment.mjs";
 import {clockMinute,elapsedClock} from "./timetable.mjs";
+import {allDays} from "./organization.mjs";
 
 // The ordered definitions belong to the whole family. A weekday placement
 // references exactly one definition; no separate lesson or loop is created.
 // Only initialize legacy/unconfigured schedules. An explicitly empty array means
 // the family removed its blocks; opening the view must not recreate them.
-export function ensureDefaultFamilyBlocks(state,days){
- if(state.blocks!==undefined||!days.length)return state;
- const selected=[...new Set([...days,...state.weekday.map(p=>p.day)])];
- const blocks=[
-  {id:"default-morning",title:"Morning",color:"#596e5e",days:selected,section:"Morning"},
-  {id:"default-afternoon",title:"Afternoon",color:"#596e5e",days:selected,section:"Afternoon"}
- ];
- return {...state,blocks,weekday:state.weekday.map(p=>p.blockId? p:{...p,blockId:p.section==="Morning"?blocks[0].id:blocks[1].id})};
+export function ensureDefaultFamilyBlocks(state,days,morningGoal,afternoonGoal){
+ if(!days.length)return state;
+ let next=state;
+ if(state.blocks===undefined){
+  const selected=[...new Set([...days,...state.weekday.map(p=>p.day)])];
+  const blocks=[
+   {id:"default-morning",title:"Morning",color:"#596e5e",days:selected,section:"Morning"},
+   {id:"default-afternoon",title:"Afternoon",color:"#596e5e",days:selected,section:"Afternoon"}
+  ];
+  next={...state,blocks,weekday:state.weekday.map(p=>p.blockId?p:{...p,blockId:p.section==="Morning"?blocks[0].id:blocks[1].id})};
+ }
+ // Upgrade earlier default blocks that were created without targets. Do not
+ // overwrite edits or invent a duplicate start on a shared day.
+ const blocks=[...next.blocks];
+ let changed=false;
+ for(let i=0;i<blocks.length;i++){
+  const block=blocks[i];
+  if(!["default-morning","default-afternoon"].includes(block.id)||block.startGoal)continue;
+  const goal=block.section==="Morning"?morningGoal:afternoonGoal;
+  if(clockMinute(goal)===null||blocks.some(other=>other.id!==block.id&&clockMinute(other.startGoal)===clockMinute(goal)&&other.days.some(d=>block.days.includes(d))))continue;
+  blocks[i]={...block,startGoal:goal};changed=true;
+ }
+ return changed?{...next,blocks}:next;
+}
+
+// Morning covers all starts before the timetable's afternoon target; a
+// block exactly at that target belongs to Afternoon. The targets are soft
+// anchors: overlapping estimated durations are not duplicate-start errors.
+export function familyBlockSection(goal,afternoonGoal){
+ const start=clockMinute(goal),boundary=clockMinute(afternoonGoal);
+ return start===null||boundary===null?null:start<boundary?"Morning":"Afternoon";
+}
+export function validateFamilyBlockPlan(blocks,afternoonGoal){
+ const incomplete=blocks.filter(b=>!b.title.trim()||!b.days.length||b.days.some(d=>!allDays.includes(d))||clockMinute(b.startGoal)===null);
+ const conflicts=new Set();
+ for(let i=0;i<blocks.length;i++)for(let j=i+1;j<blocks.length;j++){
+  const a=blocks[i],b=blocks[j],start=clockMinute(a.startGoal);
+  if(start!==null&&start===clockMinute(b.startGoal)&&a.days.some(d=>b.days.includes(d))){conflicts.add(a.id);conflicts.add(b.id);}
+ }
+ const error=clockMinute(afternoonGoal)===null?"Set an afternoon start in Timetable first.":incomplete.length?"Give each block a name, start time and at least one weekday.":conflicts.size?"Two blocks cannot start at the same time on the same weekday.":null;
+ return {error,conflicts:[...conflicts]};
+}
+
+// Save all definitions in a single transaction. Reclassify placements on all
+// their recurring weekdays and stable-sort each period by block, preserving
+// every lesson's identity and its internal block order. Before-lesson gaps
+// follow their lesson; period-tail openings remain in their original period.
+export function applyFamilyBlockPlan(state,drafts,afternoonGoal,inputFor){
+ const validation=validateFamilyBlockPlan(drafts,afternoonGoal);
+ if(validation.error)return {state,error:validation.error};
+ const blocks=drafts.map(b=>({...b,title:b.title.trim(),section:familyBlockSection(b.startGoal,afternoonGoal)})).sort((a,b)=>clockMinute(a.startGoal)-clockMinute(b.startGoal));
+ const byBlock=new Map(blocks.map((b,i)=>[b.id,{b,i}]));
+ const rows=state.weekday.map(p=>{
+  if(!p.blockId)return p;
+  const match=byBlock.get(p.blockId)?.b;
+  if(!match){const {blockId,...rest}=p;return rest;}
+  return match.days.includes(p.day)&&match.section!==p.section?{...p,section:match.section}:p;
+ });
+ const rank=p=>{const match=byBlock.get(p.blockId);return match&&match.b.section===p.section&&match.b.days.includes(p.day)?match.i:blocks.length;};
+ const scopes=new Map();
+ rows.forEach((p,i)=>{const key=JSON.stringify([p.day,p.section]);if(!scopes.has(key))scopes.set(key,[]);scopes.get(key).push(i);});
+ const weekday=[...rows];
+ for(const indices of scopes.values()){
+  const sorted=indices.map(i=>rows[i]).sort((a,b)=>rank(a)-rank(b));
+  indices.forEach((index,i)=>{weekday[index]=sorted[i];});
+ }
+ const byId=new Map(weekday.map(p=>[p.id,p]));
+ const dailySpacing=state.dailySpacing?.map(g=>{
+  const p=byId.get(g.beforePlacementId);
+  return p&&p.day===g.day&&p.section!==g.section?{...g,section:p.section}:g;
+ });
+ const next={...state,blocks,weekday,...(dailySpacing?{dailySpacing}:{})};
+ // Repeated combined lessons are paired by ordinal within a day/period.
+ // Moving a whole block must never silently change those pairings or create
+ // a new precedence cycle. Validate the entire active roster, not UI lanes.
+ const touchedDays=new Set();
+ weekday.forEach((p,i)=>{const prior=state.weekday[i];if(prior.id!==p.id||prior.section!==p.section){touchedDays.add(p.day);touchedDays.add(prior.day);}});
+ for(const day of touchedDays){
+  const project=s=>["Morning","Afternoon"].map(section=>resolveDailyAlignment(inputFor({day,section},s)));
+  const before=project(state),after=project(next);
+  const oldNodes=new Set(before.flatMap(a=>a.nodes.map(n=>n.id))),newNodes=new Set(after.flatMap(a=>a.nodes.map(n=>n.id)));
+  if(oldNodes.size!==newNodes.size||[...newNodes].some(id=>!oldNodes.has(id)))return {state,error:"These times would change which combined lessons belong together on "+day+". Move the combined lessons into the same block first."};
+  const oldConflicts=new Set(before.flatMap(a=>a.conflict?.nodeIds??[]));
+  if(after.some(a=>a.conflict?.nodeIds.some(id=>!oldConflicts.has(id))))return {state,error:"These times would create conflicting lesson order on "+day+"."};
+ }
+ return {state:next,error:null};
 }
 export function activeFamilyBlocks(blocks,day,section){
  return (blocks??[]).filter(b=>b.section===section&&b.days.includes(day));

@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {intentKey,addWeekday,moveWeekday} from "../app/scheduling/organization.mjs";
-import {ensureDefaultFamilyBlocks,resolveFamilyBlocks,activeFamilyBlocks,blockForPlacement,assignFamilyBlock,removeFamilyBlock,moveFamilyBlockOccurrence} from "../app/scheduling/family-blocks.mjs";
+import {ensureDefaultFamilyBlocks,applyFamilyBlockPlan,validateFamilyBlockPlan,familyBlockSection,resolveFamilyBlocks,activeFamilyBlocks,blockForPlacement,assignFamilyBlock,removeFamilyBlock,moveFamilyBlockOccurrence} from "../app/scheduling/family-blocks.mjs";
 import {emptyWorkingDraft,validWorkingDraft,draftFingerprint} from "../supabase/functions/demo-working-schedule/snapshot.mjs";
 const block=(id,options={})=>({id,title:id,color:"#596e5e",days:["Monday","Wednesday"],section:"Morning",...options});
 const row=(id,name,s,blockId,day="Monday")=>({id,key:intentKey(JSON.stringify([name,s]),"row"),day,section:"Morning",...(blockId?{blockId}:{})});
@@ -166,4 +167,66 @@ test("new weekday lessons join a simple default period but not a customized bloc
  assert.equal(moved.weekday[0].blockId,"default-afternoon");
  const customized={...state,blocks:[...state.blocks,block("extra")]};
  assert.equal(addWeekday(customized,"x","key","Monday","Morning").weekday[0].blockId,undefined);
+});
+
+test("default block targets copy timetable starts once and upgrade legacy defaults",()=>{
+ const old=ensureDefaultFamilyBlocks(emptyWorkingDraft().practice,["Monday"]);
+ const seeded=ensureDefaultFamilyBlocks(old,["Monday"],"08:15","13:00");
+ assert.deepEqual(seeded.blocks.map(b=>b.startGoal),["08:15","13:00"]);
+ assert.equal(ensureDefaultFamilyBlocks(seeded,["Monday"],"09:00","14:00"),seeded);
+ const fresh=ensureDefaultFamilyBlocks(emptyWorkingDraft().practice,["Monday"],"07:45","12:30");
+ assert.deepEqual(fresh.blocks.map(b=>b.startGoal),["07:45","12:30"]);
+});
+test("same-clock starts conflict only on shared weekdays and exact boundary is afternoon",()=>{
+ const a=block("one",{startGoal:"09:00",days:["Monday"]}),b=block("two",{startGoal:"09:00",days:["Tuesday"]});
+ assert.equal(validateFamilyBlockPlan([a,b],"12:00").error,null);
+ const conflict=validateFamilyBlockPlan([a,{...b,days:["Monday","Tuesday"]}],"12:00");
+ assert.ok(conflict.error);assert.deepEqual(conflict.conflicts,["one","two"]);
+ assert.equal(familyBlockSection("11:59","12:00"),"Morning");assert.equal(familyBlockSection("12:00","12:00"),"Afternoon");
+ assert.ok(validateFamilyBlockPlan([{...a,startGoal:undefined}],"12:00").error);
+});
+const planInput=(source,state)=>({...makeInput(state.weekday,Object.fromEntries(state.weekday.map(p=>[p.id,20])),[],state.dailySpacing),...source});
+test("atomic block time swap reorders lessons by start, retaining each block's internal order",()=>{
+ const blocks=[block("one",{startGoal:"08:00"}),block("two",{startGoal:"09:00"})];
+ const rows=[row("a1","math","a","one"),row("a2","art","a","one"),row("b1","read","a","two"),row("b2","music","a","two")];
+ const state={...emptyWorkingDraft().practice,blocks,weekday:rows};
+ const rejected=applyFamilyBlockPlan(state,[{...blocks[0],startGoal:"09:00"},blocks[1]],"12:00",planInput);
+ assert.equal(rejected.state,state);assert.ok(rejected.error);
+ const result=applyFamilyBlockPlan(state,[{...blocks[0],startGoal:"09:00"},{...blocks[1],startGoal:"08:00"}],"12:00",planInput);
+ assert.equal(result.error,null);assert.deepEqual(result.state.blocks.map(b=>b.id),["two","one"]);
+ assert.deepEqual(result.state.weekday.map(p=>p.id),["b1","b2","a1","a2"]);
+ assert.deepEqual(state.weekday,rows);
+});
+test("crossing the afternoon boundary moves all recurring placements and anchored openings, but not period tails",()=>{
+ const core=block("core",{startGoal:"09:00"}),rows=[row("m","math","a","core"),row("w","math","a","core","Wednesday")];
+ const spacing=[{id:"g",studentId:"a",day:"Monday",section:"Morning",beforePlacementId:"m",minutes:5},{id:"tail",studentId:"a",day:"Monday",section:"Morning",beforePlacementId:null,minutes:10}];
+ const state={...emptyWorkingDraft().practice,blocks:[core],weekday:rows,dailySpacing:spacing};
+ const result=applyFamilyBlockPlan(state,[{...core,startGoal:"12:00"}],"12:00",planInput);
+ assert.equal(result.error,null);assert.equal(result.state.blocks[0].section,"Afternoon");
+ assert.deepEqual(result.state.weekday.map(p=>[p.id,p.day,p.section]),[["m","Monday","Afternoon"],["w","Wednesday","Afternoon"]]);
+ assert.deepEqual(result.state.dailySpacing.map(g=>g.section),["Afternoon","Morning"]);
+ assert.ok(validWorkingDraft({...emptyWorkingDraft(),practice:result.state}));
+});
+test("a block move cannot split an existing combined occurrence across periods",()=>{
+ const blocks=[block("one",{startGoal:"08:00"}),block("two",{startGoal:"09:00"})],rows=[row("a","art","a","one"),row("b","art","b","two")];
+ const state={...emptyWorkingDraft().practice,blocks,weekday:rows};
+ const input=(source,s)=>({...planInput(source,s),batches:[{keys:rows.map(p=>p.key)}]});
+ const result=applyFamilyBlockPlan(state,[blocks[0],{...blocks[1],startGoal:"12:00"}],"12:00",input);
+ assert.ok(result.error);assert.equal(result.state,state);
+});
+test("removing a block in the atomic editor preserves lessons outside a block",()=>{
+ const b=block("one",{startGoal:"08:00"}),state={...emptyWorkingDraft().practice,blocks:[b],weekday:[row("a","math","a","one")]};
+ const result=applyFamilyBlockPlan(state,[],"12:00",planInput);
+ assert.equal(result.error,null);assert.deepEqual(result.state.blocks,[]);assert.equal(result.state.weekday[0].id,"a");assert.equal(result.state.weekday[0].blockId,undefined);
+});
+
+test("Blocks use a shared atomic time editor and compact daily layout",()=>{
+ const board=readFileSync(new URL("../app/scheduling/FamilyBlocksBoard.tsx",import.meta.url),"utf8");
+ const page=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
+ assert.match(board,/role="dialog" aria-modal="true" aria-label="Edit time blocks"/);
+ assert.match(board,/mode="compact"/);assert.doesNotMatch(board,/PeriodStartField/);
+ assert.match(board,/disabled=\{!!validation\?\.error\}>Save blocks/);
+ assert.match(board,/onClick=\{e=>open\(e,block,"time"\)\}/);
+ assert.match(page,/ensureDefaultFamilyBlocks\(s,schoolDays,clockMorning,clockAfternoon\)/);
+ assert.match(page,/applyFamilyBlockPlan\(practice,draft,clockAfternoon,alignmentInput\)/);
 });

@@ -1,45 +1,76 @@
-import {useState,type CSSProperties,type ReactNode} from "react";
-import {Pencil,Plus,Trash2} from "lucide-react";
+import {useRef,useState,type CSSProperties,type ReactNode,type MouseEvent} from "react";
+import {createPortal} from "react-dom";
+import {Clock,Pencil,Plus,Trash2} from "lucide-react";
 import DailyBoard from "./DailyBoard";
-import {TimetableDayFrame,PeriodStartField} from "./TimetableBoard";
-import type {FamilyBlock,BlockGroup} from "./family-blocks.mjs";
+import {TimetableDayFrame} from "./TimetableBoard";
+import {familyBlockSection,validateFamilyBlockPlan,type FamilyBlock,type BlockGroup} from "./family-blocks.mjs";
 import type {WeekdayPlacement} from "./organization.mjs";
 import {studentForKey} from "./organization.mjs";
-import {clockLabel} from "./timetable.mjs";
+import {clockLabel,clockMinute} from "./timetable.mjs";
 type Student={id:string;displayName:string};
 type Period="Morning"|"Afternoon";
-type Draft=Omit<FamilyBlock,"id">&{id?:string};
 const palette=["#596e5e","#7b8b7f","#9da89f","#adb58f","#bec5a6","#babbac","#cecfbd","#666d66"];
 type Props={day:string;days:string[];students:Student[];allStudents:Student[];rows:WeekdayPlacement[];periods:{section:Period;groups:BlockGroup[];issue:boolean}[];
  duration:(key:string)=>number;timeLabel:(minutes:number)=>string;tint:(key:string)=>CSSProperties;
  card:(p:WeekdayPlacement,sid:string,names?:string[])=>ReactNode;
  drop:(section:Period,sid:string,blockId:string|null,beforeId?:string)=>ReactNode;
  add:(section:Period,sid:string,blockId:string|null,chooseStudent?:boolean)=>void;
- save:(draft:Draft)=>void;remove:(block:FamilyBlock)=>void;notice:string;dismiss:()=>void;
+ blocks:FamilyBlock[];afternoonGoal:string;save:(draft:FamilyBlock[])=>string|null;notice:string;dismiss:()=>void;
 };
-export default function FamilyBlocksBoard({day,days,students,allStudents,rows,periods,duration,timeLabel,tint,card,drop,add,save,remove,notice,dismiss}:Props){
- const [draft,setDraft]=useState<Draft|null>(null);
- const edit=(block:FamilyBlock)=>setDraft({...block});
- const create=(section:Period)=>setDraft({title:"",color:palette[0],days:[day],section});
- const valid=!!draft?.title.trim()&&!!draft.days.length;
+export default function FamilyBlocksBoard({day,days,students,allStudents,rows,periods,duration,timeLabel,tint,card,drop,add,blocks,afternoonGoal,save,notice,dismiss}:Props){
+ const [draft,setDraft]=useState<FamilyBlock[]|null>(null);
+ const [saveError,setSaveError]=useState("");
+ const opener=useRef<HTMLButtonElement|null>(null),addButton=useRef<HTMLButtonElement|null>(null),dialog=useRef<HTMLFormElement|null>(null);
  const names=(ids:string[])=>allStudents.filter(s=>ids.includes(s.id)).map(s=>s.displayName);
- const form=()=>draft?<form className="sc-block-editor" aria-label={draft.id?"Edit block":"Create block"} onSubmit={e=>{e.preventDefault();if(!valid)return;save({...draft,title:draft.title.trim()});setDraft(null);}} onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();setDraft(null);}}}>
-  <label>Block name<input autoFocus required value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})} placeholder="e.g. Morning Together"/></label>
-  <fieldset><legend>Weekdays</legend><div className="sc-block-days">{days.map(d=><label key={d}><input type="checkbox" checked={draft.days.includes(d)} onChange={()=>setDraft({...draft,days:draft.days.includes(d)?draft.days.filter(x=>x!==d):[...draft.days,d]})}/>{d.slice(0,3)}</label>)}</div></fieldset>
-  <fieldset><legend>Color</legend><div className="sc-block-palette">{palette.map(color=><button key={color} type="button" aria-label={"Block color "+color} aria-pressed={draft.color===color} onClick={()=>setDraft({...draft,color})} style={{background:color}}/>)}</div></fieldset>
-  <label>Start target (optional)<input type="time" value={draft.startGoal??""} onChange={e=>setDraft({...draft,startGoal:e.target.value||undefined})}/></label>
-  <div className="sc-block-editor-actions"><button type="button" onClick={()=>setDraft(null)}>Cancel</button><button type="submit" disabled={!valid}>{draft.id?"Save":"Add block"}</button></div>
- </form>:null;
+ const newBlock=():FamilyBlock=>({id:crypto.randomUUID(),title:"",color:palette[0],days:[day],section:"Morning"});
+ const focusField=(id:string,field:"name"|"time")=>requestAnimationFrame(()=>dialog.current?.querySelector<HTMLInputElement>('[data-block-id="'+id+'"][data-field="'+field+'"]')?.focus());
+ function open(e:MouseEvent<HTMLButtonElement>,block?:FamilyBlock,field:"name"|"time"="name"){
+  opener.current=e.currentTarget;setSaveError("");
+  if(block){setDraft(blocks.map(b=>({...b,days:[...b.days]})));focusField(block.id,field);}
+  else {const next=newBlock();setDraft([...blocks.map(b=>({...b,days:[...b.days]})),next]);focusField(next.id,"name");}
+ }
+ function close(){setDraft(null);setSaveError("");requestAnimationFrame(()=>{const target=opener.current?.isConnected?opener.current:addButton.current;target?.focus({preventScroll:true});});}
+ function update(id:string,patch:Partial<FamilyBlock>){setDraft(current=>current?.map(b=>b.id===id?{...b,...patch}:b)??null);setSaveError("");}
+ const validation=draft?validateFamilyBlockPlan(draft,afternoonGoal):null;
+ const removed=draft?blocks.filter(b=>!draft.some(d=>d.id===b.id)):[];
+
+ const form=()=>draft&&createPortal(<div className="sc-modal-shade sc-page sc-block-editor-shade" onClick={close}><form ref={dialog} role="dialog" aria-modal="true" aria-label="Edit time blocks" className="sc-picker sc-block-plan-editor" onClick={e=>e.stopPropagation()} onSubmit={e=>{e.preventDefault();if(validation?.error)return;const error=save(draft);if(error)setSaveError(error);else close();}} onKeyDown={e=>{
+  if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close();}
+  if(e.key==="Tab"){const controls=e.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled),input:not(:disabled)");const first=controls[0],last=controls[controls.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}
+ }}>
+  <div className="sc-view-heading"><h2>Time blocks</h2><button type="button" aria-label="Close time block editor" onClick={close}>×</button></div>
+  <small>Blocks starting before {clockLabel(clockMinute(afternoonGoal)??720)} belong to Morning. Blocks starting at or after it belong to Afternoon.</small>
+  <div className="sc-block-plan-rows">
+  {draft.map((block,i)=>{
+   const conflict=validation?.conflicts.includes(block.id),section=familyBlockSection(block.startGoal,afternoonGoal);
+   return <div key={block.id} className={"sc-block-plan-row"+(conflict?" is-conflicting":"")} style={{"--sc-block-color":block.color} as CSSProperties}>
+    <div className="sc-block-plan-main">
+     <label>Block name<input data-block-id={block.id} data-field="name" aria-label={"Block "+(i+1)+" name"} required value={block.title} onChange={e=>update(block.id,{title:e.target.value})} placeholder="e.g. Morning Together"/></label>
+     <label>Target start<input data-block-id={block.id} data-field="time" aria-label={(block.title||"New block")+" target start"} type="time" required value={block.startGoal??""} aria-invalid={!!conflict} onChange={e=>update(block.id,{startGoal:e.target.value||undefined})}/></label>
+     <span className="sc-block-plan-period">{section??"Choose time"}</span>
+     <button type="button" className="sc-more" aria-label={"Remove "+(block.title||"new block")} title="Remove block" onClick={()=>{setDraft(draft.filter(b=>b.id!==block.id));setSaveError("");}}><Trash2 size={15}/></button>
+    </div>
+    <div className="sc-block-plan-details"><fieldset><legend>Weekdays</legend><div className="sc-block-days">{days.map(d=><label key={d}><input type="checkbox" checked={block.days.includes(d)} onChange={()=>update(block.id,{days:block.days.includes(d)?block.days.filter(x=>x!==d):[...block.days,d]})}/>{d.slice(0,3)}</label>)}</div></fieldset>
+    <fieldset><legend>Color</legend><div className="sc-block-palette">{palette.map(color=><button key={color} type="button" aria-label={(block.title||"New block")+" color "+color} aria-pressed={block.color===color} onClick={()=>update(block.id,{color})} style={{background:color}}/>)}</div></fieldset></div>
+   </div>;
+  })}
+  </div>
+  <button type="button" className="sc-block-plan-add" onClick={()=>{const b=newBlock();setDraft([...draft,b]);setSaveError("");focusField(b.id,"name");}}><Plus size={15}/> Add block</button>
+  <div className="sc-block-plan-preview"><strong>{day} lineup</strong><div>{draft.filter(b=>b.days.includes(day)&&clockMinute(b.startGoal)!==null).sort((a,b)=>clockMinute(a.startGoal)!-clockMinute(b.startGoal)!).map(b=><span key={b.id} style={{"--sc-block-color":b.color} as CSSProperties}>{clockLabel(clockMinute(b.startGoal)!)} · {b.title||"New block"}</span>)}</div></div>
+  {removed.length>0&&<small>Lessons in removed blocks will remain on your schedule, outside a block. Cancel to keep the blocks.</small>}
+  {validation?.error&&<p role="status" className="sc-block-plan-error">{validation.error}</p>}
+  {saveError&&<p role="alert" className="sc-block-plan-error">{saveError}</p>}
+  <div className="sc-block-editor-actions"><button type="button" onClick={close}>Cancel</button><button type="submit" disabled={!!validation?.error}>Save blocks</button></div>
+ </form></div>,document.body);
  function group(section:Period,g:BlockGroup){
   const block=g.block,bid=block?.id??null,ids=new Set(g.placementIds),groupRows=rows.filter(p=>ids.has(p.id));
   const fallback=(_section:string,sid:string)=>{const lane=groupRows.filter(p=>studentForKey(p.key)===sid);return <div key={sid} className="sc-day-zone">{lane.map(p=><div key={p.id}>{drop(section,sid,bid,p.id)}{card(p,sid)}</div>)}{drop(section,sid,bid)}<button type="button" className="sc-add-inline" onClick={()=>add(section,sid,bid)}>+ Add activity</button></div>;};
   return <section key={bid??"unassigned"} className="sc-family-block" style={{"--sc-block-color":block?.color??"#d2d6d2",...(block?.color==="#596e5e"?{"--sc-block-heading-bg":"var(--sc-inactive-switch-bg)"}:{})} as CSSProperties}>
    <div className="sc-timetable-period-heading sc-family-block-heading">
-    <div className="sc-timetable-period-label"><span>{block?.title??"Not in a block"}</span><button type="button" className="sc-timetable-period-add" disabled={!students.length} title="Add activity" aria-label={"Add activity to "+(block?.title??"unassigned work")} onClick={()=>add(section,students[0].id,bid,true)}><Plus size={16}/></button>{block&&<><button type="button" className="sc-timetable-period-add" title="Edit block" aria-label={"Edit "+block.title} onClick={()=>edit(block)}><Pencil size={14}/></button><button type="button" className="sc-timetable-period-add" title="Remove block" aria-label={"Remove "+block.title} onClick={()=>{setDraft(null);remove(block);}}><Trash2 size={14}/></button></>}</div>
-    <div className="sc-timetable-clock">{block&&<PeriodStartField section={block.title} goal={block.startGoal??""} actual={g.target} optional onChange={value=>save({...block,startGoal:value||undefined})}/>} {g.target!==null&&g.end!==null&&<span>– {clockLabel(g.end)}{g.lateBy?" · "+g.lateBy+"m later":""}</span>}<span className="sc-block-duration">{g.elapsed===null?"Time unresolved":timeLabel(g.elapsed)}</span></div>
+    <div className="sc-timetable-period-label"><span>{block?.title??"Not in a block"}</span><button type="button" className="sc-timetable-period-add" disabled={!students.length} title="Add activity" aria-label={"Add activity to "+(block?.title??"unassigned work")} onClick={()=>add(section,students[0].id,bid,true)}><Plus size={16}/></button>{block&&<><button type="button" className="sc-timetable-period-add" title="Edit block" aria-label={"Edit "+block.title} onClick={e=>open(e,block)}><Pencil size={14}/></button></>}</div>
+    <div className="sc-timetable-clock">{block&&<button type="button" className="sc-timetable-start" title="Edit block start times" aria-label={"Edit "+block.title+" start time"} onClick={e=>open(e,block,"time")}>{g.target===null?"Set start target":clockLabel(g.target)}<Clock size={13} aria-hidden="true"/></button>} {g.target!==null&&g.end!==null&&<span>– {clockLabel(g.end)}{g.lateBy?" · "+g.lateBy+"m later":""}</span>}<span className="sc-block-duration">{g.elapsed===null?"Time unresolved":timeLabel(g.elapsed)}</span></div>
    </div>
-   {draft?.id===bid&&form()}
-   <DailyBoard groupMode previewSection={section} hideHeadings mode="expanded" day={day} students={students} rows={groupRows} batches={[]} alignmentOverride={g.alignment??undefined} forceFallback={!g.alignment}
+   <DailyBoard groupMode previewSection={section} hideHeadings mode="compact" day={day} students={students} rows={groupRows} batches={[]} alignmentOverride={g.alignment??undefined} forceFallback={!g.alignment}
     duration={duration} timeLabel={timeLabel} tint={tint} heading={()=>null}
     card={(p,sid,shared)=>{const node=g.alignment?.nodes.find(n=>n.placementIds.includes(p.id));return card(p,sid,node?.shared?names(node.studentIds):shared);}}
     fallback={fallback} reviewOrder={()=>null} hasHiddenOrderConflict={()=>false}
@@ -49,13 +80,13 @@ export default function FamilyBlocksBoard({day,days,students,allStudents,rows,pe
  }
  return <div className="sc-family-blocks">
   {notice&&<div role="status" className="sc-daily-layout-note">{notice} <button type="button" onClick={dismiss}>Dismiss</button></div>}
+  <div className="sc-block-add-row"><button ref={addButton} type="button" className="sc-timetable-period-add" onClick={e=>open(e)}><Plus size={15}/> Add block</button></div>
   <TimetableDayFrame students={students} clockRail={false}>
    {periods.map(({section,groups,issue})=><section key={section} className="sc-block-period" aria-label={section}>
     {issue&&<p role="status" className="sc-daily-layout-note">Some lessons are out of block order or combined across blocks. Move them into the same block or correct their order to restore the time calculation.</p>}
     {groups.map(g=>group(section,g))}
-    {draft&&!draft.id&&draft.section===section&&form()}
-    <div className="sc-block-add-row"><button type="button" className="sc-timetable-period-add" onClick={()=>create(section)}><Plus size={15}/> Add {section.toLowerCase()} block</button></div>
    </section>)}
   </TimetableDayFrame>
+  {form()}
  </div>;
 }

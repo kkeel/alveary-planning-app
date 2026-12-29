@@ -1786,13 +1786,29 @@
 .sc-family-block .sc-daily-cell {margin:0 3px 2px}
 .sc-family-block .sc-daily-gap {margin:2px 3px}
 .sc-family-block .sc-day-zone {border-radius:0}
-.sc-block-add-row {position:sticky;left:0;width:100cqw;max-width:100%;color:var(--sage);display:flex;justify-content:flex-end;padding:2px 4px;box-sizing:border-box}
+.sc-block-add-row {width:100%;max-width:100%;color:var(--sage);display:flex;justify-content:flex-end;padding:2px 4px;box-sizing:border-box}
 .sc-block-gap-label {font-size:10px;color:var(--muted);display:block;text-align:center}
-.sc-block-editor {display:flex;flex-wrap:wrap;gap:10px;padding:10px;background:var(--surface);border:1px solid var(--line);border-radius:4px;align-items:flex-end}
-.sc-block-editor>label {display:flex;flex-direction:column;gap:4px;font-size:12px;flex:1 1 140px}
-.sc-block-editor input:not([type=checkbox]) {font:inherit;min-width:0;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:5px}
-.sc-block-editor fieldset {border:0;margin:0;padding:0;min-width:0}
-.sc-block-editor legend {font-size:12px;padding:0;margin-bottom:5px}
+.sc-block-editor-shade {z-index:1150}
+.sc-block-plan-editor {width:min(720px,100%);display:grid;gap:12px;max-height:88vh;overscroll-behavior:contain}
+.sc-block-plan-editor .sc-view-heading {margin:0}
+.sc-block-plan-rows {display:grid;gap:8px}
+.sc-block-plan-row {border:1px solid var(--line);border-inline-start:3px solid var(--sc-block-color,var(--sage));border-radius:4px;padding:10px;display:grid;gap:8px;min-width:0}
+.sc-block-plan-row.is-conflicting {border-color:#964945;background:color-mix(in srgb,#964945 5%,var(--surface))}
+.sc-block-plan-main {display:grid;grid-template-columns:minmax(120px,1fr) minmax(100px,132px) minmax(76px,auto) 30px;gap:8px;align-items:end}
+.sc-block-plan-main label {display:grid;gap:4px;font-size:12px;min-width:0}
+.sc-block-plan-main input {width:100%;box-sizing:border-box}
+.sc-block-plan-main input[aria-invalid=true] {border-color:#964945}
+.sc-block-plan-period {color:var(--sage);font-size:12px;align-self:center;padding-top:14px}
+.sc-block-plan-main .sc-more {display:grid;place-items:center;padding:5px;height:31px}
+.sc-block-plan-details {display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center}
+.sc-block-plan-details fieldset {border:0;margin:0;padding:0;min-width:0}
+.sc-block-plan-details legend {font-size:11px;color:var(--muted);padding:0;margin-bottom:4px}
+.sc-page .sc-block-plan-add {justify-self:start;display:inline-flex;align-items:center;gap:5px;color:var(--sage)}
+.sc-block-plan-preview {display:grid;gap:5px;font-size:12px;color:var(--muted)}
+.sc-block-plan-preview>div {display:flex;gap:5px;flex-wrap:wrap}
+.sc-block-plan-preview span {background:color-mix(in srgb,var(--sc-block-color) 10%,var(--surface));border:1px solid var(--line);border-inline-start:3px solid var(--sc-block-color);border-radius:4px;padding:5px 8px;color:var(--ink)}
+.sc-block-plan-error {color:#964945;font-size:12px;margin:0}
+@media(max-width:550px){.sc-block-plan-main {grid-template-columns:minmax(0,1fr) minmax(100px,130px) 30px}.sc-block-plan-period {grid-row:2;grid-column:1/-1;padding-top:0}.sc-block-plan-main .sc-more {grid-column:3;grid-row:1}.sc-block-plan-row {padding:8px}}
 .sc-block-days,.sc-block-palette {display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .sc-block-days label {display:flex;align-items:center;gap:3px;font-size:11px}
 .sc-page .sc-block-palette button {width:23px;height:23px;border-radius:4px;border:1px solid var(--line);padding:0}

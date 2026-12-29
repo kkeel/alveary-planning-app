@@ -62,7 +62,7 @@ test("one day frame owns the student headings and horizontal scroll for both per
  assert.match(builder,/className="sc-timetable-day-trigger" aria-label=\{"Schedule day: "\+day\}/);
  assert.doesNotMatch(builder,/sc-timetable-settings/);
  assert.match(board,/<PeriodStartField section=\{section\} goal=\{startGoal\}/);
- assert.match(builder,/onStartChange=\{section==="Morning"\?setClockMorning:setClockAfternoon\}/);
+ assert.match(builder,/onStartChange=\{section==="Morning"\?setClockMorning:changeTimetableAfternoon\}/);
  assert.doesNotMatch(board,/className="sc-timetable-add"/);
  assert.match(board,/dragging\|\|lanes\.some\(l=>l\?\.unresolvedSpacing\.length\)/);
  assert.match(builder,/picker\.chooseStudent&&shownStudents\.length>1/);
