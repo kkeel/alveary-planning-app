@@ -184,7 +184,6 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
  },[requestedStyle]);
  const [clockMorning,setClockMorning]=useState(initialPreferences.clockMorning),[clockAfternoon,setClockAfternoon]=useState(initialPreferences.clockAfternoon);
  const [timetableDay,setTimetableDay]=useState("");
- const [periodStartDraft,setPeriodStartDraft]=useState("");
  const [timeEditor,setTimeEditor]=useState<{placementId:string;value:string;error:string}|null>(null);
  const [periodFilter,setPeriodFilter]=useState<SchedulePeriodFilter>(initialPreferences.periodFilter);
  const showMorning=periodFilter!=="Afternoon",showAfternoon=periodFilter!=="Morning";
@@ -319,7 +318,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   window.addEventListener("resize",reposition);window.addEventListener("scroll",reposition,true);
   return()=>{cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener("resize",reposition);window.removeEventListener("scroll",reposition,true);};
  },[editing]);
- useEffect(()=>{if(!editing)return;const close=(e:PointerEvent)=>{if(roster&&(e.target as Element)?.closest?.(".floating-choice-menu"))return;if(!menuRef.current?.contains(e.target as Node)&&!(e.target as Element)?.closest?.(".sc-more,.sc-gap-split-trigger,.sc-checklist-day-color,.sc-timetable-day-trigger,.sc-timetable-start,.sc-timetable-rail-start")){if(editing.startsWith("loop-edit:")&&document.activeElement instanceof HTMLElement&&menuRef.current?.contains(document.activeElement))document.activeElement.blur();setEditing(null);}};const key=(e:KeyboardEvent)=>{
+ useEffect(()=>{if(!editing)return;const close=(e:PointerEvent)=>{if(roster&&(e.target as Element)?.closest?.(".floating-choice-menu"))return;if(!menuRef.current?.contains(e.target as Node)&&!(e.target as Element)?.closest?.(".sc-more,.sc-gap-split-trigger,.sc-checklist-day-color,.sc-timetable-day-trigger")){if(editing.startsWith("loop-edit:")&&document.activeElement instanceof HTMLElement&&menuRef.current?.contains(document.activeElement))document.activeElement.blur();setEditing(null);}};const key=(e:KeyboardEvent)=>{
    if(e.key!=="Escape"||document.querySelector(".floating-choice-menu:not(.sc-card-roster)"))return;
    if(roster){setRoster(null);setLoopMenuStage("main");}
    else if(loopMenuStage!=="main")setLoopMenuStage("main");
@@ -516,7 +515,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   loopEditAnchor.current=id.startsWith("loop-edit:")?e.currentTarget:null;
   // Teacher overlap reviews are board context, not competing popup menus.
   // Keep their native disclosure open while cards and other controls are edited.
-  document.querySelectorAll<HTMLDetailsElement>(".sc-page details[open]:not(.sc-teacher-overlap)").forEach(d=>d.open=false);if(editing===id){setEditing(null);return;}setLoopMenuStage("main");setLoopMoveAmount("all");const r=e.currentTarget.getBoundingClientRect();if(id.startsWith("loop-edit:")){setMenuPosition({...fitLoopEditor(r,window.innerWidth,window.innerHeight,500),color:""});setEditing(id);return;}const width=Math.min(id==="timetable-day"?164:id.startsWith("timetable-start:")?230:id.startsWith("gap-split:")?148:id==="settings"||id.startsWith("day:")||id.startsWith("planning-")?300:e.currentTarget.closest(".sc-tile-top,.sc-activity-actions")?260:220,window.innerWidth-16);const color=getComputedStyle(e.currentTarget).getPropertyValue("--sc-subject").trim();setMenuPosition({left:Math.max(8,Math.min(window.innerWidth-width-8,r.left)),top:Math.max(8,Math.min(window.innerHeight-(cardAnchor.current?360:id==="timetable-day"?250:id.startsWith("timetable-start:")?160:100),r.bottom+4)),width,color});setEditing(id);}
+  document.querySelectorAll<HTMLDetailsElement>(".sc-page details[open]:not(.sc-teacher-overlap)").forEach(d=>d.open=false);if(editing===id){setEditing(null);return;}setLoopMenuStage("main");setLoopMoveAmount("all");const r=e.currentTarget.getBoundingClientRect();if(id.startsWith("loop-edit:")){setMenuPosition({...fitLoopEditor(r,window.innerWidth,window.innerHeight,500),color:""});setEditing(id);return;}const width=Math.min(id==="timetable-day"?164:id.startsWith("gap-split:")?148:id==="settings"||id.startsWith("day:")||id.startsWith("planning-")?300:e.currentTarget.closest(".sc-tile-top,.sc-activity-actions")?260:220,window.innerWidth-16);const color=getComputedStyle(e.currentTarget).getPropertyValue("--sc-subject").trim();setMenuPosition({left:Math.max(8,Math.min(window.innerWidth-width-8,r.left)),top:Math.max(8,Math.min(window.innerHeight-(cardAnchor.current?360:id==="timetable-day"?250:100),r.bottom+4)),width,color});setEditing(id);}
  function menu(children:ReactNode){return createPortal(<div className="sc-page sc-floating-root"><div ref={menuRef} className="sc-popover" style={{top:menuPosition.top,left:menuPosition.left,width:menuPosition.width,maxHeight:"calc(100dvh - "+(menuPosition.top+8)+"px)",...(menuPosition.color?{"--sc-subject":menuPosition.color}:{})} as CSSProperties}>{children}</div></div>,document.body);}
 
  function slot(target:string,valid:boolean,onDrop:(e:DragEvent)=>void){return <div aria-hidden="true" className={"sc-drop-slot"+(dragging&&valid?" sc-slot-ready":"")+(dropTarget===target&&valid?" sc-slot-active":"")} onDragOver={e=>{if(!panelDrag||panelDrag.sid.startsWith("activity:"))targetOver(e,target,valid);}} onDragLeave={()=>setDropTarget(v=>v===target?"":v)} onDrop={onDrop}/>;}
@@ -1240,23 +1239,18 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   if(!day)return null;
   const timing=dayClock(day);
   const closeTimetableMenu=()=>{setEditing(null);requestAnimationFrame(()=>timetableMenuAnchor.current?.focus({preventScroll:true}));};
-  const startSection=editing==="timetable-start:Morning"?"Morning":editing==="timetable-start:Afternoon"?"Afternoon":null;
-  const openStart=(e:MouseEvent<HTMLButtonElement>,section:"Morning"|"Afternoon")=>{
-   setPeriodStartDraft(section==="Morning"?clockMorning:clockAfternoon);showMenu(e,"timetable-start:"+section);
-  };
   const openPicker=(section:string,studentId:string,chooseStudent=false,startMinute?:number)=>{
    if(!studentId)return;setEditing(null);setPickerSearch("");setPickerNotice("");setPicker({day,section,studentId,chooseStudent,startMinute});
   };
   return <section className="sc-student-week sc-timetable">
    <h3 tabIndex={-1} id={"sc-day-"+day}><button type="button" className="sc-timetable-day-trigger" aria-label={"Schedule day: "+day} aria-expanded={editing==="timetable-day"} onClick={e=>showMenu(e,"timetable-day")}>{day}<ChevronDown size={17} aria-hidden="true"/></button></h3>
    {editing==="timetable-day"&&menu(<div className="sc-inline-menu sc-timetable-day-menu" aria-label="Choose schedule day">{weekdays.map(d=><button key={d} type="button" aria-pressed={d===day} onClick={()=>{setTimetableDay(d);closeTimetableMenu();}}>{d}</button>)}</div>)}
-   {startSection&&menu(<form className="sc-inline-menu sc-timetable-start-menu" onSubmit={e=>{e.preventDefault();if(clockMinute(periodStartDraft)===null)return;(startSection==="Morning"?setClockMorning:setClockAfternoon)(periodStartDraft);closeTimetableMenu();}}><label>{startSection} start time<input type="time" required value={periodStartDraft} onChange={e=>setPeriodStartDraft(e.target.value)}/></label><div className="sc-timetable-start-actions"><button type="button" onClick={closeTimetableMenu}>Cancel</button><button type="submit" disabled={clockMinute(periodStartDraft)===null}>Apply</button></div></form>)}
    {dailyMoveNotice&&<div role="status" className="sc-daily-layout-note">{dailyMoveNotice} <button type="button" onClick={()=>setDailyMoveNotice("")}>Dismiss</button></div>}
    <TimetableDayFrame students={shownStudents}>
    {(["Morning","Afternoon"] as const).filter(section=>periodFilter==="Both"||periodFilter===section).map(section=>{
     const alignment=section==="Morning"?timing.morning:timing.afternoon;
     return <TimetableBoard key={section} day={day} section={section} students={shownStudents} rows={state.weekday} alignment={alignment} clock={timing[section]}
-     startGoal={section==="Morning"?clockMorning:clockAfternoon} onStartEdit={e=>openStart(e,section)} startEditing={startSection===section}
+     startGoal={section==="Morning"?clockMorning:clockAfternoon} onStartChange={section==="Morning"?setClockMorning:setClockAfternoon}
      onAdd={()=>openPicker(section,shownStudents[0]?.id??"",true)} onAddAt={(sid,minute)=>openPicker(section,sid,false,minute)} dragging={dragging||gapDragging}
      review={<>{section==="Afternoon"&&timing.afternoonDelayed&&<p className="sc-daily-layout-note">Morning work runs past the afternoon start time. Afternoon work begins after it finishes.</p>}{alignment.conflict&&orderReviewButton(day,section)}{teacherOverlapNotice(day,section,shownStudents.map(s=>s.id))}</>}
      card={(p,sid,names)=>weekdayCard(p,sid,"timetable",names)} fallback={sid=>daySection(day,section,sid,"timetable")} tint={tint}

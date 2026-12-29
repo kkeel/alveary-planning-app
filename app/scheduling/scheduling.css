@@ -1711,7 +1711,7 @@
 .sc-timetable-clock {font-weight:400;flex-wrap:wrap;justify-content:flex-end}
 .sc-page .sc-timetable-start,.sc-page .sc-timetable-period-add {display:inline-flex;align-items:center;gap:4px;background:transparent;border:0;color:inherit;font:inherit;padding:2px 4px;cursor:pointer;white-space:nowrap}
 .sc-page .sc-timetable-start:hover,.sc-page .sc-timetable-period-add:hover {background:color-mix(in srgb,var(--sc-inactive-switch-ink) 12%,transparent)}
-.sc-timetable-start-actions {display:flex;justify-content:flex-end;gap:6px}
+.sc-page .sc-timetable-start-input {width:118px;max-width:100%;box-sizing:border-box;font:inherit;color:var(--ink);padding:2px 4px;min-height:24px;line-height:1.2}
 .sc-timetable-picker-student {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;margin:0 0 8px}
 .sc-timetable-board {min-width:0;padding:0 0 4px}
 .sc-timetable-headers,.sc-timetable-end-controls,.sc-timetable-fallback {display:grid;margin-inline-start:64px;gap:6px}
@@ -1721,7 +1721,8 @@
 .sc-timetable-rail span {position:absolute;right:7px;transform:translateY(-50%);white-space:nowrap;background:var(--paper);padding:0 2px}
 .sc-timetable-rail span.is-hour {font-weight:600;color:var(--ink)}
 .sc-page .sc-timetable-rail-start {position:absolute;top:0;right:7px;transform:translateY(-50%);white-space:nowrap;font:inherit;font-weight:600;color:var(--ink);background:var(--paper);border:0;border-radius:2px;padding:0 2px;z-index:2;cursor:pointer}
-.sc-page .sc-timetable-rail-start:hover,.sc-page .sc-timetable-rail-start:focus-visible,.sc-page .sc-timetable-rail-start[aria-expanded=true] {color:var(--sage);background:var(--paper);text-decoration:underline;text-underline-offset:2px}
+.sc-page .sc-timetable-rail-start:hover,.sc-page .sc-timetable-rail-start:focus-visible {color:var(--sage);background:var(--paper);text-decoration:underline;text-underline-offset:2px}
+.sc-page .sc-timetable-rail-start-input {position:absolute;top:0;left:0;transform:translateY(-50%);z-index:5;max-width:none;font-size:12px}
 .sc-timetable-track {position:relative;display:grid;grid-template-rows:minmax(0,1fr);column-gap:6px;isolation:isolate;background:var(--surface);border:1px solid var(--line);box-sizing:content-box}
 .sc-timetable-lane {border-inline:1px solid var(--line);pointer-events:none;min-width:0}
 .sc-timetable-line {position:absolute;left:0;right:0;border-top:1px solid var(--line);pointer-events:none}
