@@ -1773,25 +1773,20 @@
 .sc-timetable-sticky {z-index:14}
 
 /* Family blocks use the established daily card grid and subject colors. */
-.sc-block-day-label select {font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:4px 8px;max-width:100%}
-.sc-family-blocks-scroll-inner {display:flex;flex-direction:column;gap:10px}
-.sc-block-student-headings {display:grid;gap:6px;text-align:center}
-.sc-block-student-headings h3 {margin:0;padding:6px 3px;background:var(--surface);border-bottom:1px solid var(--line);font-size:14px}
-.sc-block-period {display:flex;flex-direction:column;gap:8px;min-width:0}
-.sc-block-period-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
-.sc-block-period-heading h3 {margin:0;font-size:13px;color:var(--muted)}
-.sc-page .sc-block-period-heading button {display:inline-flex;align-items:center;gap:5px;color:var(--sage);padding:5px 8px}
-.sc-family-block {border:1px solid color-mix(in srgb,var(--sc-block-color) 65%,var(--line));border-radius:5px;min-width:0;background:var(--surface)}
-.sc-family-block-heading {display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 9px;background:color-mix(in srgb,var(--sc-block-color) 30%,var(--surface));color:var(--ink);border-bottom:1px solid color-mix(in srgb,var(--sc-block-color) 55%,var(--line));border-radius:4px 4px 0 0}
-.sc-family-block-heading h4 {font-size:14px;margin:0;flex:1 1 120px;overflow-wrap:anywhere}
-.sc-block-duration {font-size:12px;font-weight:600;white-space:nowrap}
-.sc-family-block-heading small {font-size:11px}
-.sc-block-target {display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
-.sc-block-target input {font:inherit;color:var(--ink);max-width:112px;border:1px solid var(--line);border-radius:3px;background:var(--surface);padding:2px 4px}
-.sc-family-block-heading .sc-more {display:inline-flex;align-items:center;justify-content:center;min-width:27px;height:27px;padding:4px}
-.sc-family-block>.sc-board-scroll {overflow:visible;container-type:normal;padding:5px}
-.sc-family-block>.sc-board-scroll>.sc-board {min-width:0!important;}
+.sc-timetable-no-rail .sc-timetable-headers {margin-inline-start:0}
+.sc-timetable-no-rail .sc-timetable-heading-scroll::after {display:none}
+.sc-block-period {display:flex;flex-direction:column;gap:6px;min-width:0;margin-bottom:12px}
+.sc-family-block {min-width:0}
+.sc-family-block-heading {background:var(--sc-block-heading-bg,color-mix(in srgb,var(--sc-block-color) 9%,var(--surface)));color:var(--sc-inactive-switch-ink)}
+.sc-block-duration {font-weight:500;white-space:nowrap;margin-inline-start:6px}
+.sc-family-block>.sc-board-scroll {overflow:visible;container-type:normal;padding:4px 0}
+.sc-family-block>.sc-board-scroll>.sc-board {min-width:0!important}
 .sc-family-block .sc-daily-period {margin:0}
+.sc-family-block .sc-daily-lane-bg {border-radius:0;border-color:var(--line)}
+.sc-family-block .sc-daily-cell {margin:0 3px 2px}
+.sc-family-block .sc-daily-gap {margin:2px 3px}
+.sc-family-block .sc-day-zone {border-radius:0}
+.sc-block-add-row {position:sticky;left:0;width:100cqw;max-width:100%;color:var(--sage);display:flex;justify-content:flex-end;padding:2px 4px;box-sizing:border-box}
 .sc-block-gap-label {font-size:10px;color:var(--muted);display:block;text-align:center}
 .sc-block-editor {display:flex;flex-wrap:wrap;gap:10px;padding:10px;background:var(--surface);border:1px solid var(--line);border-radius:4px;align-items:flex-end}
 .sc-block-editor>label {display:flex;flex-direction:column;gap:4px;font-size:12px;flex:1 1 140px}

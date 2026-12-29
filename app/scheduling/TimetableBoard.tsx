@@ -6,20 +6,20 @@ import {contiguousRuns} from "./daily-layout.mjs";
 import {openSpaceBlock,type OpenSpaceSource} from "./daily-spacing.mjs";
 import {CLOCK_SCALE,clockLabel,clockMinute,type ClockPeriod} from "./timetable.mjs";
 type Student={id:string;displayName:string};
-type Props={clockDropInfo:(sid:string)=>number|null;onClockDrop:(e:DragEvent,sid:string,minute:number)=>void;startGoal:string;onStartChange:(value:string)=>void;onAdd:()=>void;onAddAt:(sid:string,minute:number)=>void;dragging:boolean;day:string;students:Student[];rows:WeekdayPlacement[];section:"Morning"|"Afternoon";alignment:DailyAlignment;clock:ClockPeriod|null;review:ReactNode;fallback:(sid:string)=>ReactNode;card:(p:WeekdayPlacement,sid:string,names?:string[])=>ReactNode;drop:(sid:string,before?:string,gap?:boolean)=>ReactNode;gap:(source:OpenSpaceSource)=>ReactNode;spacing:(sid:string,lane:DailyAlignment["lanes"][number])=>ReactNode;tint:(key:string)=>CSSProperties;};
-const boardWidth=(count:number)=>"calc(64px + "+Math.max(1,count)+" * var(--sc-column-min,235px))";
+type Props={label?:string;clockDropInfo:(sid:string)=>number|null;onClockDrop:(e:DragEvent,sid:string,minute:number)=>void;startGoal:string;onStartChange:(value:string)=>void;onAdd:()=>void;onAddAt:(sid:string,minute:number)=>void;dragging:boolean;day:string;students:Student[];rows:WeekdayPlacement[];section:"Morning"|"Afternoon";alignment:DailyAlignment;clock:ClockPeriod|null;review:ReactNode;fallback:(sid:string)=>ReactNode;card:(p:WeekdayPlacement,sid:string,names?:string[])=>ReactNode;drop:(sid:string,before?:string,gap?:boolean)=>ReactNode;gap:(source:OpenSpaceSource)=>ReactNode;spacing:(sid:string,lane:DailyAlignment["lanes"][number])=>ReactNode;tint:(key:string)=>CSSProperties;};
+const boardWidth=(count:number,clockRail:boolean)=>"calc("+(clockRail?64:Math.max(0,count-1)*6)+"px + "+Math.max(1,count)+" * var(--sc-column-min,235px))";
 // Keep the column headings outside the horizontal overflow container so they
 // can stick under the scheduling toolbar even while the document scrolls.
-export function TimetableDayFrame({students,children}:{students:Student[];children:ReactNode}){
+export function TimetableDayFrame({students,children,clockRail=true}:{students:Student[];children:ReactNode;clockRail?:boolean}){
  const headings=useRef<HTMLDivElement>(null);
- return <div className="sc-timetable-day-frame">
-  <div className="sc-timetable-sticky"><div ref={headings} className="sc-timetable-heading-scroll"><div style={{minWidth:boardWidth(students.length)}}><div className="sc-timetable-headers" style={{gridTemplateColumns:"repeat("+Math.max(1,students.length)+",minmax(0,1fr))"}}>{students.map(s=><h3 key={s.id}>{s.displayName}</h3>)}</div></div></div></div>
-  <div className="sc-board-scroll sc-timetable-scroll" onScroll={e=>{if(headings.current)headings.current.scrollLeft=e.currentTarget.scrollLeft;}}><div className="sc-timetable-board" style={{minWidth:boardWidth(students.length)}}>{children}</div></div>
+ return <div className={"sc-timetable-day-frame"+(clockRail?"":" sc-timetable-no-rail")}>
+  <div className="sc-timetable-sticky"><div ref={headings} className="sc-timetable-heading-scroll"><div style={{minWidth:boardWidth(students.length,clockRail)}}><div className="sc-timetable-headers" style={{gridTemplateColumns:"repeat("+Math.max(1,students.length)+",minmax(0,1fr))"}}>{students.map(s=><h3 key={s.id}>{s.displayName}</h3>)}</div></div></div></div>
+  <div className="sc-board-scroll sc-timetable-scroll" onScroll={e=>{if(headings.current)headings.current.scrollLeft=e.currentTarget.scrollLeft;}}><div className="sc-timetable-board" style={{minWidth:boardWidth(students.length,clockRail)}}>{children}</div></div>
  </div>;
 }
 // Native time fields allow multi-part keyboard edits without moving the schedule
 // at each keystroke. A valid value is committed when editing finishes.
-function PeriodStartField({section,goal,actual,onChange,rail=false}:{section:string;goal:string;actual:number;onChange:(value:string)=>void;rail?:boolean}){
+export function PeriodStartField({section,goal,actual,onChange,rail=false,optional=false}:{section:string;goal:string;actual:number|null;onChange:(value:string)=>void;rail?:boolean;optional?:boolean}){
  const [draft,setDraft]=useState<string|null>(null);
  const trigger=useRef<HTMLButtonElement>(null);
  const finished=useRef(false);
@@ -27,17 +27,17 @@ function PeriodStartField({section,goal,actual,onChange,rail=false}:{section:str
  const finish=(value:string,commit:boolean,restoreFocus=false)=>{
   if(finished.current)return;
   finished.current=true;
-  if(commit&&clockMinute(value)!==null&&value!==goal)onChange(value);
+  if(commit&&(clockMinute(value)!==null||optional&&value==="")&&value!==goal)onChange(value);
   setDraft(null);
   if(restoreFocus)requestAnimationFrame(()=>trigger.current?.focus({preventScroll:true}));
  };
- return draft===null?<button ref={trigger} type="button" className={rail?"sc-timetable-rail-start":"sc-timetable-start"} title={"Edit "+label.toLowerCase()} aria-label={"Edit "+label.toLowerCase()} onClick={()=>{finished.current=false;setDraft(goal);}}>{clockLabel(actual)}{!rail&&<Clock size={13} aria-hidden="true"/>}</button>:
-  <input autoFocus className={"sc-timetable-start-input"+(rail?" sc-timetable-rail-start-input":"")} type="time" aria-label={label} required value={draft}
+ return draft===null?<button ref={trigger} type="button" className={rail?"sc-timetable-rail-start":"sc-timetable-start"} title={"Edit "+label.toLowerCase()} aria-label={"Edit "+label.toLowerCase()} onClick={()=>{finished.current=false;setDraft(goal);}}>{actual===null?"No start target":clockLabel(actual)}{!rail&&<Clock size={13} aria-hidden="true"/>}</button>:
+  <input autoFocus className={"sc-timetable-start-input"+(rail?" sc-timetable-rail-start-input":"")} type="time" aria-label={label} required={!optional} value={draft}
    onChange={e=>setDraft(e.target.value)}
    onBlur={e=>finish(e.currentTarget.value,true)}
    onKeyDown={e=>{if(e.key==="Enter"||e.key==="Escape"){e.preventDefault();e.stopPropagation();finish(e.currentTarget.value,e.key==="Enter",true);}}}/>;
 }
-export default function TimetableBoard({day,students,rows,section,alignment,clock,review,fallback,card,drop,gap,spacing,tint,startGoal,onStartChange,onAdd,onAddAt,dragging,clockDropInfo,onClockDrop}:Props){
+export default function TimetableBoard({label,day,students,rows,section,alignment,clock,review,fallback,card,drop,gap,spacing,tint,startGoal,onStartChange,onAdd,onAddAt,dragging,clockDropInfo,onClockDrop}:Props){
  const [preview,setPreview]=useState<{column:number;minute:number;length:number}|null>(null);
  const ids=students.map(s=>s.id),lanes=ids.map(id=>alignment.lanes.find(l=>l.studentId===id));
  const columns="repeat("+Math.max(1,ids.length)+",minmax(0,1fr))";
@@ -56,7 +56,7 @@ export default function TimetableBoard({day,students,rows,section,alignment,cloc
  const ticks=clock?Array.from({length:Math.floor((clock.start+height)/10)-Math.ceil(clock.start/10)+1},(_,i)=>Math.ceil(clock.start/10)*10+i*10):[];
  const position=(start:number,end:number,first:number,last:number):CSSProperties=>({gridColumn:(first+1)+" / "+(last+1),gridRow:1,alignSelf:"start",marginTop:start*CLOCK_SCALE,height:(end-start)*CLOCK_SCALE});
  return <section className="sc-timetable-period" aria-label={day+" "+section}>
- <div className="sc-timetable-period-heading"><div className="sc-timetable-period-label"><span>{section==="Morning"?"Morning":"Afternoon Work"}</span><button type="button" className="sc-timetable-period-add" disabled={!ids.length} title={"Add "+section.toLowerCase()+" activity"} aria-label={"Add "+section.toLowerCase()+" activity"} onClick={onAdd}><Plus size={16} aria-hidden="true"/></button></div><div className="sc-timetable-clock"><PeriodStartField section={section} goal={startGoal} actual={clock?.start??clockMinute(startGoal)??0} onChange={onStartChange}/>{clock&&clock.elapsed>0&&<span>– {clockLabel(clock.end)}</span>}</div></div>
+ <div className="sc-timetable-period-heading"><div className="sc-timetable-period-label"><span>{label??(section==="Morning"?"Morning":"Afternoon Work")}</span><button type="button" className="sc-timetable-period-add" disabled={!ids.length} title={"Add "+section.toLowerCase()+" activity"} aria-label={"Add "+section.toLowerCase()+" activity"} onClick={onAdd}><Plus size={16} aria-hidden="true"/></button></div><div className="sc-timetable-clock"><PeriodStartField section={section} goal={startGoal} actual={clock?.start??clockMinute(startGoal)??0} onChange={onStartChange}/>{clock&&clock.elapsed>0&&<span>– {clockLabel(clock.end)}</span>}</div></div>
  {review}
 
  {!clock?<><p className="sc-daily-layout-note">Clock times are unavailable until lesson order, durations and the day’s time range are resolved.</p><div className="sc-timetable-fallback" style={style}>{students.map(s=><div key={s.id}>{fallback(s.id)}</div>)}</div></>:<div className="sc-timetable-body">
