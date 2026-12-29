@@ -44,7 +44,7 @@ export default function TimetableBoard({day,students,rows,section,alignment,cloc
  const byId=new Map(rows.map(p=>[p.id,p]));
  const visible=alignment.nodes.filter(n=>n.studentIds.some(id=>ids.includes(id)));
  const style={gridTemplateColumns:columns};
- const height=clock?Math.min(1440-clock.start,Math.max(60,Math.ceil(clock.elapsed/10)*10)):0;
+ const height=clock?Math.min(1440-clock.start,Math.max(60,Math.ceil(clock.elapsed/10)*10+(dragging?40:0))):0;
  const clockTarget=(e:DragEvent<HTMLDivElement>)=>{
   if(!clock||!ids.length)return null;
   const rect=e.currentTarget.getBoundingClientRect();
