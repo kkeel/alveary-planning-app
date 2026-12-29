@@ -1163,7 +1163,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   const applySplit=(target:string)=>{if(!validSplit||![split.up,split.down].includes(target))return;moveGap(g,target,amount);setEditing(null);};
   const fill=()=>{setPickerSearch("");setPickerNotice("");setPicker({day:g.day,section:g.section,studentId:g.studentId,opening:g});setEditing(null);};
   return <><div className={"sc-gap-controls"+(canMove?" is-movable":"")} draggable={canMove} onDragStart={e=>{if(!canMove){e.preventDefault();return;}e.stopPropagation();gapDrag.current=g;setGapDragging(true);setEditing(null);e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",gapKey(g));}} onDragEnd={()=>{gapDrag.current=null;setGapDragging(false);setDropTarget("");}}>
-   {canMove&&<span className="sc-grip sc-gap-grip" aria-hidden="true">{("⠿\n").repeat(Math.max(12,Math.ceil(g.minutes/2)))}</span>}
+   {canMove&&<span className="sc-grip sc-gap-grip" aria-hidden="true">⠿</span>}
    <button type="button" className="sc-inline-pref sc-gap-duration" draggable={canMove} disabled={!canMove&&!canRemove} title={canMove?"Drag or click to move open time":canRemove?"Open time options":"No other position before this combined lesson"} aria-label={gapLabel(g)+" open time"+(canMove?", move":canRemove?", options":"")} aria-expanded={canRemove?editing===menuId:undefined} onClick={e=>canRemove?showMenu(e,menuId):editGap(g)}><span>{gapLabel(g)}</span></button>
    <button type="button" className="sc-inline-pref sc-gap-action" draggable={false} title="Add activity here" aria-label={"Add activity in "+gapLabel(g)+" opening"} onClick={fill}><Plus size={11} aria-hidden="true"/></button>
    {canSplit&&<button type="button" className="sc-inline-pref sc-gap-action sc-gap-split-trigger" draggable={false} title="Split open time" aria-label={"Split "+gapLabel(g)+" opening"} aria-expanded={editing===splitId} onClick={e=>{setSplitMinutes(String(Math.max(1,Math.floor(g.minutes/2))));showMenu(e,splitId);}}><Split size={11} aria-hidden="true"/></button>}
@@ -1252,7 +1252,19 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   const members=new Set(keys.map(studentForKey));
   const length=clockDropInfo(sid)!;
   if(target<0||minute+length>1440)return fail("Choose a time within this period.");
-  if(aligned.lanes.some(l=>members.has(l.studentId)&&l.activities.some(a=>!ids.includes(a.placementId)&&a.start!==null&&a.end!==null&&a.start<target+length&&a.end>target)))return fail("That time overlaps another lesson. Choose an empty clock slot.");
+  const collisions=aligned.nodes.filter(n=>!n.placementIds.some(k=>ids.includes(k))&&n.studentIds.some(k=>members.has(k))&&n.start!==null&&n.end!==null&&n.start<target+length&&n.end>target).sort((a,b)=>a.start!-b.start!);
+  if(collisions.length){
+   const hit=collisions[0];
+   const boundary=target>hit.start!+(hit.end!-hit.start!)/2?hit.end!:hit.start!;
+   const before=aligned.nodes.filter(n=>!n.placementIds.some(k=>ids.includes(k))&&n.studentIds.some(k=>members.has(k))&&n.start!==null&&n.start>=boundary).sort((a,b)=>a.start!-b.start!)[0]?.placementIds[0];
+   if(moving){moveSharedDaily(ids,day,section,before);endDrag();return;}
+   // Use the same family-relative insertion boundary for every new participant.
+   if(keys.some(k=>{const row=lookup.get(k)?.r;return !row||!available(k,row)||!studentForKey(k);}))return fail("An activity is not ready to place.");
+   let draft=state;
+   for(const key of keys){const member=studentForKey(key)!;const newId=id();const anchor=aligned.lanes.find(l=>l.studentId===member)?.activities.find(a=>a.start!==null&&a.start>=boundary)?.placementId;draft=dropWeekday(addWeekday(draft,newId,key,day,section),newId,day,section,member,anchor);}
+   if(projectGap({day,section},draft).conflict)return fail("This insertion would create conflicting combined lesson orders.");
+   setState(draft);setDailyMoveNotice("");endDrag();return;
+  }
   const anchor=aligned.nodes.filter(n=>n.start!==null&&n.start>=target&&!n.placementIds.some(k=>ids.includes(k))).sort((a,b)=>a.start!-b.start!)[0]?.placementIds[0];
   let next=state,placedId:string;
   if(moving){
