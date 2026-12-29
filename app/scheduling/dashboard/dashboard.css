@@ -48,3 +48,5 @@
   .sd-primary {gap:12px;}
   .sd-style {padding:16px 18px;}
 }
+
+.sd-tool-open {display:flex;align-items:center;gap:8px;color:var(--sage);font-size:14px;font-weight:600;margin-top:5px;}
