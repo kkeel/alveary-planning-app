@@ -588,3 +588,6 @@ The new service-role-only table is reviewed in `supabase/schema-proposals/workin
 - Add five-minute pointer-based placement and a translucent duration preview, using the existing shared weekday placements and intentional spacing.
 - Preserve unaffected lesson starts where representable; reject same-student overlaps and impossible combined orders atomically. Independent overlapping clock anchors remain future work.
 - Pending build, regression and signed-in visual verification; test existing lessons, desk activities, combined occurrences, gaps and period transitions before acceptance.
+
+### Time-first timetable refinement
+- Unify occupied and open clock placement, preserving original starts as lower bounds and allowing downstream combined delays. Extend clock grid during drag; freeze clock rail; Enter closes card duration editor. Verify small gaps, end drops, later moves, combined cascades and horizontal scrolling before acceptance.
