@@ -117,7 +117,7 @@ assert.match(pageSource,/if\(!conflictsVisible\)return null/);
 console.log("Teacher review uses full-family timing and optional conflict visibility");
 
 assert.match(pageSource,/useState\(initialPreferences.cardDetails\)/);
-assert.match(pageSource,/conflictsVisible&&\["daily","quick-day","quick"\]\.includes\(scope\)&&teacherOverlapsFor\(p.day,p.section\)/);
+assert.match(pageSource,/conflictsVisible&&\["daily","quick-day","quick","timetable"\]\.includes\(scope\)&&teacherOverlapsFor\(p.day,p.section\)/);
 assert.match(pageSource,/o.first.placementIds.includes\(p.id\)\|\|o.second.placementIds.includes\(p.id\)/);
 assert.match(pageSource,/teacherOverlapsFor\(day,section\).filter/);
 assert.match(cssSource,/\.sc-teacher-overlap\[open\]\+\.sc-daily-period \.sc-tile.is-teacher-overlap/);
@@ -336,7 +336,7 @@ assert.match(pageSource,/styleViews\[scheduleStyle\]\.map\(option=>/);
 assert.match(pageSource,/aria-label="Loop organization"[^\n]*setLoopOrientation\(v\);\}\}>\{v\}<\/button>/);
 assert.match(pageSource,/Grid:\[\{value:"Weekly",label:"Weekly"[^\n]*value:"Daily",label:"Daily"/);
 assert.match(pageSource,/Checklist:\[\{value:"Weekly Planner",label:"Weekly"[^\n]*value:"Term Agenda",label:"Term"/);
-assert.match(pageSource,/chooseScheduleView\(next==="Grid"\?lastGridView:next==="Checklist"\?lastChecklistView:"Loop"\)/);
+assert.match(pageSource,/chooseScheduleView\(next==="Grid"\?lastGridView:next==="Checklist"\?lastChecklistView:next==="Time"\?"Timetable":"Loop"\)/);
 assert.match(pageSource,/value==="Checklist"\?<path d="m5 12 4 4 10-10"/);
 assert.match(pageSource,/<\/div>\s*<div className="sc-view-switch"><button type="button" className="sc-desk-toggle"/);
 assert.ok(pageSource.indexOf('className="sc-desk-toggle"')<pageSource.indexOf('className="sc-more sc-settings-trigger"'));
@@ -439,7 +439,7 @@ assert.match(pageSource,/Quick look\{singlePeriodHeading\(\)\}/);
 assert.equal((pageSource.match(/periodFilter==="Both"&&<div className="sc-section-divider"/g)??[]).length,2);
 // The three compact activity menus share a nested guidance screen without changing the opener.
 assert.equal((pageSource.match(/loopMenuStage==="guidance"\?guidanceChoices\(/g)??[]).length,3);
-assert.equal((pageSource.match(/onClick=\{\(\)=>setLoopMenuStage\("guidance"\)\}>Guidance/g)??[]).length,3);
+assert.equal((pageSource.match(/onClick=\{\(\)=>setLoopMenuStage\("guidance"\)\}>Guidance/g)??[]).length,4);
 assert.match(pageSource,/cardAnchor.current=e.currentTarget.closest\("\.sc-tile-top,\.sc-activity-actions"\)/);
 assert.match(pageSource,/else if\(loopMenuStage!=="main"\)setLoopMenuStage\("main"\)/);
 assert.match(pageSource,/nested\?<button type="button" className="sc-action-back" onClick=\{onDone\}>‹ Guidance/);

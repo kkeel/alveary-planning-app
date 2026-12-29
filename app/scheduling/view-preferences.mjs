@@ -1,7 +1,7 @@
 /** A personal display preference, not a schedule or a completion record. */
-/** @typedef {"Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda"} ScheduleView */
-/** @typedef {{view:ScheduleView,lastGridView:"Weekly"|"Daily",lastChecklistView:"Weekly Planner"|"Term Agenda",loopOrientation:"Student"|"Loop",desk:boolean,periodFilter:"Both"|"Morning"|"Afternoon",dailyDensity:"compact"|"expanded",cardDetails:{guidance:boolean,arrangement:boolean},showConflicts:boolean,showCompleted:boolean,checklistDayColors:Record<string,string>}} ScheduleViewPreferences */
-const views=["Weekly","Daily","Loop","Weekly Planner","Term Agenda"];
+/** @typedef {"Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda"|"Timetable"} ScheduleView */
+/** @typedef {{view:ScheduleView,lastGridView:"Weekly"|"Daily",lastChecklistView:"Weekly Planner"|"Term Agenda",loopOrientation:"Student"|"Loop",desk:boolean,periodFilter:"Both"|"Morning"|"Afternoon",dailyDensity:"compact"|"expanded",cardDetails:{guidance:boolean,arrangement:boolean},showConflicts:boolean,showCompleted:boolean,checklistDayColors:Record<string,string>,clockMorning:string,clockAfternoon:string}} ScheduleViewPreferences */
+const views=["Weekly","Daily","Loop","Weekly Planner","Term Agenda","Timetable"];
 const days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 /** @returns {ScheduleViewPreferences} */
 export function normalizeSchedulePreferences(raw){
@@ -18,6 +18,8 @@ export function normalizeSchedulePreferences(raw){
   cardDetails:{guidance:typeof v.cardDetails?.guidance==="boolean"?v.cardDetails.guidance:true,arrangement:typeof v.cardDetails?.arrangement==="boolean"?v.cardDetails.arrangement:true},
   showConflicts:typeof v.showConflicts==="boolean"?v.showConflicts:true,
   showCompleted:typeof v.showCompleted==="boolean"?v.showCompleted:false,
+  clockMorning:typeof v.clockMorning==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v.clockMorning)?v.clockMorning:"08:30",
+  clockAfternoon:typeof v.clockAfternoon==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v.clockAfternoon)?v.clockAfternoon:"13:00",
   checklistDayColors:Object.fromEntries(days.filter(day=>typeof colors[day]==="string"&&/^#[0-9a-f]{6}$/i.test(colors[day])).map(day=>[day,colors[day]])),
  };
 }
@@ -25,6 +27,7 @@ export function normalizeSchedulePreferences(raw){
 export function scheduleEntryPreferences(style,saved){
  if(style==="grid")return {...saved,view:"Weekly",lastGridView:"Weekly"};
  if(style==="checklist")return {...saved,view:"Weekly Planner",lastChecklistView:"Weekly Planner"};
+ if(style==="time")return {...saved,view:"Timetable"};
  if(style==="loops")return {...saved,view:"Loop",loopOrientation:"Student"};
  return saved;
 }

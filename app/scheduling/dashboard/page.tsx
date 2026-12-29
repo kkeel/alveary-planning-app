@@ -22,7 +22,7 @@ const styles = [
   {title:"Grid",views:"Weekly / Daily",description:"Organize lessons by day and student.",icon:Grid3X3,href:"/scheduling?style=grid"},
   {title:"Checklist",views:"Weekly / Term",description:"Work through lists of lessons each week or track them across a term.",icon:Check,href:"/scheduling?style=checklist"},
   {title:"Loops",views:"Student / Loop",description:"Create flexible daily routines and recurring rotations.",icon:RotateCw,href:"/scheduling?style=loops"},
-  {title:"Time",views:"Timetable / Blocks",description:"Plan with clock-based timetables or flexible time blocks.",icon:Clock,href:null,comingSoon:true},
+  {title:"Time",views:"Timetable / Blocks",description:"Plan with clock-based timetables or flexible time blocks.",icon:Clock,href:"/scheduling?style=time"},
 ] as const;
 
 export default function SchedulingDashboard(){

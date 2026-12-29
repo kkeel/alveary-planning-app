@@ -418,7 +418,7 @@ test("Scheduling dashboard is the member-only Schedule entry; primary planning a
  assert.match(dashboard,/<Link className="sd-primary-link" href="\/scheduling">Open Schedule Builder/);
  for(const title of ["School Year Calendar","Sample Schedules","My Trackers","Saved Schedules"]) assert.ok(dashboard.includes('title:"'+title+'"'));
  assert.match(dashboard,/tools\.map[\s\S]*?<span className="sd-coming-soon">Coming soon<\/span>/);
- assert.match(dashboard,/title:"Time",views:"Timetable \/ Blocks"[^\n]*comingSoon:true/);
+ assert.match(dashboard,/title:"Time",views:"Timetable \/ Blocks"[^\n]*href:"\/scheduling\?style=time"/);
  assert.match(dashboard,/href:null,comingSoon:true/);
  assert.match(dashboard,/<article className="sd-style" key=\{title\}>\{content\}<span className="sd-coming-soon">Coming soon<\/span>/);
  for(const style of ["grid","checklist","loops"]) assert.ok(dashboard.includes('href:"/scheduling?style='+style+'"'));

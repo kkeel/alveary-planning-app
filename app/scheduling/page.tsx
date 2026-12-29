@@ -25,6 +25,8 @@ import WeekdayQuickAdd from "./WeekdayQuickAdd";
 import {deskBatches,placementPattern,combinedOccurrenceIds,type Batch} from "./desk-groups.mjs";
 import {orderStudents,moveStudent} from "./student-order.mjs";
 import DailyBoard, {type SchedulePeriodFilter} from "./DailyBoard";
+import TimetableBoard from "./TimetableBoard";
+import {clockMinute,clockValue,clockLabel,timetablePeriods,setTimetableStart,elapsedClock} from "./timetable.mjs";
 import DailyPrintPreview from "./DailyPrintPreview";
 import AgendaPrintPreview from "./AgendaPrintPreview";
 import {Printer,ChartNoAxesColumn} from "lucide-react";
@@ -170,15 +172,19 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   if(next==="Weekly"||next==="Daily")setLastGridView(next);
   else if(next==="Weekly Planner"||next==="Term Agenda")setLastChecklistView(next);
  }
- function chooseStyle(next:ScheduleStyle){chooseScheduleView(next==="Grid"?lastGridView:next==="Checklist"?lastChecklistView:"Loop");}
+ function chooseStyle(next:ScheduleStyle){chooseScheduleView(next==="Grid"?lastGridView:next==="Checklist"?lastChecklistView:next==="Time"?"Timetable":"Loop");}
  // A changed explicit entry URL selects its style only; ordinary navigation resumes the current view.
  useEffect(()=>{
   if(previousStyle.current===requestedStyle)return;
   previousStyle.current=requestedStyle;
   if(requestedStyle==="grid")chooseScheduleView("Weekly");
   else if(requestedStyle==="checklist")chooseScheduleView("Weekly Planner");
+  else if(requestedStyle==="time")chooseScheduleView("Timetable");
   else if(requestedStyle==="loops"){chooseScheduleView("Loop");setLoopOrientation("Student");}
  },[requestedStyle]);
+ const [clockMorning,setClockMorning]=useState(initialPreferences.clockMorning),[clockAfternoon,setClockAfternoon]=useState(initialPreferences.clockAfternoon);
+ const [timetableDay,setTimetableDay]=useState("");
+ const [timeEditor,setTimeEditor]=useState<{placementId:string;value:string;error:string}|null>(null);
  const [periodFilter,setPeriodFilter]=useState<SchedulePeriodFilter>(initialPreferences.periodFilter);
  const showMorning=periodFilter!=="Afternoon",showAfternoon=periodFilter!=="Morning";
  const [enabledDays,setEnabledDays]=useState<string[]>(draft.enabledDays);
@@ -218,7 +224,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
  const [studentOrderTarget,setStudentOrderTarget]=useState("");
  const [cardDetails,setCardDetails]=useState(initialPreferences.cardDetails);
  const [showConflicts,setShowConflicts]=useState(initialPreferences.showConflicts);
- const supportsConflicts=view==="Weekly"||view==="Daily"||view==="Term Agenda";
+ const supportsConflicts=view==="Weekly"||view==="Daily"||view==="Term Agenda"||view==="Timetable";
  const conflictsVisible=supportsConflicts&&showConflicts;
  const [crossLaneReview,setCrossLaneReview]=useState<{scope:"main"|"agenda";day:string;section:string;studentId:string}|null>(null);
  useEffect(()=>{setCrossLaneReview(null);},[view,student,showConflicts,periodFilter]);
@@ -272,8 +278,8 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
  // Only display preferences are persisted here. Draft placements and tracker completion remain separate.
  useEffect(()=>{
   if(!preferenceKey)return;
-  try{writeSchedulePreferences(window.localStorage,preferenceKey,{view,lastGridView,lastChecklistView,loopOrientation,desk,periodFilter,dailyDensity,cardDetails,showConflicts,showCompleted,checklistDayColors});}catch{/* optional browser storage */}
- },[preferenceKey,view,lastGridView,lastChecklistView,loopOrientation,desk,periodFilter,dailyDensity,cardDetails,showConflicts,showCompleted,checklistDayColors]);
+  try{writeSchedulePreferences(window.localStorage,preferenceKey,{view,lastGridView,lastChecklistView,loopOrientation,desk,periodFilter,dailyDensity,cardDetails,showConflicts,showCompleted,checklistDayColors,clockMorning,clockAfternoon});}catch{/* optional browser storage */}
+ },[preferenceKey,view,lastGridView,lastChecklistView,loopOrientation,desk,periodFilter,dailyDensity,cardDetails,showConflicts,showCompleted,checklistDayColors,clockMorning,clockAfternoon]);
  // Persist original (including currently unassigned/held) placements, not the filtered UI.
  // Completion marks are deliberately excluded from the recurring working schedule.
  useEffect(()=>{
@@ -673,12 +679,13 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
  function weekdayCard(p:WeekdayPlacement,studentId:string,scope="main",sharedNames?:string[],layout?:{grip:ReactNode;dragProps:LayoutDragProps;nudge:(delta:number)=>void}){
   const open=editing===scope+":"+p.id,compact=scope==="agenda"||(scope==="planner"&&!!layout);
   const together=occurrenceIds(p).length>1;
-  const teacherOverlap=conflictsVisible&&["daily","quick-day","quick"].includes(scope)&&teacherOverlapsFor(p.day,p.section).some(o=>o.first.placementIds.includes(p.id)||o.second.placementIds.includes(p.id));
+  const teacherOverlap=conflictsVisible&&["daily","quick-day","quick","timetable"].includes(scope)&&teacherOverlapsFor(p.day,p.section).some(o=>o.first.placementIds.includes(p.id)||o.second.placementIds.includes(p.id));
   const crossLaneOverlap=conflictsVisible&&crossLaneReview?.scope===scope&&crossLaneReview.day===p.day&&crossLaneReview.section===p.section&&teacherOverlapsFor(p.day,p.section).some(o=>[...o.first.studentIds,...o.second.studentIds].includes(crossLaneReview.studentId)&&(o.first.placementIds.includes(p.id)||o.second.placementIds.includes(p.id)));
   return <article className={"sc-tile"+(compact?" sc-activity-list-row":"")+(teacherOverlap?" is-teacher-overlap":"")+(crossLaneOverlap?" is-cross-lane-overlap":"")+(dropTarget===scope+":w:"+p.id?" sc-card-target":"")} style={tint(p.key)} key={p.id} draggable={!open} tabIndex={compact&&layout?0:undefined} aria-label={compact&&layout?titleFor(p.key)+"; use up or down arrow keys to reorder":undefined} onKeyDown={compact&&layout?e=>{if(e.target===e.currentTarget)layout.dragProps.onKeyDown?.(e);}:undefined} onDragStart={layout?.dragProps.onDragStart??(e=>startDrag(e,"weekday",p.id,sharedNames?occurrenceIds(p):undefined))} onDragEnd={layout?.dragProps.onDragEnd??endDrag} onDragOver={e=>targetOver(e,scope+":w:"+p.id,canDay(studentId))} onDrop={e=>dropDay(e,p.day,p.section,studentId,p.id)}>
    {compact?<CompactLessonBody checks={scope!=="agenda"?<div className="sc-loop-checks"><input type="checkbox" aria-label={titleFor(p.key)+" complete"} checked={!!weekdayChecks[p.id]} onChange={e=>setWeekdayChecks(old=>({...old,[p.id]:e.target.checked}))}/></div>:null} duration={<button type="button" className="sc-more sc-inline-pref sc-loop-minutes" aria-label="Edit activity duration" onClick={e=>showMenu(e,"card-time:"+scope+":"+p.id)}>{duration(p.key)}m</button>} title={titleFor(p.key)} details={compactActivityDetails(p.key,scope+":"+p.id,together)} actions={<><button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,scope+":"+p.id)}>⋯</button><button className="sc-remove" type="button" aria-label={"Remove "+titleFor(p.key)+(together?" for combined students":"")} title={together?"Remove for combined students":"Remove activity"} onClick={()=>{removeCard(p);setEditing(null);}}>×</button></>}/>:<GridLessonBody title={titleFor(p.key)} grip={layout?.grip??<span className="sc-grip" title={sharedNames?"Drag to move together":"Drag to move"} aria-hidden="true">⠿</span>} actions={<><button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,scope+":"+p.id)}>⋯</button><button className="sc-remove" type="button" aria-label={"Remove "+titleFor(p.key)+(together?" for combined students":"")} title={together?"Remove for combined students":"Remove activity"} onClick={()=>{removeCard(p);setEditing(null);}}>×</button></>} duration={<button type="button" className="sc-more sc-inline-pref" onClick={e=>showMenu(e,"card-time:"+scope+":"+p.id)} aria-label="Edit activity duration">{duration(p.key)} min</button>} sharedNames={sharedNames} preferences={cardPreferences(p.key,scope+":"+p.id)}/>}{editing==="card-time:"+scope+":"+p.id&&durationMenu(p.key)}
    {open&&!roster&&menu(loopMenuStage==="guidance"?guidanceChoices(p.key,()=>setLoopMenuStage("main"),true):loopMenuStage==="main"?<div className="sc-loop-action-menu sc-card-actions">
     {editStudents(p)}
+    {scope==="timetable"&&<><button type="button" onClick={()=>openTimeEditor(p)}>Start time <ChevronRight size={15}/></button><button type="button" onClick={e=>showMenu(e,"card-time:"+scope+":"+p.id)}>Duration <ChevronRight size={15}/></button><button type="button" onClick={()=>setLoopMenuStage("guidance")}>Guidance <ChevronRight size={15}/></button></>}
     {compact&&<button type="button" onClick={()=>setLoopMenuStage("guidance")}>Guidance <ChevronRight size={15}/></button>}
     <button type="button" onClick={()=>setLoopMenuStage("move")}><ArrowRightLeft size={16} aria-hidden="true"/>Move <ChevronRight size={15} aria-hidden="true"/></button>
     <button type="button" onClick={()=>{removeCard(p);setEditing(null);}}><Trash2 size={16} aria-hidden="true"/>{together?"Remove together":"Remove"}</button>
@@ -1176,6 +1183,54 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
    gapControl={g=>gapControl(g,scope)} spacingControls={(section,sid,unresolved)=>spacingControls(d,section,sid,unresolved,scope)}
   />;
  }
+ function dayClock(day:string,s=state){
+  const morning=projectGap({day,section:"Morning"},s),afternoon=projectGap({day,section:"Afternoon"},s);
+  return {morning,afternoon,...timetablePeriods(morning,afternoon,clockMorning,clockAfternoon)};
+ }
+ function openTimeEditor(p:WeekdayPlacement){
+  const timing=dayClock(p.day),period=p.section==="Morning"?timing.Morning:timing.Afternoon;
+  const node=(p.section==="Morning"?timing.morning:timing.afternoon).nodes.find(n=>n.placementIds.includes(p.id));
+  setEditing(null);if(!period||node?.start==null){setDailyMoveNotice("Resolve lesson order and missing durations before setting a clock time.");return;}
+  setTimeEditor({placementId:p.id,value:clockValue(period.start+node.start),error:""});
+ }
+ function applyTimeEditor(){
+  if(!timeEditor)return;
+  const p=state.weekday.find(p=>p.id===timeEditor.placementId),target=clockMinute(timeEditor.value);
+  if(!p||target===null)return;
+  const timing=dayClock(p.day),period=p.section==="Morning"?timing.Morning:timing.Afternoon;
+  if(!period||target<period.start){setTimeEditor({...timeEditor,error:"Choose a time at or after the start of this period."});return;}
+  const input=alignmentInput(p,practice),result=setTimetableStart(input,p.id,target-period.start,id());
+  if(result.error){setTimeEditor({...timeEditor,error:result.error});return;}
+  const updated=resolveDailyAlignment({...input,spacing:result.spacing}),elapsed=elapsedClock(updated);
+  if(elapsed===null||period.start+elapsed>1440){setTimeEditor({...timeEditor,error:"This change would extend the schedule past midnight."});return;}
+  if(p.section==="Morning"&&timing.Afternoon&&Math.max(period.start+elapsed,clockMinute(clockAfternoon)??0)+timing.Afternoon.elapsed>1440){setTimeEditor({...timeEditor,error:"This change would extend afternoon work past midnight."});return;}
+  if(result.spacing!==input.spacing)setState(s=>({...s,dailySpacing:result.spacing}));
+  setTimeEditor(null);
+ }
+ function timetableView(){
+  const day=weekdays.includes(timetableDay)?timetableDay:weekdays[0];
+  if(!day)return null;
+  const timing=dayClock(day);
+  return <section className="sc-student-week sc-timetable"><div className="sc-timetable-settings"><label>Day<select value={day} onChange={e=>{setEditing(null);setTimetableDay(e.target.value);}}>{weekdays.map(d=><option key={d}>{d}</option>)}</select></label><label>Morning starts<input type="time" value={clockMorning} onChange={e=>{if(clockMinute(e.target.value)!==null)setClockMorning(e.target.value);}}/></label><label>Afternoon starts<input type="time" value={clockAfternoon} onChange={e=>{if(clockMinute(e.target.value)!==null)setClockAfternoon(e.target.value);}}/></label></div>
+   <p className="sc-preview">Projected clock times · start-of-period settings are saved on this device. Edit a lesson’s start time to adjust open time in your schedule.</p>
+   {dailyMoveNotice&&<div role="status" className="sc-daily-layout-note">{dailyMoveNotice} <button type="button" onClick={()=>setDailyMoveNotice("")}>Dismiss</button></div>}
+   <h3 tabIndex={-1} id={"sc-day-"+day}>{day}</h3>
+   {(["Morning","Afternoon"] as const).filter(section=>periodFilter==="Both"||periodFilter===section).map(section=>{
+    const alignment=section==="Morning"?timing.morning:timing.afternoon;
+    return <div key={section}>{section==="Afternoon"&&timing.afternoonDelayed&&<p className="sc-daily-layout-note">Morning work runs past the afternoon start time. Afternoon work begins after it finishes.</p>}
+    <TimetableBoard day={day} section={section} students={shownStudents} rows={state.weekday} alignment={alignment} clock={timing[section]} review={<>{alignment.conflict&&orderReviewButton(day,section)}{teacherOverlapNotice(day,section,shownStudents.map(s=>s.id))}</>}
+     card={(p,sid,names)=>weekdayCard(p,sid,"timetable",names)} fallback={sid=>daySection(day,section,sid,"timetable")} tint={tint}
+     add={sid=><button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day,section,studentId:sid});}}>+ Add activity</button>}
+     drop={(sid,before,opening)=>dailySlot(day,section,sid,before,opening,"timetable")} gap={g=>gapControl(g,"timetable")} spacing={(sid,lane)=>spacingControls(day,section,sid,lane.unresolvedSpacing,"timetable")}/>
+    </div>;
+   })}
+  </section>;
+ }
+ function timetableEditor(){
+  if(!timeEditor)return null;
+  const p=state.weekday.find(p=>p.id===timeEditor.placementId);if(!p)return null;
+  return <div className="sc-modal-shade" onClick={()=>setTimeEditor(null)}><form role="dialog" aria-modal="true" aria-label="Set lesson start time" className="sc-gap-editor" onClick={e=>e.stopPropagation()} onSubmit={e=>{e.preventDefault();applyTimeEditor();}}><div className="sc-view-heading"><h2>Start time</h2><button type="button" aria-label="Close start time editor" onClick={()=>setTimeEditor(null)}>×</button></div><strong>{titleFor(p.key)}</strong><label>Start time<input autoFocus type="time" required value={timeEditor.value} onChange={e=>setTimeEditor({...timeEditor,value:e.target.value,error:""})}/></label><small>Adjusts open time before this lesson. Later lessons and combined students may shift.</small>{timeEditor.error&&<p role="alert">{timeEditor.error}</p>}<button type="submit">Apply</button></form></div>;
+ }
  function periodFilterControls(){return <PeriodFilterControls value={periodFilter} onChange={value=>{setEditing(null);setPeriodFilter(value);}}/>;}
  function dailyDensityControls(){return <div className="sc-tabs sc-view-switch" role="group" aria-label="Daily card sizing">{(["compact","expanded"] as const).map(v=><button key={v} type="button" aria-pressed={dailyDensity===v} aria-label={v==="compact"?"Compact":"Expanded"} onClick={()=>setDailyDensity(v)} title={v==="compact"?"Compact — alignment with minimum spacing":"Expanded — relative duration sizing throughout the day"}>{v==="compact"?<AlignJustify size={14} aria-hidden="true"/>:<ListTree size={14} aria-hidden="true"/>}<span className="sc-toolbar-detail-label">{v==="compact"?"Compact":"Expanded"}</span></button>)}</div>;}
  function dayBoard(d:string){
@@ -1511,7 +1566,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   <div ref={toolbarRef} className="sc-toolbar">
    <div className="sc-schedule-style-controls">
    <ScheduleFormatSelector scheduleStyle={scheduleStyle} chooseStyle={chooseStyle} formatMenuRef={formatMenuRef}/>
-    {scheduleStyle==="Loops"?<div className="sc-tabs sc-view-switch" role="group" aria-label="Loop organization">{(["Student","Loop"] as const).map(v=><button key={v} type="button" aria-pressed={loopOrientation===v} onClick={()=>{setEditing(null);setLoopOrientation(v);}}>{v}</button>)}</div>:<div className="sc-tabs sc-view-switch" role="group" aria-label={scheduleStyle+" view"}>{styleViews[scheduleStyle].map(option=><button key={option.value} type="button" title={option.description} aria-pressed={view===option.value} onClick={()=>chooseScheduleView(option.value)}>{option.label}</button>)}</div>}
+    {scheduleStyle==="Loops"?<div className="sc-tabs sc-view-switch" role="group" aria-label="Loop organization">{(["Student","Loop"] as const).map(v=><button key={v} type="button" aria-pressed={loopOrientation===v} onClick={()=>{setEditing(null);setLoopOrientation(v);}}>{v}</button>)}</div>:<div className="sc-tabs sc-view-switch" role="group" aria-label={scheduleStyle+" view"}>{styleViews[scheduleStyle].map(option=><button key={option.value} type="button" title={option.description} aria-pressed={view===option.value} onClick={()=>chooseScheduleView(option.value)}>{option.label}</button>)}{scheduleStyle==="Time"&&<button type="button" disabled title="Blocks — coming soon">Blocks</button>}</div>}
    </div>
    <div className="sc-view-switch"><button type="button" className="sc-desk-toggle" aria-expanded={desk} aria-controls="sc-scheduling-desk" aria-label={desk?"Hide Scheduling Desk":"Show Scheduling Desk"} title={desk?"Hide Scheduling Desk":"Show Scheduling Desk"} onClick={()=>setDesk(v=>!v)}><PanelLeft size={15} aria-hidden="true"/><span className="sc-toolbar-action-label">Scheduling Desk</span></button></div>
    {view!=="Loop"&&periodFilterControls()}
@@ -1597,6 +1652,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   </div></aside>}
   <section className="sc-workspace">
    {view==="Weekly"&&<><h2 className="sr-only">Weekly rhythm</h2>{shownStudents.map(studentWeek)}</>}
+   {view==="Timetable"&&timetableView()}
    {view==="Daily"&&<><h2 className="sr-only">Daily rhythm</h2>{dailyMoveNotice&&<div role="status" className="sc-daily-layout-note">{dailyMoveNotice} <button type="button" onClick={()=>setDailyMoveNotice("")}>Dismiss</button></div>}{weekdays.map(dayBoard)}</>}
    {view==="Weekly Planner"&&shownStudents.map(s=>plannerWeek(s))}
    {view==="Term Agenda"&&shownStudents.map(s=>plannerWeek(s,true))}
@@ -1606,7 +1662,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
    </>}
   </section></div>
   {showTotals&&<div className="sc-modal-shade" onClick={()=>setShowTotals(false)}><section role="dialog" aria-modal="true" aria-label="Time Summary" className="sc-quick-look" onClick={e=>e.stopPropagation()}><div className="sc-view-heading"><h2>Time Summary</h2><button type="button" aria-label="Close Time Summary" title="Close" onClick={()=>setShowTotals(false)}>×</button></div><p className="sc-preview">Weekday placements only · loop rotations are separate.</p>{weekTotals()}</section></div>}
-  {quickLookPanel()}{activityPicker()}{deskCustomPanel()}{customRosterPanel()}{gapEditorPanel()}{orderReviewPanel()}
+  {timetableEditor()}{quickLookPanel()}{activityPicker()}{deskCustomPanel()}{customRosterPanel()}{gapEditorPanel()}{orderReviewPanel()}
   {showPrint&&view==="Term Agenda"&&<AgendaPrintPreview days={weekdays} students={shownStudents} schedule={state} initialPeriod={periodFilter} duration={duration} titleFor={titleFor} timeLabel={timeLabel} guidanceFor={key=>cardDetails.guidance?commonGuidance(cardKeys(key)):null} combinedFor={p=>cardDetails.arrangement&&(lookup.get(p.key)?.a.arrangement==="Combined"||occurrenceIds(p).length>1)} planningFor={agendaPlanningRows} onClose={closePrint}/>}
   {showPrint&&view==="Daily"&&<DailyPrintPreview days={weekdays} students={shownStudents} rows={state.weekday} batches={[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,state))} spacing={state.dailySpacing} duration={duration} titleFor={titleFor} colorFor={k=>subjectColor(lookup.get(k)?.a.subject)} timeLabel={timeLabel} onClose={closePrint}/>}
 {confirmation&&<div className="sc-confirm-overlay" onClick={()=>setConfirmation(null)}><section role="alertdialog" aria-modal="true" aria-label={confirmation.title} className="sc-confirm-dialog" onClick={e=>e.stopPropagation()}><h3>{confirmation.title}</h3><p>{confirmation.message}</p><div><button type="button" autoFocus onClick={()=>setConfirmation(null)}>Cancel</button><button type="button" className="sc-confirm-action" onClick={()=>{confirmation.apply();setConfirmation(null);}}>{confirmation.action}</button></div></section></div>}
