@@ -408,7 +408,7 @@ test("Scheduling dashboard is the member-only Schedule entry; primary planning a
  assert.match(shell,/href: "\/scheduling\/dashboard", label: "Schedule"/);
  assert.match(shell,/memberOnlyPaths = new Set\(\[[^\n]*"\/scheduling\/dashboard"/);
  assert.match(shell,/currentPath === "\/scheduling\/dashboard" \? "\/scheduling" : currentPath/);
- assert.match(shell,/navigationPath = activePath === "\/scheduling" \? "\/scheduling\/dashboard" : activePath/);
+ assert.match(shell,/navigationPath = \(activePath === "\/scheduling" \|\| activePath === "\/scheduling\/samples"\) \? "\/scheduling\/dashboard" : activePath/);
  assert.match(shell,/const active = navigationPath === item.href/);
  assert.match(shell,/<Link href="\/scheduling\/dashboard">Schedule<\/Link>/);
  assert.match(home,/tools:\["\/scheduling\/dashboard","\/year-at-a-glance"\]/);

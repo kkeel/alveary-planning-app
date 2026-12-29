@@ -44,7 +44,7 @@ const navigation: NavItem[] = [
 // The Companion is the dedicated shortcut above ordinary page navigation.
 const companionItem: NavItem = { href: "/companion", label: "Planning Companion", icon: "planning" };
 
-const memberOnlyPaths = new Set(["/companion", "/library", "/students", "/scheduling", "/scheduling/dashboard", "/lesson-plans", "/exams", "/year-at-a-glance"]);
+const memberOnlyPaths = new Set(["/companion", "/library", "/students", "/scheduling", "/scheduling/dashboard", "/scheduling/samples", "/lesson-plans", "/exams", "/year-at-a-glance"]);
 
 const planningItems: NavItem[] = [
   { href: "/year-at-a-glance", label: "Year at a glance", icon: "year-at-a-glance" },
@@ -66,7 +66,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   // Keep existing builder links and persisted overview destinations compatible.
   // Both scheduling routes share one member-only navigation section.
   const activePath = currentPath === "/planning" ? "/" : currentPath === "/scheduling/dashboard" ? "/scheduling" : currentPath;
-  const navigationPath = activePath === "/scheduling" ? "/scheduling/dashboard" : activePath;
+  const navigationPath = (activePath === "/scheduling" || activePath === "/scheduling/samples") ? "/scheduling/dashboard" : activePath;
   const current = [...navigation, ...planningItems, companionItem].find((item) => item.href === navigationPath);
   const isTutorial = activePath.startsWith("/tutorials/");
   const overviewSection: Record<string,string> = {"/students":"getting-started","/courses":"courses","/books":"books","/library":"books","/scheduling":"schedule","/year-at-a-glance":"schedule","/lesson-plans":"lessons","/supplies":"supplies"};
@@ -211,10 +211,10 @@ function AppShellInner({ children }: { children: ReactNode }) {
             <ChevronRight size={13} aria-hidden="true" />
             <Link href="/">Planning</Link>
             <ChevronRight size={13} aria-hidden="true" />
-            {currentPath === "/scheduling" ? <>
+            {(currentPath === "/scheduling" || currentPath === "/scheduling/samples") ? <>
               <Link href="/scheduling/dashboard">Schedule</Link>
               <ChevronRight size={13} aria-hidden="true" />
-              <strong>Builder</strong>
+              <strong>{currentPath === "/scheduling/samples" ? "Sample Schedules" : "Builder"}</strong>
             </> : <strong>{currentName}</strong>}
           </div>
 

@@ -10,10 +10,10 @@ import "./dashboard.css";
 const assetsBase=process.env.NEXT_PUBLIC_BASE_PATH||"";
 
 const tools = [
-  {title:"School Year Calendar",description:"Plan your terms, school weeks, holidays and breaks.",icon:CalendarRange},
-  {title:"Sample Schedules",description:"Explore completed examples by grade and scheduling style.",icon:Files},
-  {title:"My Trackers",description:"Track completed work using your saved schedules.",icon:ListChecks},
-  {title:"Saved Schedules",description:"Revisit saved schedule versions and printable PDFs.",icon:FolderOpen},
+  {title:"School Year Calendar",description:"Plan your terms, school weeks, holidays and breaks.",icon:CalendarRange,href:null},
+  {title:"Sample Schedules",description:"Explore completed examples by grade and scheduling style.",icon:Files,href:"/scheduling/samples"},
+  {title:"My Trackers",description:"Track completed work using your saved schedules.",icon:ListChecks,href:null},
+  {title:"Saved Schedules",description:"Revisit saved schedule versions and printable PDFs.",icon:FolderOpen,href:null},
 ] as const;
 
 const styles = [
@@ -48,12 +48,12 @@ export default function SchedulingDashboard(){
     </section>
 
     <section className="sd-grid" aria-label="Scheduling tools">
-      {tools.map(({title,description,icon:Icon})=><section className="sd-tool" key={title}>
+      {tools.map(({title,description,icon:Icon,href})=>{const content=<>
         <Icon size={25} strokeWidth={1.6} aria-hidden="true" className="sd-icon"/>
         <h2>{title}</h2>
         <p>{description}</p>
-        <span className="sd-coming-soon">Coming soon</span>
-      </section>)}
+        {href?<span className="sd-tool-open">Explore schedules <ArrowRight size={16} aria-hidden="true"/></span>:<span className="sd-coming-soon">Coming soon</span>}
+      </>;return href?<Link key={title} className="sd-tool sd-style-link" href={href}>{content}</Link>:<section className="sd-tool" key={title}>{content}</section>;})}
     </section>
 
     <section className="sd-styles" aria-labelledby="sd-style-heading">
