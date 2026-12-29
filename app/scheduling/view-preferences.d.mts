@@ -1,8 +1,8 @@
-export type ScheduleView="Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda";
+export type ScheduleView="Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda"|"Timetable";
 export type ScheduleViewPreferences={
  view:ScheduleView;lastGridView:"Weekly"|"Daily";lastChecklistView:"Weekly Planner"|"Term Agenda";loopOrientation:"Student"|"Loop";
  desk:boolean;periodFilter:"Both"|"Morning"|"Afternoon";dailyDensity:"compact"|"expanded";cardDetails:{guidance:boolean;arrangement:boolean};
- showConflicts:boolean;showCompleted:boolean;checklistDayColors:Record<string,string>;
+ showConflicts:boolean;showCompleted:boolean;checklistDayColors:Record<string,string>;clockMorning:string;clockAfternoon:string;
 };
 export function normalizeSchedulePreferences(raw:unknown):ScheduleViewPreferences;
 export function scheduleEntryPreferences(style:string|null,saved:ScheduleViewPreferences):ScheduleViewPreferences;

@@ -125,21 +125,23 @@ export function checklistDayInk(color:string){
  return (bg+.05)/(dark+.05)> (light+.05)/(bg+.05)?"#262b26":"#fbfbf9";
 }
 
-export type View="Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda";
-export type ScheduleStyle="Grid"|"Checklist"|"Loops";
+export type View="Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda"|"Timetable";
+export type ScheduleStyle="Grid"|"Checklist"|"Loops"|"Time";
 export const formats:{value:ScheduleStyle;label:string;description:string}[]=[
  {value:"Grid",label:"Grid",description:"Weekly or daily schedule"},
  {value:"Checklist",label:"Checklist",description:"Weekly lists or term tracking"},
- {value:"Loops",label:"Loops",description:"Daily work and rotations"}
+ {value:"Loops",label:"Loops",description:"Daily work and rotations"},
+ {value:"Time",label:"Time",description:"Clock-based timetable"}
 ];
-export const styleForView=(view:View):ScheduleStyle=>view==="Loop"?"Loops":view==="Weekly Planner"||view==="Term Agenda"?"Checklist":"Grid";
-export const styleViews:Record<"Grid"|"Checklist",{value:View;label:string;description:string}[]>={
+export const styleForView=(view:View):ScheduleStyle=>view==="Timetable"?"Time":view==="Loop"?"Loops":view==="Weekly Planner"||view==="Term Agenda"?"Checklist":"Grid";
+export const styleViews:Record<"Grid"|"Checklist"|"Time",{value:View;label:string;description:string}[]>={
  Grid:[{value:"Weekly",label:"Weekly",description:"Week by student"},{value:"Daily",label:"Daily",description:"Students by day"}],
- Checklist:[{value:"Weekly Planner",label:"Weekly",description:"Weekly checklist"},{value:"Term Agenda",label:"Term",description:"Term agenda"}]
+ Checklist:[{value:"Weekly Planner",label:"Weekly",description:"Weekly checklist"},{value:"Term Agenda",label:"Term",description:"Term agenda"}],
+ Time:[{value:"Timetable",label:"Timetable",description:"Clock-based scheduling"}]
 };
 export function FormatIcon({value}:{value:ScheduleStyle}){
  return <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
- {value==="Grid"?<><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M9 4v16M15 4v16M3 9h18M3 14h18"/></>:value==="Checklist"?<path d="m5 12 4 4 10-10"/>:<path d="M20 7a9 9 0 1 0 1 8M20 2v5h-5"/>}
+ {value==="Grid"?<><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M9 4v16M15 4v16M3 9h18M3 14h18"/></>:value==="Checklist"?<path d="m5 12 4 4 10-10"/>:value==="Time"?<><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>:<path d="M20 7a9 9 0 1 0 1 8M20 2v5h-5"/>}
  </svg>;
 }
 
@@ -153,8 +155,8 @@ export function PeriodFilterControls({value:periodFilter,onChange}:{value:Schedu
   return <div className="sc-tabs sc-view-switch sc-period-switch" role="group" aria-label="Visible schedule periods">{(["Both","Morning","Afternoon"] as const).map(value=><button key={value} type="button" aria-pressed={periodFilter===value} aria-label={value} title={value==="Both"?"Show morning and afternoon":"Show "+value.toLowerCase()+" only"} onClick={()=>onChange(value)}>{value==="Morning"?<Sun size={14} aria-hidden="true"/>:value==="Afternoon"?<Sunset size={14} aria-hidden="true"/>:null}<span className={value==="Both"?undefined:"sc-toolbar-detail-label"}>{value}</span></button>)}</div>;
  }
 
-export function ScheduleFormatSelector({scheduleStyle,chooseStyle,formatMenuRef,allowLoops=true}:{scheduleStyle:ScheduleStyle;chooseStyle:(next:ScheduleStyle)=>void;formatMenuRef:RefObject<HTMLDetailsElement|null>;allowLoops?:boolean}){
- return <div className="sc-format-select"><details ref={formatMenuRef} className="sc-format-menu"><summary aria-label="Choose schedule style"><FormatIcon value={scheduleStyle}/><span>{formats.find(f=>f.value===scheduleStyle)?.label}</span><span className="sc-chevron" aria-hidden="true"/></summary><div className="sc-format-options">{formats.filter(f=>allowLoops||f.value!=="Loops").map(f=><button key={f.value} type="button" aria-pressed={scheduleStyle===f.value} onClick={e=>{chooseStyle(f.value);e.currentTarget.closest("details")?.removeAttribute("open");formatMenuRef.current?.querySelector("summary")?.focus();}}><FormatIcon value={f.value}/><span>{f.label}<small>{f.description}</small></span>{scheduleStyle===f.value&&<span aria-hidden="true">✓</span>}</button>)}</div></details></div>;
+export function ScheduleFormatSelector({scheduleStyle,chooseStyle,formatMenuRef,allowLoops=true,allowTime=true}:{scheduleStyle:ScheduleStyle;chooseStyle:(next:ScheduleStyle)=>void;formatMenuRef:RefObject<HTMLDetailsElement|null>;allowLoops?:boolean;allowTime?:boolean}){
+ return <div className="sc-format-select"><details ref={formatMenuRef} className="sc-format-menu"><summary aria-label="Choose schedule style"><FormatIcon value={scheduleStyle}/><span>{formats.find(f=>f.value===scheduleStyle)?.label}</span><span className="sc-chevron" aria-hidden="true"/></summary><div className="sc-format-options">{formats.filter(f=>(allowLoops||f.value!=="Loops")&&(allowTime||f.value!=="Time")).map(f=><button key={f.value} type="button" aria-pressed={scheduleStyle===f.value} onClick={e=>{chooseStyle(f.value);e.currentTarget.closest("details")?.removeAttribute("open");formatMenuRef.current?.querySelector("summary")?.focus();}}><FormatIcon value={f.value}/><span>{f.label}<small>{f.description}</small></span>{scheduleStyle===f.value&&<span aria-hidden="true">✓</span>}</button>)}</div></details></div>;
 }
 
 export function GridLessonBody({title,grip,actions,duration,sharedNames,preferences}:{title:string;grip?:ReactNode;actions?:ReactNode;duration:ReactNode;sharedNames?:string[];preferences?:ReactNode}){return <><div className="sc-tile-top">{grip}<strong>{title}</strong>{actions}</div><div className="sc-card-footer">{duration}{sharedNames&&<span className="sc-daily-shared-names" title={sharedNames.join(", ")}>· {sharedNames.join(", ")}</span>}{preferences}</div></>;}

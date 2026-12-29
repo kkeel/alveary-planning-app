@@ -1694,3 +1694,41 @@
 .sc-page .sc-toolbar[data-fit="compact"] .sc-view-switch button:has(.sc-toolbar-detail-label),
 .sc-page .sc-toolbar[data-fit="actions"] .sc-toolbar-right > button,
 .sc-page .sc-toolbar[data-fit="compact"] .sc-toolbar-right > button {min-width:32px;justify-content:center}
+
+/* Timetable: fixed clock scale, deliberately independent of Daily's adaptive tracks. */
+.sc-timetable-settings {display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:9px}
+.sc-timetable-settings label {display:grid;gap:4px;color:var(--sage);font-size:12px}
+.sc-page .sc-timetable-settings input,.sc-page .sc-timetable-settings select {min-height:34px;box-sizing:border-box}
+.sc-timetable-settings select {appearance:none;-webkit-appearance:none;padding-inline-end:30px;background-image:linear-gradient(45deg,transparent 50%,var(--sage) 50%),linear-gradient(135deg,var(--sage) 50%,transparent 50%);background-position:calc(100% - 15px) 50%,calc(100% - 11px) 50%;background-size:4px 4px;background-repeat:no-repeat}
+.sc-timetable-period {margin-bottom:24px}
+.sc-timetable-period-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;background:var(--sage-light);color:var(--sage);font-size:13px;font-weight:500;border-radius:4px}
+.sc-timetable-period-heading span:last-child {font-weight:400}
+.sc-timetable-board {min-width:0;padding:8px 0 12px}
+.sc-timetable-headers,.sc-timetable-add,.sc-timetable-fallback {display:grid;margin-inline-start:64px;gap:6px}
+.sc-timetable-headers h3 {margin:4px 0 12px;text-align:center;font-size:17px;font-weight:400}
+.sc-timetable-body {display:grid;grid-template-columns:64px minmax(0,1fr);padding-block:8px}
+.sc-timetable-rail {position:relative;color:var(--muted);font-size:10px;font-variant-numeric:tabular-nums}
+.sc-timetable-rail span {position:absolute;right:7px;transform:translateY(-50%);white-space:nowrap;background:var(--paper);padding:0 2px}
+.sc-timetable-rail span.is-hour {font-weight:600;color:var(--ink)}
+.sc-timetable-track {position:relative;display:grid;grid-template-rows:minmax(0,1fr);column-gap:6px;isolation:isolate;background:var(--surface);border:1px solid var(--line);box-sizing:content-box}
+.sc-timetable-lane {border-inline:1px solid var(--line);pointer-events:none;min-width:0}
+.sc-timetable-line {position:absolute;left:0;right:0;border-top:1px solid var(--line);pointer-events:none}
+.sc-timetable-line.is-hour {border-top-color:#a4b1a3}
+.sc-timetable-cell.sc-daily-cell {box-sizing:border-box;position:relative;margin-inline:3px;margin-bottom:0;min-height:0;overflow:hidden;padding-block:1px;z-index:1}
+.sc-timetable-cell.sc-daily-cell .sc-tile {min-height:0;overflow:hidden;justify-content:flex-start}
+.sc-timetable-cell .sc-tile-top {min-height:0;align-items:center}
+.sc-timetable-cell .sc-tile-top strong {overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sc-timetable-cell.is-short .sc-tile {padding:1px 4px}
+.sc-timetable-cell.is-short .sc-tile-top strong {white-space:nowrap;text-overflow:ellipsis;display:block}
+.sc-timetable-cell.is-tiny .sc-card-footer {display:none}
+.sc-timetable-cell.is-tiny .sc-tile-top {height:100%;align-items:center}
+.sc-timetable-cell.is-tiny .sc-grip {display:none}
+.sc-timetable-cell.is-tiny .sc-tile-top button {padding:0 2px;line-height:1}
+.sc-timetable-cell.is-tiny .sc-tile-top strong {font-size:10px}
+.sc-timetable-cell .sc-timetable-drop {position:absolute;top:0;left:0;right:0;height:4px;z-index:2}
+.sc-timetable-cell .sc-timetable-drop .sc-drop-slot {height:4px}
+.sc-page .sc-timetable-gap {box-sizing:border-box;margin:0 3px;min-height:0;overflow:hidden;border-radius:3px}
+.sc-timetable-connection {pointer-events:none;z-index:2;border-top:2px dashed var(--sc-subject,var(--sage));margin-inline:8px}
+.sc-timetable-add {padding-top:8px}
+.sc-timetable-period .sc-teacher-overlap[open]~.sc-board-scroll .sc-tile.is-teacher-overlap {outline:2px solid #735224;outline-offset:-2px}
+.sc-page .sc-timetable-period .sc-daily-layout-note {margin:8px 0}
