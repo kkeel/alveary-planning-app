@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {intentKey} from "../app/scheduling/organization.mjs";
-import {resolveFamilyBlocks,activeFamilyBlocks,blockForPlacement,assignFamilyBlock,removeFamilyBlock,moveFamilyBlockOccurrence} from "../app/scheduling/family-blocks.mjs";
+import {intentKey,addWeekday,moveWeekday} from "../app/scheduling/organization.mjs";
+import {ensureDefaultFamilyBlocks,resolveFamilyBlocks,activeFamilyBlocks,blockForPlacement,assignFamilyBlock,removeFamilyBlock,moveFamilyBlockOccurrence} from "../app/scheduling/family-blocks.mjs";
 import {emptyWorkingDraft,validWorkingDraft,draftFingerprint} from "../supabase/functions/demo-working-schedule/snapshot.mjs";
 const block=(id,options={})=>({id,title:id,color:"#596e5e",days:["Monday","Wednesday"],section:"Morning",...options});
 const row=(id,name,s,blockId,day="Monday")=>({id,key:intentKey(JSON.stringify([name,s]),"row"),day,section:"Morning",...(blockId?{blockId}:{})});
@@ -69,7 +69,7 @@ test("intentional spacing is counted once, including trailing open time",()=>{
  const rows=[row("a","math","a","core")];
  const spacing=[{id:"g",studentId:"a",day:"Monday",section:"Morning",beforePlacementId:"a",minutes:5},{id:"tail",studentId:"a",day:"Monday",section:"Morning",beforePlacementId:null,minutes:10}];
  const result=resolveFamilyBlocks(makeInput(rows,{a:20},[],spacing),[block("core")],540);
- assert.deepEqual(result.groups.map(g=>g.elapsed),[25,10]);
+ assert.deepEqual(result.groups.map(g=>g.elapsed),[35]);
  assert.equal(result.end,575);
 });
 test("unknown durations and midnight overflow never manufacture a clock range",()=>{
@@ -144,4 +144,26 @@ test("moving a third unmatched repeated lesson ahead of a paired session is reje
  const state={...emptyWorkingDraft().practice,weekday:rows,blocks:[block("core")]};
  const result=moveFamilyBlockOccurrence(state,input,"a2","core","a1");
  assert.ok(result.error);assert.equal(result.state,state);
+});
+
+test("first Blocks visit adopts the existing schedule without changing order, gaps or loops",()=>{
+ const morning=row("a","math","a"),afternoon={...row("b","art","b",null,"Wednesday"),section:"Afternoon"};
+ const state={...emptyWorkingDraft().practice,weekday:[morning,afternoon],dailySpacing:[{id:"gap",studentId:"a",day:"Monday",section:"Morning",beforePlacementId:null,minutes:10}]};
+ const next=ensureDefaultFamilyBlocks(state,["Monday","Tuesday"]);
+ assert.deepEqual(next.blocks.map(b=>[b.title,b.days,b.startGoal]),[["Morning",["Monday","Tuesday","Wednesday"],undefined],["Afternoon",["Monday","Tuesday","Wednesday"],undefined]]);
+ assert.deepEqual(next.weekday.map(p=>[p.id,p.blockId]),[["a","default-morning"],["b","default-afternoon"]]);
+ assert.equal(next.dailySpacing,state.dailySpacing);assert.equal(next.entries,state.entries);
+ assert.equal(ensureDefaultFamilyBlocks(next,["Monday"]),next);
+ const removed={...next,blocks:[]};assert.equal(ensureDefaultFamilyBlocks(removed,["Monday"]),removed);
+ assert.ok(validWorkingDraft({...emptyWorkingDraft(),practice:next}));
+});
+
+test("new weekday lessons join a simple default period but not a customized block arrangement",()=>{
+ const state=ensureDefaultFamilyBlocks(emptyWorkingDraft().practice,["Monday","Tuesday"]);
+ const added=addWeekday(state,"x",intentKey("math","a"),"Monday","Morning");
+ assert.equal(added.weekday[0].blockId,"default-morning");
+ const moved=moveWeekday(added,"x","Tuesday","Afternoon");
+ assert.equal(moved.weekday[0].blockId,"default-afternoon");
+ const customized={...state,blocks:[...state.blocks,block("extra")]};
+ assert.equal(addWeekday(customized,"x","key","Monday","Morning").weekday[0].blockId,undefined);
 });

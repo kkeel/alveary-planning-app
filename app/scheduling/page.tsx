@@ -27,7 +27,7 @@ import {orderStudents,moveStudent} from "./student-order.mjs";
 import DailyBoard, {type SchedulePeriodFilter} from "./DailyBoard";
 import TimetableBoard,{TimetableDayFrame} from "./TimetableBoard";
 import FamilyBlocksBoard from "./FamilyBlocksBoard";
-import {activeFamilyBlocks,blockForPlacement,moveFamilyBlockOccurrence,removeFamilyBlock,resolveFamilyBlocks,type FamilyBlock} from "./family-blocks.mjs";
+import {activeFamilyBlocks,blockForPlacement,ensureDefaultFamilyBlocks,moveFamilyBlockOccurrence,removeFamilyBlock,resolveFamilyBlocks,type FamilyBlock} from "./family-blocks.mjs";
 import {clockMinute,clockValue,clockLabel,timetablePeriods,setTimetableStart,elapsedClock} from "./timetable.mjs";
 import DailyPrintPreview from "./DailyPrintPreview";
 import AgendaPrintPreview from "./AgendaPrintPreview";
@@ -198,6 +198,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
  const [activeBatch,setActiveBatch]=useState("");
  const schoolDays=allDays.filter(d=>enabledDays.includes(d));
  const weekdays=schoolDays.filter(d=>!hiddenDays.includes(d));
+ useEffect(()=>{if(blocksAvailable&&view==="Blocks"&&practice.blocks===undefined&&schoolDays.length)setState(s=>ensureDefaultFamilyBlocks(s,schoolDays));},[blocksAvailable,view,practice.blocks,enabledDays]);
  const [boardLayouts,setBoardLayouts]=useState<Record<string,ColumnLayout>>(draft.boardLayouts);
  const [planningSections,setPlanningSections]=useState<PlanningSection[]>(draft.planningSections);
  const seededChecklistStudents=useRef(new Set<string>(draft.seededChecklistStudents));
@@ -1367,14 +1368,15 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   const afternoon=resolveFamilyBlocks(alignmentInput({day,section:"Afternoon"},practice),practice.blocks,morning.end===null||afternoonStart===null?null:Math.max(morning.end,afternoonStart));
   const periods=(["Morning","Afternoon"] as const).filter(section=>periodFilter==="Both"||periodFilter===section).map(section=>{
    const projected=section==="Morning"?morning:afternoon;
-   const groups=projected.groups.some(g=>!g.block)?projected.groups:[...projected.groups,{block:null,placementIds:[],alignment:resolveDailyAlignment({...alignmentInput({day,section},practice),rows:[],spacing:[]}),elapsed:0,target:null,start:null,end:null,lateBy:null,gapBefore:null}];
+   const groups=!dragging||projected.groups.some(g=>!g.block)?projected.groups:[...projected.groups,{block:null,placementIds:[],alignment:resolveDailyAlignment({...alignmentInput({day,section},practice),rows:[],spacing:[]}),elapsed:0,target:null,start:null,end:null,lateBy:null,gapBefore:null}];
    return {section,groups,issue:projected.issues.length>0};
   });
-  return <section className="sc-student-week sc-blocks"><h3 id={"sc-day-"+day}><label className="sc-block-day-label"><span className="sr-only">Schedule day</span><select value={day} aria-label="Schedule day" onChange={e=>{setTimetableDay(e.target.value);setEditing(null);setDailyMoveNotice("");}}>{weekdays.map(d=><option key={d}>{d}</option>)}</select></label></h3>
+  return <section className="sc-student-week sc-blocks"><h3 tabIndex={-1} id={"sc-day-"+day}><button type="button" className="sc-timetable-day-trigger" aria-label={"Schedule day: "+day} aria-expanded={editing==="timetable-day"} onClick={e=>showMenu(e,"timetable-day")}>{day}<ChevronDown size={17} aria-hidden="true"/></button></h3>
+   {editing==="timetable-day"&&menu(<div className="sc-inline-menu sc-timetable-day-menu" aria-label="Choose schedule day">{weekdays.map(d=><button key={d} type="button" aria-pressed={d===day} onClick={()=>{setTimetableDay(d);setEditing(null);setDailyMoveNotice("");requestAnimationFrame(()=>timetableMenuAnchor.current?.focus({preventScroll:true}));}}>{d}</button>)}</div>)}
    <FamilyBlocksBoard key={day} day={day} days={[...new Set([...schoolDays,...(practice.blocks??[]).flatMap(b=>b.days)])].sort((a,b)=>allDays.indexOf(a)-allDays.indexOf(b))} students={shownStudents} allStudents={orderedStudents} rows={state.weekday} periods={periods} duration={duration} timeLabel={timeLabel} tint={tint}
     card={(p,sid,names)=>weekdayCard(p,sid,"blocks",names)}
     drop={(section,sid,bid,before)=>slot("blocks:"+day+":"+section+":"+(bid??"unassigned")+":"+sid+":"+(before??"end"),canBlock(day,section,sid),e=>dropBlock(e,day,section,sid,bid,before))}
-    add={(section,sid,bid)=>{setPickerSearch("");setPickerNotice("");setPicker({day,section,studentId:sid,blockId:bid});}}
+    add={(section,sid,bid,chooseStudent)=>{setPickerSearch("");setPickerNotice("");setPicker({day,section,studentId:sid,blockId:bid,chooseStudent});}}
     save={saveFamilyBlock} remove={deleteFamilyBlock} notice={dailyMoveNotice} dismiss={()=>setDailyMoveNotice("")}/>
   </section>;
  }
@@ -1382,6 +1384,8 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   const day=weekdays.includes(timetableDay)?timetableDay:weekdays[0];
   if(!day)return null;
   const timing=dayClock(day);
+  const periodBlock=(section:string)=>{const blocks=activeFamilyBlocks(practice.blocks,day,section);return blocks.length===1&&state.weekday.filter(p=>p.day===day&&p.section===section).every(p=>p.blockId===blocks[0].id)?blocks[0]:null;};
+  const needsBlockTiming=(["Morning","Afternoon"] as const).some(section=>{const blocks=activeFamilyBlocks(practice.blocks,day,section);return blocks.length>0&&(!periodBlock(section)||blocks.some(b=>b.startGoal));});
   const closeTimetableMenu=()=>{setEditing(null);requestAnimationFrame(()=>timetableMenuAnchor.current?.focus({preventScroll:true}));};
   const openPicker=(section:string,studentId:string,chooseStudent=false,startMinute?:number)=>{
    if(!studentId)return;setEditing(null);setPickerSearch("");setPickerNotice("");setPicker({day,section,studentId,chooseStudent,startMinute});
@@ -1390,11 +1394,11 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
    <h3 tabIndex={-1} id={"sc-day-"+day}><button type="button" className="sc-timetable-day-trigger" aria-label={"Schedule day: "+day} aria-expanded={editing==="timetable-day"} onClick={e=>showMenu(e,"timetable-day")}>{day}<ChevronDown size={17} aria-hidden="true"/></button></h3>
    {editing==="timetable-day"&&menu(<div className="sc-inline-menu sc-timetable-day-menu" aria-label="Choose schedule day">{weekdays.map(d=><button key={d} type="button" aria-pressed={d===day} onClick={()=>{setTimetableDay(d);closeTimetableMenu();}}>{d}</button>)}</div>)}
    {dailyMoveNotice&&<div role="status" className="sc-daily-layout-note">{dailyMoveNotice} <button type="button" onClick={()=>setDailyMoveNotice("")}>Dismiss</button></div>}
-   {activeFamilyBlocks(practice.blocks,day,"Morning").length+activeFamilyBlocks(practice.blocks,day,"Afternoon").length>0&&<p className="sc-daily-layout-note">Block start targets are currently shown in Blocks. This timetable still uses the existing lesson timing and open time.</p>}
+   {needsBlockTiming&&<p className="sc-daily-layout-note">Additional blocks and start targets are not yet reflected in the timetable. Lesson timing and open time are unchanged.</p>}
    <TimetableDayFrame students={shownStudents}>
    {(["Morning","Afternoon"] as const).filter(section=>periodFilter==="Both"||periodFilter===section).map(section=>{
     const alignment=section==="Morning"?timing.morning:timing.afternoon;
-    return <TimetableBoard key={section} day={day} section={section} students={shownStudents} rows={state.weekday} alignment={alignment} clock={timing[section]}
+    return <TimetableBoard key={section} label={periodBlock(section)?.title} day={day} section={section} students={shownStudents} rows={state.weekday} alignment={alignment} clock={timing[section]}
      startGoal={section==="Morning"?clockMorning:clockAfternoon} onStartChange={section==="Morning"?setClockMorning:setClockAfternoon}
      onAdd={()=>openPicker(section,shownStudents[0]?.id??"",true)} onAddAt={(sid,minute)=>openPicker(section,sid,false,minute)} dragging={dragging||gapDragging} clockDropInfo={clockDropInfo} onClockDrop={(e,sid,minute)=>dropAtClock(e,day,section,sid,minute)}
      review={<>{section==="Afternoon"&&timing.afternoonDelayed&&<p className="sc-daily-layout-note">Morning work runs past the afternoon start time. Afternoon work begins after it finishes.</p>}{alignment.conflict&&orderReviewButton(day,section)}{teacherOverlapNotice(day,section,shownStudents.map(s=>s.id))}</>}

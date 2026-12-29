@@ -3,6 +3,7 @@ import type {DailyAlignment,resolveDailyAlignment} from "./daily-alignment.mjs";
 import type {DailySpacing} from "./daily-spacing.mjs";
 export type FamilyBlock={id:string;title:string;color:string;days:string[];section:"Morning"|"Afternoon";startGoal?:string};
 type Input=Parameters<typeof resolveDailyAlignment>[0];
+export function ensureDefaultFamilyBlocks(state:ScheduleState,days:string[]):ScheduleState;
 export function activeFamilyBlocks(blocks:FamilyBlock[]|undefined,day:string,section:string):FamilyBlock[];
 export function blockForPlacement(blocks:FamilyBlock[]|undefined,placement:WeekdayPlacement):FamilyBlock|null;
 export function removeFamilyBlock(state:ScheduleState,blockId:string):ScheduleState;

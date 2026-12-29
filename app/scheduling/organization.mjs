@@ -7,15 +7,25 @@ export const intentKey=(activity,source)=>JSON.stringify([activity,source]);
 export function changeIntent(state,key,patch){
  return {...state,intentions:{...state.intentions,[key]:{...state.intentions[key],...patch}}};
 }
+// A simple untouched default period is the natural destination for new
+// lessons added through the other scheduling views. Once a family has more
+// than one block or unassigned work, leave the choice to them.
+function defaultBlockForDay(state,day,section){
+ const active=(state.blocks??[]).filter(b=>b.section===section&&b.days.includes(day));
+ const block=active.length===1&&active[0].id===(section==="Morning"?"default-morning":"default-afternoon")?active[0]:null;
+ return block&&state.weekday.every(p=>p.day!==day||p.section!==section||p.blockId===block.id)?block.id:null;
+}
 export function addWeekday(state,id,key,day,section){
  if(!allDays.includes(day)||!sections.includes(section)||state.weekday.some(p=>p.id===id))return state;
- return {...state,weekday:[...state.weekday,{id,key,day,section}]};
+ const blockId=defaultBlockForDay(state,day,section);
+ return {...state,weekday:[...state.weekday,{id,key,day,section,...(blockId?{blockId}:{})}]};
 }
 export function moveWeekday(state,id,day,section){
  if(!allDays.includes(day)||!sections.includes(section))return state;
  const p=state.weekday.find(p=>p.id===id);
  if(!p||p.day===day&&p.section===section)return state;
- return {...state,weekday:[...state.weekday.filter(p=>p.id!==id),{...p,day,section}]};
+ const blockId=defaultBlockForDay(state,day,section);
+ return {...state,weekday:[...state.weekday.filter(p=>p.id!==id),{...p,day,section,...(blockId?{blockId}:{})}]};
 }
 export function removeWeekday(state,id){return {...state,weekday:state.weekday.filter(p=>p.id!==id)};}
 export function reorderWeekday(state,id,delta){

@@ -3,6 +3,17 @@ import {clockMinute,elapsedClock} from "./timetable.mjs";
 
 // The ordered definitions belong to the whole family. A weekday placement
 // references exactly one definition; no separate lesson or loop is created.
+// Only initialize legacy/unconfigured schedules. An explicitly empty array means
+// the family removed its blocks; opening the view must not recreate them.
+export function ensureDefaultFamilyBlocks(state,days){
+ if(state.blocks!==undefined||!days.length)return state;
+ const selected=[...new Set([...days,...state.weekday.map(p=>p.day)])];
+ const blocks=[
+  {id:"default-morning",title:"Morning",color:"#596e5e",days:selected,section:"Morning"},
+  {id:"default-afternoon",title:"Afternoon",color:"#596e5e",days:selected,section:"Afternoon"}
+ ];
+ return {...state,blocks,weekday:state.weekday.map(p=>p.blockId? p:{...p,blockId:p.section==="Morning"?blocks[0].id:blocks[1].id})};
+}
 export function activeFamilyBlocks(blocks,day,section){
  return (blocks??[]).filter(b=>b.section===section&&b.days.includes(day));
 }
@@ -64,16 +75,17 @@ export function resolveFamilyBlocks(input,blocks,periodStart){
  const scopedIds=new Set(full.nodes.flatMap(n=>n.placementIds));
  const scoped=input.rows.filter(p=>scopedIds.has(p.id));
  const activeSpacing=full.lanes.flatMap(l=>l.intentionalGaps);
- // End-of-period openings belong to the unassigned tail, not every block.
+ // End-of-period openings belong to the final occupied group, not every block.
  const tail=activeSpacing.filter(g=>g.beforePlacementId===null);
+ const tailIndex=scoped.some(p=>rankOf(p.id)===active.length)||!active.length?active.length:active.length-1;
  const groups=[...active,null].map((block,index)=>{
   const rows=scoped.filter(p=>rankOf(p.id)===index);
   return {block,rows,index};
- }).filter(g=>g.block||g.rows.length||tail.length||!active.length);
+ }).filter(g=>g.block||g.rows.length||(g.index===tailIndex&&tail.length)||!active.length);
  let cursor=Number.isInteger(periodStart)&&periodStart>=0&&periodStart<1440?periodStart:null;
  const output=groups.map(({block,rows,index})=>{
   const placementIds=rows.map(p=>p.id),ids=new Set(placementIds);
-  const spacing=activeSpacing.filter(g=>g.beforePlacementId===null?index===active.length:ids.has(g.beforePlacementId));
+  const spacing=activeSpacing.filter(g=>g.beforePlacementId===null?index===tailIndex:ids.has(g.beforePlacementId));
   const alignment=issues.length?null:resolveDailyAlignment({...input,rows,spacing});
   // Verify grouping did not create a new ordinal partnership.
   const exact=alignment&&alignment.nodes.every(n=>fullNodeIds.has(n.id));

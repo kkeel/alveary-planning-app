@@ -93,7 +93,7 @@ test("day menu uses regular-size options and period start controls save directly
  assert.match(board,/<PeriodStartField rail section=\{section\} goal=\{startGoal\} actual=\{clock.start\} onChange=\{onStartChange\}/);
  assert.equal((board.match(/onChange=\{onStartChange\}/g)||[]).length,2);
  assert.match(board,/ticks\.filter\(t=>t-clock\.start>=5\)/);
- assert.match(board,/if\(commit&&clockMinute\(value\)!==null&&value!==goal\)onChange\(value\)/);
+ assert.match(board,/if\(commit&&\(clockMinute\(value\)!==null\|\|optional&&value===""\)&&value!==goal\)onChange\(value\)/);
  assert.match(board,/onBlur=\{e=>finish\(e.currentTarget.value,true\)\}/);
  assert.match(board,/finish\(e.currentTarget.value,e.key==="Enter",true\)/);
  assert.doesNotMatch(board,/>Apply<|>Cancel<|Cancel start time edit/);
