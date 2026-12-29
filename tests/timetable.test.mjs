@@ -59,10 +59,10 @@ test("one day frame owns the student headings and horizontal scroll for both per
  assert.equal((board.match(/className="sc-timetable-headers"/g)||[]).length,1);
  assert.match(board,/headings\.current\.scrollLeft=e\.currentTarget\.scrollLeft/);
  assert.match(css,/\.sc-timetable-sticky \{position:sticky;top:calc\(var\(--sc-shell-top/);
- assert.match(builder,/<select aria-label="Schedule day"/);
+ assert.match(builder,/className="sc-timetable-day-trigger" aria-label=\{"Schedule day: "\+day\}/);
  assert.doesNotMatch(builder,/sc-timetable-settings/);
- assert.match(board,/<PeriodStart section=\{section\} clock=\{clock\} goal=\{startGoal\}/);
- assert.match(board,/onChange\(draft\);close\(\)/);
+ assert.match(board,/className="sc-timetable-start" aria-expanded=\{startEditing\}/);
+ assert.match(builder,/\(startSection==="Morning"\?setClockMorning:setClockAfternoon\)\(periodStartDraft\);closeTimetableMenu\(\)/);
  assert.doesNotMatch(board,/className="sc-timetable-add"/);
  assert.match(board,/dragging\|\|lanes\.some\(l=>l\?\.unresolvedSpacing\.length\)/);
  assert.match(builder,/picker\.chooseStudent&&shownStudents\.length>1/);
@@ -80,4 +80,20 @@ test("a new activity in an unused clock slot uses real open time, not a duplicat
  assert.equal(projected.nodes.find(n=>n.placementIds.includes("b2")).start,30);
  assert.equal(elapsedClock(projected),70);
  assert.equal(setTimetableStart(withActivity,extra.id,35,"invalid-slot").spacing.length,0);
+});
+
+test("day menu uses regular-size options and both period start controls use the shared anchored editor",()=>{
+ const builder=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
+ const board=readFileSync(new URL("../app/scheduling/TimetableBoard.tsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../app/scheduling/scheduling.css",import.meta.url),"utf8");
+ assert.match(builder,/editing==="timetable-day"&&menu\(<div className="sc-inline-menu sc-timetable-day-menu"/);
+ assert.match(css,/\.sc-timetable-day-menu>button \{[^}]*font-size:12px/);
+ assert.doesNotMatch(builder,/sc-timetable-day-select/);
+ assert.match(board,/className="sc-timetable-rail-start"[^>]*onClick=\{onStartEdit\}/);
+ assert.match(board,/className="sc-timetable-start"[^>]*onClick=\{onStartEdit\}/);
+ assert.equal((board.match(/onClick=\{onStartEdit\}/g)||[]).length,2);
+ assert.match(board,/ticks\.filter\(t=>t-clock\.start>=5\)/);
+ assert.match(builder,/onStartEdit=\{e=>openStart\(e,section\)\}/);
+ assert.match(builder,/showMenu\(e,"timetable-start:"\+section\)/);
+ assert.match(builder,/startSection&&menu\(<form className="sc-inline-menu sc-timetable-start-menu"/);
 });
