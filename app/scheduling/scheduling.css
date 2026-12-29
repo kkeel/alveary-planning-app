@@ -1751,3 +1751,7 @@
 @media (hover:none) {.sc-page .sc-timetable-free-add {opacity:.6}}
 .sc-timetable-period:has(.sc-teacher-overlap[open]) .sc-tile.is-teacher-overlap {outline:2px solid #735224;outline-offset:-2px}
 .sc-page .sc-timetable-period .sc-daily-layout-note {margin:8px 0}
+
+/* Keep large clock-grid openings readable while dragging. */
+.sc-timetable .sc-drop-slot.sc-slot-active {background:color-mix(in srgb,var(--sage) 12%,transparent);outline:1px solid var(--sage);outline-offset:-1px}
+.sc-timetable-clock-preview {position:absolute;z-index:8;pointer-events:none;background:color-mix(in srgb,var(--sage) 13%,transparent);border:1px dashed var(--sage);border-radius:4px;box-sizing:border-box;color:var(--sage);font-size:11px;padding:3px 6px;overflow:hidden}
