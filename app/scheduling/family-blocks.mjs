@@ -89,3 +89,61 @@ export function resolveFamilyBlocks(input,blocks,periodStart){
  });
  return {groups:output,issues,full,end:cursor,unresolvedSpacing:full.lanes.flatMap(l=>l.unresolvedSpacing)};
 }
+
+// Explicit block placement changes only the moved occurrence's position in
+// participating lanes; every other lesson retains its original order.
+// Compare ordinal partners before/after, so dragging recurring combined
+// lessons cannot silently swap students' sessions.
+export function moveFamilyBlockOccurrence(state,input,placementId,blockId,beforeId){
+ const fail=error=>({state,error});
+ const result=assignFamilyBlock(state,input,placementId,blockId);
+ if(result.error)return result;
+ const original=resolveDailyAlignment(input);
+ const node=original.nodes.find(n=>n.placementIds.includes(placementId));
+ if(!node)return fail("This lesson is no longer available.");
+ const moving=new Set(node.placementIds);
+ if(beforeId&&moving.has(beforeId))return {state,error:null};
+ const active=activeFamilyBlocks(state.blocks,input.day,input.section);
+ const ranks=new Map(active.map((b,i)=>[b.id,i]));
+ const rank=p=>ranks.get(p?.blockId)??active.length;
+ const destinationRank=blockId===null?active.length:ranks.get(blockId);
+ const byId=new Map(result.state.weekday.map(p=>[p.id,p]));
+ const before=beforeId?byId.get(beforeId):null;
+ if(beforeId&&(!before||before.day!==input.day||before.section!==input.section||rank(before)!==destinationRank))return fail("Choose a lesson inside the destination block.");
+ const targetNode=beforeId?original.nodes.find(n=>n.placementIds.includes(beforeId)):null;
+ const replacements=new Map();
+ for(const lane of original.lanes){
+  const moved=lane.activities.find(a=>moving.has(a.placementId));
+  if(!moved)continue;
+  const laneIds=lane.activities.map(a=>a.placementId);
+  const ordered=laneIds.filter(id=>!moving.has(id));
+  let index=ordered.findIndex(id=>rank(byId.get(id))>destinationRank);
+  if(index<0)index=ordered.length;
+  if(targetNode){
+   const sameLane=ordered.findIndex(id=>targetNode.placementIds.includes(id));
+   const relative=ordered.findIndex(id=>rank(byId.get(id))===destinationRank&&lane.activities.find(a=>a.placementId===id)?.start>=targetNode.start);
+   if(sameLane>=0)index=sameLane;else if(targetNode.start!==null&&relative>=0)index=relative;
+  }
+  ordered.splice(index,0,moved.placementId);
+  laneIds.forEach((id,i)=>replacements.set(id,byId.get(ordered[i])));
+ }
+ const weekday=result.state.weekday.map(p=>replacements.get(p.id)??p);
+ const activeIds=new Set(input.rows.map(p=>p.id));
+ const after=resolveDailyAlignment({...input,rows:weekday.filter(p=>activeIds.has(p.id))});
+ const originalIds=new Set(original.nodes.map(n=>n.id));
+ if(after.nodes.length!==original.nodes.length||after.nodes.some(n=>!originalIds.has(n.id)))return fail("This move would change which repeated lessons are combined.");
+ if(after.conflict&&!original.conflict)return fail("This move would create conflicting combined lesson orders.");
+ // Reject newly created block inversions while allowing repair of existing
+ // incompatible groupings (e.g. after a Rhythm edit).
+ const invalid=(alignment,rows)=>{
+  const byId=new Map(rows.map(p=>[p.id,p])),pairs=new Set();
+  for(const lane of alignment.lanes)for(let i=1;i<lane.activities.length;i++){
+   const a=lane.activities[i-1].placementId,b=lane.activities[i].placementId;
+   if(rank(byId.get(a))>rank(byId.get(b)))pairs.add(JSON.stringify([a,b]));
+  }
+  return pairs;
+ };
+ const previousInvalid=invalid(original,input.rows);
+ if([...invalid(after,weekday)].some(pair=>!previousInvalid.has(pair)))return fail("This move would reverse the block order. Move the other lesson first.");
+ return {state:{...result.state,weekday},error:null};
+}

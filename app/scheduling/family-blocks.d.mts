@@ -9,3 +9,5 @@ export function removeFamilyBlock(state:ScheduleState,blockId:string):ScheduleSt
 export function assignFamilyBlock(state:ScheduleState,input:Input,placementId:string,blockId:string|null):{state:ScheduleState;error:string|null};
 export type BlockGroup={block:FamilyBlock|null;placementIds:string[];alignment:DailyAlignment|null;elapsed:number|null;target:number|null;start:number|null;end:number|null;lateBy:number|null;gapBefore:number|null};
 export function resolveFamilyBlocks(input:Input,blocks:FamilyBlock[]|undefined,periodStart:number|null):{groups:BlockGroup[];issues:{kind:"split-combined"|"block-order"|"lesson-order";placementIds:string[]}[];full:DailyAlignment;end:number|null;unresolvedSpacing:DailySpacing[]};
+
+export function moveFamilyBlockOccurrence(state:ScheduleState,input:Input,placementId:string,blockId:string|null,beforeId?:string):{state:ScheduleState;error:string|null};
