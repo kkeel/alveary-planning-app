@@ -1755,3 +1755,9 @@
 /* Keep large clock-grid openings readable while dragging. */
 .sc-timetable .sc-drop-slot.sc-slot-active {background:color-mix(in srgb,var(--sage) 12%,transparent);outline:1px solid var(--sage);outline-offset:-1px}
 .sc-timetable-clock-preview {position:absolute;z-index:8;pointer-events:none;background:color-mix(in srgb,var(--sage) 13%,transparent);border:1px dashed var(--sage);border-radius:4px;box-sizing:border-box;color:var(--sage);font-size:11px;padding:3px 6px;overflow:hidden}
+
+/* Quiet openings: keep the central duration and add action stationary. */
+.sc-daily-gap .sc-gap-grip {inset:50% auto auto 5px;transform:translateY(-50%);height:16px;line-height:16px;opacity:0;transition:opacity .12s}
+.sc-daily-gap .sc-gap-split-trigger {position:absolute;left:calc(50% + 48px);opacity:0;transition:opacity .12s}
+.sc-daily-gap:hover .sc-gap-grip,.sc-daily-gap:focus-within .sc-gap-grip,.sc-daily-gap:hover .sc-gap-split-trigger,.sc-daily-gap:focus-within .sc-gap-split-trigger,.sc-daily-gap .sc-gap-split-trigger[aria-expanded="true"] {opacity:1}
+@media (hover:none) {.sc-daily-gap .sc-gap-grip,.sc-daily-gap .sc-gap-split-trigger {opacity:1}}
