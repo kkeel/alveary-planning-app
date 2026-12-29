@@ -59,10 +59,10 @@ test("one day frame owns the student headings and horizontal scroll for both per
  assert.equal((board.match(/className="sc-timetable-headers"/g)||[]).length,1);
  assert.match(board,/headings\.current\.scrollLeft=e\.currentTarget\.scrollLeft/);
  assert.match(css,/\.sc-timetable-sticky \{position:sticky;top:calc\(var\(--sc-shell-top/);
- assert.match(builder,/<select aria-label="Schedule day"/);
+ assert.match(builder,/className="sc-timetable-day-trigger" aria-label=\{"Schedule day: "\+day\}/);
  assert.doesNotMatch(builder,/sc-timetable-settings/);
- assert.match(board,/<PeriodStart section=\{section\} clock=\{clock\} goal=\{startGoal\}/);
- assert.match(board,/onChange\(draft\);close\(\)/);
+ assert.match(board,/<PeriodStartField section=\{section\} goal=\{startGoal\}/);
+ assert.match(builder,/onStartChange=\{section==="Morning"\?setClockMorning:setClockAfternoon\}/);
  assert.doesNotMatch(board,/className="sc-timetable-add"/);
  assert.match(board,/dragging\|\|lanes\.some\(l=>l\?\.unresolvedSpacing\.length\)/);
  assert.match(builder,/picker\.chooseStudent&&shownStudents\.length>1/);
@@ -80,4 +80,23 @@ test("a new activity in an unused clock slot uses real open time, not a duplicat
  assert.equal(projected.nodes.find(n=>n.placementIds.includes("b2")).start,30);
  assert.equal(elapsedClock(projected),70);
  assert.equal(setTimetableStart(withActivity,extra.id,35,"invalid-slot").spacing.length,0);
+});
+
+test("day menu uses regular-size options and period start controls save directly on completion",()=>{
+ const builder=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
+ const board=readFileSync(new URL("../app/scheduling/TimetableBoard.tsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../app/scheduling/scheduling.css",import.meta.url),"utf8");
+ assert.match(builder,/editing==="timetable-day"&&menu\(<div className="sc-inline-menu sc-timetable-day-menu"/);
+ assert.match(css,/\.sc-timetable-day-menu>button \{[^}]*font-size:12px/);
+ assert.doesNotMatch(builder,/sc-timetable-day-select/);
+ assert.match(board,/<PeriodStartField section=\{section\} goal=\{startGoal\} actual=\{clock\?\.start/);
+ assert.match(board,/<PeriodStartField rail section=\{section\} goal=\{startGoal\} actual=\{clock.start\} onChange=\{onStartChange\}/);
+ assert.equal((board.match(/onChange=\{onStartChange\}/g)||[]).length,2);
+ assert.match(board,/ticks\.filter\(t=>t-clock\.start>=5\)/);
+ assert.match(board,/if\(commit&&clockMinute\(value\)!==null&&value!==goal\)onChange\(value\)/);
+ assert.match(board,/onBlur=\{e=>finish\(e.currentTarget.value,true\)\}/);
+ assert.match(board,/finish\(e.currentTarget.value,e.key==="Enter",true\)/);
+ assert.doesNotMatch(board,/>Apply<|>Cancel<|Cancel start time edit/);
+ assert.doesNotMatch(builder,/sc-timetable-start-menu|periodStartDraft/);
+ assert.match(css,/\.sc-timetable-rail-start-input \{position:absolute/);
 });
