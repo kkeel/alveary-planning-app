@@ -25,7 +25,7 @@ import WeekdayQuickAdd from "./WeekdayQuickAdd";
 import {deskBatches,placementPattern,combinedOccurrenceIds,type Batch} from "./desk-groups.mjs";
 import {orderStudents,moveStudent} from "./student-order.mjs";
 import DailyBoard, {type SchedulePeriodFilter} from "./DailyBoard";
-import TimetableBoard from "./TimetableBoard";
+import TimetableBoard,{TimetableDayFrame} from "./TimetableBoard";
 import {clockMinute,clockValue,clockLabel,timetablePeriods,setTimetableStart,elapsedClock} from "./timetable.mjs";
 import DailyPrintPreview from "./DailyPrintPreview";
 import AgendaPrintPreview from "./AgendaPrintPreview";
@@ -253,7 +253,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
  const [deskClosed,setDeskClosed]=useState<string[]>([]);
  const [pickerChoices,setPickerChoices]=useState<Record<string,string>>({});
  const [showCompleted,setShowCompleted]=useState(initialPreferences.showCompleted);
- const [picker,setPicker]=useState<{day?:string;section?:string;loopId?:string;studentId:string;opening?:OpenSpaceSource}|null>(null);
+ const [picker,setPicker]=useState<{day?:string;section?:string;loopId?:string;studentId:string;opening?:OpenSpaceSource;chooseStudent?:boolean;startMinute?:number}|null>(null);
  const [pickerSearch,setPickerSearch]=useState("");
  const [pickerNotice,setPickerNotice]=useState("");
  const [customDraft,setCustomDraft]=useState<CustomDraft|null>(null);
@@ -758,7 +758,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
    {byAnchor.has(null)&&quickWeekOpening(byAnchor.get(null)!)}
    {laneSlot()}
    {!rows.length&&dragging&&valid&&<p className="sc-empty">Drop activity here</p>}
-   <button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day:d,section,studentId});}}>+ Add activity</button>
+   {scope!=="timetable"&&<button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day:d,section,studentId});}}>+ Add activity</button>}
   </div>;
  }
  function weekTotals(){return <div className="sc-totals-scroll"><table className="sc-totals"><caption>Time Summary · morning and afternoon per student</caption><thead><tr><th scope="col">Student</th>{weekdays.map(d=><th scope="col" key={d}>{d.slice(0,3)}</th>)}</tr></thead><tbody>{shownStudents.map(s=><tr key={s.id}><th scope="row">{s.displayName}</th>{weekdays.map(d=>{const morning=dayRows(state,d,"Morning",s.id).reduce((n,p)=>n+duration(p.key),0),afternoon=dayRows(state,d,"Afternoon",s.id).reduce((n,p)=>n+duration(p.key),0);return <td key={d}><button type="button" title="Quick look at this day" onClick={e=>{setShowTotals(false);openQuickLook(e,{day:d,studentId:s.id});}}><Search size={12} aria-hidden="true"/><span className="sc-overview-section"><small>Morning</small><strong>{timeLabel(morning)}</strong></span><span className="sc-overview-section"><small>Afternoon</small><strong>{timeLabel(afternoon)}</strong></span></button></td>;})}</tr>)}</tbody></table></div>;}
@@ -802,6 +802,23 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
    const result=insertDailyOpening(state,added,{day:picker.day,section:picker.section,beforeId:picker.opening.beforePlacementId??undefined,studentId:picker.studentId,studentIds:orderedStudents.map(s=>s.id),batches,duration:k=>definition&&definitionMembers.some(member=>intentKey(member.key,r.id)===k)?minutes:duration(k)});
    if(result.reason){setPickerNotice(result.reason);return;}
    next={...practice,weekday:[...result.state.weekday,...practice.weekday.filter(p=>!lookup.has(p.key))],dailySpacing:result.state.dailySpacing};
+  }
+  if(picker.startMinute!==undefined&&picker.day&&picker.section){
+   const timing=dayClock(picker.day),period=picker.section==="Morning"?timing.Morning:timing.Afternoon;
+   const placement=next.weekday.find(p=>p.key===key&&!practice.weekday.some(q=>q.id===p.id));
+   if(!period||!placement||picker.startMinute<period.start){setPickerNotice("That clock slot is no longer available.");return;}
+   const input=alignmentInput({day:picker.day,section:picker.section},next);
+   const newKeys=new Set(definitionMembers.map(member=>intentKey(member.key,r.id)));
+   const rows=next.weekday.filter(p=>lookup.has(p.key)||newKeys.has(p.key));
+   const batches=input.batches.filter(b=>!batch||!b.keys.some(k=>batch.keys.includes(k)));
+   if(batch)batches.push(batch);
+   const durationFor=(k:string)=>newKeys.has(k)?minutes:input.duration(k);
+   const adjusted={...input,rows,batches,duration:durationFor};
+   const result=setTimetableStart(adjusted,placement.id,picker.startMinute-period.start,id());
+   if(result.error){setPickerNotice(result.error);return;}
+   const elapsed=elapsedClock(resolveDailyAlignment({...adjusted,spacing:result.spacing}));
+   if(elapsed===null||period.start+elapsed>1440||(picker.section==="Morning"&&timing.Afternoon&&Math.max(period.start+elapsed,clockMinute(clockAfternoon)??0)+timing.Afternoon.elapsed>1440)){setPickerNotice("That activity would extend the schedule past midnight.");return;}
+   next={...next,dailySpacing:result.spacing};
   }
   setState(definition?registerCustomActivity(next,definition,definitionWeekly):next);
   const chosenMembers=batch?.members??[a];
@@ -938,7 +955,8 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   const destination=picker.loopId?(daily?"Daily work":state.loops.find(l=>l.id===picker.loopId)?.title):picker.day+" · "+picker.section;
   return <div className="sc-modal-shade sc-picker-shade" onClick={()=>setPicker(null)}><section role="dialog" aria-modal="true" aria-label="Add activity" className="sc-picker" onClick={e=>e.stopPropagation()}>
    <div className="sc-view-heading"><h2>Add to {person}</h2><button type="button" aria-label="Close activity picker" onClick={()=>setPicker(null)}>×</button></div>
-   <div className="sc-picker-destination">{!picker.loopId&&(picker.section==="Morning"?<Sun size={17} aria-hidden="true"/>:picker.section==="Afternoon"?<Sunset size={17} aria-hidden="true"/>:null)}{shared.length?<><ArrangementSymbol value="Combined" size={16}/> {orderedStudents.filter(s=>shared.includes(s.id)).map(s=>s.displayName).join(", ")}</>:destination}{picker.opening?" · Fill "+gapLabel(picker.opening)+" opening":""}</div>
+   <div className="sc-picker-destination">{!picker.loopId&&(picker.section==="Morning"?<Sun size={17} aria-hidden="true"/>:picker.section==="Afternoon"?<Sunset size={17} aria-hidden="true"/>:null)}{shared.length?<><ArrangementSymbol value="Combined" size={16}/> {orderedStudents.filter(s=>shared.includes(s.id)).map(s=>s.displayName).join(", ")}</>:destination}{picker.opening?" · Fill "+gapLabel(picker.opening)+" opening":""}{picker.startMinute!==undefined?" · "+clockLabel(picker.startMinute):""}</div>
+   {picker.chooseStudent&&shownStudents.length>1&&<label className="sc-timetable-picker-student">Student<select value={picker.studentId} onChange={e=>{setPickerNotice("");setPicker({...picker,studentId:e.target.value});}}>{shownStudents.map(s=><option key={s.id} value={s.id}>{s.displayName}</option>)}</select></label>}
    {customDraft?<form className="sc-custom-activity" onSubmit={e=>{e.preventDefault();createCustomActivity();}}>
     <label>Activity name<input autoFocus required maxLength={120} value={customDraft.title} onChange={e=>setCustomDraft({...customDraft,title:e.target.value})} placeholder="e.g. Snack break"/></label>
     <div className="sc-time-fields"><label>Times per week<input type="number" min={1} max={99} step={1} placeholder="Unlimited" value={customDraft.weekly} onChange={e=>setCustomDraft({...customDraft,weekly:e.target.value})}/></label><label>Minutes<input type="number" required min={1} max={1440} step={1} value={customDraft.minutes} onChange={e=>setCustomDraft({...customDraft,minutes:e.target.value})}/></label></div>
@@ -1214,18 +1232,23 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   const day=weekdays.includes(timetableDay)?timetableDay:weekdays[0];
   if(!day)return null;
   const timing=dayClock(day);
-  return <section className="sc-student-week sc-timetable"><div className="sc-timetable-settings"><label>Day<select value={day} onChange={e=>{setEditing(null);setTimetableDay(e.target.value);}}>{weekdays.map(d=><option key={d}>{d}</option>)}</select></label><label>Morning starts<input type="time" value={clockMorning} onChange={e=>{if(clockMinute(e.target.value)!==null)setClockMorning(e.target.value);}}/></label><label>Afternoon starts<input type="time" value={clockAfternoon} onChange={e=>{if(clockMinute(e.target.value)!==null)setClockAfternoon(e.target.value);}}/></label></div>
+  const openPicker=(section:string,studentId:string,chooseStudent=false,startMinute?:number)=>{
+   if(!studentId)return;setEditing(null);setPickerSearch("");setPickerNotice("");setPicker({day,section,studentId,chooseStudent,startMinute});
+  };
+  return <section className="sc-student-week sc-timetable">
+   <h3 tabIndex={-1} id={"sc-day-"+day}><span className="sc-timetable-day-select"><select aria-label="Schedule day" value={day} onChange={e=>{setEditing(null);setTimetableDay(e.target.value);}}>{weekdays.map(d=><option key={d}>{d}</option>)}</select><ChevronDown size={17} aria-hidden="true"/></span></h3>
    {dailyMoveNotice&&<div role="status" className="sc-daily-layout-note">{dailyMoveNotice} <button type="button" onClick={()=>setDailyMoveNotice("")}>Dismiss</button></div>}
-   <h3 tabIndex={-1} id={"sc-day-"+day}>{day}</h3>
+   <TimetableDayFrame students={shownStudents}>
    {(["Morning","Afternoon"] as const).filter(section=>periodFilter==="Both"||periodFilter===section).map(section=>{
     const alignment=section==="Morning"?timing.morning:timing.afternoon;
-    return <div key={section}>{section==="Afternoon"&&timing.afternoonDelayed&&<p className="sc-daily-layout-note">Morning work runs past the afternoon start time. Afternoon work begins after it finishes.</p>}
-    <TimetableBoard day={day} section={section} students={shownStudents} rows={state.weekday} alignment={alignment} clock={timing[section]} review={<>{alignment.conflict&&orderReviewButton(day,section)}{teacherOverlapNotice(day,section,shownStudents.map(s=>s.id))}</>}
+    return <TimetableBoard key={section} day={day} section={section} students={shownStudents} rows={state.weekday} alignment={alignment} clock={timing[section]}
+     startGoal={section==="Morning"?clockMorning:clockAfternoon} onStartChange={section==="Morning"?setClockMorning:setClockAfternoon}
+     onAdd={()=>openPicker(section,shownStudents[0]?.id??"",true)} onAddAt={(sid,minute)=>openPicker(section,sid,false,minute)} dragging={dragging||gapDragging}
+     review={<>{section==="Afternoon"&&timing.afternoonDelayed&&<p className="sc-daily-layout-note">Morning work runs past the afternoon start time. Afternoon work begins after it finishes.</p>}{alignment.conflict&&orderReviewButton(day,section)}{teacherOverlapNotice(day,section,shownStudents.map(s=>s.id))}</>}
      card={(p,sid,names)=>weekdayCard(p,sid,"timetable",names)} fallback={sid=>daySection(day,section,sid,"timetable")} tint={tint}
-     add={sid=><button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day,section,studentId:sid});}}>+ Add activity</button>}
-     drop={(sid,before,opening)=>dailySlot(day,section,sid,before,opening,"timetable")} gap={g=>gapControl(g,"timetable")} spacing={(sid,lane)=>spacingControls(day,section,sid,lane.unresolvedSpacing,"timetable")}/>
-    </div>;
+     drop={(sid,before,opening)=>dailySlot(day,section,sid,before,opening,"timetable")} gap={g=>gapControl(g,"timetable")} spacing={(sid,lane)=>spacingControls(day,section,sid,lane.unresolvedSpacing,"timetable")}/>;
    })}
+   </TimetableDayFrame>
   </section>;
  }
  function timetableEditor(){
