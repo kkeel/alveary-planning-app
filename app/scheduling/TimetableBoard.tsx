@@ -1,4 +1,4 @@
-import {useRef,useState,type CSSProperties,type ReactNode} from "react";
+import {useRef,useState,type CSSProperties,type ReactNode,type DragEvent} from "react";
 import {Clock,Plus} from "lucide-react";
 import type {DailyAlignment} from "./daily-alignment.mjs";
 import type {WeekdayPlacement} from "./organization.mjs";
@@ -6,7 +6,7 @@ import {contiguousRuns} from "./daily-layout.mjs";
 import {openSpaceBlock,type OpenSpaceSource} from "./daily-spacing.mjs";
 import {CLOCK_SCALE,clockLabel,clockMinute,type ClockPeriod} from "./timetable.mjs";
 type Student={id:string;displayName:string};
-type Props={startGoal:string;onStartChange:(value:string)=>void;onAdd:()=>void;onAddAt:(sid:string,minute:number)=>void;dragging:boolean;day:string;students:Student[];rows:WeekdayPlacement[];section:"Morning"|"Afternoon";alignment:DailyAlignment;clock:ClockPeriod|null;review:ReactNode;fallback:(sid:string)=>ReactNode;card:(p:WeekdayPlacement,sid:string,names?:string[])=>ReactNode;drop:(sid:string,before?:string,gap?:boolean)=>ReactNode;gap:(source:OpenSpaceSource)=>ReactNode;spacing:(sid:string,lane:DailyAlignment["lanes"][number])=>ReactNode;tint:(key:string)=>CSSProperties;};
+type Props={clockDropInfo:(sid:string)=>number|null;onClockDrop:(e:DragEvent,sid:string,minute:number)=>void;startGoal:string;onStartChange:(value:string)=>void;onAdd:()=>void;onAddAt:(sid:string,minute:number)=>void;dragging:boolean;day:string;students:Student[];rows:WeekdayPlacement[];section:"Morning"|"Afternoon";alignment:DailyAlignment;clock:ClockPeriod|null;review:ReactNode;fallback:(sid:string)=>ReactNode;card:(p:WeekdayPlacement,sid:string,names?:string[])=>ReactNode;drop:(sid:string,before?:string,gap?:boolean)=>ReactNode;gap:(source:OpenSpaceSource)=>ReactNode;spacing:(sid:string,lane:DailyAlignment["lanes"][number])=>ReactNode;tint:(key:string)=>CSSProperties;};
 const boardWidth=(count:number)=>"calc(64px + "+Math.max(1,count)+" * var(--sc-column-min,235px))";
 // Keep the column headings outside the horizontal overflow container so they
 // can stick under the scheduling toolbar even while the document scrolls.
@@ -37,13 +37,22 @@ function PeriodStartField({section,goal,actual,onChange,rail=false}:{section:str
    onBlur={e=>finish(e.currentTarget.value,true)}
    onKeyDown={e=>{if(e.key==="Enter"||e.key==="Escape"){e.preventDefault();e.stopPropagation();finish(e.currentTarget.value,e.key==="Enter",true);}}}/>;
 }
-export default function TimetableBoard({day,students,rows,section,alignment,clock,review,fallback,card,drop,gap,spacing,tint,startGoal,onStartChange,onAdd,onAddAt,dragging}:Props){
+export default function TimetableBoard({day,students,rows,section,alignment,clock,review,fallback,card,drop,gap,spacing,tint,startGoal,onStartChange,onAdd,onAddAt,dragging,clockDropInfo,onClockDrop}:Props){
+ const [preview,setPreview]=useState<{column:number;minute:number;length:number}|null>(null);
  const ids=students.map(s=>s.id),lanes=ids.map(id=>alignment.lanes.find(l=>l.studentId===id));
  const columns="repeat("+Math.max(1,ids.length)+",minmax(0,1fr))";
  const byId=new Map(rows.map(p=>[p.id,p]));
  const visible=alignment.nodes.filter(n=>n.studentIds.some(id=>ids.includes(id)));
  const style={gridTemplateColumns:columns};
  const height=clock?Math.min(1440-clock.start,Math.max(60,Math.ceil(clock.elapsed/10)*10)):0;
+ const clockTarget=(e:DragEvent<HTMLDivElement>)=>{
+  if(!clock||!ids.length)return null;
+  const rect=e.currentTarget.getBoundingClientRect();
+  const column=Math.max(0,Math.min(ids.length-1,Math.floor((e.clientX-rect.left)/rect.width*ids.length)));
+  const length=clockDropInfo(ids[column]);if(!length)return null;
+  const minute=Math.max(clock.start,Math.min(1439,Math.round((clock.start+(e.clientY-rect.top)/CLOCK_SCALE)/5)*5));
+  return {column,minute,length};
+ };
  const ticks=clock?Array.from({length:Math.floor((clock.start+height)/10)-Math.ceil(clock.start/10)+1},(_,i)=>Math.ceil(clock.start/10)*10+i*10):[];
  const position=(start:number,end:number,first:number,last:number):CSSProperties=>({gridColumn:(first+1)+" / "+(last+1),gridRow:1,alignSelf:"start",marginTop:start*CLOCK_SCALE,height:(end-start)*CLOCK_SCALE});
  return <section className="sc-timetable-period" aria-label={day+" "+section}>
@@ -52,7 +61,7 @@ export default function TimetableBoard({day,students,rows,section,alignment,cloc
 
  {!clock?<><p className="sc-daily-layout-note">Clock times are unavailable until lesson order, durations and the day’s time range are resolved.</p><div className="sc-timetable-fallback" style={style}>{students.map(s=><div key={s.id}>{fallback(s.id)}</div>)}</div></>:<div className="sc-timetable-body">
  <div className="sc-timetable-rail" style={{height:height*CLOCK_SCALE}}><PeriodStartField rail section={section} goal={startGoal} actual={clock.start} onChange={onStartChange}/>{ticks.filter(t=>t-clock.start>=5).map(t=><span key={t} className={t%60===0?"is-hour":undefined} style={{top:(t-clock.start)*CLOCK_SCALE}}>{clockLabel(t)}</span>)}</div>
- <div className="sc-timetable-track" style={{...style,height:height*CLOCK_SCALE}}>
+ <div className="sc-timetable-track" style={{...style,height:height*CLOCK_SCALE}} onDragOverCapture={e=>{const target=clockTarget(e);if(!target)return;e.preventDefault();e.stopPropagation();setPreview(target);}} onDragLeave={e=>{if(!(e.relatedTarget instanceof Node)||!e.currentTarget.contains(e.relatedTarget))setPreview(null);}} onDropCapture={e=>{const target=clockTarget(e);setPreview(null);if(target)onClockDrop(e,ids[target.column],target.minute);}}>\n {dragging&&preview&&<div className="sc-timetable-clock-preview" style={{left:(preview.column/ids.length*100)+"%",width:(100/ids.length)+"%",top:(preview.minute-clock.start)*CLOCK_SCALE,height:preview.length*CLOCK_SCALE}}>{clockLabel(preview.minute)} – {clockLabel(Math.min(1440,preview.minute+preview.length))}</div>}
  {ticks.map(t=><div key={t} aria-hidden="true" className={"sc-timetable-line"+(t%60===0?" is-hour":"")} style={{top:(t-clock.start)*CLOCK_SCALE}}/>)}
  {lanes.map((lane,i)=><div className="sc-timetable-lane" key={ids[i]} style={{gridColumn:i+1,gridRow:1}}/>)}
  {lanes.flatMap((lane,i)=>{
