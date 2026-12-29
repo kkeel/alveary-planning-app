@@ -1,0 +1,63 @@
+/* Read-only projection uses the scheduling board/card classes, plus scoped layout for noninteractive rows. */
+.ss-page {width:100%;min-width:0;color:var(--ink)}
+.ss-catalog-heading {display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:12px;max-width:1080px;margin-bottom:16px;}
+.ss-catalog-heading h2 {margin:0;font-size:24px;}
+.ss-catalog-heading>span,.ss-summary {color:var(--muted);font-size:13px;}
+.ss-grade-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;max-width:1080px;}
+.ss-page button.ss-grade-card {display:flex;flex-direction:column;gap:14px;text-align:left;padding:18px;border:1px solid var(--line);background:var(--surface);border-radius:5px;color:var(--ink);}
+.ss-page button.ss-grade-card:hover {border-color:var(--sage);background:color-mix(in srgb,var(--sage) 6%,var(--surface));}
+.ss-grade-card>span {display:flex;justify-content:space-between;align-items:center;font:500 16px var(--font-circular),sans-serif;}
+.ss-grade-card>span svg {color:var(--sage)}
+.ss-grade-preview {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:start;gap:4px;height:104px;overflow:hidden;}
+.ss-grade-preview>div {display:grid;gap:2px;min-width:0;}
+.ss-grade-preview i,.ss-grade-preview b {display:block;height:4px;border-radius:1px;background:var(--sage);opacity:.5;}
+.ss-grade-preview i {height:7px;opacity:1;margin-bottom:3px;}
+.ss-toolbar {display:flex;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:18px;}
+.ss-toolbar button,.ss-toolbar select {min-height:36px;display:inline-flex;align-items:center;gap:5px;font:inherit;white-space:nowrap;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 10px;background:var(--surface);}
+.ss-toggle {display:inline-flex;align-items:center;gap:2px;background:color-mix(in srgb,var(--sage) 8%,var(--paper));border:1px solid var(--line);border-radius:5px;padding:2px;}
+.ss-toolbar .ss-toggle button {min-height:30px;background:transparent;border-color:transparent;color:var(--sage);}
+.ss-toolbar .ss-toggle button[aria-pressed=true] {background:var(--surface);color:var(--sage);font-weight:600;border-color:var(--line);}
+.ss-page :is(button,select,[tabindex]):focus-visible {outline:2px solid var(--sage);outline-offset:2px;}
+.ss-sheet {background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:clamp(12px,2vw,24px);}
+.ss-summary {display:flex;flex-wrap:wrap;gap:10px 18px;margin:8px 0 20px;}
+.ss-summary span:last-child {margin-left:auto;}
+.ss-sample-note,.ss-note {white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted);}
+.ss-note {display:block;font-size:11px;font-weight:400;line-height:1.4;margin-top:3px;}
+.ss-grid {grid-template-columns:repeat(5,minmax(145px,1fr));min-width:750px;}
+.ss-grid-period {display:contents;}
+.ss-grid .sc-day-zone {min-height:45px;}
+.ss-tile {cursor:default;margin:4px 0;}
+.ss-tile .sc-card-footer {justify-content:space-between;}
+.ss-tile .sc-tile-top strong {white-space:normal;overflow-wrap:anywhere;}
+.ss-period-meta {display:flex;align-items:center;justify-content:flex-end;gap:5px;font-size:12px;color:var(--sage);margin-bottom:5px;}
+.ss-period-meta strong {font-weight:500;font-variant-numeric:tabular-nums;}
+.ss-checklist-day {display:grid;grid-template-columns:36px minmax(0,2fr) minmax(0,1fr);margin:0 0 12px;border:1px solid var(--line);border-radius:5px;overflow:hidden;}
+.ss-checklist-day.ss-single {grid-template-columns:36px minmax(0,1fr);}
+.ss-checklist-day>header {display:flex;align-items:center;justify-content:center;}
+.ss-checklist-day h3 {writing-mode:vertical-rl;transform:rotate(180deg);font:500 15px var(--font-circular),sans-serif;margin:10px 0;color:inherit;}
+.ss-list-period {min-width:0;padding:10px;}
+.ss-list-period.ss-afternoon {background:color-mix(in srgb,var(--ink) 4%,var(--surface));border-left:1px solid var(--line);}
+.ss-list-row {display:grid;grid-template-columns:3.6em minmax(0,1fr) 16px;align-items:start;gap:6px;padding:5px 0;font-size:13px;line-height:1.3;}
+.ss-list-row.ss-with-check {grid-template-columns:14px 3.6em minmax(0,1fr) 16px;}
+.ss-minutes {font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap;}
+.ss-lesson {min-width:0;overflow-wrap:anywhere;font-weight:500;}
+.ss-guidance {justify-self:center;display:flex;padding-top:2px;}
+.ss-check {display:block;width:13px;height:13px;border:1px solid var(--muted);border-radius:2px;box-sizing:border-box;margin-top:2px;}
+.ss-term-scroll {overflow-x:auto;}
+.ss-term {min-width:620px;padding-right:24px;}
+.ss-term-day {margin-bottom:30px;}
+.ss-term-heading,.ss-term-row {display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,42%);align-items:center;gap:12px;border-bottom:1px solid var(--line);}
+.ss-term-heading>div:first-child {display:flex;flex-wrap:wrap;gap:10px;align-items:end;}
+.ss-term-heading h3 {font:500 20px var(--font-circular),sans-serif;color:var(--sage);margin:0 0 5px;}
+.ss-week-groups {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-self:stretch;}
+.ss-week-group {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));}
+.ss-term-row .ss-week-group:nth-child(2) {background:color-mix(in srgb,var(--sage) 9%,var(--surface));}
+.ss-week-cell {border-left:1px solid var(--line);display:grid;place-items:center;padding:3px 0;}
+.ss-week-cell .ss-check {margin:0;}
+.ss-week-label {position:relative;height:50px;}
+.ss-week-label>span {position:absolute;left:50%;bottom:9px;transform:rotate(-50deg);transform-origin:left center;white-space:nowrap;font-size:11px;color:var(--muted);}
+.ss-week-label::after {content:"";position:absolute;left:50%;bottom:0;height:8px;border-left:1px solid var(--muted);}
+.ss-term-divider {display:flex;align-items:center;gap:8px;padding:5px 8px;margin-top:8px;background:color-mix(in srgb,var(--sage) 10%,var(--surface));color:var(--sage);font-weight:500;font-size:13px;border-radius:3px;}
+.ss-term-divider .ss-period-meta {margin:0;}
+.ss-term-row:hover {background:color-mix(in srgb,var(--sage) 5%,var(--surface));}
+@media(max-width:760px){.ss-checklist-day,.ss-checklist-day.ss-single{grid-template-columns:minmax(0,1fr)}.ss-checklist-day>header{justify-content:flex-start;padding:0 12px}.ss-checklist-day h3{writing-mode:horizontal-tb;transform:none}.ss-list-period.ss-afternoon{border-left:0;border-top:1px solid var(--line)}}
