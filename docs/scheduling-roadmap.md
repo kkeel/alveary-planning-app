@@ -591,3 +591,7 @@ The new service-role-only table is reviewed in `supabase/schema-proposals/workin
 
 ### Time-first timetable refinement
 - Unify occupied and open clock placement, preserving original starts as lower bounds and allowing downstream combined delays. Extend clock grid during drag; freeze clock rail; Enter closes card duration editor. Verify small gaps, end drops, later moves, combined cascades and horizontal scrolling before acceptance.
+
+### Timetable acceptance and next milestone
+- Member testing confirmed the time-first interaction refinements. Final sticky-header stacking cleanup pending visual verification.
+- Next: refine Block Schedules before beginning the cross-view printing milestone.
