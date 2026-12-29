@@ -1,0 +1,11 @@
+import type {ScheduleState,WeekdayPlacement} from "./organization.mjs";
+import type {DailyAlignment,resolveDailyAlignment} from "./daily-alignment.mjs";
+import type {DailySpacing} from "./daily-spacing.mjs";
+export type FamilyBlock={id:string;title:string;color:string;days:string[];section:"Morning"|"Afternoon";startGoal?:string};
+type Input=Parameters<typeof resolveDailyAlignment>[0];
+export function activeFamilyBlocks(blocks:FamilyBlock[]|undefined,day:string,section:string):FamilyBlock[];
+export function blockForPlacement(blocks:FamilyBlock[]|undefined,placement:WeekdayPlacement):FamilyBlock|null;
+export function removeFamilyBlock(state:ScheduleState,blockId:string):ScheduleState;
+export function assignFamilyBlock(state:ScheduleState,input:Input,placementId:string,blockId:string|null):{state:ScheduleState;error:string|null};
+export type BlockGroup={block:FamilyBlock|null;placementIds:string[];alignment:DailyAlignment|null;elapsed:number|null;target:number|null;start:number|null;end:number|null;lateBy:number|null;gapBefore:number|null};
+export function resolveFamilyBlocks(input:Input,blocks:FamilyBlock[]|undefined,periodStart:number|null):{groups:BlockGroup[];issues:{kind:"split-combined"|"block-order"|"lesson-order";placementIds:string[]}[];full:DailyAlignment;end:number|null;unresolvedSpacing:DailySpacing[]};

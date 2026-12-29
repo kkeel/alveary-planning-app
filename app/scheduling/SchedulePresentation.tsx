@@ -128,7 +128,7 @@ export function checklistDayInk(color:string){
 export type View="Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda"|"Timetable";
 export type ScheduleStyle="Grid"|"Checklist"|"Loops"|"Time";
 export const formats:{value:ScheduleStyle;label:string;description:string}[]=[
- {value:"Grid",label:"Grid",description:"Weekly or daily schedule"},
+ {value:"Grid",label:"Rhythm",description:"Weekly or daily flow"},
  {value:"Checklist",label:"Checklist",description:"Weekly lists or term tracking"},
  {value:"Loops",label:"Loops",description:"Daily work and rotations"},
  {value:"Time",label:"Time",description:"Clock-based timetable"}

@@ -1,8 +1,8 @@
 import type {DailySpacing} from "./daily-spacing.mjs";
 export type Intent={minutes?:number;weekly?:number;section?:string;guidance?:Guidance|null};
-export type WeekdayPlacement={id:string;key:string;day:string;section:string};
+export type WeekdayPlacement={id:string;key:string;day:string;section:string;blockId?:string};
 export type LoopEntry={id:string;key:string;loopId:string;sessionId?:string};
-export type ScheduleState={intentions:Record<string,Intent>;weekday:WeekdayPlacement[];loops:{id:string;title:string;studentId?:string;studentIds?:string[];arrangement?:"Separate"|"Combined";color?:string}[];entries:LoopEntry[];hiddenDaily?:string[];dailySpacing?:DailySpacing[];customActivities?:import('./activity-resolver.mjs').CustomActivity[]};
+export type ScheduleState={intentions:Record<string,Intent>;weekday:WeekdayPlacement[];loops:{id:string;title:string;studentId?:string;studentIds?:string[];arrangement?:"Separate"|"Combined";color?:string}[];entries:LoopEntry[];blocks?:import("./family-blocks.mjs").FamilyBlock[];hiddenDaily?:string[];dailySpacing?:DailySpacing[];customActivities?:import('./activity-resolver.mjs').CustomActivity[]};
 export const dailyWorkId:string;
 export const weekdays:string[];
 export const allDays:string[];
