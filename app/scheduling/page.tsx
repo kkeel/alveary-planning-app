@@ -607,7 +607,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   const found=lookup.get(key),guidance=commonGuidance(cardKeys(key));
   return <div className="sc-activity-details"><div className="sc-activity-guidance">{cardGuidance(key,scope,!(cardDetails.guidance&&(guidance==="Guided"||guidance==="Partly Guided")))}</div><div className="sc-activity-combined">{cardDetails.arrangement&&(found?.a.arrangement==="Combined"?(found.a.scheduleOnly?<button type="button" className="sc-more sc-inline-pref" title="Edit combined activity" aria-label="Edit combined activity" onClick={()=>openCustomRoster(key)}><ArrangementSymbol value="Combined" size={16}/></button>:<CardArrangement activity={found.a}/>):combined?<span className="sc-inline-pref sc-compact-combined" title="Combined" aria-label="Combined"><ArrangementSymbol value="Combined" size={16}/></span>:null)}</div></div>;
  }
- function durationMenu(key:string){const keys=cardKeys(key);return menu(<div className="sc-inline-menu"><label>Minutes per lesson<input type="number" min={1} max={1440} key={editing??key} defaultValue={duration(key)} onBlur={e=>{e.currentTarget.value=String(duration(key));}} onChange={e=>{const n=e.currentTarget.valueAsNumber;if(Number.isInteger(n)&&n>=1&&n<=1440)updateCardIntent(keys,{minutes:n});}}/></label><small>Applies throughout the recurring schedule{keys.length>1?" for "+keys.length+" students":""}.</small><button type="button" onClick={()=>{updateCardIntent(keys,{minutes:undefined});setEditing(null);}}>Use recommended time ({lookup.get(key)?.r.minutes??"—"}m)</button><button type="button" onClick={()=>setEditing(null)}>Done</button></div>);}
+ function durationMenu(key:string){const keys=cardKeys(key);return menu(<div className="sc-inline-menu"><label>Minutes per lesson<input type="number" min={1} max={1440} key={editing??key} defaultValue={duration(key)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();e.stopPropagation();const n=e.currentTarget.valueAsNumber;if(Number.isInteger(n)&&n>=1&&n<=1440){updateCardIntent(keys,{minutes:n});setEditing(null);}}}} onBlur={e=>{e.currentTarget.value=String(duration(key));}} onChange={e=>{const n=e.currentTarget.valueAsNumber;if(Number.isInteger(n)&&n>=1&&n<=1440)updateCardIntent(keys,{minutes:n});}}/></label><small>Applies throughout the recurring schedule{keys.length>1?" for "+keys.length+" students":""}.</small><button type="button" onClick={()=>{updateCardIntent(keys,{minutes:undefined});setEditing(null);}}>Use recommended time ({lookup.get(key)?.r.minutes??"—"}m)</button><button type="button" onClick={()=>setEditing(null)}>Done</button></div>);}
  function editStudents(card:Card){
   const source=lookup.get(card.key);
   if(!source)return null;
@@ -1252,20 +1252,11 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   const members=new Set(keys.map(studentForKey));
   const length=clockDropInfo(sid)!;
   if(target<0||minute+length>1440)return fail("Choose a time within this period.");
-  const collisions=aligned.nodes.filter(n=>!n.placementIds.some(k=>ids.includes(k))&&n.studentIds.some(k=>members.has(k))&&n.start!==null&&n.end!==null&&n.start<target+length&&n.end>target).sort((a,b)=>a.start!-b.start!);
-  if(collisions.length){
-   const hit=collisions[0];
-   const boundary=target>hit.start!+(hit.end!-hit.start!)/2?hit.end!:hit.start!;
-   const before=aligned.nodes.filter(n=>!n.placementIds.some(k=>ids.includes(k))&&n.studentIds.some(k=>members.has(k))&&n.start!==null&&n.start>=boundary).sort((a,b)=>a.start!-b.start!)[0]?.placementIds[0];
-   if(moving){moveSharedDaily(ids,day,section,before);endDrag();return;}
-   // Use the same family-relative insertion boundary for every new participant.
-   if(keys.some(k=>{const row=lookup.get(k)?.r;return !row||!available(k,row)||!studentForKey(k);}))return fail("An activity is not ready to place.");
-   let draft=state;
-   for(const key of keys){const member=studentForKey(key)!;const newId=id();const anchor=aligned.lanes.find(l=>l.studentId===member)?.activities.find(a=>a.start!==null&&a.start>=boundary)?.placementId;draft=dropWeekday(addWeekday(draft,newId,key,day,section),newId,day,section,member,anchor);}
-   if(projectGap({day,section},draft).conflict)return fail("This insertion would create conflicting combined lesson orders.");
-   setState(draft);setDailyMoveNotice("");endDrag();return;
-  }
-  const anchor=aligned.nodes.filter(n=>n.start!==null&&n.start>=target&&!n.placementIds.some(k=>ids.includes(k))).sort((a,b)=>a.start!-b.start!)[0]?.placementIds[0];
+  const relevant=aligned.nodes.filter(n=>!n.placementIds.some(k=>ids.includes(k))&&n.studentIds.some(k=>members.has(k))&&n.start!==null&&n.end!==null).sort((a,b)=>a.start!-b.start!);
+  const hit=relevant.find(n=>n.start!<=target&&n.end!>target);
+  const boundary=hit?(target>hit.start!+(hit.end!-hit.start!)/2?hit.end!:hit.start!):target;
+  const desired=hit?boundary:target;
+  const anchor=relevant.find(n=>n.start!>=boundary)?.placementIds[0];
   let next=state,placedId:string;
   if(moving){
    const result=moveDailyOccurrence(state,{ids,day,section,beforeId:anchor,studentIds:input.studentIds,batches:input.batches,duration});
@@ -1274,28 +1265,28 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   }else{
    if(keys.some(k=>{const row=lookup.get(k)?.r;return !row||!available(k,row);}))return fail("An activity has reached its placement target.");
    const added=keys.map(key=>({key,id:id()}));
-   for(const p of added){const member=studentForKey(p.key);if(!member)return fail("A participating student is missing.");next=addWeekday(next,p.id,p.key,day,section);const lane=aligned.lanes.find(l=>l.studentId===member);const before=lane?.activities.find(a=>a.start!==null&&a.start>=target)?.placementId;next=dropWeekday(next,p.id,day,section,member,before);}
+   for(const p of added){const member=studentForKey(p.key);if(!member)return fail("A participating student is missing.");next=addWeekday(next,p.id,p.key,day,section);const lane=aligned.lanes.find(l=>l.studentId===member);const before=lane?.activities.find(a=>a.start!==null&&a.start>=boundary)?.placementId;next=dropWeekday(next,p.id,day,section,member,before);}
    placedId=added.find(p=>studentForKey(p.key)===sid)!.id;
   }
-  let adjusted=alignmentInput({day,section},next);
-  const result=setTimetableStart(adjusted,placedId,target,id());
-  if(result.error)return fail(result.error);
-  next={...next,dailySpacing:result.spacing};
-  // Restore unaffected lesson starts in chronological order. Reject atomically
-  // if the shared sequence cannot represent the requested clock placement.
-  const periods=[{day,section,original:aligned}];
-  if(moving&&(moving.day!==day||moving.section!==section))periods.push({day:moving.day,section:moving.section,original:projectGap(moving,state)});
-  for(const p of periods){
-   for(const n of [...p.original.nodes].sort((a,b)=>(a.start??0)-(b.start??0))){
-    if(n.start===null||n.placementIds.some(k=>ids.includes(k)))continue;
-    adjusted=alignmentInput(p,next);
-    const restore=setTimetableStart(adjusted,n.placementIds[0],n.start,id());
-    if(restore.error)return fail("That placement would shift another lesson. Choose a different opening.");
-    next={...next,dailySpacing:restore.spacing};
-   }
+  // Rebuild destination spacing in sequence order. Original starts are lower
+  // bounds; the moved lesson takes its requested time, and downstream nodes
+  // consume available gaps before propagating delays across combined lanes.
+  const originalStarts=new Map(aligned.nodes.flatMap(n=>n.placementIds.map(pid=>[pid,n.start] as const)));
+  next={...next,dailySpacing:next.dailySpacing.filter(g=>g.day!==day||g.section!==section||g.beforePlacementId===null)};
+  const ordered=projectGap({day,section},next);
+  if(ordered.conflict)return fail("This move would create conflicting combined lesson orders.");
+  for(const n of [...ordered.nodes].sort((a,b)=>(a.start??0)-(b.start??0))){
+   const adjusted=alignmentInput({day,section},next);
+   const current=resolveDailyAlignment(adjusted).nodes.find(v=>v.placementIds.includes(n.placementIds[0]));
+   if(!current||current.start===null)return fail("Resolve lesson durations first.");
+   const wanted=n.placementIds.includes(placedId)?desired:Math.max(0,...n.placementIds.map(pid=>originalStarts.get(pid)??0));
+   const at=Math.max(current.start,wanted);
+   const result=setTimetableStart(adjusted,n.placementIds[0],at,id());
+   if(result.error)return fail(result.error);
+   next={...next,dailySpacing:result.spacing};
   }
   const final=projectGap({day,section},next);
-  if(final.nodes.find(n=>n.placementIds.includes(placedId))?.start!==target||elapsedClock(final)===null||period.start+elapsedClock(final)!>1440)return fail("That clock placement cannot be represented without shifting lessons.");
+  if(elapsedClock(final)===null||period.start+elapsedClock(final)!>1440)return fail("That placement would extend the schedule past midnight.");
   if(!dayClock(day,next).Morning||!dayClock(day,next).Afternoon)return fail("That placement would extend the schedule past midnight.");
   setState(next);setDailyMoveNotice("");endDrag();
  }
