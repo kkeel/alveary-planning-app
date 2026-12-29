@@ -32,3 +32,21 @@ test("Time entry and browser preferences are validated without draft mutation",(
  assert.match(builder,/view==="Timetable"&&timetableView/);assert.match(builder,/setTimetableStart\(input,p.id,target-period.start/);
  assert.match(sample,/allowTime=\{false\}/);assert.match(board,/CLOCK_SCALE/);assert.match(board,/contiguousRuns/);assert.match(builder,/Blocks — coming soon/);
 });
+
+test("timetable uses the inactive switch palette and keeps the selectors uncluttered",()=>{
+ const builder=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../app/scheduling/scheduling.css",import.meta.url),"utf8");
+ assert.doesNotMatch(builder,/Projected clock times · start-of-period settings/);
+ assert.match(css,/\.sc-view-switch \{[^}]*background:var\(--sc-inactive-switch-bg\)/);
+ assert.match(css,/\.sc-view-switch button \{[^}]*color:var\(--sc-inactive-switch-ink\)/);
+ assert.match(css,/\.sc-timetable-period-heading \{[^}]*background:var\(--sc-inactive-switch-bg\);color:var\(--sc-inactive-switch-ink\)/);
+});
+test("conflict review restores the standard desk and clears its mode when the last review item is resolved",()=>{
+ const builder=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
+ assert.match(builder,/const reviewOnly=reviewRequested&&reviewIds\.size>0;/);
+ assert.match(builder,/useEffect\(\(\)=>\{if\(reviewRequested&&reviewIds\.size===0\)setReviewOnly\(false\);\},\[reviewRequested,reviewIds\.size\]\);/);
+ assert.match(builder,/\{reviewIds\.size>0&&<div className="sc-review-strip"/);
+ assert.match(builder,/if\(reviewOnly&&!reviewIds\.has\(a\.identity\)\)continue;/);
+ assert.match(builder,/setReviewOnly\(!reviewOnly\)/);
+ assert.doesNotMatch(builder,/All caught up/);
+});

@@ -236,7 +236,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
  type Notice={identity:string;studentId:string;reason:string;loop:boolean;title:string};
  const [notices,setNotices]=useState<Notice[]>([]);
  const [accepted,setAccepted]=useState<Set<string>>(new Set());
- const [reviewOnly,setReviewOnly]=useState(false);
+ const [reviewRequested,setReviewOnly]=useState(false);
  const [editing,setEditing]=useState<string|null>(null);
  const [loopMenuStage,setLoopMenuStage]=useState<"students"|"main"|"move"|"remove"|"destination"|"guidance">("main");
  const [loopMoveAmount,setLoopMoveAmount]=useState<"one"|"all">("all");
@@ -434,6 +434,9 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
    reviewIds.add(identity);
   }
  }
+ // Return to the normal desk as soon as the last review item is resolved.
+ const reviewOnly=reviewRequested&&reviewIds.size>0;
+ useEffect(()=>{if(reviewRequested&&reviewIds.size===0)setReviewOnly(false);},[reviewRequested,reviewIds.size]);
  // Resolve against all students, not just those currently visible on the board.
  function cardKeys(key:string){
   const found=lookup.get(key);if(!found)return [key];
@@ -1212,7 +1215,6 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   if(!day)return null;
   const timing=dayClock(day);
   return <section className="sc-student-week sc-timetable"><div className="sc-timetable-settings"><label>Day<select value={day} onChange={e=>{setEditing(null);setTimetableDay(e.target.value);}}>{weekdays.map(d=><option key={d}>{d}</option>)}</select></label><label>Morning starts<input type="time" value={clockMorning} onChange={e=>{if(clockMinute(e.target.value)!==null)setClockMorning(e.target.value);}}/></label><label>Afternoon starts<input type="time" value={clockAfternoon} onChange={e=>{if(clockMinute(e.target.value)!==null)setClockAfternoon(e.target.value);}}/></label></div>
-   <p className="sc-preview">Projected clock times · start-of-period settings are saved on this device. Edit a lesson’s start time to adjust open time in your schedule.</p>
    {dailyMoveNotice&&<div role="status" className="sc-daily-layout-note">{dailyMoveNotice} <button type="button" onClick={()=>setDailyMoveNotice("")}>Dismiss</button></div>}
    <h3 tabIndex={-1} id={"sc-day-"+day}>{day}</h3>
    {(["Morning","Afternoon"] as const).filter(section=>periodFilter==="Both"||periodFilter===section).map(section=>{
@@ -1573,7 +1575,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
    {view==="Daily"&&dailyDensityControls()}
    {view==="Loop"&&createLoopForm()}
    {(view==="Loop"||view==="Weekly Planner"||view==="Term Agenda")&&createPlanningSection()}
-  {(reviewIds.size>0||reviewOnly)&&<div className="sc-review-strip" role="status">
+  {reviewIds.size>0&&<div className="sc-review-strip" role="status">
    <TriangleAlert size={15} aria-hidden="true"/>
    <button type="button" aria-pressed={reviewOnly} onClick={()=>{
     if(!reviewOnly){
@@ -1587,7 +1589,6 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
     }
     setReviewOnly(!reviewOnly);
    }}>{reviewOnly?"Show all activities":"Review activities ("+reviewIds.size+")"}</button>
-   {reviewOnly&&!reviewIds.size&&<span>All caught up</span>}
   </div>}
    <button type="button" className="sc-more sc-settings-trigger" aria-label="Schedule settings" title="Schedule settings" aria-expanded={editing==="settings"} onClick={e=>{setSettingsPage("menu");showMenu(e,"settings");}}><Settings size={18}/></button>
    {editing==="settings"&&menu(<div className="sc-inline-menu">{settingsPage==="menu"?<><strong>Settings</strong><button type="button" onClick={()=>setSettingsPage("days")}>Schedule Days</button><button type="button" onClick={()=>setSettingsPage("students")}>Student Order</button><button type="button" onClick={()=>setSettingsPage("cards")}>Card Details</button>{supportsConflicts&&<label className="sc-settings-option"><input type="checkbox" checked={showConflicts} onChange={e=>setShowConflicts(e.target.checked)}/><TriangleAlert size={15} aria-hidden="true"/> Show conflicts</label>}</>:<><button type="button" onClick={()=>setSettingsPage("menu")}>‹ Settings</button>{settingsPage==="students"?studentOrderSettings():settingsPage==="days"?<><strong>Schedule Days</strong><small>Hide days without changing your schedule. Disable a day to remove it from your school week.</small><div className="sc-school-days">{allDays.map(d=>{const enabled=enabledDays.includes(d),visible=enabled&&!hiddenDays.includes(d),count=state.weekday.filter(p=>p.day===d).length;return <div className="sc-school-day" key={d}><button className="sc-day-visibility" type="button" title={visible?"Hide "+d:"Show "+d} aria-label={visible?"Hide "+d:"Show "+d} disabled={!enabled||(visible&&weekdays.length===1)} onClick={()=>{setHiddenDays(v=>visible?[...v,d]:v.filter(x=>x!==d));setQuickLook(null);}}><strong>{d}</strong><span>{visible?<Eye size={15}/>:<EyeOff size={15}/>} {enabled?(visible?"Hide":"Show"):"Disabled"}</span></button><button type="button" className={enabled?"sc-disable-day":""} disabled={enabled&&schoolDays.length===1} onClick={()=>{if(!enabled){setEnabledDays(v=>[...v,d]);setHiddenDays(v=>v.filter(x=>x!==d));return;}setConfirmation({title:"Disable "+d+"?",message:count?count+" scheduled activities will return to the Scheduling Desk. Your course choices will not change.":"This day will no longer be available for scheduling.",action:"Disable "+d,apply:()=>{setState(s=>({...s,weekday:s.weekday.filter(p=>p.day!==d)}));setEnabledDays(v=>v.filter(x=>x!==d));setHiddenDays(v=>{const next=v.filter(x=>x!==d);const remaining=schoolDays.filter(x=>x!==d);return remaining.every(x=>next.includes(x))?next.filter(x=>x!==remaining[0]):next;});setQuickLook(null);}});}}>{enabled?"Disable":"Enable"}</button></div>;})}</div></>:<><strong>Card Details</strong><label className="sc-settings-option"><input type="checkbox" checked={cardDetails.guidance} onChange={e=>{const guidance=e.target.checked;setCardDetails(v=>({...v,guidance}));}}/>{guidanceGlyph("Guided")} Guidance</label><label className="sc-settings-option"><input type="checkbox" checked={cardDetails.arrangement} onChange={e=>{const arrangement=e.target.checked;setCardDetails(v=>({...v,arrangement}));}}/><ArrangementSymbol value="Combined" size={17}/> Arrangement</label></>}</>}</div>)}
