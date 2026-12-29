@@ -50,3 +50,34 @@ test("conflict review restores the standard desk and clears its mode when the la
  assert.match(builder,/setReviewOnly\(!reviewOnly\)/);
  assert.doesNotMatch(builder,/All caught up/);
 });
+
+test("one day frame owns the student headings and horizontal scroll for both periods",()=>{
+ const builder=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
+ const board=readFileSync(new URL("../app/scheduling/TimetableBoard.tsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../app/scheduling/scheduling.css",import.meta.url),"utf8");
+ assert.match(builder,/<TimetableDayFrame students=\{shownStudents\}>[\s\S]*periodFilter==="Both"\|\|periodFilter===section/);
+ assert.equal((board.match(/className="sc-timetable-headers"/g)||[]).length,1);
+ assert.match(board,/headings\.current\.scrollLeft=e\.currentTarget\.scrollLeft/);
+ assert.match(css,/\.sc-timetable-sticky \{position:sticky;top:calc\(var\(--sc-shell-top/);
+ assert.match(builder,/<select aria-label="Schedule day"/);
+ assert.doesNotMatch(builder,/sc-timetable-settings/);
+ assert.match(board,/<PeriodStart section=\{section\} clock=\{clock\} goal=\{startGoal\}/);
+ assert.match(board,/onChange\(draft\);close\(\)/);
+ assert.doesNotMatch(board,/className="sc-timetable-add"/);
+ assert.match(board,/dragging\|\|lanes\.some\(l=>l\?\.unresolvedSpacing\.length\)/);
+ assert.match(builder,/picker\.chooseStudent&&shownStudents\.length>1/);
+ assert.match(board,/onAddAt\(lane\.studentId,clock\.start\+t\)/);
+ assert.match(builder,/setTimetableStart\(adjusted,placement\.id,picker\.startMinute-period\.start/);
+});
+
+test("a new activity in an unused clock slot uses real open time, not a duplicate schedule",()=>{
+ const extra=row("b3","writing","b");
+ const withActivity={...input,rows:[...rows,extra],duration:k=>k===extra.key?10:input.duration(k)};
+ const result=setTimetableStart(withActivity,extra.id,60,"clock-slot");
+ assert.equal(result.error,null);
+ const projected=resolveDailyAlignment({...withActivity,spacing:result.spacing});
+ assert.equal(projected.nodes.find(n=>n.placementIds.includes(extra.id)).start,60);
+ assert.equal(projected.nodes.find(n=>n.placementIds.includes("b2")).start,30);
+ assert.equal(elapsedClock(projected),70);
+ assert.equal(setTimetableStart(withActivity,extra.id,35,"invalid-slot").spacing.length,0);
+});
