@@ -1,8 +1,15 @@
 /* Only read-only affordances; all schedule visuals come from scheduling.css. */
 .sc-sample-grid-period {display:contents}
-.sc-sample-page .sc-sample-back {display:inline-flex;align-items:center;gap:5px;color:var(--sage);border:1px solid var(--line);border-radius:4px;padding:7px 9px;background:var(--surface);text-decoration:none;font-size:12px;white-space:nowrap}
-.sc-sample-page .sc-sample-back:hover {background:var(--sage-light)}
-.sc-sample-meta {display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px 12px;color:var(--muted);font-size:12px;margin:12px 0}
+.sc-sample-page .sc-sample-back {text-decoration:none}
+.sc-sample-grade {position:relative;display:inline-flex;align-items:center}
+.sc-sample-page .sc-toolbar .sc-sample-grade select {appearance:none;-webkit-appearance:none;min-width:96px;padding-inline-end:30px;cursor:pointer}
+.sc-sample-grade > svg {position:absolute;inset-inline-end:9px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--ink)}
+.sc-sample-heading {flex-wrap:wrap}
+.sc-sample-heading .sc-sample-readonly {color:var(--muted);font-size:12px;font-weight:400;white-space:nowrap;margin-inline-start:auto}
+.sc-sample-page .sc-student-week:not(.sc-planner-sheet) > .sc-sample-heading {margin-bottom:12px}
+.sc-sample-page .sc-agenda-sheet > .sc-sample-heading {margin-bottom:6px}
+@container sc-agenda-sheet (min-width:620px) {.sc-sample-heading h3 {font-size:30px}}
+@container sc-agenda-sheet (min-width:790px) {.sc-sample-heading h3 {font-size:34px}}
 .sc-sample-page .sc-tile .sc-inline-pref {display:inline-flex;align-items:center;color:var(--muted);font-size:11px;padding:1px 3px;line-height:1.2;min-height:18px;box-sizing:border-box}
 .sc-sample-page .sc-card-preferences .sc-inline-pref {color:var(--sc-teaching-color)}
 .sc-sample-page .sc-activity-list-row .sc-loop-minutes {font:inherit;font-size:var(--sc-loop-body-size);color:var(--muted)}
