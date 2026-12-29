@@ -1272,7 +1272,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   // bounds; the moved lesson takes its requested time, and downstream nodes
   // consume available gaps before propagating delays across combined lanes.
   const originalStarts=new Map(aligned.nodes.flatMap(n=>n.placementIds.map(pid=>[pid,n.start] as const)));
-  next={...next,dailySpacing:next.dailySpacing.filter(g=>g.day!==day||g.section!==section||g.beforePlacementId===null)};
+  next={...next,dailySpacing:(next.dailySpacing??[]).filter(g=>g.day!==day||g.section!==section||g.beforePlacementId===null)};
   const ordered=projectGap({day,section},next);
   if(ordered.conflict)return fail("This move would create conflicting combined lesson orders.");
   for(const n of [...ordered.nodes].sort((a,b)=>(a.start??0)-(b.start??0))){
