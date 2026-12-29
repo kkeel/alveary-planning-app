@@ -1262,7 +1262,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   }else{
    if(keys.some(k=>{const row=lookup.get(k)?.r;return !row||!available(k,row);}))return fail("An activity has reached its placement target.");
    const added=keys.map(key=>({key,id:id()}));
-   for(const p of added){next=addWeekday(next,p.id,p.key,day,section);const lane=aligned.lanes.find(l=>l.studentId===studentForKey(p.key));const before=lane?.activities.find(a=>a.start!==null&&a.start>=target)?.placementId;next=dropWeekday(next,p.id,day,section,studentForKey(p.key),before);}
+   for(const p of added){const member=studentForKey(p.key);if(!member)return fail("A participating student is missing.");next=addWeekday(next,p.id,p.key,day,section);const lane=aligned.lanes.find(l=>l.studentId===member);const before=lane?.activities.find(a=>a.start!==null&&a.start>=target)?.placementId;next=dropWeekday(next,p.id,day,section,member,before);}
    placedId=added.find(p=>studentForKey(p.key)===sid)!.id;
   }
   let adjusted=alignmentInput({day,section},next);
