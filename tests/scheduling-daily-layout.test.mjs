@@ -207,10 +207,14 @@ assert.match(pageSource,/\[\.\.\.deskSubjects\]\.sort\(\(\[a\],\[b\]\)=>compareS
 assert.match(pageSource,/const compareSubjects=useMemo\(\(\)=>schedulingSubjectComparator\(catalog.courses\)/);
 assert.match(pageSource,/compareSubjects\(left\[0\]\.a\.subject,right\[0\]\.a\.subject\)/);
 const deskCreate=pageSource.slice(pageSource.indexOf("function saveDeskCustomActivity()"),pageSource.indexOf("function deskCustomPanel()"));
-assert.match(deskCreate,/setState\(s=>\(\{\.\.\.s,customActivities:\[/);
+assert.match(deskCreate,/setState\(s=>registerCustomActivity\(s,definition,weekly\)\)/);
+assert.match(pageSource,/const remaining=\(a:Activity\)=>showCompleted\|\|/);
+assert.doesNotMatch(pageSource,/a\.scheduleOnly\|\|showCompleted/);
+assert.equal((pageSource.match(/<label>Times per week<input/g)??[]).length,2);
+assert.match(pageSource,/registerCustomActivity\(next,definition,definitionWeekly\)/);
 assert.doesNotMatch(deskCreate,/addWeekday|allocateLoopInstances|addPickerActivity/);
 assert.match(deskCreate,/setDeskClosed\(v=>v.filter\(subject=>subject!=="Custom activities"\)\)/);
-assert.match(pageSource,/addPickerActivity\(activity,activity.recommendations\[0\],definition\)/);
+assert.match(pageSource,/addPickerActivity\(activity,activity.recommendations\[0\],definition,weekly\)/);
 console.log("Desk custom creation is unplaced, visible first, and separate from direct board addition");
 
 // Shared loops render one linked session in both orientations; individual

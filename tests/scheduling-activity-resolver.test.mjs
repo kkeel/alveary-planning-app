@@ -126,6 +126,30 @@ assert.equal(reviewOptions(aligned.weekday,[left,right]).groups[0].pattern.lengt
  assert.equal(deskBatches([...members,...resolveCustomActivities([{...def,id:"other-lunch"}],[student,older])],{}, {},emptySchedule()).length,2);
 }
 
+// Initial custom activity targets reuse the saved intent model and count
+// separately for each student and for weekday vs loop placements.
+{
+ const {registerCustomActivity,customActivityKey}=await import("../app/scheduling/custom-activity-management.mjs");
+ const {validWorkingDraft,emptyWorkingDraft}=await import("../supabase/functions/demo-working-schedule/snapshot.mjs");
+ const definition={id:"weekly-lunch",studentId:"s",studentIds:["s","t"],title:"Lunch",minutes:30,guidance:"Independent",section:"Morning"};
+ const a=customActivityKey(definition.id,"s"),b=customActivityKey(definition.id,"t");
+ const before=emptySchedule();
+ const draft=registerCustomActivity(before,definition,3);
+ assert.deepEqual(draft.customActivities,[definition]);
+ assert.deepEqual(draft.intentions,{[a]:{weekly:3},[b]:{weekly:3}});
+ assert.deepEqual(draft.weekday,[]);assert.deepEqual(draft.entries,[]);
+ assert.ok(validWorkingDraft({...emptyWorkingDraft(),practice:JSON.parse(JSON.stringify(draft))}));
+ const members=resolveCustomActivities([definition],[student,older]);
+ assert.equal(deskBatches(members,{}, {},draft)[0].weekly,3);
+ const first=addWeekday(draft,"first",a,"Monday","Morning");
+ const daily=allocateLoopInstances(first,"daily",a,dailyWorkId,first.intentions[a].weekly);
+ assert.equal(daily.entries.length,3);assert.equal(daily.weekday.length,1);
+ assert.equal(daily.intentions[b].weekly,3);
+ assert.deepEqual(registerCustomActivity(before,definition).intentions,{});
+ for(const invalid of [0,100,1.5,NaN])assert.throws(()=>registerCustomActivity(before,definition,invalid));
+}
+console.log("Custom initial frequency is saved per student and works with weekday/loop allocations");
+
 // Custom activity management preserves IDs, distinguishes reusable deletion
 // from card removal, and keeps unrelated choices/placements untouched.
 {
@@ -136,7 +160,7 @@ assert.equal(reviewOptions(aligned.weekday,[left,right]).groups[0].pattern.lengt
  const a=customActivityKey("lunch","s"),b=customActivityKey("lunch","t"),c=customActivityKey("lunch","u");
  const other=customActivityKey("other-lunch","s");
  const placed=(id,key,day="Monday")=>({id,key,day,section:"Morning"});
- const draft={...emptySchedule(),customActivities:[definition,{...definition,id:"other-lunch",studentIds:["s"]}],weekday:[placed("a",a),placed("b",b),placed("other",other)],entries:[{id:"loop-a",key:a,loopId:dailyWorkId},{id:"loop-b",key:b,loopId:dailyWorkId}],intentions:{[a]:{minutes:35},[b]:{minutes:35},[other]:{minutes:7}},dailySpacing:[{id:"gap",studentId:"s",day:"Monday",section:"Morning",beforePlacementId:"a",minutes:5}]};
+ const draft={...emptySchedule(),customActivities:[definition,{...definition,id:"other-lunch",studentIds:["s"]}],weekday:[placed("a",a),placed("b",b),placed("other",other)],entries:[{id:"loop-a",key:a,loopId:dailyWorkId},{id:"loop-b",key:b,loopId:dailyWorkId}],intentions:{[a]:{minutes:35,weekly:3},[b]:{minutes:35,weekly:3},[other]:{minutes:7}},dailySpacing:[{id:"gap",studentId:"s",day:"Monday",section:"Morning",beforePlacementId:"a",minutes:5}]};
  let n=0;
  const edit=(state,patch)=>editCustomActivity(state,"lunch",patch,{students,activities:resolveCustomActivities(state.customActivities,students),plan:{},choices:{},preferredKey:a,newId:()=>"new"+(++n)});
  const renamed=edit(draft,{title:" Midday meal ",studentIds:["s","t"],arrangement:"Combined"});
@@ -150,11 +174,13 @@ assert.equal(reviewOptions(aligned.weekday,[left,right]).groups[0].pattern.lengt
  const addSeparate=edit(separate.state,{title:"Lunch",studentIds:["s","t","u"],arrangement:"Separate"});
  assert.equal(addSeparate.reason,null);
  assert.equal(addSeparate.state.weekday.length,3);
+ assert.equal(addSeparate.state.intentions[c].weekly,3);
  assert.equal(resolveCustomActivities(addSeparate.state.customActivities,students).filter(x=>x.identity==="schedule-custom:lunch").length,3);
  const expanded=edit(draft,{title:"Lunch",studentIds:["s","t","u"],arrangement:"Combined"});
  assert.equal(expanded.reason,null);
  assert.ok(expanded.state.weekday.some(p=>p.key===c));
  assert.equal(expanded.state.intentions[c].minutes,35);
+ assert.equal(expanded.state.intentions[c].weekly,3);
  assert.equal(expanded.state.entries.length,2);
  const removed=edit(expanded.state,{title:"Lunch",studentIds:["t","u"],arrangement:"Combined"});
  assert.equal(removed.reason,null);

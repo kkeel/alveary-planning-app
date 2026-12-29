@@ -5,6 +5,19 @@ import {extendCombinedOccurrences} from "./daily-movement.mjs";
 import {reconcileDailySpacing} from "./daily-spacing.mjs";
 
 export const customActivityKey=(definitionId,studentId)=>intentKey(JSON.stringify(["schedule-custom:"+definitionId,studentId]),"custom");
+// Store initial frequency in the existing per-student time intention, not a new
+// schema field. Unspecified frequency remains unlimited, including legacy drafts.
+export function registerCustomActivity(state,definition,weekly){
+ const intentions={...state.intentions};
+ if(weekly!==undefined){
+  if(!Number.isInteger(weekly)||weekly<1||weekly>99)throw Error("Invalid custom activity frequency");
+  for(const studentId of new Set(definition.studentIds??[definition.studentId])){
+   const key=customActivityKey(definition.id,studentId);
+   intentions[key]={...intentions[key],weekly};
+  }
+ }
+ return {...state,intentions,customActivities:[...(state.customActivities??[]),definition]};
+}
 function belongs(key,definitionId,studentIds){
  try{
   const [activity,row]=JSON.parse(key),[identity,sid]=JSON.parse(activity);
@@ -47,10 +60,15 @@ export function editCustomActivity(state,definitionId,patch,{students,activities
  const newKeys=extra.map(s=>customActivityKey(definitionId,s));
  const wasCombined=prior.filter(s=>activeIds.includes(s)).length>1&&def.arrangement!=="Separate";
  const intentions={...draft.intentions};
+ // New separate students inherit the selected participant’s frequency; existing
+ // students keep their own edits. If all participants are replaced, use the prior roster.
+ const priorKey=sourceKey??(prior.some(s=>customActivityKey(definitionId,s)===preferredKey)?preferredKey:customActivityKey(definitionId,prior[0]));
+ const inheritedWeekly=state.intentions[priorKey]?.weekly;
+ if(inheritedWeekly!==undefined)for(const k of newKeys)intentions[k]={...intentions[k],weekly:inheritedWeekly};
  if(arrangement==="Combined"&&(!wasCombined||extra.length)){
   // Combined requires compatible timing. Preserve the chosen retained student's
   // intentions (or authored defaults) consistently; keep all placement IDs.
-  const intent=sourceKey?intentions[sourceKey]:undefined;
+  const intent=sourceKey?intentions[sourceKey]:state.intentions[priorKey];
   for(const k of keys)intentions[k]={...intent};
  }
  draft={...draft,intentions};
