@@ -1,103 +1,58 @@
 "use client";
-import {useEffect,useState,type CSSProperties} from "react";
-import {ArrowLeft,ArrowRight,Check,Grid3X3,Sun,Sunset} from "lucide-react";
+import {Suspense,useEffect,useRef,useState,type CSSProperties} from "react";
+import Link from "next/link";
+import {useRouter,useSearchParams} from "next/navigation";
+import {ArrowLeft,Sun,Sunset,ChartNoAxesColumn} from "lucide-react";
 import {usePlannerAuth} from "../../components/PlannerAuthProvider";
 import {ConnectingScreen} from "../../components/ConnectingScreen";
 import {subjectColor} from "../../courses/legacy-subject-colors.mjs";
+import {days,periods,loadSampleCatalog,sampleCatalogCached,clearSampleCatalog,type Row,type Sample} from "../sample-catalog-client";
+import {fitSchedulingToolbar,ResponsiveActivityRow,checklistDayPalette,checklistDayInk,agendaWeekGroups,guidanceGlyph,PeriodFilterControls,ScheduleFormatSelector,GridLessonBody,CompactLessonBody,styleForView,styleViews,type View} from "../SchedulePresentation";
+import {initialActivityLayout} from "../organization.mjs";
+import type {SchedulePeriodFilter} from "../DailyBoard";
 import "../scheduling.css";
-import "../dashboard/dashboard.css";
 import "./samples.css";
 
-const days=["Monday","Tuesday","Wednesday","Thursday","Friday"] as const;
-const periods=["Morning","Afternoon"] as const;
 type Day=typeof days[number];type Period=typeof periods[number];
-type Row={id:string;day:Day;period:Period;position:number;title:string;minutes:number;minutesPlus:boolean;guidance:"Guided"|"Partly Guided"|"Independent"|null;subject:string|null;note:string|null};
-type Sample={id:string;grade:number;rotation:string;notes:string|null;rows:Row[]};
-type View="grid"|"weekly"|"term";
-const colors=["#596e5e","#bdc5bf","#adb58f","#dee1d2","#babbac"];
 const time=(n:number)=>Math.floor(n/60)?Math.floor(n/60)+"h"+(n%60?" "+n%60+"m":""):n+"m";
 const total=(rows:Row[])=>rows.reduce((n,r)=>n+r.minutes,0);
 const lane=(s:Sample,d:Day,p:Period)=>s.rows.filter(r=>r.day===d&&r.period===p);
-function valid(data:unknown):data is {year:string;revision:number;samples:Sample[]} {
- if(!data||typeof data!=="object")return false;
- const v=data as {year?:unknown;revision?:unknown;samples?:Sample[]};
- return v.year==="2027-28"&&Number.isSafeInteger(v.revision)&&Array.isArray(v.samples)&&v.samples.every(s=>s&&typeof s.id==="string"&&Number.isInteger(s.grade)&&s.grade>=1&&s.grade<=12&&typeof s.rotation==="string"&&Array.isArray(s.rows)&&s.rows.length>0&&s.rows.every(r=>r&&typeof r.id==="string"&&days.includes(r.day)&&periods.includes(r.period)&&Number.isInteger(r.position)&&typeof r.title==="string"&&Number.isFinite(r.minutes)&&r.minutes>0&&typeof r.minutesPlus==="boolean"&&[null,"Guided","Partly Guided","Independent"].includes(r.guidance)));
-}
-function Guidance({row}:{row:Row}){
- if(!row.guidance)return null;
- return <span className={"sc-guidance-glyph"+(row.guidance==="Guided"?" is-guided":row.guidance==="Partly Guided"?" is-partly":"")} role="img" aria-label={row.guidance} title={row.guidance}>{row.guidance==="Guided"?"T":""}</span>;
-}
-function Meta({rows,period}:{rows:Row[];period:Period}){
- const Icon=period==="Morning"?Sun:Sunset;
- return <div className="ss-period-meta"><Icon size={14} aria-hidden="true"/><span className="sr-only">{period}: </span><strong>{time(total(rows))}</strong></div>;
-}
-function Note({row}:{row:Row}){return row.note?<small className="ss-note">{row.note}</small>:null;}
-function Tile({row}:{row:Row}){
- return <article className="sc-tile ss-tile" style={{"--sc-subject":row.subject?subjectColor(row.subject):"#596e5e"} as CSSProperties}>
-  <div className="sc-tile-top"><strong>{row.title}</strong></div><div className="sc-card-footer"><span>{row.minutes}m{row.minutesPlus?"+":""}</span><Guidance row={row}/></div><Note row={row}/>
- </article>;
-}
-function ListRow({row,check=false}:{row:Row;check?:boolean}){
- return <div className={"ss-list-row"+(check?" ss-with-check":"")}>{check&&<span className="ss-check" aria-hidden="true"/>}<span className="ss-minutes">{row.minutes}m{row.minutesPlus?"+":""}</span><span className="ss-lesson">{row.title}<Note row={row}/></span><span className="ss-guidance"><Guidance row={row}/></span></div>;
-}
-function Weeks({labels=false}:{labels?:boolean}){
- return <div className="ss-week-groups" aria-hidden="true">{[0,1,2].map(g=><div className="ss-week-group" key={g}>{[1,2,3,4].map(w=><span key={w} className={labels?"ss-week-label":"ss-week-cell"}>{labels?<span>Week {g*4+w}</span>:<span className="ss-check"/>}</span>)}</div>)}</div>;
-}
-function Grid({sample,shown}:{sample:Sample;shown:readonly Period[]}){
- return <div className="sc-board-scroll ss-grid-scroll" role="region" aria-label="Weekly sample grid" tabIndex={0}><div className="sc-board ss-grid">
- {days.map(day=><div className="sc-column-heading" key={day}><div className="sc-column-title"><h3>{day}</h3></div></div>)}
- {shown.map(p=><div className="ss-grid-period" key={p}>{p==="Afternoon"&&shown.length===2&&<div className="sc-section-divider"><span>Afternoon Work</span></div>}{days.map(d=>{const rows=lane(sample,d,p);return <section className="sc-day-zone" key={d} aria-label={d+" "+p}><div className="sc-section-total"><span className="sr-only">{p}: </span><strong>{time(total(rows))}</strong></div>{rows.map(row=><Tile key={row.id} row={row}/>)}</section>})}</div>)}
- </div></div>;
-}
-function Checklist({sample,shown}:{sample:Sample;shown:readonly Period[]}){
- return <div className="ss-checklist">{days.map((d,i)=><section key={d} className={"ss-checklist-day"+(shown.length===1?" ss-single":"")}><header style={{background:colors[i],color:i===0?"#fbfbf9":"#262b26"}}><h3>{d}</h3></header>{shown.map(p=>{const rows=lane(sample,d,p);return <div key={p} className={"ss-list-period"+(p==="Afternoon"?" ss-afternoon":"")}><Meta rows={rows} period={p}/>{rows.map(r=><ListRow key={r.id} row={r} check/>)}</div>})}</section>)}</div>;
-}
-function Term({sample,shown}:{sample:Sample;shown:readonly Period[]}){
- return <div className="ss-term-scroll" role="region" aria-label="Twelve-week sample agenda" tabIndex={0}><div className="ss-term">{days.map(d=><section key={d} className="ss-term-day">
- <header className="ss-term-heading"><div><h3>{d}</h3><Meta rows={lane(sample,d,shown[0])} period={shown[0]}/></div><Weeks labels/></header>
- {shown.map((p,i)=><div key={p}>{i>0&&<div className="ss-term-divider">Afternoon Work <Meta rows={lane(sample,d,p)} period={p}/></div>}{lane(sample,d,p).map(r=><div className="ss-term-row" key={r.id}><ListRow row={r}/><Weeks/></div>)}</div>)}
- </section>)}</div></div>;
-}
-export default function SampleSchedulesPage(){
- const {status,userId,getAccessToken}=usePlannerAuth();
+const tint=(r:Row)=>({"--sc-subject":subjectColor(r.subject??undefined)} as CSSProperties);
+const title=(r:Row)=>r.title;
+function Guidance({row}:{row:Row}){return row.guidance?<span className="sc-inline-pref" role="img" aria-label={row.guidance} title={row.guidance}>{guidanceGlyph(row.guidance)}</span>:null;}
+function Note({row}:{row:Row}){return row.note?<small className="sc-sample-note">{row.note}</small>:null;}
+function Tile({row}:{row:Row}){return <article className="sc-tile" style={tint(row)}><GridLessonBody title={title(row)} duration={<span className="sc-inline-pref">{row.minutes} min{row.minutesPlus?"+":""}</span>} preferences={row.guidance?<div className="sc-card-preferences"><Guidance row={row}/></div>:null}/><Note row={row}/></article>;}
+function ListRow({row,agenda=false}:{row:Row;agenda?:boolean}){return <article className="sc-tile sc-activity-list-row" style={tint(row)}><CompactLessonBody title={title(row)} checks={!agenda?<div className="sc-loop-checks"><span className="sc-print-check" aria-hidden="true"/></div>:null} duration={<span className="sc-inline-pref sc-loop-minutes">{row.minutes}m{row.minutesPlus?"+":""}</span>} details={<div className="sc-activity-details"><div className="sc-activity-guidance">{(row.guidance==="Guided"||row.guidance==="Partly Guided")&&<Guidance row={row}/>}</div><div className="sc-activity-combined"/></div>}/><Note row={row}/></article>;}
+function PeriodMeta({rows,period,agenda=false}:{rows:Row[];period:Period;agenda?:boolean}){const Icon=period==="Morning"?Sun:Sunset;return <div className={agenda?"sc-agenda-period-meta":"sc-checklist-period-meta"} title={period==="Morning"?"Morning lessons":"Afternoon work"}><Icon size={13} aria-hidden="true"/><span className="sr-only">{period}: </span>{agenda?<span>{time(total(rows))}</span>:<strong>{time(total(rows))}</strong>}</div>;}
+function Grid({sample,shown}:{sample:Sample;shown:readonly Period[]}){return <section className="sc-student-week"><h3>Grade {sample.grade}{shown.length===1&&<span className="sc-single-period-heading">{shown[0]==="Morning"?<><Sun size={14}/>Morning Lessons</>:<><Sunset size={14}/>Afternoon Work</>}</span>}</h3><div className="sc-board-scroll" role="region" aria-label="Weekly sample grid" tabIndex={0}><div className="sc-board" style={{gridTemplateColumns:"repeat(5,minmax(var(--sc-column-min),1fr))",minWidth:"calc(5 * var(--sc-column-min) + 24px)"}}>
+ {days.map(d=><div className="sc-column-heading" key={d}><div className="sc-column-title"><h3>{d}</h3></div></div>)}
+ {shown.map(p=><div className="sc-sample-grid-period" key={p}>{p==="Afternoon"&&shown.length===2&&<div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>}{days.map(d=>{const rows=lane(sample,d,p);return <div className="sc-day-zone" key={d} aria-label={d+" "+p}><div className="sc-section-total"><span className="sr-only">{p}</span><strong>{time(total(rows))}</strong></div>{rows.map(r=><div key={r.id}><div className="sc-drop-slot"/><Tile row={r}/></div>)}</div>;})}</div>)}
+ </div></div></section>;}
+function ChecklistPeriod({rows,period}:{rows:Row[];period:Period}){const layout=initialActivityLayout(rows.map(r=>r.id),period==="Morning"?2:1);return <div className="sc-planner-section"><PeriodMeta rows={rows} period={period}/><div className={"sc-layout-board sc-layout-activities sc-layout-activities-"+(period==="Morning"?"two":"one")}><div className="sc-layout-rows">{layout.map((row,i)=><div className="sc-layout-row-wrap" key={i}><ResponsiveActivityRow enabled className="sc-layout-row">{row.map((col,j)=><div className="sc-layout-column" style={{"--sc-layout-span":col.width} as CSSProperties} key={j}>{col.ids.map(id=>{const r=rows.find(r=>r.id===id)!;return <div className="sc-planner-row" key={id}><ListRow row={r}/></div>;})}</div>)}</ResponsiveActivityRow></div>)}</div></div></div>;}
+function Checklist({sample,shown}:{sample:Sample;shown:readonly Period[]}){return <section className="sc-student-week sc-planner-sheet sc-checklist-sheet"><div className="sc-checklist-student-heading"><h3>Grade {sample.grade}</h3></div><div className="sc-planner-layout sc-weekly-sidebar-layout"><div className="sc-planner-days">{days.map((d,i)=>{const color=checklistDayPalette[i];return <section className={"sc-planner-day sc-weekly-sidebar-day"+(shown.length===1?" sc-checklist-single-period":"")} key={d}><header className="sc-checklist-day-heading" style={{"--sc-day-color":color,"--sc-day-ink":checklistDayInk(color)} as CSSProperties}><h4><span className="sc-checklist-day-color"><span>{d}</span></span></h4></header>{shown.map(p=><div key={p} className={p==="Morning"?"sc-weekly-morning":"sc-weekly-afternoon"}><ChecklistPeriod rows={lane(sample,d,p)} period={p}/></div>)}</section>;})}</div></div></section>;}
+function Term({sample,shown}:{sample:Sample;shown:readonly Period[]}){return <section className="sc-student-week sc-planner-sheet sc-agenda-sheet"><h3>Grade {sample.grade}</h3><div className="sc-planner-layout sc-agenda-layout"><div className="sc-planner-days">{days.map(d=><section className="sc-planner-day sc-agenda-day" key={d}><header className="sc-agenda-day-heading"><div className="sc-agenda-day-title"><h4>{d}</h4>{shown[0]==="Afternoon"&&<span className="sc-agenda-only-period">Afternoon Work</span>}<PeriodMeta rows={lane(sample,d,shown[0])} period={shown[0]} agenda/></div>{agendaWeekGroups(true)}</header><ResponsiveActivityRow enabled className="sc-agenda-content"><div className="sc-layout-column">{shown.map((p,i)=><div className="sc-planner-section sc-agenda-period" key={p}>{i>0&&<div className="sc-agenda-afternoon-heading"><span>Afternoon Work</span><PeriodMeta rows={lane(sample,d,p)} period={p} agenda/></div>}{lane(sample,d,p).map(r=><div key={r.id}><div className="sc-drop-slot"/><div className="sc-planner-row sc-tracking-row"><ListRow row={r} agenda/>{agendaWeekGroups(false,r.title)}</div></div>)}</div>)}</div></ResponsiveActivityRow></section>)}</div></div></section>;}
+function Loading(){return <ConnectingScreen title="Loading sample schedules" message="Gathering the grade-level schedules."/>;}
+export default function SampleSchedulesPage(){return <Suspense fallback={<Loading/>}><SampleViewer/></Suspense>;}
+function SampleViewer(){
+ const {status,userId,getAccessToken}=usePlannerAuth(),params=useSearchParams(),router=useRouter();
  const [data,setData]=useState<{owner:string;samples:Sample[]}|null>(null),[error,setError]=useState(false),[attempt,setAttempt]=useState(0);
- const [selected,setSelected]=useState<string|null>(null),[view,setView]=useState<View>("grid"),[filter,setFilter]=useState<"Both"|Period>("Both");
- useEffect(()=>{
-  if(status!=="signed-in"||!userId)return;
-  const controller=new AbortController();let active=true;
-  setError(false);
-  async function load(){
-   try{
-    const token=await getAccessToken(),url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-    if(!token||!url||!key)throw Error("Not configured");
-    const payload=JSON.parse(atob(token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));
-    if(payload.sub!==userId)throw Error("Account changed");
-    const response=await fetch(url+"/functions/v1/demo-sample-schedules",{method:"POST",headers:{Authorization:"Bearer "+token,apikey:key,"Content-Type":"application/json"},body:"{}",cache:"no-store",credentials:"omit",signal:controller.signal});
-    if(!response.ok)throw Error("Unavailable");
-    const result=await response.json();if(!valid(result))throw Error("Invalid catalog");
-    if(active)setData({owner:userId!,samples:result.samples});
-   }catch{if(active)setError(true);}
-  }
-  void load();return()=>{active=false;controller.abort();};
- },[status,userId,getAccessToken,attempt]);
- const samples=status==="signed-in"&&data?.owner===userId?data.samples:null;
+ const [view,setView]=useState<View>("Weekly"),[lastChecklist,setLastChecklist]=useState<"Weekly Planner"|"Term Agenda">("Weekly Planner"),[filter,setFilter]=useState<SchedulePeriodFilter>("Both"),[showTotals,setShowTotals]=useState(false);
+ const toolbar=useRef<HTMLDivElement>(null),formatMenuRef=useRef<HTMLDetailsElement>(null);
+ useEffect(()=>{if(status==="checking")return;if(status!=="signed-in"||!userId){clearSampleCatalog();return;}let active=true;setError(false);const cached=attempt===0?sampleCatalogCached(userId):null;if(cached)setData({owner:userId,samples:cached.samples});void loadSampleCatalog(userId,getAccessToken,attempt>0).then(result=>{if(active)setData({owner:userId,samples:result.samples});}).catch(()=>{if(active){setData(null);setError(true);}});return()=>{active=false;};},[status,userId,getAccessToken,attempt]);
+ const samples=status==="signed-in"&&userId?(data?.owner===userId?data.samples:sampleCatalogCached(userId)?.samples??null):null;
+ const sample=samples?.find(s=>s.grade===Number(params.get("grade")))??samples?.[0];
+ useEffect(()=>{const node=toolbar.current;if(!node)return;let active=true;const measure=()=>{if(active)fitSchedulingToolbar(node);};measure();const resize=new ResizeObserver(measure);resize.observe(node);const mutation=new MutationObserver(measure);mutation.observe(node,{subtree:true,childList:true,characterData:true});document.fonts?.ready.then(measure);return()=>{active=false;resize.disconnect();mutation.disconnect();};},[sample,view]);
+ useEffect(()=>{const dismiss=(e:PointerEvent)=>{if(formatMenuRef.current?.open&&!formatMenuRef.current.contains(e.target as Node))formatMenuRef.current.open=false;};const escape=(e:KeyboardEvent)=>{if(e.key==="Escape"&&formatMenuRef.current?.open){formatMenuRef.current.open=false;formatMenuRef.current.querySelector("summary")?.focus();}};document.addEventListener("pointerdown",dismiss);document.addEventListener("keydown",escape);return()=>{document.removeEventListener("pointerdown",dismiss);document.removeEventListener("keydown",escape);};},[]);
  if(!samples)return <ConnectingScreen title={error?"Sample schedules temporarily unavailable":"Loading sample schedules"} message={error?"Your saved schedule is unchanged. Please try again.":"Gathering the grade-level schedules."} onRetry={error?()=>setAttempt(n=>n+1):undefined}/>;
- const sample=samples.find(s=>s.id===selected);
- const shown=filter==="Both"?periods:[filter];
- return <div className="sc-page ss-page">
- <header className="sd-heading"><h1>Sample Schedules</h1><p className="lead">Explore suggested weekly rhythms for each grade.</p></header>
- {!sample?<><div className="ss-catalog-heading"><h2>2027–28 · Rotation 4</h2><span>Development review</span></div><div className="ss-grade-grid">{samples.map(s=><button type="button" className="ss-grade-card" key={s.id} onClick={()=>setSelected(s.id)}><div className="ss-grade-preview" aria-hidden="true">{days.map(d=><div key={d}><i/>{lane(s,d,"Morning").map(r=><b key={r.id} style={{background: r.subject?subjectColor(r.subject):"#bdc5bf"}}/>)}</div>)}</div><span>Grade {s.grade}<ArrowRight size={16} aria-hidden="true"/></span></button>)}</div>{!samples.length&&<p>No complete samples are available for review yet.</p>}</>:<>
- <div className="ss-toolbar">
- <button type="button" onClick={()=>setSelected(null)}><ArrowLeft size={15} aria-hidden="true"/> All grades</button>
- <select aria-label="Sample grade" value={sample.id} onChange={e=>setSelected(e.target.value)}>{samples.map(s=><option key={s.id} value={s.id}>Grade {s.grade}</option>)}</select>
- <div className="ss-toggle" role="group" aria-label="Schedule style"><button aria-pressed={view==="grid"} onClick={()=>setView("grid")}><Grid3X3 size={15} aria-hidden="true"/> Grid</button><button aria-pressed={view!=="grid"} onClick={()=>setView(view==="grid"?"weekly":view)}><Check size={15} aria-hidden="true"/> Checklist</button></div>
- {view!=="grid"&&<div className="ss-toggle" role="group" aria-label="Checklist format"><button aria-pressed={view==="weekly"} onClick={()=>setView("weekly")}>Weekly</button><button aria-pressed={view==="term"} onClick={()=>setView("term")}>Term</button></div>}
- <div className="ss-toggle" role="group" aria-label="Lesson period">{(["Both",...periods] as const).map(p=><button key={p} aria-pressed={filter===p} onClick={()=>setFilter(p)}>{p==="Morning"?<Sun size={15} aria-hidden="true"/>:p==="Afternoon"?<Sunset size={15} aria-hidden="true"/>:null}{p}</button>)}</div>
- </div>
- <section className="ss-sheet sc-student-week"><h3>Grade {sample.grade}</h3>{sample.notes&&<p className="ss-sample-note">{sample.notes}</p>}
- <div className="ss-summary"><span>2027–28 · {sample.rotation==="R4"?"Rotation 4":sample.rotation}</span><span>{time(total(sample.rows.filter(r=>shown.includes(r.period))))} / week</span><span>Read-only sample</span></div>
- {view==="grid"?<Grid sample={sample} shown={shown}/>:view==="weekly"?<Checklist sample={sample} shown={shown}/>:<Term sample={sample} shown={shown}/>}
- </section>
- </>}
- </div>;
+ if(!sample)return <div className="sc-page"><h1>Sample Schedules</h1><p>No complete samples are available for review yet.</p><Link href="/scheduling/dashboard">Back to Scheduling</Link></div>;
+ const shown=filter==="Both"?periods:[filter];const style=styleForView(view);
+ const chooseGrade=(grade:string)=>router.replace("/scheduling/samples?grade="+grade,{scroll:false});
+ return <div className="sc-page sc-compact sc-sample-page">
+ <h1>Sample Schedules</h1><p className="lead">Explore suggested weekly rhythms for each grade.</p>
+ <div ref={toolbar} className="sc-toolbar"><Link href="/scheduling/dashboard" className="sc-sample-back"><ArrowLeft size={15} aria-hidden="true"/><span>Scheduling</span></Link><select aria-label="Sample grade" value={sample.grade} onChange={e=>chooseGrade(e.target.value)}>{samples.map(s=><option key={s.id} value={s.grade}>Grade {s.grade}</option>)}</select>
+ <div className="sc-schedule-style-controls"><ScheduleFormatSelector scheduleStyle={style} chooseStyle={next=>setView(next==="Grid"?"Weekly":lastChecklist)} formatMenuRef={formatMenuRef} allowLoops={false}/><div className="sc-tabs sc-view-switch" role="group" aria-label={style+" view"}>{style!=="Loops"&&styleViews[style].filter(option=>option.value!=="Daily").map(option=><button key={option.value} type="button" title={option.description} aria-pressed={view===option.value} onClick={()=>{setView(option.value);if(option.value==="Weekly Planner"||option.value==="Term Agenda")setLastChecklist(option.value);}}>{option.label}</button>)}</div></div>
+ <PeriodFilterControls value={filter} onChange={setFilter}/><div className="sc-toolbar-right"><button type="button" aria-label="Time Summary" aria-expanded={showTotals} onClick={()=>setShowTotals(v=>!v)}><ChartNoAxesColumn size={15} aria-hidden="true"/><span className="sc-toolbar-action-label">Time Summary</span></button></div></div>
+ {showTotals&&<div className="sc-totals-scroll"><table className="sc-totals"><caption>Time Summary · Grade {sample.grade}</caption><thead><tr><th scope="col">Period</th>{days.map(d=><th key={d} scope="col">{d.slice(0,3)}</th>)}<th scope="col">Week</th></tr></thead><tbody>{shown.map(p=><tr key={p}><th scope="row">{p}</th>{days.map(d=><td key={d}>{time(total(lane(sample,d,p)))}</td>)}<td>{time(total(sample.rows.filter(r=>r.period===p)))}</td></tr>)}</tbody></table></div>}
+ <div className="sc-sample-meta"><span>2027–28 · {sample.rotation==="R4"?"Rotation 4":sample.rotation} · {time(total(sample.rows.filter(r=>shown.includes(r.period))))} / week</span><span>Read-only sample</span></div>{sample.notes&&<p className="sc-sample-note">{sample.notes}</p>}
+ <div className="sc-layout sc-no-desk"><div className="sc-workspace">{view==="Weekly"?<Grid sample={sample} shown={shown}/>:view==="Weekly Planner"?<Checklist sample={sample} shown={shown}/>:<Term sample={sample} shown={shown}/>}</div></div></div>;
 }

@@ -1,10 +1,12 @@
 "use client";
-import {useEffect} from "react";
+import {useEffect,useRef,useState} from "react";
+import {useRouter} from "next/navigation";
+import {clearSampleCatalog,loadSampleCatalog} from "../sample-catalog-client";
 import Link from "next/link";
 import {usePlannerAuth} from "../../components/PlannerAuthProvider";
 import {useDemoPlan} from "../../components/DemoPlanContext";
 import {getWorkingScheduleStore,workingScheduleEnabled} from "../working-schedule-client";
-import {ArrowRight,CalendarRange,Files,ListChecks,FolderOpen,Grid3X3,Check,RotateCw,Clock} from "lucide-react";
+import {ArrowRight,ChevronDown,CalendarRange,Files,ListChecks,FolderOpen,Grid3X3,Check,RotateCw,Clock} from "lucide-react";
 import "./dashboard.css";
 
 const assetsBase=process.env.NEXT_PUBLIC_BASE_PATH||"";
@@ -26,6 +28,20 @@ const styles = [
 export default function SchedulingDashboard(){
   const {status,userId,getAccessToken}=usePlannerAuth();
   const {confirmedSinceLoad}=useDemoPlan();
+  const router=useRouter(),sampleMenu=useRef<HTMLDetailsElement>(null);
+  const [sampleOpen,setSampleOpen]=useState(false);
+  useEffect(()=>{
+    if(status==="checking")return;
+    if(status!=="signed-in"||!userId){clearSampleCatalog();return;}
+    router.prefetch("/scheduling/samples");
+    void loadSampleCatalog(userId,getAccessToken).catch(()=>{});
+  },[status,userId,getAccessToken,router]);
+  useEffect(()=>{
+    function dismiss(e:PointerEvent){if(sampleMenu.current?.open&&!sampleMenu.current.contains(e.target as Node))sampleMenu.current.open=false;}
+    function escape(e:KeyboardEvent){if(e.key==="Escape"&&sampleMenu.current?.open){sampleMenu.current.open=false;sampleMenu.current.querySelector("summary")?.focus();}}
+    document.addEventListener("pointerdown",dismiss);document.addEventListener("keydown",escape);
+    return()=>{document.removeEventListener("pointerdown",dismiss);document.removeEventListener("keydown",escape);};
+  },[]);
   // Warm the private draft while the member is choosing a schedule view, not across unrelated pages.
   // The server still verifies the current family and membership on every actual request.
   useEffect(()=>{
@@ -53,7 +69,7 @@ export default function SchedulingDashboard(){
         <h2>{title}</h2>
         <p>{description}</p>
         {href?<span className="sd-tool-open">Explore schedules <ArrowRight size={16} aria-hidden="true"/></span>:<span className="sd-coming-soon">Coming soon</span>}
-      </>;return href?<Link key={title} className="sd-tool sd-style-link" href={href}>{content}</Link>:<section className="sd-tool" key={title}>{content}</section>;})}
+      </>;return href?<details key={title} ref={sampleMenu} className="sd-sample-choice" onToggle={e=>setSampleOpen(e.currentTarget.open)}><summary className="sd-tool sd-style-link"><Icon size={25} strokeWidth={1.6} aria-hidden="true" className="sd-icon"/><h2>{title}</h2><p>{description}</p><span className="sd-tool-open">Explore schedules <ChevronDown size={16} aria-hidden="true" className={sampleOpen?"sd-sample-chevron-open":undefined}/></span></summary><div className="sd-grade-menu" aria-label="Choose a sample grade">{Array.from({length:12},(_,i)=><Link key={i} href={`${href}?grade=${i+1}`} prefetch={false} onClick={()=>{if(sampleMenu.current)sampleMenu.current.open=false;}}>Grade {i+1}<ArrowRight size={14} aria-hidden="true"/></Link>)}</div></details>:<section className="sd-tool" key={title}>{content}</section>;})}
     </section>
 
     <section className="sd-styles" aria-labelledby="sd-style-heading">
