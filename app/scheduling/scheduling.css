@@ -1767,3 +1767,7 @@
 .sc-timetable-period-heading {z-index:13}
 .sc-timetable-heading-scroll {position:relative}
 .sc-timetable-heading-scroll::after {content:"";position:absolute;left:0;top:0;bottom:0;width:64px;background:var(--paper);pointer-events:none}
+
+/* Horizontal sticky elements must remain below the vertically sticky student header. */
+.sc-timetable-scroll {isolation:isolate}
+.sc-timetable-sticky {z-index:14}
