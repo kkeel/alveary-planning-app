@@ -260,3 +260,14 @@ assert.deepEqual(preview({...weekly,dailySpacing:weekJoin}).map(g=>[g.beforePlac
 const noWeekSpacing=[];
 assert.equal(editBoundedOpenSpace(noWeekSpacing,weekly.weekday,weekProject(weekly),weekSource,"tuesday-copy",80,"invalid"),noWeekSpacing);
 console.log("Quick Look opening movement: bounded split, rejoin, shared alignment and cross-day rejection passed");
+
+// Removing or relocating the final lesson must not turn its preceding clock
+// opening into an end-of-period reservation. Explicit trailing time survives.
+{
+ const original={...emptySchedule(),weekday:rows,dailySpacing:[gap("clock","ha",15),gap("explicit-end",null,5)]};
+ const duration=k=>durations.get(k);
+ const removed=reconcileDailySpacing(original,removeWeekday(original,"ha"),["ha"],duration);
+ assert.deepEqual(removed.dailySpacing,[gap("explicit-end",null,5)]);
+ const relocated=reconcileDailySpacing(original,dropWeekday(original,"ha","Tuesday","Morning","h"),["ha"],duration);
+ assert.deepEqual(relocated.dailySpacing,[gap("explicit-end",null,5)]);
+}

@@ -101,13 +101,15 @@ export function reconcileDailySpacing(previous,next,ids,duration,fill=false){
   return !old||!now||!scope(old,now)||successor(previous.weekday,old)!==successor(next.weekday,now);
  }));
  if(!changed.size)return next;
- let spacing=previous.dailySpacing.map(g=>{
-  if(!changed.has(g.beforePlacementId))return g;
+ let spacing=previous.dailySpacing.flatMap(g=>{
+  if(!changed.has(g.beforePlacementId))return [g];
   const old=previous.weekday.find(p=>p.id===g.beforePlacementId);
-  if(!old||old.day!==g.day||old.section!==g.section||studentForKey(old.key)!==g.studentId)return g;
+  if(!old||old.day!==g.day||old.section!==g.section||studentForKey(old.key)!==g.studentId)return [g];
   const list=lane(previous.weekday,old);
   const anchor=list.slice(list.findIndex(p=>p.id===old.id)+1).find(p=>!changed.has(p.id)&&next.weekday.some(q=>q.id===p.id&&scope(p,q)));
-  return {...g,beforePlacementId:anchor?.id??null};
+  // An opening before a lesson is not an explicit end-of-period reservation.
+  // Do not manufacture trailing time when its last anchor disappears.
+  return anchor?[{...g,beforePlacementId:anchor.id}]:[];
  });
  if(fill){
   for(const id of changed){
