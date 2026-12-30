@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {intentKey,addWeekday,moveWeekday} from "../app/scheduling/organization.mjs";
-import {ensureDefaultFamilyBlocks,foundationalPeriodBlocks,linkFoundationalPeriods,applyFamilyBlockPlan,validateFamilyBlockPlan,familyBlockSection,resolveFamilyBlocks,activeFamilyBlocks,blockForPlacement,assignFamilyBlock,removeFamilyBlock,moveFamilyBlockOccurrence} from "../app/scheduling/family-blocks.mjs";
+import {ensureDefaultFamilyBlocks,foundationalPeriodBlocks,linkFoundationalPeriods,applyFamilyBlockPlan,validateFamilyBlockPlan,familyBlockSection,resolveFamilyBlocks,resolveFamilyBlockDay,scopedFamilyBlockInput,replaceFamilyBlockSpacing,activeFamilyBlocks,blockForPlacement,assignFamilyBlock,removeFamilyBlock,moveFamilyBlockOccurrence} from "../app/scheduling/family-blocks.mjs";
 import {emptyWorkingDraft,validWorkingDraft,draftFingerprint} from "../supabase/functions/demo-working-schedule/snapshot.mjs";
 const block=(id,options={})=>({id,title:id,color:"#596e5e",days:["Monday","Wednesday"],section:"Morning",...options});
 const row=(id,name,s,blockId,day="Monday")=>({id,key:intentKey(JSON.stringify([name,s]),"row"),day,section:"Morning",...(blockId?{blockId}:{})});
@@ -330,4 +330,21 @@ test("default periods link existing timetable lessons even with an extra block o
  const linked=linkFoundationalPeriods(custom,"08:00","14:00");
  assert.deepEqual(linked.weekday.slice(-3).map(p=>p.blockId),["extra",undefined,"default-morning"]);
  assert.equal(linkFoundationalPeriods(linked,"08:00","14:00"),linked);
+});
+
+test("both views project extra blocks, their actual starts, and unassigned lessons from one day",()=>{
+ const rows=[row("a","math","a","early"),row("b","art","a","core"),row("c","read","b","core"),{...row("d","music","a","late"),section:"Afternoon"}];
+ const blocks=[block("early",{startGoal:"07:00"}),block("core",{startGoal:"08:00"}),block("late",{section:"Afternoon",startGoal:"14:00"})];
+ const spacing=[{id:"a-gap",studentId:"a",day:"Monday",section:"Morning",beforePlacementId:"a",minutes:10},{id:"b-gap",studentId:"a",day:"Monday",section:"Morning",beforePlacementId:"b",minutes:5},{id:"late-gap",studentId:"a",day:"Monday",section:"Afternoon",beforePlacementId:"d",minutes:10}];
+ const input=makeInput(rows,{a:25,b:30,c:20,d:10},[],spacing);
+ const day=resolveFamilyBlockDay(input,{...input,section:"Afternoon"},blocks,"08:00","14:00");
+ assert.deepEqual(day.Morning.groups.map(g=>[g.block.id,g.start,g.end]),[["early",420,455],["core",480,515]]);
+ assert.deepEqual(day.Afternoon.groups.map(g=>[g.block.id,g.start,g.end]),[["late",840,860]]);
+ const scoped=scopedFamilyBlockInput(input,blocks,"core");
+ assert.deepEqual(scoped.rows.map(p=>p.id),["b","c"]);
+ assert.deepEqual(scoped.spacing.map(g=>g.id),["b-gap"]);
+ const updated=replaceFamilyBlockSpacing(spacing,scoped.spacing,[{...scoped.spacing[0],minutes:15}]);
+ assert.equal(updated.find(g=>g.id==="a-gap").minutes,10);
+ assert.equal(updated.find(g=>g.id==="late-gap").minutes,10);
+ assert.equal(updated.find(g=>g.id==="b-gap").minutes,15);
 });
