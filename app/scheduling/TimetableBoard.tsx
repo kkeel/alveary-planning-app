@@ -10,10 +10,10 @@ type Props={label?:string;clockDropInfo:(sid:string)=>number|null;onClockDrop:(e
 const boardWidth=(count:number,clockRail:boolean)=>"calc("+(clockRail?64:Math.max(0,count-1)*6)+"px + "+Math.max(1,count)+" * var(--sc-column-min,235px))";
 // Keep the column headings outside the horizontal overflow container so they
 // can stick under the scheduling toolbar even while the document scrolls.
-export function TimetableDayFrame({students,children,clockRail=true}:{students:Student[];children:ReactNode;clockRail?:boolean}){
+export function TimetableDayFrame({students,children,clockRail=true,topControls}:{students:Student[];children:ReactNode;clockRail?:boolean;topControls?:ReactNode}){
  const headings=useRef<HTMLDivElement>(null);
  return <div className={"sc-timetable-day-frame"+(clockRail?"":" sc-timetable-no-rail")}>
-  <div className="sc-timetable-sticky"><div ref={headings} className="sc-timetable-heading-scroll"><div style={{minWidth:boardWidth(students.length,clockRail)}}><div className="sc-timetable-headers" style={{gridTemplateColumns:"repeat("+Math.max(1,students.length)+",minmax(0,1fr))"}}>{students.map(s=><h3 key={s.id}>{s.displayName}</h3>)}</div></div></div></div>
+  <div className="sc-timetable-sticky">{topControls}<div ref={headings} className="sc-timetable-heading-scroll"><div style={{minWidth:boardWidth(students.length,clockRail)}}><div className="sc-timetable-headers" style={{gridTemplateColumns:"repeat("+Math.max(1,students.length)+",minmax(0,1fr))"}}>{students.map(s=><h3 key={s.id}>{s.displayName}</h3>)}</div></div></div></div>
   <div className="sc-board-scroll sc-timetable-scroll" onScroll={e=>{if(headings.current)headings.current.scrollLeft=e.currentTarget.scrollLeft;}}><div className="sc-timetable-board" style={{minWidth:boardWidth(students.length,clockRail)}}>{children}</div></div>
  </div>;
 }
