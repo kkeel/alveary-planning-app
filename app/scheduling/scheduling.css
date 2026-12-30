@@ -230,8 +230,9 @@
 }
 .sc-completed-toggle {display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);margin:5px 0}
 .sc-picker-entry>select {margin:0 9px 5px;max-width:calc(100% - 18px);font-size:11px}
-.sc-add-hint {margin-bottom:4px}
-.sc-save-hint {margin-top:4px}
+.sc-page>h1 {margin-bottom:8px}
+.sc-builder-intro {font-size:13px;line-height:1.45;color:var(--muted);margin:0}
+.sc-builder-intro+.sc-toolbar {margin-top:12px}
 .sc-page .sc-look-button {display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 .sc-look-button span {font-size:10px;font-weight:400}
 
