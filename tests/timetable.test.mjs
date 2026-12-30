@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {intentKey} from "../app/scheduling/organization.mjs";
 import {resolveDailyAlignment} from "../app/scheduling/daily-alignment.mjs";
-import {clockMinute,clockValue,clockLabel,timetablePeriods,setTimetableStart,elapsedClock} from "../app/scheduling/timetable.mjs";
+import {clockMinute,clockValue,clockLabel,timetableTrackMinutes,timetableFreeSlots,timetablePeriods,setTimetableStart,elapsedClock} from "../app/scheduling/timetable.mjs";
 import {normalizeSchedulePreferences,scheduleEntryPreferences} from "../app/scheduling/view-preferences.mjs";
 const row=(id,name,s)=>({id,key:intentKey(JSON.stringify([name,s]),"row"),day:"Monday",section:"Morning"});
 const rows=[row("a1","math","a"),row("b1","read","b"),row("a2","art","a"),row("b2","art","b"),row("a3","poetry","a")];
@@ -111,4 +111,21 @@ test("both timetable start controls update the shared foundational pair",()=>{
  assert.match(page,/changeFoundationStart\(value,clockAfternoon\)/);
  assert.match(page,/changeFoundationStart\(clockMorning,value\)/);
  assert.match(page,/linkFoundationalPeriods\(s,morning,afternoon\)/);
+});
+
+test("the busiest timetable lane always has display-only room to add another lesson",()=>{
+ const clock={start:480,end:550,elapsed:70};
+ const height=timetableTrackMinutes(clock);
+ assert.equal(height,80);
+ assert.deepEqual(timetableFreeSlots(70,height,[0,10,20,30,40,50,60,70,80]),[{start:70,end:80}]);
+ assert.equal(clock.end,550);
+ assert.equal(timetableTrackMinutes(clock,true),110);
+ assert.equal(timetableTrackMinutes({start:1435,elapsed:5,end:1440}),5);
+ assert.deepEqual(timetableFreeSlots(5,5,[0]),[]);
+ const offGrid={start:487,elapsed:70,end:557};
+ const h=timetableTrackMinutes(offGrid);
+ assert.deepEqual(timetableFreeSlots(70,h,[3,13,23,33,43,53,63,73]),[{start:70,end:80}]);
+ const board=readFileSync(new URL("../app/scheduling/TimetableBoard.tsx",import.meta.url),"utf8");
+ assert.match(board,/timetableTrackMinutes\(clock,dragging\)/);
+ assert.match(board,/timetableFreeSlots\(freeStart,height,offsets\)/);
 });

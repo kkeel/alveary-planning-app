@@ -1748,7 +1748,8 @@
 .sc-timetable-free-slot {position:relative;z-index:1;min-height:0;margin-inline:3px}
 .sc-timetable-free-slot>.sc-drop-slot {position:absolute;inset:0;height:100%}
 .sc-page .sc-timetable-free-add {position:absolute;inset:0;display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:0;border:0;background:transparent;color:var(--sage);opacity:0;padding:0}
-.sc-page .sc-timetable-free-add:hover,.sc-page .sc-timetable-free-add:focus-visible {opacity:1;background:color-mix(in srgb,var(--sage-light) 70%,transparent)}
+.sc-page .sc-timetable-free-slot.is-first .sc-timetable-free-add {opacity:.65}
+.sc-page .sc-timetable-free-slot.is-first .sc-timetable-free-add:hover,.sc-page .sc-timetable-free-add:hover,.sc-page .sc-timetable-free-add:focus-visible {opacity:1;background:color-mix(in srgb,var(--sage-light) 70%,transparent)}
 .sc-timetable-free-slot:has(.sc-slot-ready) .sc-timetable-free-add {pointer-events:none}
 @media (hover:none) {.sc-page .sc-timetable-free-add {opacity:.6}}
 .sc-timetable-period:has(.sc-teacher-overlap[open]) .sc-tile.is-teacher-overlap {outline:2px solid #735224;outline-offset:-2px}

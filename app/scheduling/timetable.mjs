@@ -6,6 +6,18 @@ export const clockMinute=value=>{
 };
 export const clockValue=minute=>Number.isInteger(minute)&&minute>=0&&minute<1440?String(Math.floor(minute/60)).padStart(2,"0")+":"+String(minute%60).padStart(2,"0"):"";
 export const clockLabel=minute=>minute===1440?"12:00 AM (next day)":(Math.floor(minute/60)%12||12)+":"+String(Math.floor(minute%60)).padStart(2,"0")+(minute<720?" AM":" PM");
+// The visible track is longer than the actual schedule so the busiest lane
+// still has an add destination. This is display-only space, not a saved gap.
+export function timetableTrackMinutes(clock,dragging=false){
+ return Math.min(1440-clock.start,Math.max(60,Math.ceil(clock.elapsed/10)*10+(dragging?40:10)));
+}
+export function timetableFreeSlots(freeStart,height,offsets){
+ const starts=[freeStart,...offsets.filter(t=>t>=freeStart+4&&t<height)];
+ return starts.flatMap((start,i)=>{
+  const end=starts[i+1]??height;
+  return end-start>=4?[{start,end}]:[];
+ });
+}
 export function elapsedClock(aligned){
  if(aligned.conflict||aligned.nodes.some(n=>n.unknown||n.start===null||n.end===null)||aligned.lanes.some(l=>l.elapsedMinutes===null))return null;
  const elapsed=Math.max(0,...aligned.lanes.map(l=>l.elapsedMinutes));
