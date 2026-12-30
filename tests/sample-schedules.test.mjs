@@ -34,7 +34,7 @@ test("route is member-only and samples never mount editable builder or write mem
  assert.doesNotMatch(page,/ss-grade-preview|ss-grade-card|draggable=|onDrop=|setWeekdayChecks/);
 });
 
-test("sample toolbar shares neutral control styling and presents grade and read-only status together",()=>{
+test("sample toolbar shares neutral control styling and preserves grade and read-only status",()=>{
  const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
  const page=read("app/scheduling/samples/page.tsx"),css=read("app/scheduling/samples/samples.css"),shared=read("app/scheduling/scheduling.css");
  assert.match(page,/className="sc-toolbar-neutral sc-sample-back"/);
@@ -43,7 +43,9 @@ test("sample toolbar shares neutral control styling and presents grade and read-
  assert.match(css,/appearance:none[^}]+padding-inline-end:30px/);
  assert.match(css,/inset-inline-end:9px[^}]+pointer-events:none/);
  assert.match(shared,/\.sc-toolbar-neutral,\s*\.sc-page \.sc-toolbar \.sc-toolbar-right > button \{/);
- assert.equal((page.match(/<SampleHeading grade=\{sample.grade\}/g)||[]).length,4);
+ assert.equal((page.match(/<SampleHeading grade=\{sample.grade\}/g)||[]).length,3);
+ assert.match(page,/sc-sample-week-grade">Grade \{sample.grade\}/);
+ assert.match(page,/sc-sample-time-readonly"> · Read-only sample/);
  assert.match(page,/sc-sample-readonly">Read-only sample/);
  assert.doesNotMatch(page,/sc-sample-meta|2027–28 ·/);
 });
@@ -97,10 +99,13 @@ test("sample time views have independent arrangements, a visible duration and we
  assert.match(page,/projectSampleTimetable\(sample.rows,days,morning,afternoon\)/);
  assert.match(page,/projectSampleBlocks\(sample.rows,days\)/);
  assert.match(page,/WeeklyTimeRail window=\{\{start:section.start,height:section.height\}\}/);
- assert.match(page,/sc-sample-section-duration"> · \{time\(section.height\)\}/);
- assert.match(page,/TimetableHeadingTotals morning=\{shown.includes\("Morning"\)\?time\(total\(lane\(sample,day,"Morning"\)\)\):undefined\} afternoon=\{shown.includes\("Afternoon"\)/);
- assert.doesNotMatch(page,/sc-week-timetable-duration/);
- assert.match(css,/\.sc-sample-time-board \.sc-week-section-heading \{width:100cqw;max-width:100%;left:0\}/);
+ assert.match(page,/sc-sample-week-grade">Grade \{sample.grade\}<\/h3>\{days.map/);
+ assert.match(page,/function SampleSectionHeading[\s\S]*?sc-sample-section-total[^\n]+time\(cell.minutes\)/);
+ assert.match(page,/<SampleSectionHeading title=\{section.title\} cells=\{section.cells\}\/>/);
+ assert.match(page,/<SampleSectionHeading title=\{section.title\} cells=\{section.cells\} block\/>/);
+ assert.doesNotMatch(page,/TimetableHeadingTotals|sc-week-block-duration|sc-sample-section-duration/);
+ assert.match(css,/grid-template-columns:var\(--sc-sample-rail\) repeat\(5,minmax\(var\(--sc-week-day-min\),1fr\)\)/);
+ assert.match(css,/\.sc-sample-time-board \.sc-sample-section-total \{[^}]*justify-content:flex-end/);
  assert.match(page,/view==="Timetable"&&<div className="sc-sample-time-options"/);
  assert.doesNotMatch(page,/aria-label="Sample arrangement"|setArrangement|draggable=|onDrop=|setWeekdayChecks/);
  assert.match(page,/if\(option.value==="Timetable"\|\|option.value==="Blocks"\)setLastTime/);
