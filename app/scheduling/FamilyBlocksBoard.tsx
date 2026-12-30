@@ -83,14 +83,11 @@ export default function FamilyBlocksBoard({day,dayHeading,days,students,allStude
   return <section key={bid??"unassigned"} className={"sc-family-block"+(block?" is-named":" is-unassigned")} style={{"--sc-block-color":block?.color??"#d2d6d2"} as CSSProperties}>
    <div className="sc-timetable-period-heading sc-family-block-heading">
     <div className="sc-block-heading-title">
-     <h3 className="sc-family-block-title">{block?<button type="button" className="sc-block-title-edit" title={"Edit "+block.title} aria-label={"Edit "+block.title} onClick={e=>open(e,block)}>{block.title}<Pencil size={14} aria-hidden="true"/></button>:"Not in a block"}</h3>
-     <span className="sc-block-duration">{g.elapsed===null?"Time unresolved":timeLabel(g.elapsed)+" planned"}</span>
+     <h3 className="sc-family-block-title">{block?.title??"Not in a block"}</h3>
+     <span className="sc-block-duration" title={g.elapsed===null?"Time unresolved":"Calculated duration"}>{g.elapsed===null?"—":timeLabel(g.elapsed)}</span>
+     {block&&<button type="button" className="sc-block-title-edit" title={"Edit "+block.title} aria-label={"Edit "+block.title} onClick={e=>open(e,block)}><Pencil size={14} aria-hidden="true"/></button>}
     </div>
-    {block&&<div className="sc-block-heading-times">
-     <div><small>Target start</small><strong>{g.target===null?"No target":clockLabel(g.target)}</strong></div>
-     <div><small>Estimated end</small><strong>{g.end===null?"—":clockLabel(g.end)}</strong></div>
-     {!!g.lateBy&&g.start!==null&&<small className="sc-block-heading-delay">Starts {clockLabel(g.start)} · {g.lateBy}m later</small>}
-    </div>}
+    {block&&<span className="sc-block-heading-target" title={g.lateBy&&g.start!==null?"Target start; projected start "+clockLabel(g.start)+" ("+g.lateBy+"m later)":"Target start"}><span className="sr-only">Target start: </span>{g.target===null?"No target":clockLabel(g.target)}</span>}
    </div>
    <DailyBoard groupMode previewSection={section} hideHeadings mode="compact" day={day} students={students} rows={groupRows} batches={[]} alignmentOverride={g.alignment??undefined} forceFallback={!g.alignment}
     duration={duration} timeLabel={timeLabel} tint={tint} heading={()=>null}

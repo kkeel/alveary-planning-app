@@ -257,6 +257,8 @@ test("block editor expands one row, keeps all times in view, and puts the day co
  assert.match(board,/setDraft\(\[next,\.\.\.blocks\.map/);assert.match(board,/sc-block-plan-summary-time/);
  assert.match(frame,/className="sc-timetable-sticky">\{topControls\}/);assert.match(board,/topControls=\{<div className="sc-block-day-bar">\{dayHeading\}/);
  assert.match(css,/\.sc-page \.sc-picker\.sc-block-plan-editor \{width:min\(780px,100%\)/);
- assert.match(board,/Target start<\/small>/);assert.match(board,/Estimated end<\/small>/);
+ assert.match(board,/className="sc-block-heading-title">[\s\S]*?sc-family-block-title[\s\S]*?sc-block-duration[\s\S]*?sc-block-title-edit/);
+ assert.match(board,/className="sc-block-heading-target"[\s\S]*?clockLabel\(g.target\)/);
+ assert.doesNotMatch(board,/Estimated end<\/small>|\+" planned"/);
  assert.doesNotMatch(board,/onClick=\{\(\)=>add\(section,students\[0\]\.id,bid,true\)\}/);
 });
