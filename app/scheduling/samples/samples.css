@@ -31,6 +31,7 @@
 .sc-sample-time-board .sc-week-quick-grid.is-blocks {min-width:calc(5 * var(--sc-week-day-min))}
 .sc-sample-time-board .is-blocks .sc-sample-week-grid {grid-template-columns:repeat(5,minmax(var(--sc-week-day-min),1fr))}
 .sc-sample-time-board .sc-week-quick-headings {align-items:center}
+.sc-sample-time-board .sc-week-quick-day-heading {font-family:var(--font-circular),"DM Sans",Arial,sans-serif;font-size:16px;font-weight:500;letter-spacing:normal;line-height:1.25;text-align:left;padding-inline:9px}
 .sc-sample-week-grade {font-family:var(--font-plantin),Georgia,serif;font-size:24px;font-weight:400;line-height:1.25;white-space:nowrap;margin:0;padding:0 4px 0 7px;border-left:3px solid var(--sage);color:var(--ink);position:sticky;left:0;z-index:15;background:var(--paper)}
 .sc-sample-time-board .sc-week-section-grid {align-items:stretch}
 .sc-sample-time-board .sc-sample-time-track {box-sizing:border-box;border-right:0;border-block:0}
