@@ -58,6 +58,8 @@ function SampleTimetableBoard({sample,shown,morning,afternoon}:{sample:Sample;sh
   {sections.map(section=><section key={section.id} aria-label={section.title} className="sc-week-timetable-section">
    <div className="sc-timetable-period-heading sc-week-section-heading"><span className="sc-timetable-period-label">{section.title}</span><span className="sc-timetable-clock" title="Time range and longest day duration">{clockLabel(section.start)} – {clockLabel(section.end)}<span className="sc-sample-section-duration"> · {time(section.height)}</span></span></div>
    <div className="sc-week-section-grid" style={{gridTemplateColumns:"64px repeat(5,minmax(var(--sc-week-day-min),1fr))"}}>
+    <div aria-hidden="true"/>
+    {section.cells.map(cell=><div key={"total:"+cell.day} className="sc-week-block-duration sc-week-timetable-duration" aria-label={cell.day+" "+section.title+" total: "+time(cell.minutes)}>{time(cell.minutes)}</div>)}
     <WeeklyTimeRail window={{start:section.start,height:section.height}}/>
     {section.cells.map(cell=><div key={cell.day} className="sc-week-section-cell" aria-label={cell.day+" "+section.title}><SampleTimeTrack section={section} cell={cell}/></div>)}
    </div>
