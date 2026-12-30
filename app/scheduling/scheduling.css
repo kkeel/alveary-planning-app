@@ -1885,6 +1885,8 @@
 .sc-timetable-week-lane .sc-timetable-fallback,.sc-timetable-week-lane .sc-timetable-end-controls {margin-inline-start:0;padding-inline:4px}
 .sc-week-block-section .sc-week-section-cell+.sc-week-section-cell {border-left:1px solid var(--sc-block-outline)}
 .sc-week-block-duration {font-size:11px;color:var(--muted);text-align:center;padding:5px 4px 0}
+.sc-week-timetable-duration {padding:0 4px 6px;font-variant-numeric:tabular-nums}
+.sc-timetable-student-totals {display:grid;margin-inline-start:64px}
 .sc-week-block-lane>.sc-board-scroll {overflow:visible;container-type:normal;padding:6px 5px 3px}
 .sc-week-block-lane>.sc-board-scroll>.sc-board {--sc-column-min:0px;min-width:0!important}
 .sc-week-section-cell .sc-daily-layout-note {margin:6px;font-size:11px}
