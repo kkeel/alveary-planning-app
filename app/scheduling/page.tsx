@@ -1318,9 +1318,13 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   }
   if(blockId!==undefined){
    const full=alignmentInput({day,section},next);
-   const assigned=moveFamilyBlockOccurrence(next,full,placedId,blockId,anchor);
-   if(assigned.error)return fail(assigned.error);
-   next=assigned.state;
+   const occurrence=resolveDailyAlignment(full).nodes.find(n=>n.placementIds.includes(placedId));
+   if(!occurrence)return fail("That occurrence is no longer available.");
+   if(occurrence.placementIds.some(pid=>(blockForPlacement(next.blocks,next.weekday.find(p=>p.id===pid)!)?.id??null)!==blockId)){
+    const assigned=moveFamilyBlockOccurrence(next,full,placedId,blockId,anchor);
+    if(assigned.error)return fail(assigned.error);
+    next=assigned.state;
+   }
   }
   const scoped=(s:typeof practice)=>{const full=alignmentInput({day,section},s);return blockId!==undefined?scopedFamilyBlockInput(full,s.blocks,blockId):full;};
   // Rebuild destination spacing in sequence order. Original starts are lower
@@ -1496,12 +1500,12 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
       const lane=groupRows.filter(p=>studentForKey(p.key)===sid);
       return <div className="sc-day-zone">{lane.map(p=><div key={p.id}>{slot("timed-block:"+p.id,canBlock(day,section,sid),e=>dropBlock(e,day,section,sid,bid??null,p.id))}{weekdayCard(p,sid,"timetable")}</div>)}{slot("timed-block:end:"+section+":"+bid+":"+sid,canBlock(day,section,sid),e=>dropBlock(e,day,section,sid,bid??null))}<button type="button" className="sc-add-inline" onClick={()=>openPicker(section,sid,undefined,bid)}>+ Add activity</button></div>;
      };
-     return <TimetableBoard key={section+":"+(bid??"unassigned")} label={g?.block?.title??(named?"Not in a block":undefined)} onEditBlock={g?.block?e=>timetableBlockEditor.open(e,g.block!):undefined} readOnlyStart={!!g&&!g.block&&named} day={day} section={section} students={shownStudents} rows={groupRows} alignment={alignment} clock={clock}
+     return <TimetableBoard key={section+":"+(bid??"unassigned")} label={g?.block?.title??(named?"Not in a block":undefined)} onEditBlock={g?.block?e=>timetableBlockEditor.open(e,g.block!):undefined} readOnlyStart={!!g&&!g.block&&named} compactTrack={multi} day={day} section={section} students={shownStudents} rows={groupRows} alignment={alignment} clock={clock}
       startGoal={g?.block?.startGoal??(section==="Morning"?clockMorning:clockAfternoon)} onStartChange={editStart}
       onAddAt={(sid,minute)=>openPicker(section,sid,minute,bid)} dragging={dragging||gapDragging} clockDropInfo={clockDropInfo} onClockDrop={(e,sid,minute)=>dropAtClock(e,day,section,sid,minute,bid)}
       review={<>{index===0&&<>{projection?.issues.length? <p role="status" className="sc-daily-layout-note">Some lessons are out of block order or combined across blocks. Move them into the same block to restore clock times.</p>:null}{ordinary.conflict&&orderReviewButton(day,section)}{teacherOverlapNotice(day,section,shownStudents.map(s=>s.id))}</>}</>}
       card={(p,sid,names)=>weekdayCard(p,sid,"timetable",names)} fallback={fallback} tint={tint}
-      drop={(sid,before,opening)=>bid===undefined||!multi?dailySlot(day,section,sid,before,opening,"timetable"):slot("timed-block:"+section+":"+bid+":"+sid+":"+(before??"end"),canBlock(day,section,sid),e=>dropBlock(e,day,section,sid,bid,before))}
+      drop={(sid,before,opening)=>bid===undefined||gapDragging&&!multi?dailySlot(day,section,sid,before,opening,"timetable"):slot("timed-block:"+section+":"+bid+":"+sid+":"+(before??"end"),canBlock(day,section,sid),e=>dropBlock(e,day,section,sid,bid,before))}
       gap={g=>multi?<small className="sc-block-gap-label">{timeLabel(g.minutes)}</small>:gapControl(g,"timetable")} spacing={(sid,lane)=>multi?null:spacingControls(day,section,sid,lane.unresolvedSpacing,"timetable")}/>;
     };
     // Keep empty named blocks. A period without definitions still exposes an
