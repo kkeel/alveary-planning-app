@@ -107,6 +107,7 @@ test("sample time views have independent arrangements, a visible duration and we
  assert.match(css,/grid-template-columns:var\(--sc-sample-rail\) repeat\(5,minmax\(var\(--sc-week-day-min\),1fr\)\)/);
  assert.match(css,/\.sc-sample-time-board \.sc-sample-section-total \{[^}]*justify-content:flex-start/);
  assert.match(css,/\.is-blocks \.sc-sample-week-grid \{grid-template-columns:repeat\(5,/);
+ assert.match(css,/\.sc-sample-time-board \.sc-week-quick-day-heading \{[^}]*font-family:var\(--font-circular\)[^}]*text-align:left/);
  assert.match(page,/sc-sample-heading-controls">\{view==="Timetable"&&<div className="sc-sample-starts"/);
  assert.doesNotMatch(page,/aria-label="Sample arrangement"|setArrangement|draggable=|onDrop=|setWeekdayChecks/);
  assert.match(page,/if\(option.value==="Timetable"\|\|option.value==="Blocks"\)setLastTime/);
