@@ -26,8 +26,8 @@ import {deskBatches,placementPattern,combinedOccurrenceIds,type Batch} from "./d
 import {orderStudents,moveStudent} from "./student-order.mjs";
 import DailyBoard, {type SchedulePeriodFilter} from "./DailyBoard";
 import TimetableBoard,{TimetableDayFrame} from "./TimetableBoard";
-import FamilyBlocksBoard from "./FamilyBlocksBoard";
-import {activeFamilyBlocks,blockForPlacement,ensureDefaultFamilyBlocks,foundationalPeriodBlocks,linkFoundationalPeriods,applyFamilyBlockPlan,validateFamilyBlockPlan,moveFamilyBlockOccurrence,resolveFamilyBlocks,type FamilyBlock} from "./family-blocks.mjs";
+import FamilyBlocksBoard,{useFamilyBlockEditor} from "./FamilyBlocksBoard";
+import {activeFamilyBlocks,blockForPlacement,ensureDefaultFamilyBlocks,foundationalPeriodBlocks,linkFoundationalPeriods,applyFamilyBlockPlan,validateFamilyBlockPlan,moveFamilyBlockOccurrence,resolveFamilyBlockDay,scopedFamilyBlockInput,replaceFamilyBlockSpacing,type BlockGroup,type FamilyBlock} from "./family-blocks.mjs";
 import {clockMinute,clockValue,clockLabel,timetablePeriods,setTimetableStart,elapsedClock} from "./timetable.mjs";
 import DailyPrintPreview from "./DailyPrintPreview";
 import AgendaPrintPreview from "./AgendaPrintPreview";
@@ -714,10 +714,11 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
     <button type="button" onClick={()=>{removeCard(p);setEditing(null);}}><Trash2 size={16} aria-hidden="true"/>{together?"Remove together":"Remove"}</button>
    </div>:<div className="sc-tile-actions">
     <button className="sc-action-back" type="button" onClick={()=>setLoopMenuStage("main")}>‹ Move</button>{together&&<small>{sharedNames?"Moves apply to the combined students.":"Day and period changes apply to the combined students."}</small>}
+    {scope==="timetable"&&blocksAvailable&&<label>Block<select aria-label={"Block for "+titleFor(p.key)} value={blockForPlacement(practice.blocks,p)?.id??""} onChange={e=>{moveBlockCard(p,e.target.value||null);setEditing(null);}}>{(!foundationalPeriodBlocks(practice.blocks)||activeFamilyBlocks(practice.blocks,p.day,p.section).length!==1||!blockForPlacement(practice.blocks,p))&&<option value="">Not in a block</option>}{activeFamilyBlocks(practice.blocks,p.day,p.section).map(b=><option key={b.id} value={b.id}>{b.title}</option>)}</select></label>}
     {scope==="blocks"?<><label>Block<select aria-label={"Block for "+titleFor(p.key)} value={blockForPlacement(practice.blocks,p)?.id??""} onChange={e=>{moveBlockCard(p,e.target.value||null);setEditing(null);}}>{(!foundationalPeriodBlocks(practice.blocks)||activeFamilyBlocks(practice.blocks,p.day,p.section).length!==1||!blockForPlacement(practice.blocks,p))&&<option value="">Not in a block</option>}{activeFamilyBlocks(practice.blocks,p.day,p.section).map(b=><option key={b.id} value={b.id}>{b.title}</option>)}</select></label><button type="button" onClick={()=>nudgeBlockCard(p,-1)}><ArrowUp size={14}/> Earlier in block</button><button type="button" onClick={()=>nudgeBlockCard(p,1)}><ArrowDown size={14}/> Later in block</button></>:<><select aria-label={"Day for "+titleFor(p.key)} value={p.day} onChange={e=>{const d=e.target.value;sharedNames?moveSharedDaily(occurrenceIds(p),d,p.section):moveCard(p,d,p.section);setEditing(null);}}>{weekdays.map(d=><option key={d}>{d}</option>)}</select>
     <button type="button" onClick={()=>{const section=p.section==="Morning"?"Afternoon":"Morning";sharedNames?moveSharedDaily(occurrenceIds(p),p.day,section):moveCard(p,p.day,section);setEditing(null);}}>{p.section==="Morning"?<Sunset size={15}/>:<Sun size={15}/>} Move to {p.section==="Morning"?"afternoon":"morning"}</button>
-    <button type="button" aria-label="Move earlier" onClick={()=>layout?layout.nudge(-1):sharedNames?reorderSharedDaily(p,-1):setState(s=>reconcileDailySpacing(s,reorderWeekday(s,p.id,-1),[p.id],duration))}><ArrowUp size={14}/> Earlier</button>
-    <button type="button" aria-label="Move later" onClick={()=>layout?layout.nudge(1):sharedNames?reorderSharedDaily(p,1):setState(s=>reconcileDailySpacing(s,reorderWeekday(s,p.id,1),[p.id],duration))}><ArrowDown size={14}/> Later</button></>}
+    <button type="button" aria-label="Move earlier" onClick={()=>scope==="timetable"&&blocksAvailable?nudgeBlockCard(p,-1):layout?layout.nudge(-1):sharedNames?reorderSharedDaily(p,-1):setState(s=>reconcileDailySpacing(s,reorderWeekday(s,p.id,-1),[p.id],duration))}><ArrowUp size={14}/> Earlier</button>
+    <button type="button" aria-label="Move later" onClick={()=>scope==="timetable"&&blocksAvailable?nudgeBlockCard(p,1):layout?layout.nudge(1):sharedNames?reorderSharedDaily(p,1):setState(s=>reconcileDailySpacing(s,reorderWeekday(s,p.id,1),[p.id],duration))}><ArrowDown size={14}/> Later</button></>}
    </div>)}
   </article>;
  }
@@ -823,23 +824,6 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
    if(result.reason){setPickerNotice(result.reason);return;}
    next={...practice,weekday:[...result.state.weekday,...practice.weekday.filter(p=>!lookup.has(p.key))],dailySpacing:result.state.dailySpacing};
   }
-  if(picker.startMinute!==undefined&&picker.day&&picker.section){
-   const timing=dayClock(picker.day),period=picker.section==="Morning"?timing.Morning:timing.Afternoon;
-   const placement=next.weekday.find(p=>p.key===key&&!practice.weekday.some(q=>q.id===p.id));
-   if(!period||!placement||picker.startMinute<period.start){setPickerNotice("That clock slot is no longer available.");return;}
-   const input=alignmentInput({day:picker.day,section:picker.section},next);
-   const newKeys=new Set(definitionMembers.map(member=>intentKey(member.key,r.id)));
-   const rows=next.weekday.filter(p=>lookup.has(p.key)||newKeys.has(p.key));
-   const batches=input.batches.filter(b=>!batch||!b.keys.some(k=>batch.keys.includes(k)));
-   if(batch)batches.push(batch);
-   const durationFor=(k:string)=>newKeys.has(k)?minutes:input.duration(k);
-   const adjusted={...input,rows,batches,duration:durationFor};
-   const result=setTimetableStart(adjusted,placement.id,picker.startMinute-period.start,id());
-   if(result.error){setPickerNotice(result.error);return;}
-   const elapsed=elapsedClock(resolveDailyAlignment({...adjusted,spacing:result.spacing}));
-   if(elapsed===null||period.start+elapsed>1440||(picker.section==="Morning"&&timing.Afternoon&&Math.max(period.start+elapsed,clockMinute(clockAfternoon)??0)+timing.Afternoon.elapsed>1440)){setPickerNotice("That activity would extend the schedule past midnight.");return;}
-   next={...next,dailySpacing:result.spacing};
-  }
   if(picker.blockId!==undefined&&picker.day&&picker.section){
    const added=next.weekday.find(p=>p.key===key&&!practice.weekday.some(q=>q.id===p.id));
    if(!added){setPickerNotice("That block activity could not be placed.");return;}
@@ -853,6 +837,24 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
    const result=moveFamilyBlockOccurrence(next,adjusted,added.id,picker.blockId);
    if(result.error){setPickerNotice(result.error);return;}
    next=result.state;
+  }
+  if(picker.startMinute!==undefined&&picker.day&&picker.section){
+   const timing=dayClock(picker.day),group=picker.blockId!==undefined?clockGroup(picker.day,picker.section,picker.blockId):undefined,period=group?blockClock(group):picker.section==="Morning"?timing.Morning:timing.Afternoon;
+   const placement=next.weekday.find(p=>p.key===key&&!practice.weekday.some(q=>q.id===p.id));
+   if(!period||!placement||picker.startMinute<period.start){setPickerNotice("That clock slot is no longer available.");return;}
+   const input=alignmentInput({day:picker.day,section:picker.section},next);
+   const newKeys=new Set(definitionMembers.map(member=>intentKey(member.key,r.id)));
+   const rows=next.weekday.filter(p=>lookup.has(p.key)||newKeys.has(p.key));
+   const batches=input.batches.filter(b=>!batch||!b.keys.some(k=>batch.keys.includes(k)));
+   if(batch)batches.push(batch);
+   const durationFor=(k:string)=>newKeys.has(k)?minutes:input.duration(k);
+   const whole={...input,rows,batches,duration:durationFor};
+   const adjusted=picker.blockId!==undefined?scopedFamilyBlockInput(whole,next.blocks,picker.blockId):whole;
+   const result=setTimetableStart(adjusted,placement.id,picker.startMinute-period.start,id());
+   if(result.error){setPickerNotice(result.error);return;}
+   const elapsed=elapsedClock(resolveDailyAlignment({...adjusted,spacing:result.spacing}));
+   if(elapsed===null||period.start+elapsed>1440||(!group&&picker.section==="Morning"&&timing.Afternoon&&Math.max(period.start+elapsed,clockMinute(clockAfternoon)??0)+timing.Afternoon.elapsed>1440)){setPickerNotice("That activity would extend the schedule past midnight.");return;}
+   next={...next,dailySpacing:picker.blockId!==undefined?replaceFamilyBlockSpacing(next.dailySpacing,adjusted.spacing??[],result.spacing):result.spacing};
   }
   setState(definition?registerCustomActivity(next,definition,definitionWeekly):next);
   const chosenMembers=batch?.members??[a];
@@ -1125,9 +1127,10 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   let overlaps=teacherOverlapCache.get(key);
   if(!overlaps){
    const byId=new Map(state.weekday.map(p=>[p.id,p]));
-   overlaps=teacherGuidedOverlaps(gapProjection({day,section}),pid=>{
+   const projected=view==="Timetable"&&blocksAvailable?blockDay(day)[section==="Morning"?"Morning":"Afternoon"].groups.flatMap(g=>g.alignment?[g.alignment]:[]):[gapProjection({day,section})];
+   overlaps=projected.flatMap(alignment=>teacherGuidedOverlaps(alignment,pid=>{
     const p=byId.get(pid);return p?effectiveGuidance(state.intentions[p.key],lookup.get(p.key)?.r.teacher):null;
-   });
+   }));
    overlaps=overlaps.filter(o=>!dismissedTeacherOverlaps.has(teacherOverlapKey(day,section,o)));
    teacherOverlapCache.set(key,overlaps);
   }
@@ -1238,28 +1241,44 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
    gapControl={g=>gapControl(g,scope)} spacingControls={(section,sid,unresolved)=>spacingControls(d,section,sid,unresolved,scope)}
   />;
  }
+ function blockDay(day:string,s=practice){
+  return resolveFamilyBlockDay(alignmentInput({day,section:"Morning"},s),alignmentInput({day,section:"Afternoon"},s),s.blocks,clockMorning,clockAfternoon);
+ }
+ function blockClock(g:BlockGroup|undefined){
+  return g&&g.start!==null&&g.end!==null&&g.elapsed!==null?{start:g.start,end:g.end,elapsed:g.elapsed}:null;
+ }
+ function clockGroup(day:string,section:string,blockId:string|null,s=practice){
+  return blockDay(day,s)[section==="Morning"?"Morning":"Afternoon"].groups.find(g=>(g.block?.id??null)===blockId);
+ }
  function dayClock(day:string,s=state){
   const morning=projectGap({day,section:"Morning"},s),afternoon=projectGap({day,section:"Afternoon"},s);
   return {morning,afternoon,...timetablePeriods(morning,afternoon,clockMorning,clockAfternoon)};
  }
  function openTimeEditor(p:WeekdayPlacement){
   const timing=dayClock(p.day),period=p.section==="Morning"?timing.Morning:timing.Afternoon;
-  const node=(p.section==="Morning"?timing.morning:timing.afternoon).nodes.find(n=>n.placementIds.includes(p.id));
-  setEditing(null);if(!period||node?.start==null){setDailyMoveNotice("Resolve lesson order and missing durations before setting a clock time.");return;}
-  setTimeEditor({placementId:p.id,value:clockValue(period.start+node.start),error:""});
+  const group=blocksAvailable?clockGroup(p.day,p.section,blockForPlacement(practice.blocks,p)?.id??null):undefined;
+  const actual=group?blockClock(group):period;
+  const node=(group?.alignment??(p.section==="Morning"?timing.morning:timing.afternoon)).nodes.find(n=>n.placementIds.includes(p.id));
+  setEditing(null);if(!actual||node?.start==null){setDailyMoveNotice("Resolve lesson order and missing durations before setting a clock time.");return;}
+  setTimeEditor({placementId:p.id,value:clockValue(actual.start+node.start),error:""});
  }
  function applyTimeEditor(){
   if(!timeEditor)return;
   const p=state.weekday.find(p=>p.id===timeEditor.placementId),target=clockMinute(timeEditor.value);
   if(!p||target===null)return;
-  const timing=dayClock(p.day),period=p.section==="Morning"?timing.Morning:timing.Afternoon;
+  const timing=dayClock(p.day),group=blocksAvailable?clockGroup(p.day,p.section,blockForPlacement(practice.blocks,p)?.id??null):undefined;
+  const period=group?blockClock(group):p.section==="Morning"?timing.Morning:timing.Afternoon;
   if(!period||target<period.start){setTimeEditor({...timeEditor,error:"Choose a time at or after the start of this period."});return;}
-  const input=alignmentInput(p,practice),result=setTimetableStart(input,p.id,target-period.start,id());
+  const fullInput=alignmentInput(p,practice),input=group?scopedFamilyBlockInput(fullInput,practice.blocks,group.block?.id??null):fullInput,result=setTimetableStart(input,p.id,target-period.start,id());
   if(result.error){setTimeEditor({...timeEditor,error:result.error});return;}
   const updated=resolveDailyAlignment({...input,spacing:result.spacing}),elapsed=elapsedClock(updated);
   if(elapsed===null||period.start+elapsed>1440){setTimeEditor({...timeEditor,error:"This change would extend the schedule past midnight."});return;}
-  if(p.section==="Morning"&&timing.Afternoon&&Math.max(period.start+elapsed,clockMinute(clockAfternoon)??0)+timing.Afternoon.elapsed>1440){setTimeEditor({...timeEditor,error:"This change would extend afternoon work past midnight."});return;}
-  if(result.spacing!==input.spacing)setState(s=>({...s,dailySpacing:result.spacing}));
+  if(!group&&p.section==="Morning"&&timing.Afternoon&&Math.max(period.start+elapsed,clockMinute(clockAfternoon)??0)+timing.Afternoon.elapsed>1440){setTimeEditor({...timeEditor,error:"This change would extend afternoon work past midnight."});return;}
+  if(result.spacing!==input.spacing){
+   const next={...practice,dailySpacing:group?replaceFamilyBlockSpacing(practice.dailySpacing,input.spacing??[],result.spacing):result.spacing};
+   if(group&&blockDay(p.day,next).Afternoon.end===null){setTimeEditor({...timeEditor,error:"This change would make the block schedule unresolved or extend past midnight."});return;}
+   setState(next);
+  }
   setTimeEditor(null);
  }
  function clockDropInfo(sid:string){
@@ -1267,13 +1286,14 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   const keys=item.kind==="weekday"?state.weekday.filter(p=>(item.keys??[item.id]).includes(p.id)).map(p=>p.key):item.kind==="group"?item.keys??[]:[item.id];
   const minutes=Math.max(0,...keys.map(duration));return minutes>0?minutes:null;
  }
- function dropAtClock(e:DragEvent,day:string,section:string,sid:string,minute:number){
+ function dropAtClock(e:DragEvent,day:string,section:string,sid:string,minute:number,blockId?:string|null){
   const item=drag.current;if(!item||!clockDropInfo(sid))return;
   e.preventDefault();e.stopPropagation();
   const fail=(reason:string)=>{setDailyMoveNotice(reason);endDrag();};
-  const timing=dayClock(day),period=section==="Morning"?timing.Morning:timing.Afternoon;
+  const timing=dayClock(day),group=blockId!==undefined?clockGroup(day,section,blockId):undefined,period=group?blockClock(group):section==="Morning"?timing.Morning:timing.Afternoon;
   if(!period)return fail("Resolve lesson order before placing at a clock time.");
-  const target=minute-period.start,input=alignmentInput({day,section},state),aligned=resolveDailyAlignment(input);
+  const fullInput=alignmentInput({day,section},state),input=blockId!==undefined?scopedFamilyBlockInput(fullInput,state.blocks,blockId):fullInput;
+  const target=minute-period.start,aligned=resolveDailyAlignment(input);
   const moving=item.kind==="weekday"?state.weekday.find(p=>p.id===item.id):undefined;
   const ids=moving?occurrenceIds(moving):[];
   const keys=moving?state.weekday.filter(p=>ids.includes(p.id)).map(p=>p.key):item.kind==="group"?item.keys??[]:[item.id];
@@ -1296,27 +1316,35 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
    for(const p of added){const member=studentForKey(p.key);if(!member)return fail("A participating student is missing.");next=addWeekday(next,p.id,p.key,day,section);const lane=aligned.lanes.find(l=>l.studentId===member);const before=lane?.activities.find(a=>a.start!==null&&a.start>=boundary)?.placementId;next=dropWeekday(next,p.id,day,section,member,before);}
    placedId=added.find(p=>studentForKey(p.key)===sid)!.id;
   }
+  if(blockId!==undefined){
+   const full=alignmentInput({day,section},next);
+   const assigned=moveFamilyBlockOccurrence(next,full,placedId,blockId,anchor);
+   if(assigned.error)return fail(assigned.error);
+   next=assigned.state;
+  }
+  const scoped=(s:typeof practice)=>{const full=alignmentInput({day,section},s);return blockId!==undefined?scopedFamilyBlockInput(full,s.blocks,blockId):full;};
   // Rebuild destination spacing in sequence order. Original starts are lower
   // bounds; the moved lesson takes its requested time, and downstream nodes
   // consume available gaps before propagating delays across combined lanes.
   const originalStarts=new Map(aligned.nodes.flatMap(n=>n.placementIds.map(pid=>[pid,n.start] as const)));
-  next={...next,dailySpacing:(next.dailySpacing??[]).filter(g=>g.day!==day||g.section!==section||g.beforePlacementId===null)};
-  const ordered=projectGap({day,section},next);
+  const prior=scoped(next).spacing??[];
+  next={...next,dailySpacing:blockId!==undefined?replaceFamilyBlockSpacing(next.dailySpacing,prior,prior.filter(g=>g.beforePlacementId===null)):(next.dailySpacing??[]).filter(g=>g.day!==day||g.section!==section||g.beforePlacementId===null)};
+  const ordered=resolveDailyAlignment(scoped(next));
   if(ordered.conflict)return fail("This move would create conflicting combined lesson orders.");
   for(const n of [...ordered.nodes].sort((a,b)=>(a.start??0)-(b.start??0))){
-   const adjusted=alignmentInput({day,section},next);
+   const adjusted=scoped(next);
    const current=resolveDailyAlignment(adjusted).nodes.find(v=>v.placementIds.includes(n.placementIds[0]));
    if(!current||current.start===null)return fail("Resolve lesson durations first.");
    const wanted=n.placementIds.includes(placedId)?desired:Math.max(0,...n.placementIds.map(pid=>originalStarts.get(pid)??0));
    const at=Math.max(current.start,wanted);
    const result=setTimetableStart(adjusted,n.placementIds[0],at,id());
    if(result.error)return fail(result.error);
-   next={...next,dailySpacing:result.spacing};
+   next={...next,dailySpacing:blockId!==undefined?replaceFamilyBlockSpacing(next.dailySpacing,adjusted.spacing??[],result.spacing):result.spacing};
   }
-  const final=projectGap({day,section},next);
+  const final=resolveDailyAlignment(scoped(next));
   if(elapsedClock(final)===null||period.start+elapsedClock(final)!>1440)return fail("That placement would extend the schedule past midnight.");
-  if(!dayClock(day,next).Morning||!dayClock(day,next).Afternoon)return fail("That placement would extend the schedule past midnight.");
-  setState(next);setDailyMoveNotice("");endDrag();
+  if(blockId!==undefined?(blockDay(day,next).Morning.end===null||blockDay(day,next).Afternoon.end===null):(!dayClock(day,next).Morning||!dayClock(day,next).Afternoon))return fail("That placement would make the schedule unresolved or extend past midnight.");
+  setState({...next,weekday:[...next.weekday,...practice.weekday.filter(p=>!lookup.has(p.key))]});setDailyMoveNotice("");endDrag();
  }
  function saveFamilyBlocks(draft:FamilyBlock[]){
   if(!blocksAvailable)return "Block editing is unavailable.";
@@ -1415,11 +1443,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
  function blocksView(){
   const day=weekdays.includes(timetableDay)?timetableDay:weekdays[0];
   if(!day)return null;
-  const firstMorning=activeFamilyBlocks(practice.blocks,day,"Morning").map(b=>clockMinute(b.startGoal)).filter((m):m is number=>m!==null);
-  const baseMorning=clockMinute(clockMorning);
-  const morning=resolveFamilyBlocks(alignmentInput({day,section:"Morning"},practice),practice.blocks,baseMorning===null?null:Math.min(baseMorning,...firstMorning));
-  const afternoonStart=clockMinute(clockAfternoon);
-  const afternoon=resolveFamilyBlocks(alignmentInput({day,section:"Afternoon"},practice),practice.blocks,morning.end===null||afternoonStart===null?null:Math.max(morning.end,afternoonStart));
+  const {Morning:morning,Afternoon:afternoon}=blockDay(day);
   const visibleStudents=new Set(shownStudents.map(s=>s.id));
   const visiblePlacementIds=new Set(state.weekday.filter(p=>visibleStudents.has(studentForKey(p.key)??"")).map(p=>p.id));
   const periods=(["Morning","Afternoon"] as const).filter(section=>periodFilter==="Both"||periodFilter===section).map(section=>{
@@ -1439,30 +1463,53 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
     blocks={practice.blocks??[]} palette={loopPalette} afternoonGoal={clockAfternoon} save={saveFamilyBlocks} notice={dailyMoveNotice} dismiss={()=>setDailyMoveNotice("")}/>
   </section>;
  }
+ const timetableBlockEditor=useFamilyBlockEditor({day:weekdays.includes(timetableDay)?timetableDay:weekdays[0]??"",days:[...new Set([...schoolDays,...(practice.blocks??[]).flatMap(b=>b.days)])].sort((a,b)=>allDays.indexOf(a)-allDays.indexOf(b)),blocks:practice.blocks??[],palette:loopPalette,afternoonGoal:clockAfternoon,save:saveFamilyBlocks});
  function timetableView(){
   const day=weekdays.includes(timetableDay)?timetableDay:weekdays[0];
   if(!day)return null;
-  const timing=dayClock(day);
-  const periodBlock=(section:string)=>{const blocks=activeFamilyBlocks(practice.blocks,day,section);return blocks.length===1&&state.weekday.filter(p=>p.day===day&&p.section===section).every(p=>p.blockId===blocks[0].id)?blocks[0]:null;};
+  const timing=dayClock(day),projected=blocksAvailable?blockDay(day):null;
   const closeTimetableMenu=()=>{setEditing(null);requestAnimationFrame(()=>timetableMenuAnchor.current?.focus({preventScroll:true}));};
-  const openPicker=(section:string,studentId:string,chooseStudent=false,startMinute?:number)=>{
-   if(!studentId)return;setEditing(null);setPickerSearch("");setPickerNotice("");setPicker({day,section,studentId,chooseStudent,startMinute});
+  const openPicker=(section:string,studentId:string,startMinute?:number,blockId?:string|null)=>{
+   if(!studentId)return;setEditing(null);setPickerSearch("");setPickerNotice("");setPicker({day,section,studentId,startMinute,blockId});
   };
+  const dayHeading=<h3 tabIndex={-1} id={"sc-day-"+day}><button type="button" className="sc-timetable-day-trigger" aria-label={"Schedule day: "+day} aria-expanded={editing==="timetable-day"} onClick={e=>showMenu(e,"timetable-day")}>{day}<ChevronDown size={17} aria-hidden="true"/></button></h3>;
   return <section className="sc-student-week sc-timetable">
-   <h3 tabIndex={-1} id={"sc-day-"+day}><button type="button" className="sc-timetable-day-trigger" aria-label={"Schedule day: "+day} aria-expanded={editing==="timetable-day"} onClick={e=>showMenu(e,"timetable-day")}>{day}<ChevronDown size={17} aria-hidden="true"/></button></h3>
-   {editing==="timetable-day"&&menu(<div className="sc-inline-menu sc-timetable-day-menu" aria-label="Choose schedule day">{weekdays.map(d=><button key={d} type="button" aria-pressed={d===day} onClick={()=>{setTimetableDay(d);closeTimetableMenu();}}>{d}</button>)}</div>)}
+   {editing==="timetable-day"&&menu(<div className="sc-inline-menu sc-timetable-day-menu" aria-label="Choose schedule day">{weekdays.map(d=><button key={d} type="button" aria-pressed={d===day} onClick={()=>{setTimetableDay(d);setDailyMoveNotice("");closeTimetableMenu();}}>{d}</button>)}</div>)}
    {dailyMoveNotice&&<div role="status" className="sc-daily-layout-note">{dailyMoveNotice} <button type="button" onClick={()=>setDailyMoveNotice("")}>Dismiss</button></div>}
-   <TimetableDayFrame students={shownStudents}>
+   <TimetableDayFrame students={shownStudents} topControls={<div className="sc-block-day-bar">{dayHeading}{blocksAvailable&&<button type="button" ref={timetableBlockEditor.addButton} className="sc-timetable-period-add" onClick={e=>timetableBlockEditor.open(e)}><Plus size={15}/> Add block</button>}</div>}>
    {(["Morning","Afternoon"] as const).filter(section=>periodFilter==="Both"||periodFilter===section).map(section=>{
-    const alignment=section==="Morning"?timing.morning:timing.afternoon;
-    return <TimetableBoard key={section} label={periodBlock(section)?.title} day={day} section={section} students={shownStudents} rows={state.weekday} alignment={alignment} clock={timing[section]}
-     startGoal={section==="Morning"?clockMorning:clockAfternoon} onStartChange={section==="Morning"?changeTimetableMorning:changeTimetableAfternoon}
-     onAddAt={(sid,minute)=>openPicker(section,sid,false,minute)} dragging={dragging||gapDragging} clockDropInfo={clockDropInfo} onClockDrop={(e,sid,minute)=>dropAtClock(e,day,section,sid,minute)}
-     review={<>{section==="Afternoon"&&timing.afternoonDelayed&&<p className="sc-daily-layout-note">Morning work runs past the afternoon start time. Afternoon work begins after it finishes.</p>}{alignment.conflict&&orderReviewButton(day,section)}{teacherOverlapNotice(day,section,shownStudents.map(s=>s.id))}</>}
-     card={(p,sid,names)=>weekdayCard(p,sid,"timetable",names)} fallback={sid=>daySection(day,section,sid,"timetable")} tint={tint}
-     drop={(sid,before,opening)=>dailySlot(day,section,sid,before,opening,"timetable")} gap={g=>gapControl(g,"timetable")} spacing={(sid,lane)=>spacingControls(day,section,sid,lane.unresolvedSpacing,"timetable")}/>;
+    const ordinary=section==="Morning"?timing.morning:timing.afternoon;
+    const projection=projected?.[section],groups=projection?.groups??[];
+    const named=groups.some(g=>g.block),multi=groups.length>1;
+    const render=(g:BlockGroup|undefined,index:number)=>{
+     const bid=g?g.block?.id??null:undefined;
+     const groupRows=g?state.weekday.filter(p=>g.placementIds.includes(p.id)):state.weekday;
+     const alignment=g?.alignment??(g?resolveDailyAlignment(scopedFamilyBlockInput(alignmentInput({day,section},practice),practice.blocks,bid??null)):ordinary);
+     const clock=g?blockClock(g):timing[section];
+     const editStart=(value:string)=>{
+      if(!g?.block){(section==="Morning"?changeTimetableMorning:changeTimetableAfternoon)(value);return;}
+      const error=saveFamilyBlocks((practice.blocks??[]).map(b=>b.id===g.block?.id?{...b,startGoal:value}:b));
+      if(error)setDailyMoveNotice(error);
+     };
+     const fallback=(sid:string)=>{
+      if(!g)return daySection(day,section,sid,"timetable");
+      const lane=groupRows.filter(p=>studentForKey(p.key)===sid);
+      return <div className="sc-day-zone">{lane.map(p=><div key={p.id}>{slot("timed-block:"+p.id,canBlock(day,section,sid),e=>dropBlock(e,day,section,sid,bid??null,p.id))}{weekdayCard(p,sid,"timetable")}</div>)}{slot("timed-block:end:"+section+":"+bid+":"+sid,canBlock(day,section,sid),e=>dropBlock(e,day,section,sid,bid??null))}<button type="button" className="sc-add-inline" onClick={()=>openPicker(section,sid,undefined,bid)}>+ Add activity</button></div>;
+     };
+     return <TimetableBoard key={section+":"+(bid??"unassigned")} label={g?.block?.title??(named?"Not in a block":undefined)} onEditBlock={g?.block?e=>timetableBlockEditor.open(e,g.block!):undefined} readOnlyStart={!!g&&!g.block&&named} day={day} section={section} students={shownStudents} rows={groupRows} alignment={alignment} clock={clock}
+      startGoal={g?.block?.startGoal??(section==="Morning"?clockMorning:clockAfternoon)} onStartChange={editStart}
+      onAddAt={(sid,minute)=>openPicker(section,sid,minute,bid)} dragging={dragging||gapDragging} clockDropInfo={clockDropInfo} onClockDrop={(e,sid,minute)=>dropAtClock(e,day,section,sid,minute,bid)}
+      review={<>{index===0&&<>{projection?.issues.length? <p role="status" className="sc-daily-layout-note">Some lessons are out of block order or combined across blocks. Move them into the same block to restore clock times.</p>:null}{ordinary.conflict&&orderReviewButton(day,section)}{teacherOverlapNotice(day,section,shownStudents.map(s=>s.id))}</>}</>}
+      card={(p,sid,names)=>weekdayCard(p,sid,"timetable",names)} fallback={fallback} tint={tint}
+      drop={(sid,before,opening)=>bid===undefined||!multi?dailySlot(day,section,sid,before,opening,"timetable"):slot("timed-block:"+section+":"+bid+":"+sid+":"+(before??"end"),canBlock(day,section,sid),e=>dropBlock(e,day,section,sid,bid,before))}
+      gap={g=>multi?<small className="sc-block-gap-label">{timeLabel(g.minutes)}</small>:gapControl(g,"timetable")} spacing={(sid,lane)=>multi?null:spacingControls(day,section,sid,lane.unresolvedSpacing,"timetable")}/>;
+    };
+    // Keep empty named blocks. A period without definitions still exposes an
+    // add destination; a named period never renders a phantom empty group.
+    return groups.length?groups.map(render):render(undefined,0);
    })}
    </TimetableDayFrame>
+   {timetableBlockEditor.form()}
   </section>;
  }
  function timetableEditor(){
