@@ -55,7 +55,7 @@ test("one day frame owns the student headings and horizontal scroll for both per
  const builder=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
  const board=readFileSync(new URL("../app/scheduling/TimetableBoard.tsx",import.meta.url),"utf8");
  const css=readFileSync(new URL("../app/scheduling/scheduling.css",import.meta.url),"utf8");
- assert.match(builder,/<TimetableDayFrame students=\{shownStudents\} headingAction=\{s=>weekQuickLookAction\(day,s,"Timetable"\)\} topControls=\{<div className="sc-block-day-bar">\{dayHeading\}[\s\S]*periodFilter==="Both"\|\|periodFilter===section/);
+ assert.match(builder,/<TimetableDayFrame students=\{shownStudents\} headingAction=\{s=>weekQuickLookAction\(day,s,"Timetable"\)\} headingTotals=\{s=>timetableHeadingTotals\(day,s.id\)\} topControls=\{<div className="sc-block-day-bar">\{dayHeading\}[\s\S]*periodFilter==="Both"\|\|periodFilter===section/);
  assert.equal((board.match(/className="sc-timetable-headers"/g)||[]).length,1);
  assert.match(board,/headings\.current\.scrollLeft=e\.currentTarget\.scrollLeft/);
  assert.match(css,/\.sc-timetable-sticky \{position:sticky;top:calc\(var\(--sc-shell-top/);
