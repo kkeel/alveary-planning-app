@@ -1862,21 +1862,29 @@
 .sc-block-editor-actions button[type=submit] {color:var(--surface);background:var(--sage)}
 .sc-block-editor-actions button:disabled {opacity:.5}
 
-/* Student-week Quick Look: keep the existing toolbar and let weekdays scroll
-   horizontally, with each day retaining its own real block/clock layout. */
+/* Student-week Quick Look: one section across all weekdays, rather than
+   separately stacked day schedules. */
 .sc-timetable-headers h3 {display:flex;align-items:center;justify-content:center;gap:4px}
 .sc-timetable-headers .sc-look-button>svg.lucide-search {width:13px;height:13px}
 .sc-quick-look.sc-week-quick-look {width:min(1480px,100%)}
-.sc-week-quick-grid {--sc-week-day-min:235px;display:grid;gap:8px;align-items:start}
-.sc-week-quick-grid.is-timetable {--sc-week-day-min:270px}
-.sc-week-quick-day {min-width:0;container-type:inline-size;--sc-column-min:200px}
-.sc-week-quick-day-heading {font-family:var(--font-plantin),Georgia,serif;font-size:18px;font-weight:400;text-align:center;margin:3px 0 9px;padding:5px 0;border-bottom:1px solid var(--line)}
-.sc-week-quick-day .sc-timetable-period-heading {width:100%;max-width:100%;gap:4px;padding:6px 7px;font-size:12px}
-.sc-week-quick-day .sc-timetable-clock {gap:3px}
-.sc-week-quick-day .sc-timetable-body {grid-template-columns:55px minmax(0,1fr)}
-.sc-week-quick-day .sc-timetable-end-controls,.sc-week-quick-day .sc-timetable-fallback {margin-inline-start:55px}
-.sc-week-quick-day .sc-timetable-rail,.sc-week-quick-day .sc-timetable-rail-start {font-size:9px}
-.sc-week-quick-day .sc-timetable-rail span,.sc-week-quick-day .sc-timetable-rail-start {right:4px}
-.sc-week-quick-day .sc-block-heading-title {gap:5px;flex-wrap:wrap}
-.sc-week-quick-day .sc-family-block .sc-block-title-edit {padding:7px 8px}
-.sc-week-quick-day .sc-family-block>.sc-board-scroll {padding-inline:4px}
+.sc-week-quick-grid {--sc-week-day-min:220px;display:flex;flex-direction:column;gap:14px}
+.sc-week-quick-headings,.sc-week-section-grid {display:grid;align-items:stretch}
+.sc-week-quick-day-heading {font-family:var(--font-plantin),Georgia,serif;font-size:18px;font-weight:400;text-align:center;margin:3px 0 0;padding:5px 0;border-bottom:1px solid var(--line)}
+.sc-week-section-heading {width:100%;max-width:100%;box-sizing:border-box}
+.sc-week-timetable-section {min-width:0}
+.sc-week-timetable-section .sc-week-section-grid {padding-block:8px}
+.sc-week-section-cell {min-width:0;position:relative}
+.sc-week-section-cell.is-absent {background:color-mix(in srgb,var(--surface) 78%,var(--line))}
+.sc-week-absent {display:flex;justify-content:center;align-items:flex-start;box-sizing:border-box;padding:12px 5px;color:var(--muted);font-size:11px}
+.sc-week-time-rail {align-self:start}
+.sc-timetable-week-lane {margin:0}
+.sc-timetable-week-lane .sc-timetable-body {grid-template-columns:minmax(0,1fr);padding:0}
+.sc-timetable-week-lane .sc-timetable-track {box-sizing:border-box;border-right:0;border-top:0;border-bottom:0}
+.sc-week-section-cell:last-child .sc-timetable-track {border-right:1px solid var(--line)}
+.sc-week-timetable-section .sc-week-section-cell {border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sc-timetable-week-lane .sc-timetable-fallback,.sc-timetable-week-lane .sc-timetable-end-controls {margin-inline-start:0;padding-inline:4px}
+.sc-week-block-section .sc-week-section-cell+.sc-week-section-cell {border-left:1px solid var(--sc-block-outline)}
+.sc-week-block-duration {font-size:11px;color:var(--muted);text-align:center;padding:5px 4px 0}
+.sc-week-block-lane>.sc-board-scroll {overflow:visible;container-type:normal;padding:6px 5px 3px}
+.sc-week-block-lane>.sc-board-scroll>.sc-board {--sc-column-min:0px;min-width:0!important}
+.sc-week-section-cell .sc-daily-layout-note {margin:6px;font-size:11px}
