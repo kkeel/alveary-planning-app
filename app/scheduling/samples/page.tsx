@@ -28,7 +28,7 @@ function Note({row}:{row:Row}){return row.note?<small className="sc-sample-note"
 function Tile({row}:{row:Row}){return <article className="sc-tile" style={tint(row)} title={row.title+" · "+row.minutes+" min"+(row.minutesPlus?"+":"")+(row.note?" · "+row.note:"")}><GridLessonBody title={title(row)} duration={<span className="sc-inline-pref">{row.minutes} min{row.minutesPlus?"+":""}</span>} preferences={row.guidance||row.shared?<div className="sc-card-preferences"><Shared row={row}/><Guidance row={row}/></div>:null}/><Note row={row}/></article>;}
 function ListRow({row,agenda=false}:{row:Row;agenda?:boolean}){return <article className="sc-tile sc-activity-list-row" style={tint(row)}><CompactLessonBody title={title(row)} checks={!agenda?<div className="sc-loop-checks"><span className="sc-print-check" aria-hidden="true"/></div>:null} duration={<span className="sc-inline-pref sc-loop-minutes">{row.minutes}m{row.minutesPlus?"+":""}</span>} details={<div className="sc-activity-details"><div className="sc-activity-guidance">{(row.guidance==="Guided"||row.guidance==="Partly Guided")&&<Guidance row={row}/>}</div><div className="sc-activity-combined"><Shared row={row}/></div></div>}/><Note row={row}/></article>;}
 function PeriodMeta({rows,period,agenda=false}:{rows:Row[];period:Period;agenda?:boolean}){const Icon=period==="Morning"?Sun:Sunset;return <div className={agenda?"sc-agenda-period-meta":"sc-checklist-period-meta"} title={period==="Morning"?"Morning lessons":"Afternoon work"}><Icon size={13} aria-hidden="true"/><span className="sr-only">{period}: </span>{agenda?<span>{time(total(rows))}</span>:<strong>{time(total(rows))}</strong>}</div>;}
-function SampleHeading({grade,period}:{grade:number;period?:Period}){return <div className="sc-checklist-student-heading sc-sample-heading"><h3>Grade {grade}{period&&<span className="sc-single-period-heading">{period==="Morning"?<><Sun size={14}/>Morning Lessons</>:<><Sunset size={14}/>Afternoon Work</>}</span>}</h3><span className="sc-sample-readonly">Read-only sample</span></div>;}
+function SampleHeading({grade,period}:{grade:number;period?:Period}){return <div className="sc-checklist-student-heading sc-sample-heading"><h3>Grade {grade}{period&&<span className="sc-single-period-heading">{period==="Morning"?<><Sun size={14}/>Morning Lessons</>:<><Sunset size={14}/>Afternoon Work</>}</span>}</h3></div>;}
 function Grid({sample,shown}:{sample:Sample;shown:readonly Period[]}){return <section className="sc-student-week"><SampleHeading grade={sample.grade} period={shown.length===1?shown[0]:undefined}/><div className="sc-board-scroll" role="region" aria-label="Weekly sample rhythm" tabIndex={0}><div className="sc-board" style={{gridTemplateColumns:"repeat(5,minmax(var(--sc-column-min),1fr))",minWidth:"calc(5 * var(--sc-column-min) + 24px)"}}>
  {days.map(d=><div className="sc-column-heading" key={d}><div className="sc-column-title"><h3>{d}</h3></div></div>)}
  {shown.map(p=><div className="sc-sample-grid-period" key={p}>{p==="Afternoon"&&shown.length===2&&<div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>}{days.map(d=>{const rows=lane(sample,d,p);return <div className="sc-day-zone" key={d} aria-label={d+" "+p}><div className="sc-section-total"><span className="sr-only">{p}</span><strong>{time(total(rows))}</strong></div>{rows.map(r=><div key={r.id}><div className="sc-drop-slot"/><Tile row={r}/></div>)}</div>;})}</div>)}
@@ -46,15 +46,16 @@ function SampleTimeTrack({section,cell}:{section:SampleTimeSection;cell:SampleTi
 function SampleWeekFrame({sample,view,children}:{sample:Sample;view:"Timetable"|"Blocks";children:ReactNode}){
  const timed=view==="Timetable";
  return <section className="sc-student-week sc-sample-time-board">
+  {!timed&&<SampleHeading grade={sample.grade}/>}
   <div className="sc-board-scroll sc-week-quick-scroll" role="region" aria-label={"Read-only weekly sample "+view.toLowerCase()} tabIndex={0}><div className={"sc-week-quick-grid"+(timed?" is-timetable":" is-blocks")}>
-   <div className="sc-week-quick-headings sc-sample-week-grid"><h3 className="sc-sample-week-grade">Grade {sample.grade}</h3>{days.map(day=><h3 key={day} className="sc-week-quick-day-heading">{day}</h3>)}</div>
+   <div className="sc-week-quick-headings sc-sample-week-grid">{timed&&<h3 className="sc-sample-week-grade">Grade {sample.grade}</h3>}{days.map(day=><h3 key={day} className="sc-week-quick-day-heading">{day}</h3>)}</div>
    {children}
   </div></div>
  </section>;
 }
-function SampleSectionHeading({title,cells,block=false}:{title:string;cells:readonly {day:Day;minutes:number}[];block?:boolean}){
- return <div className={"sc-timetable-period-heading sc-week-section-heading sc-sample-week-grid"+(block?" sc-family-block-heading":"")}>
-  <span className={"sc-sample-section-title"+(block?" sc-family-block-title":" sc-timetable-period-label")}>{title}</span>
+function SampleSectionHeading({title,cells}:{title:string;cells:readonly {day:Day;minutes:number}[]}){
+ return <div className="sc-timetable-period-heading sc-week-section-heading sc-sample-week-grid">
+  <span className="sc-sample-section-title sc-timetable-period-label">{title}</span>
   {cells.map(cell=><span key={cell.day} className="sc-sample-section-total" title={cell.day+" "+title+" total"}><span className="sr-only">{cell.day} {title}: </span>{time(cell.minutes)}</span>)}
  </div>;
 }
@@ -74,10 +75,9 @@ function SampleBlocksBoard({sample,shown}:{sample:Sample;shown:readonly Period[]
  const sections=projectSampleBlocks(sample.rows,days).filter(s=>shown.includes(s.period));
  return <SampleWeekFrame sample={sample} view="Blocks">
   {sections.map(section=><section key={section.id} aria-label={section.title} className="sc-family-block is-named sc-week-block-section sc-sample-time-block" style={{"--sc-block-color":section.color} as CSSProperties}>
-   <SampleSectionHeading title={section.title} cells={section.cells} block/>
+   <div className="sc-timetable-period-heading sc-week-section-heading sc-family-block-heading"><span className="sc-family-block-title">{section.title}</span></div>
    <div className="sc-week-section-grid sc-sample-week-grid">
-    <div className="sc-sample-block-rail" aria-hidden="true"/>
-    {section.cells.map(cell=><div key={cell.day} className="sc-week-section-cell" aria-label={cell.day+" "+section.title}><div className="sc-sample-block-cards">{cell.lessons.map(row=><Tile row={row} key={row.id}/>)}</div></div>)}
+    {section.cells.map(cell=><div key={cell.day} className="sc-week-section-cell" aria-label={cell.day+" "+section.title}><div className="sc-week-block-duration" title={cell.day+" "+section.title+" total"}>{time(cell.minutes)}</div><div className="sc-sample-block-cards">{cell.lessons.map(row=><Tile row={row} key={row.id}/>)}</div></div>)}
    </div>
   </section>)}
  </SampleWeekFrame>;
@@ -109,13 +109,15 @@ function SampleViewer(){
  };
  const chooseGrade=(grade:string)=>{setClockNotice("");router.replace("/scheduling/samples?grade="+grade,{scroll:false});};
  return <div className="sc-page sc-compact sc-sample-page">
- <h1>Sample Schedules</h1><p className="lead">Explore suggested weekly rhythms for each grade.{(view==="Timetable"||view==="Blocks")&&<span className="sc-sample-time-readonly"> · Read-only sample</span>}</p>
+ <div className="sc-sample-page-heading"><h1>Sample Schedules</h1><div className="sc-sample-heading-controls">{view==="Timetable"&&<div className="sc-sample-starts"><span>Example start times:</span><span>Morning <PeriodStartField section="Morning" goal={clockValue(morning)} actual={morning} onChange={value=>changeClock("Morning",value)}/></span><span>Afternoon <PeriodStartField section="Afternoon" goal={clockValue(afternoon)} actual={afternoon} onChange={value=>changeClock("Afternoon",value)}/></span></div>}<span className="sc-sample-readonly">Read-only sample</span></div></div>
+ <p className="lead">Explore suggested weekly rhythms for each grade.</p>
+ {view==="Timetable"&&(clockNotice?<p className="sc-sample-clock-notice" role="status">{clockNotice}</p>:morning===defaultMorning&&defaultMorning<SAMPLE_MORNING_START?<p className="sc-sample-clock-notice">Earlier morning start to fit all lessons before Afternoon Work.</p>:null)}
  <div ref={toolbar} className="sc-toolbar"><Link href="/scheduling/dashboard" className="sc-toolbar-neutral sc-sample-back"><ArrowLeft size={15} aria-hidden="true"/><span>Scheduling</span></Link><div className="sc-sample-grade"><select className="sc-toolbar-neutral" aria-label="Sample grade" value={sample.grade} onChange={e=>chooseGrade(e.target.value)}>{samples.map(s=><option key={s.id} value={s.grade}>Grade {s.grade}</option>)}</select><ChevronDown size={14} aria-hidden="true"/></div>
  <div className="sc-schedule-style-controls"><ScheduleFormatSelector scheduleStyle={style} chooseStyle={next=>setView(next==="Grid"?"Weekly":next==="Time"?lastTime:lastChecklist)} formatMenuRef={formatMenuRef} allowLoops={false}/><div className="sc-tabs sc-view-switch" role="group" aria-label={(style==="Grid"?"Rhythm":style)+" view"}>{style!=="Loops"&&styleViews[style].filter(option=>option.value!=="Daily").map(option=><button key={option.value} type="button" title={option.description} aria-pressed={view===option.value} onClick={()=>{setView(option.value);if(option.value==="Weekly Planner"||option.value==="Term Agenda")setLastChecklist(option.value);if(option.value==="Timetable"||option.value==="Blocks")setLastTime(option.value);}}>{option.label}</button>)}</div></div>
  <PeriodFilterControls value={filter} onChange={setFilter}/><div className="sc-toolbar-right"><button type="button" aria-label="Time Summary" aria-expanded={showTotals} onClick={()=>setShowTotals(v=>!v)}><ChartNoAxesColumn size={15} aria-hidden="true"/><span className="sc-toolbar-action-label">Time Summary</span></button></div></div>
  {showTotals&&<div className="sc-totals-scroll"><table className="sc-totals"><caption>Time Summary · Grade {sample.grade}</caption><thead><tr><th scope="col">Period</th>{days.map(d=><th key={d} scope="col">{d.slice(0,3)}</th>)}<th scope="col">Week</th></tr></thead><tbody>{shown.map(p=><tr key={p}><th scope="row">{p}</th>{days.map(d=><td key={d}>{time(total(lane(sample,d,p)))}</td>)}<td>{time(total(sample.rows.filter(r=>r.period===p)))}</td></tr>)}</tbody></table></div>}
  {sample.notes&&<p className="sc-sample-note">{sample.notes}</p>}
- {view==="Timetable"&&<div className="sc-sample-time-options"><div className="sc-sample-starts"><span>Example start times:</span><span>Morning <PeriodStartField section="Morning" goal={clockValue(morning)} actual={morning} onChange={value=>changeClock("Morning",value)}/></span><span>Afternoon <PeriodStartField section="Afternoon" goal={clockValue(afternoon)} actual={afternoon} onChange={value=>changeClock("Afternoon",value)}/></span></div>{clockNotice?<span role="status">{clockNotice}</span>:morning===defaultMorning&&defaultMorning<SAMPLE_MORNING_START?<span>Earlier morning start to fit all lessons before Afternoon Work.</span>:null}</div>}
+
  {view==="Blocks"&&!hasSharedMetadata&&<p role="status">Refresh sample data to see suggested teaching blocks.</p>}
  <div className="sc-layout sc-no-desk"><div className="sc-workspace">{view==="Weekly"?<Grid sample={sample} shown={shown}/>:view==="Weekly Planner"?<Checklist sample={sample} shown={shown}/>:view==="Term Agenda"?<Term sample={sample} shown={shown}/>:view==="Timetable"?validTime?<SampleTimetableBoard sample={sample} shown={shown} morning={morning} afternoon={afternoon}/>:<p role="status">Choose suitable example start times to fit this grade’s lessons within the day.</p>:view==="Blocks"&&hasSharedMetadata?<SampleBlocksBoard sample={sample} shown={shown}/>:null}</div></div></div>;
 }
