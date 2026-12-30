@@ -3,7 +3,6 @@ export const sampleBlockDefinitions=[
  {id:"together",title:"Together",period:"Morning",color:"#788d79"},
  {id:"guided",title:"Guided Work",period:"Morning",color:"#9690aa"},
  {id:"independent",title:"Independent Work",period:"Morning",color:"#b5a176"},
- {id:"other",title:"Other Morning Work",period:"Morning",color:"#9ca7a4"},
  {id:"afternoon",title:"Afternoon Work",period:"Afternoon",color:"#73999a"}
 ];
 const originalDefinitions=[
@@ -15,8 +14,9 @@ export function sampleBlockId(row,arrangement){
  if(arrangement!=="suggested")return "morning";
  if(row.shared===true)return "together";
  if(row.guidance==="Guided"||row.guidance==="Partly Guided")return "guided";
- if(row.guidance==="Independent")return "independent";
- return "other";
+ // Unclassified morning lessons belong in Independent Work for this
+ // suggested arrangement; their original guidance remains unchanged.
+ return "independent";
 }
 export const SAMPLE_MORNING_START=510;
 export const SAMPLE_AFTERNOON_START=840;

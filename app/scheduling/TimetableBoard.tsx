@@ -1,5 +1,5 @@
 import {useRef,useState,type CSSProperties,type ReactNode,type DragEvent,type MouseEvent} from "react";
-import {Clock,Plus,Pencil} from "lucide-react";
+import {Clock,Plus,Pencil,Sun,Sunset} from "lucide-react";
 import type {DailyAlignment} from "./daily-alignment.mjs";
 import type {WeekdayPlacement} from "./organization.mjs";
 import {contiguousRuns} from "./daily-layout.mjs";
@@ -12,14 +12,20 @@ export function WeeklyTimeRail({window}:{window:WeeklyClockWindow}){
  const ticks=Array.from({length:Math.floor((start+height)/10)-Math.ceil(start/10)+1},(_,i)=>Math.ceil(start/10)*10+i*10);
  return <div className="sc-timetable-rail sc-week-time-rail" style={{height:height*CLOCK_SCALE}}><span className="is-hour" style={{top:0}}>{clockLabel(start)}</span>{ticks.filter(t=>t-start>=5).map(t=><span key={t} className={t%60===0?"is-hour":undefined} style={{top:(t-start)*CLOCK_SCALE}}>{clockLabel(t)}</span>)}</div>;
 }
+export function TimetableHeadingTotals({morning,afternoon}:{morning?:string;afternoon?:string}){
+ return <span className="sc-timetable-heading-totals">
+  {morning!==undefined&&<span title={"Morning: "+morning}><Sun size={12} aria-hidden="true"/><span className="sr-only">Morning: </span>{morning}</span>}
+  {afternoon!==undefined&&<span title={"Afternoon: "+afternoon}><Sunset size={12} aria-hidden="true"/><span className="sr-only">Afternoon: </span>{afternoon}</span>}
+ </span>;
+}
 type Props={weeklyLane?:boolean;weeklyWindow?:WeeklyClockWindow;label?:string;allStudents?:Student[];onEditBlock?:(e:MouseEvent<HTMLButtonElement>)=>void;readOnlyStart?:boolean;compactTrack?:boolean;clockDropInfo:(sid:string)=>number|null;onClockDrop:(e:DragEvent,sid:string,minute:number)=>void;startGoal:string;onStartChange:(value:string)=>void;onAddAt:(sid:string,minute:number)=>void;dragging:boolean;day:string;students:Student[];rows:WeekdayPlacement[];section:"Morning"|"Afternoon";alignment:DailyAlignment;clock:ClockPeriod|null;review:ReactNode;fallback:(sid:string)=>ReactNode;card:(p:WeekdayPlacement,sid:string,names?:string[])=>ReactNode;drop:(sid:string,before?:string,gap?:boolean)=>ReactNode;gap:(source:OpenSpaceSource)=>ReactNode;spacing:(sid:string,lane:DailyAlignment["lanes"][number])=>ReactNode;tint:(key:string)=>CSSProperties;};
 const boardWidth=(count:number,clockRail:boolean)=>"calc("+(clockRail?64:Math.max(0,count-1)*6)+"px + "+Math.max(1,count)+" * var(--sc-column-min,235px))";
 // Keep the column headings outside the horizontal overflow container so they
 // can stick under the scheduling toolbar even while the document scrolls.
-export function TimetableDayFrame({students,children,clockRail=true,topControls,headingAction}:{students:Student[];children:ReactNode;clockRail?:boolean;topControls?:ReactNode;headingAction?:(student:Student)=>ReactNode}){
+export function TimetableDayFrame({students,children,clockRail=true,topControls,headingAction,headingTotals}:{students:Student[];children:ReactNode;clockRail?:boolean;topControls?:ReactNode;headingAction?:(student:Student)=>ReactNode;headingTotals?:(student:Student)=>ReactNode}){
  const headings=useRef<HTMLDivElement>(null);
  return <div className={"sc-timetable-day-frame"+(clockRail?"":" sc-timetable-no-rail")}>
-  <div className="sc-timetable-sticky">{topControls}<div ref={headings} className="sc-timetable-heading-scroll"><div style={{minWidth:boardWidth(students.length,clockRail)}}><div className="sc-timetable-headers" style={{gridTemplateColumns:"repeat("+Math.max(1,students.length)+",minmax(0,1fr))"}}>{students.map(s=><h3 key={s.id}>{s.displayName}{headingAction?.(s)}</h3>)}</div></div></div></div>
+  <div className="sc-timetable-sticky">{topControls}<div ref={headings} className="sc-timetable-heading-scroll"><div style={{minWidth:boardWidth(students.length,clockRail)}}><div className="sc-timetable-headers" style={{gridTemplateColumns:"repeat("+Math.max(1,students.length)+",minmax(0,1fr))"}}>{students.map(s=><h3 key={s.id} className={headingTotals?"sc-timetable-total-heading":undefined}>{headingTotals?<><span className="sc-timetable-heading-name">{s.displayName}{headingAction?.(s)}</span>{headingTotals(s)}</>:<>{s.displayName}{headingAction?.(s)}</>}</h3>)}</div></div></div></div>
   <div className="sc-board-scroll sc-timetable-scroll" onScroll={e=>{if(headings.current)headings.current.scrollLeft=e.currentTarget.scrollLeft;}}><div className="sc-timetable-board" style={{minWidth:boardWidth(students.length,clockRail)}}>{children}</div></div>
  </div>;
 }

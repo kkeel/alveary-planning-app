@@ -55,7 +55,7 @@ test("one day frame owns the student headings and horizontal scroll for both per
  const builder=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
  const board=readFileSync(new URL("../app/scheduling/TimetableBoard.tsx",import.meta.url),"utf8");
  const css=readFileSync(new URL("../app/scheduling/scheduling.css",import.meta.url),"utf8");
- assert.match(builder,/<TimetableDayFrame students=\{shownStudents\} headingAction=\{s=>weekQuickLookAction\(day,s,"Timetable"\)\} topControls=\{<div className="sc-block-day-bar">\{dayHeading\}[\s\S]*periodFilter==="Both"\|\|periodFilter===section/);
+ assert.match(builder,/<TimetableDayFrame students=\{shownStudents\} headingAction=\{s=>weekQuickLookAction\(day,s,"Timetable"\)\} headingTotals=\{s=>timetableHeadingTotals\(day,s.id\)\} topControls=\{<div className="sc-block-day-bar">\{dayHeading\}[\s\S]*periodFilter==="Both"\|\|periodFilter===section/);
  assert.equal((board.match(/className="sc-timetable-headers"/g)||[]).length,1);
  assert.match(board,/headings\.current\.scrollLeft=e\.currentTarget\.scrollLeft/);
  assert.match(css,/\.sc-timetable-sticky \{position:sticky;top:calc\(var\(--sc-shell-top/);
@@ -179,4 +179,16 @@ test("week-wide time windows align shorter and delayed days without altering sch
  assert.match(board,/marginTop:\(start\+offset\)\*CLOCK_SCALE/);
  assert.match(board,/origin\+\(e.clientY-rect.top\)\/CLOCK_SCALE/);
  assert.match(board,/if\(weeklyLane&&minute<clock.start\)return null/);
+});
+
+
+test("timetable totals follow individual students and days, outside the clock geometry",()=>{
+ const page=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
+ const board=readFileSync(new URL("../app/scheduling/TimetableBoard.tsx",import.meta.url),"utf8");
+ assert.match(page,/const rows=dayRows\(state,day,section,studentId\)/);
+ assert.match(page,/headingTotals=\{s=>timetableHeadingTotals\(day,s.id\)\}/);
+ assert.match(page,/timed&&students.length===1&&timetableHeadingTotals\(day,students\[0\].id\)/);
+ assert.match(page,/TimetableHeadingTotals morning=\{periodFilter!=="Afternoon"[^\n]+afternoon=\{periodFilter!=="Morning"/);
+ assert.match(board,/sc-timetable-heading-name[^\n]+headingTotals\(s\)/);
+ assert.doesNotMatch(board,/sc-timetable-student-totals/);
 });
