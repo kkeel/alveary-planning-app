@@ -6,14 +6,14 @@ import {contiguousRuns} from "./daily-layout.mjs";
 import {openSpaceBlock,type OpenSpaceSource} from "./daily-spacing.mjs";
 import {CLOCK_SCALE,clockLabel,clockMinute,timetableTrackMinutes,timetableFreeSlots,type ClockPeriod} from "./timetable.mjs";
 type Student={id:string;displayName:string};
-type Props={label?:string;onEditBlock?:(e:MouseEvent<HTMLButtonElement>)=>void;readOnlyStart?:boolean;compactTrack?:boolean;clockDropInfo:(sid:string)=>number|null;onClockDrop:(e:DragEvent,sid:string,minute:number)=>void;startGoal:string;onStartChange:(value:string)=>void;onAddAt:(sid:string,minute:number)=>void;dragging:boolean;day:string;students:Student[];rows:WeekdayPlacement[];section:"Morning"|"Afternoon";alignment:DailyAlignment;clock:ClockPeriod|null;review:ReactNode;fallback:(sid:string)=>ReactNode;card:(p:WeekdayPlacement,sid:string,names?:string[])=>ReactNode;drop:(sid:string,before?:string,gap?:boolean)=>ReactNode;gap:(source:OpenSpaceSource)=>ReactNode;spacing:(sid:string,lane:DailyAlignment["lanes"][number])=>ReactNode;tint:(key:string)=>CSSProperties;};
+type Props={label?:string;allStudents?:Student[];onEditBlock?:(e:MouseEvent<HTMLButtonElement>)=>void;readOnlyStart?:boolean;compactTrack?:boolean;clockDropInfo:(sid:string)=>number|null;onClockDrop:(e:DragEvent,sid:string,minute:number)=>void;startGoal:string;onStartChange:(value:string)=>void;onAddAt:(sid:string,minute:number)=>void;dragging:boolean;day:string;students:Student[];rows:WeekdayPlacement[];section:"Morning"|"Afternoon";alignment:DailyAlignment;clock:ClockPeriod|null;review:ReactNode;fallback:(sid:string)=>ReactNode;card:(p:WeekdayPlacement,sid:string,names?:string[])=>ReactNode;drop:(sid:string,before?:string,gap?:boolean)=>ReactNode;gap:(source:OpenSpaceSource)=>ReactNode;spacing:(sid:string,lane:DailyAlignment["lanes"][number])=>ReactNode;tint:(key:string)=>CSSProperties;};
 const boardWidth=(count:number,clockRail:boolean)=>"calc("+(clockRail?64:Math.max(0,count-1)*6)+"px + "+Math.max(1,count)+" * var(--sc-column-min,235px))";
 // Keep the column headings outside the horizontal overflow container so they
 // can stick under the scheduling toolbar even while the document scrolls.
-export function TimetableDayFrame({students,children,clockRail=true,topControls}:{students:Student[];children:ReactNode;clockRail?:boolean;topControls?:ReactNode}){
+export function TimetableDayFrame({students,children,clockRail=true,topControls,headingAction}:{students:Student[];children:ReactNode;clockRail?:boolean;topControls?:ReactNode;headingAction?:(student:Student)=>ReactNode}){
  const headings=useRef<HTMLDivElement>(null);
  return <div className={"sc-timetable-day-frame"+(clockRail?"":" sc-timetable-no-rail")}>
-  <div className="sc-timetable-sticky">{topControls}<div ref={headings} className="sc-timetable-heading-scroll"><div style={{minWidth:boardWidth(students.length,clockRail)}}><div className="sc-timetable-headers" style={{gridTemplateColumns:"repeat("+Math.max(1,students.length)+",minmax(0,1fr))"}}>{students.map(s=><h3 key={s.id}>{s.displayName}</h3>)}</div></div></div></div>
+  <div className="sc-timetable-sticky">{topControls}<div ref={headings} className="sc-timetable-heading-scroll"><div style={{minWidth:boardWidth(students.length,clockRail)}}><div className="sc-timetable-headers" style={{gridTemplateColumns:"repeat("+Math.max(1,students.length)+",minmax(0,1fr))"}}>{students.map(s=><h3 key={s.id}>{s.displayName}{headingAction?.(s)}</h3>)}</div></div></div></div>
   <div className="sc-board-scroll sc-timetable-scroll" onScroll={e=>{if(headings.current)headings.current.scrollLeft=e.currentTarget.scrollLeft;}}><div className="sc-timetable-board" style={{minWidth:boardWidth(students.length,clockRail)}}>{children}</div></div>
  </div>;
 }
@@ -37,7 +37,7 @@ export function PeriodStartField({section,goal,actual,onChange,rail=false,option
    onBlur={e=>finish(e.currentTarget.value,true)}
    onKeyDown={e=>{if(e.key==="Enter"||e.key==="Escape"){e.preventDefault();e.stopPropagation();finish(e.currentTarget.value,e.key==="Enter",true);}}}/>;
 }
-export default function TimetableBoard({label,onEditBlock,readOnlyStart=false,compactTrack=false,day,students,rows,section,alignment,clock,review,fallback,card,drop,gap,spacing,tint,startGoal,onStartChange,onAddAt,dragging,clockDropInfo,onClockDrop}:Props){
+export default function TimetableBoard({label,allStudents,onEditBlock,readOnlyStart=false,compactTrack=false,day,students,rows,section,alignment,clock,review,fallback,card,drop,gap,spacing,tint,startGoal,onStartChange,onAddAt,dragging,clockDropInfo,onClockDrop}:Props){
  const [preview,setPreview]=useState<{column:number;minute:number;length:number}|null>(null);
  const ids=students.map(s=>s.id),lanes=ids.map(id=>alignment.lanes.find(l=>l.studentId===id));
  const columns="repeat("+Math.max(1,ids.length)+",minmax(0,1fr))";
@@ -79,7 +79,7 @@ export default function TimetableBoard({label,onEditBlock,readOnlyStart=false,co
  })}
  {visible.flatMap(n=>{
   if(n.start===null||n.end===null)return [];const runs=contiguousRuns(ids,n.studentIds);
-  const names=n.shared?students.filter(s=>n.studentIds.includes(s.id)).map(s=>s.displayName):undefined;
+  const names=n.shared?(allStudents??students).filter(s=>n.studentIds.includes(s.id)).map(s=>s.displayName):undefined;
   const cards=runs.map(run=>{const lane=lanes[run.start],pid=lane?.activities.find(a=>a.nodeId===n.id)?.placementId,p=pid?byId.get(pid):undefined;if(!p)return null;return <div key={n.id+":"+ids[run.start]} className={"sc-timetable-cell sc-daily-cell"+(n.shared?" is-shared":"")+(n.minutes<15?" is-short":"")+(n.minutes<8?" is-tiny":"")} style={position(n.start!,n.end!,run.start,run.end)} aria-label={clockLabel(clock.start+n.start!)+" to "+clockLabel(clock.start+n.end!)}><div className="sc-timetable-drop">{drop(ids[run.start],p.id)}</div>{card(p,ids[run.start],names)}</div>;});
   if(runs.length>1){const p=byId.get(n.placementIds[0]);cards.push(<div key={"link:"+n.id} className="sc-timetable-connection" aria-hidden="true" style={{...position(n.start,n.end,runs[0].start,runs[runs.length-1].end),...(p?tint(p.key):{})}}/>);}
   return cards;
