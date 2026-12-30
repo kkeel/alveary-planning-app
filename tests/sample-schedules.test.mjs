@@ -34,7 +34,7 @@ test("route is member-only and samples never mount editable builder or write mem
  assert.doesNotMatch(page,/ss-grade-preview|ss-grade-card|draggable=|onDrop=|setWeekdayChecks/);
 });
 
-test("sample toolbar shares neutral control styling and presents grade and read-only status together",()=>{
+test("sample toolbar shares neutral control styling and preserves grade and read-only status",()=>{
  const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
  const page=read("app/scheduling/samples/page.tsx"),css=read("app/scheduling/samples/samples.css"),shared=read("app/scheduling/scheduling.css");
  assert.match(page,/className="sc-toolbar-neutral sc-sample-back"/);
@@ -43,7 +43,9 @@ test("sample toolbar shares neutral control styling and presents grade and read-
  assert.match(css,/appearance:none[^}]+padding-inline-end:30px/);
  assert.match(css,/inset-inline-end:9px[^}]+pointer-events:none/);
  assert.match(shared,/\.sc-toolbar-neutral,\s*\.sc-page \.sc-toolbar \.sc-toolbar-right > button \{/);
- assert.equal((page.match(/<SampleHeading grade=\{sample.grade\}/g)||[]).length,4);
+ assert.equal((page.match(/<SampleHeading grade=\{sample.grade\}/g)||[]).length,3);
+ assert.match(page,/sc-sample-week-grade">Grade \{sample.grade\}/);
+ assert.match(page,/sc-sample-time-readonly"> · Read-only sample/);
  assert.match(page,/sc-sample-readonly">Read-only sample/);
  assert.doesNotMatch(page,/sc-sample-meta|2027–28 ·/);
 });
