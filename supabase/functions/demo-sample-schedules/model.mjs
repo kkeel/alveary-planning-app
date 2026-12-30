@@ -26,7 +26,7 @@ export function projectSamples({samples,placements,editions,recommendations,grad
    if(!p.ready_for_import||!edition?.catalog_active||!parent?.catalog_active||!rec||!day||!period||!Number.isInteger(p.position)||!Number.isFinite(rec.minutes_per_session)||rec.minutes_per_session<=0||typeof edition.edition_display_title!=="string"){valid=false;break;}
    const subjectLink=planSubjects.find(r=>r.source_plan_id===parent.source_plan_id);
    const subject=subjectById.get(subjectLink?.source_subject_id)?.title??null;
-   rows.push({id:p.source_placement_id,day,period,position:p.position,title:edition.edition_display_title.replace(/^↔\s*/,""),minutes:rec.minutes_per_session,minutesPlus:rec.minutes_plus===true,guidance:guidance(rec.teacher_attention),subject,note:p.notes??null});
+   rows.push({id:p.source_placement_id,day,period,position:p.position,title:edition.edition_display_title.replace(/^↔\s*/,""),shared:/^↔/.test(edition.edition_display_title),minutes:rec.minutes_per_session,minutesPlus:rec.minutes_plus===true,guidance:guidance(rec.teacher_attention),subject,note:p.notes??null});
   }
   if(!valid)continue;
   rows.sort((a,b)=>DAYS.indexOf(a.day)-DAYS.indexOf(b.day)||a.period.localeCompare(b.period)*-1||a.position-b.position||a.id.localeCompare(b.id));

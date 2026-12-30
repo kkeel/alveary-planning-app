@@ -30,7 +30,7 @@ test("Time entry and browser preferences are validated without draft mutation",(
  const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
  const builder=read("app/scheduling/page.tsx"),sample=read("app/scheduling/samples/page.tsx"),board=read("app/scheduling/TimetableBoard.tsx");
  assert.match(builder,/view==="Timetable"&&timetableView/);assert.match(builder,/setTimetableStart\(input,p.id,target-period.start/);
- assert.match(sample,/allowTime=\{false\}/);assert.match(board,/CLOCK_SCALE/);assert.match(board,/contiguousRuns/);assert.match(builder,/Blocks — schedule service update required/);assert.match(builder,/view==="Blocks"&&blocksAvailable&&blocksView/);assert.equal(normalizeSchedulePreferences({view:"Blocks"}).view,"Blocks");
+ assert.doesNotMatch(sample,/allowTime=\{false\}/);assert.match(sample,/SampleTimeBoard sample=\{sample\}/);assert.match(sample,/projectSampleTime/);assert.match(board,/CLOCK_SCALE/);assert.match(board,/contiguousRuns/);assert.match(builder,/Blocks — schedule service update required/);assert.match(builder,/view==="Blocks"&&blocksAvailable&&blocksView/);assert.equal(normalizeSchedulePreferences({view:"Blocks"}).view,"Blocks");
 });
 
 test("timetable uses the inactive switch palette and keeps the selectors uncluttered",()=>{
