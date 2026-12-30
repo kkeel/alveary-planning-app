@@ -1789,6 +1789,8 @@
 .sc-family-block .sc-daily-period {margin:0}
 .sc-family-block .sc-daily-lane-bg {border:0;background:transparent;border-radius:0}
 .sc-family-block .sc-tile {background:var(--sc-block-card);border-color:color-mix(in srgb,var(--sc-block-color) 32%,var(--line));border-left-color:var(--sc-block-outline)}
+/* Block identity owns the card accents. Darken the ink even for cream swatches. */
+.sc-family-block .sc-card-preferences {--sc-teaching-color:color-mix(in srgb,var(--sc-block-color) 30%,#262b26)}
 .sc-family-block .sc-daily-connection {border-top-color:var(--sc-block-outline)}
 .sc-family-block .sc-daily-gap {background:color-mix(in srgb,var(--sc-block-color) 10%,var(--surface));border-color:var(--sc-block-outline)}
 .sc-family-block .sc-day-zone {background:transparent;border-color:transparent}
