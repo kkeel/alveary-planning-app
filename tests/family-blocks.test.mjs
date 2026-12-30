@@ -230,3 +230,21 @@ test("Blocks use a shared atomic time editor and compact daily layout",()=>{
  assert.match(page,/ensureDefaultFamilyBlocks\(s,schoolDays,clockMorning,clockAfternoon\)/);
  assert.match(page,/applyFamilyBlockPlan\(practice,draft,clockAfternoon,alignmentInput\)/);
 });
+
+test("named blocks share the loop palette and style the entire panel without subject-colored card fills",()=>{
+ const board=readFileSync(new URL("../app/scheduling/FamilyBlocksBoard.tsx",import.meta.url),"utf8");
+ const page=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../app/scheduling/scheduling.css",import.meta.url),"utf8");
+ assert.match(page,/palette=\{loopPalette\}/);
+ assert.match(board,/palette\(block.color,color=>/);
+ assert.match(board,/sc-family-block-title/);
+ assert.match(css,/\.sc-family-block \{[^}]*background:var\(--sc-block-wash\)/);
+ assert.match(css,/\.sc-family-block \.sc-tile \{[^}]*background:var\(--sc-block-card\)/);
+});
+
+test("block cards use their block color for icon and hover accents, with dark readable ink",()=>{
+ const page=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../app/scheduling/scheduling.css",import.meta.url),"utf8");
+ assert.match(page,/style=\{scope==="blocks"\?\{"--sc-subject":blockForPlacement\(practice.blocks,p\)\?\.color\?\?"#d2d6d2"\} as CSSProperties:tint\(p.key\)\}/);
+ assert.match(css,/\.sc-family-block \.sc-card-preferences \{--sc-teaching-color:color-mix\(in srgb,var\(--sc-block-color\) 30%,#262b26\)\}/);
+});
