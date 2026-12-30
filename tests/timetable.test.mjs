@@ -142,3 +142,9 @@ test("Timetable and Blocks use the same day projection and shared editing dialog
  assert.match(page,/dropAtClock\(e,day,section,sid,minute,bid\)/);
  assert.match(page,/openPicker\(section,sid,minute,bid\)/);
 });
+
+test("the named timetable block edit pencil follows the clock range",()=>{
+ const board=readFileSync(new URL("../app/scheduling/TimetableBoard.tsx",import.meta.url),"utf8");
+ assert.match(board,/className="sc-timetable-period-label"><span>\{label\?\?/);
+ assert.match(board,/clockLabel\(clock.end\)\}<\/span>\}\{onEditBlock&&<button[^>]+sc-timetable-block-edit[\s\S]*?<Pencil size=\{14\}/);
+});
