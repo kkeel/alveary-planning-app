@@ -479,12 +479,15 @@ const checklistSection=pageSource.slice(pageSource.indexOf(" function agendaPeri
 assert.equal((checklistSection.match(/className="sc-more sc-activity-add-control"/g)??[]).length,2);
 assert.doesNotMatch(checklistSection,/rows.length>0&&<button|className="sc-add-inline"/);
 assert.match(cssSource,/\.sc-page button\.sc-activity-add-control \{[^}]*border:1px solid/);
-assert.match(pageSource,/Choose a scheduling style and view that work for you/);
+assert.match(pageSource,/<p className="sc-builder-intro">Choose a style and view\. Drag activities from the Scheduling Desk, use Quick Add, or select \+ on the board/);
+assert.doesNotMatch(pageSource,/sc-add-hint|sc-save-hint/);
+assert.match(pageSource,/!workingStore&&<> Practice schedules and time edits reset/);
+assert.match(cssSource,/\.sc-builder-intro\+\.sc-toolbar \{margin-top:12px\}/);
 const schedulingDashboardSource=readFileSync(new URL("../app/scheduling/dashboard/page.tsx",import.meta.url),"utf8");
 assert.match(schedulingDashboardSource,/Create a schedule that works for you and your students/);
 assert.doesNotMatch(schedulingDashboardSource,/your family/);
 assert.match(presentationSource,/Flexible shared time blocks/);
-assert.match(pageSource,/Drag activities from the Scheduling Desk, use Quick Add in the desk, or select \+ on the board/);
+
 
 // A collapsed row uses one content measurement and one set of metadata slots; expansion remeasures independently.
 assert.match(pageSource,/row.dataset.activityAlignment="column";\s*const columnNeeds=columns.map\(measureColumn\)/);
@@ -498,7 +501,7 @@ assert.match(cssSource,/--sc-activity-force-stack:1/);
 // Loop activities use one consistent trailing completion track, including shared and single-instance rows.
 assert.equal((pageSource.match(/sc-tile sc-activity-list-row sc-loop-completion-activity/g)??[]).length,2);
 assert.match(pageSource,/<\/strong>\{compactActivityDetails\(p.key,"loop:"\+p.id\)\}<\/div>\{checks\}<div className="sc-activity-actions">/);
-assert.match(pageSource,/<\/strong>\{compactActivityDetails\(key,menuId,true\)\}<\/div><div className="sc-loop-checks"><input type="checkbox" aria-label=\{title\+" complete for all participants"\}/);
+assert.match(pageSource,/<\/strong>\{compactActivityDetails\(key,menuId,true\)\}<\/div><div className="sc-loop-checks"><input type="checkbox" title="Practice checkmark — not recorded in a tracker" aria-label=\{title\+" complete for all participants \(practice\)"\}/);
 assert.match(builderSource,/compact\?<CompactLessonBody checks=\{scope!=="agenda"\?<div className="sc-loop-checks">/);
 assert.match(pageSource,/column.style.setProperty\("--sc-loop-check-width",width\+"px"\)/);
 assert.match(pageSource,/const sharedCompletionWidth=Math.max\(0,...completionWidths\)/);
