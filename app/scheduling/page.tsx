@@ -1307,7 +1307,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   const anchor=relevant.find(n=>n.start!>=boundary)?.placementIds[0];
   let next=state,placedId:string;
   if(moving){
-   const result=moveDailyOccurrence(state,{ids,day,section,beforeId:anchor,studentIds:input.studentIds,batches:input.batches,duration});
+   const result=moveDailyOccurrence(state,{ids,day,section,beforeId:anchor,studentIds:fullInput.studentIds,batches:fullInput.batches,duration});
    if(result.reason)return fail(result.reason);
    next=result.state;placedId=moving.id;
   }else{
