@@ -82,11 +82,13 @@ export default function FamilyBlocksBoard({day,dayHeading,days,students,allStude
   const fallback=(_section:string,sid:string)=>{const lane=groupRows.filter(p=>studentForKey(p.key)===sid);return <div key={sid} className="sc-day-zone">{lane.map(p=><div key={p.id}>{drop(section,sid,bid,p.id)}{card(p,sid)}</div>)}{drop(section,sid,bid)}<button type="button" className="sc-add-inline" onClick={()=>add(section,sid,bid)}>+ Add activity</button></div>;};
   return <section key={bid??"unassigned"} className={"sc-family-block"+(block?" is-named":" is-unassigned")} style={{"--sc-block-color":block?.color??"#d2d6d2"} as CSSProperties}>
    <div className="sc-timetable-period-heading sc-family-block-heading">
-    <div className="sc-block-heading-title">
-     <h3 className="sc-family-block-title">{block?.title??"Not in a block"}</h3>
+    {block?<h3 className="sc-block-heading-control"><button type="button" className="sc-block-title-edit" title={g.lateBy&&g.start!==null?"Edit block; projected start "+clockLabel(g.start)+" ("+g.lateBy+"m later)":"Edit "+block.title+" block"} aria-label={"Edit "+block.title+" block · "+(g.target===null?"No start target":clockLabel(g.target))} onClick={e=>open(e,block,e.target instanceof Element&&e.target.closest(".sc-block-heading-target")?"time":"name")}>
+     <span className="sc-block-heading-title"><span className="sc-family-block-title">{block.title}</span><span className="sc-block-duration" title={g.elapsed===null?"Time unresolved":"Calculated duration"}>{g.elapsed===null?"—":timeLabel(g.elapsed)}</span></span>
+     <span className="sc-block-heading-target">{g.target===null?"No target":clockLabel(g.target)}<Pencil size={14} aria-hidden="true"/></span>
+    </button></h3>:<div className="sc-block-heading-title">
+     <h3 className="sc-family-block-title">Not in a block</h3>
      <span className="sc-block-duration" title={g.elapsed===null?"Time unresolved":"Calculated duration"}>{g.elapsed===null?"—":timeLabel(g.elapsed)}</span>
-    </div>
-    {block&&<button type="button" className="sc-block-heading-target sc-block-title-edit" title={g.lateBy&&g.start!==null?"Edit block; projected start "+clockLabel(g.start)+" ("+g.lateBy+"m later)":"Edit "+block.title} aria-label={"Edit "+block.title+" · "+(g.target===null?"No start target":clockLabel(g.target))} onClick={e=>open(e,block,"time")}>{g.target===null?"No target":clockLabel(g.target)}<Pencil size={14} aria-hidden="true"/></button>}
+    </div>}
    </div>
    <DailyBoard groupMode previewSection={section} hideHeadings mode="compact" day={day} students={students} rows={groupRows} batches={[]} alignmentOverride={g.alignment??undefined} forceFallback={!g.alignment}
     duration={duration} timeLabel={timeLabel} tint={tint} heading={()=>null}
