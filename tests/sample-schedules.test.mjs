@@ -1,12 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {projectSampleTime,sampleBlockId} from "../app/scheduling/sample-time.mjs";
 import {projectSamples,totalMinutes,timeLabel} from "../supabase/functions/demo-sample-schedules/model.mjs";
 const sample={source_sample_id:"sample",source_grade_id:"grade",rotation:"R4",publication_status:"Ready for Review",catalog_active:true};
 const row={source_placement_id:"p1",source_sample_id:"sample",source_edition_ids:["topic"],course_context_ids:["course"],source_schedule_ids:["r"],day:"M",lesson_period:"*",position:1,ready_for_import:true,catalog_active:true,notes:"Authored note"};
 const fixture=()=>({samples:[sample],placements:[row,{...row,source_placement_id:"p2",lesson_period:"_",position:7}],editions:[{source_edition_id:"topic",source_plan_id:"t",edition_display_title:"↔ Topic",catalog_active:true},{source_edition_id:"course",source_plan_id:"c",edition_display_title:"Course",catalog_active:true}],recommendations:[{source_edition_id:"topic",source_schedule_id:"r",minutes_per_session:15,minutes_plus:true,teacher_attention:"⬔"}],grades:[{source_grade_id:"grade",grade:7}],subjects:[{source_subject_id:"science",title:"Science"}],planSubjects:[{source_plan_id:"c",source_subject_id:"science"}]});
 test("projects authored weekday, period, order, duration and guidance using exact recommendation",()=>{
- const s=projectSamples(fixture())[0];assert.equal(s.grade,7);assert.equal(s.rows.length,2);assert.deepEqual(s.rows.map(r=>r.period),["Morning","Afternoon"]);assert.equal(s.rows[0].title,"Topic");assert.equal(s.rows[0].guidance,"Partly Guided");assert.equal(s.rows[0].subject,"Science");assert.equal(s.rows[0].minutesPlus,true);assert.equal(s.rows[0].note,"Authored note");assert.equal(totalMinutes(s.rows),30);assert.equal(timeLabel(65),"1h 5m");assert.ok(!Object.hasOwn(s.rows[0],"source_edition_ids"));
+ const s=projectSamples(fixture())[0];assert.equal(s.grade,7);assert.equal(s.rows.length,2);assert.deepEqual(s.rows.map(r=>r.period),["Morning","Afternoon"]);assert.equal(s.rows[0].title,"Topic");assert.equal(s.rows[0].shared,true);assert.equal(s.rows[0].guidance,"Partly Guided");assert.equal(s.rows[0].subject,"Science");assert.equal(s.rows[0].minutesPlus,true);assert.equal(s.rows[0].note,"Authored note");assert.equal(totalMinutes(s.rows),30);assert.equal(timeLabel(65),"1h 5m");assert.ok(!Object.hasOwn(s.rows[0],"source_edition_ids"));
 });
 test("never show incomplete, unreviewed, invalid or empty schedules; retired placements ignored",()=>{
  for(const change of [p=>({...p,ready_for_import:false}),p=>({...p,source_schedule_ids:["wrong"]}),p=>({...p,day:"X"}),p=>({...p,position:null}),p=>({...p,source_edition_ids:["topic","other"]})]){
@@ -42,7 +43,38 @@ test("sample toolbar shares neutral control styling and presents grade and read-
  assert.match(css,/appearance:none[^}]+padding-inline-end:30px/);
  assert.match(css,/inset-inline-end:9px[^}]+pointer-events:none/);
  assert.match(shared,/\.sc-toolbar-neutral,\s*\.sc-page \.sc-toolbar \.sc-toolbar-right > button \{/);
- assert.equal((page.match(/<SampleHeading grade=\{sample.grade\}/g)||[]).length,3);
+ assert.equal((page.match(/<SampleHeading grade=\{sample.grade\}/g)||[]).length,4);
  assert.match(page,/sc-sample-readonly">Read-only sample/);
  assert.doesNotMatch(page,/sc-sample-meta|2027–28 ·/);
+});
+
+test("sample Time projections share one set of placements and preserve original order",()=>{
+ const days=["Monday","Tuesday"];
+ const row=(id,day,period,position,minutes,shared,guidance)=>({id,day,period,position,minutes,shared,guidance});
+ const rows=[row("m1","Monday","Morning",1,30,false,"Independent"),row("m2","Monday","Morning",2,15,true,"Guided"),row("m3","Monday","Morning",3,25,false,"Partly Guided"),row("m4","Monday","Morning",4,10,false,null),row("a1","Monday","Afternoon",1,20,true,"Guided"),row("t1","Tuesday","Morning",1,100,false,"Guided"),row("a2","Tuesday","Afternoon",1,15,false,"Independent")];
+ const original=projectSampleTime(rows,days,"original",510,570);
+ const suggested=projectSampleTime(rows,days,"suggested",510,570);
+ const all=sections=>sections.flatMap(s=>s.cells.flatMap(c=>c.lessons.map(l=>l.row.id))).sort();
+ assert.deepEqual(all(original),rows.map(r=>r.id).sort());
+ assert.deepEqual(all(suggested),all(original));
+ assert.deepEqual(original[0].cells[0].lessons.map(l=>l.row.id),["m1","m2","m3","m4"]);
+ assert.deepEqual(suggested.map(s=>s.id),["together","guided","independent","other","afternoon"]);
+ assert.equal(sampleBlockId(rows[4],"suggested"),"afternoon");
+ assert.equal(sampleBlockId(rows[3],"suggested"),"other");
+ assert.equal(suggested[0].cells[0].lessons[0].start,510);
+ assert.equal(suggested[1].cells[0].lessons[0].start,525);
+ assert.equal(suggested[1].cells[1].lessons[0].start,510);
+ assert.equal(suggested[1].start,510);
+ assert.equal(suggested[1].end,610);
+ assert.deepEqual(suggested.at(-1).cells.map(c=>c.start),[590,610]);
+ assert.deepEqual(rows.map(r=>r.id),["m1","m2","m3","m4","a1","t1","a2"]);
+});
+test("sample Time views use one shared arrangement, a week-wide rail, and no editable placement actions",()=>{
+ const page=readFileSync(new URL("../app/scheduling/samples/page.tsx",import.meta.url),"utf8");
+ assert.match(page,/projectSampleTime\(sample.rows,days,arrangement/);
+ assert.match(page,/WeeklyTimeRail window=\{\{start:section.start,height:section.height\}\}/);
+ assert.match(page,/Suggested teaching blocks/);
+ assert.match(page,/Original lesson order/);
+ assert.match(page,/if\(option.value==="Timetable"\|\|option.value==="Blocks"\)setLastTime/);
+ assert.doesNotMatch(page,/draggable=|onDrop=|setWeekdayChecks/);
 });
