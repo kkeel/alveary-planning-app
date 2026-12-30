@@ -55,17 +55,17 @@ test("one day frame owns the student headings and horizontal scroll for both per
  const builder=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
  const board=readFileSync(new URL("../app/scheduling/TimetableBoard.tsx",import.meta.url),"utf8");
  const css=readFileSync(new URL("../app/scheduling/scheduling.css",import.meta.url),"utf8");
- assert.match(builder,/<TimetableDayFrame students=\{shownStudents\}>[\s\S]*periodFilter==="Both"\|\|periodFilter===section/);
+ assert.match(builder,/<TimetableDayFrame students=\{shownStudents\} topControls=\{<div className="sc-block-day-bar">\{dayHeading\}[\s\S]*periodFilter==="Both"\|\|periodFilter===section/);
  assert.equal((board.match(/className="sc-timetable-headers"/g)||[]).length,1);
  assert.match(board,/headings\.current\.scrollLeft=e\.currentTarget\.scrollLeft/);
  assert.match(css,/\.sc-timetable-sticky \{position:sticky;top:calc\(var\(--sc-shell-top/);
  assert.match(builder,/className="sc-timetable-day-trigger" aria-label=\{"Schedule day: "\+day\}/);
  assert.doesNotMatch(builder,/sc-timetable-settings/);
  assert.match(board,/<PeriodStartField section=\{section\} goal=\{startGoal\}/);
- assert.match(builder,/onStartChange=\{section==="Morning"\?changeTimetableMorning:changeTimetableAfternoon\}/);
+ assert.match(builder,/onStartChange=\{editStart\}/);assert.match(builder,/saveFamilyBlocks\(\(practice.blocks\?\?\[\]\).map/);
  assert.doesNotMatch(board,/className="sc-timetable-add"|className="sc-timetable-period-add"|onAdd:\(\)=>void/);
  assert.doesNotMatch(builder,/needsBlockTiming|Additional blocks and start targets are not yet reflected/);
- assert.match(builder,/fallback=\{sid=>daySection\(day,section,sid,"timetable"\)\}/);
+ assert.match(builder,/if\(!g\)return daySection\(day,section,sid,"timetable"\)/);
  const lane=builder.slice(builder.indexOf(" function daySection("),builder.indexOf(" function weekTotals("));
  assert.match(lane,/className="sc-add-inline"/);
  assert.doesNotMatch(lane,/scope!=="timetable"/);
@@ -128,4 +128,17 @@ test("the busiest timetable lane always has display-only room to add another les
  const board=readFileSync(new URL("../app/scheduling/TimetableBoard.tsx",import.meta.url),"utf8");
  assert.match(board,/timetableTrackMinutes\(clock,dragging\)/);
  assert.match(board,/timetableFreeSlots\(freeStart,height,offsets\)/);
+});
+
+test("Timetable and Blocks use the same day projection and shared editing dialog",()=>{
+ const page=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
+ const blocks=readFileSync(new URL("../app/scheduling/FamilyBlocksBoard.tsx",import.meta.url),"utf8");
+ assert.match(page,/resolveFamilyBlockDay\(alignmentInput/);
+ assert.match(page,/const \{Morning:morning,Afternoon:afternoon\}=blockDay\(day\)/);
+ assert.match(page,/projected=blocksAvailable\?blockDay\(day\):null/);
+ assert.match(page,/groups.length\?groups.map\(render\)/);
+ assert.match(page,/timetableBlockEditor.open\(e,g.block!/);
+ assert.match(blocks,/useFamilyBlockEditor\(\{day,days,blocks,palette,afternoonGoal,save\}\)/);
+ assert.match(page,/dropAtClock\(e,day,section,sid,minute,bid\)/);
+ assert.match(page,/openPicker\(section,sid,minute,bid\)/);
 });
