@@ -63,7 +63,12 @@ test("one day frame owns the student headings and horizontal scroll for both per
  assert.doesNotMatch(builder,/sc-timetable-settings/);
  assert.match(board,/<PeriodStartField section=\{section\} goal=\{startGoal\}/);
  assert.match(builder,/onStartChange=\{section==="Morning"\?setClockMorning:changeTimetableAfternoon\}/);
- assert.doesNotMatch(board,/className="sc-timetable-add"/);
+ assert.doesNotMatch(board,/className="sc-timetable-add"|className="sc-timetable-period-add"|onAdd:\(\)=>void/);
+ assert.doesNotMatch(builder,/needsBlockTiming|Additional blocks and start targets are not yet reflected/);
+ assert.match(builder,/fallback=\{sid=>daySection\(day,section,sid,"timetable"\)\}/);
+ const lane=builder.slice(builder.indexOf(" function daySection("),builder.indexOf(" function weekTotals("));
+ assert.match(lane,/className="sc-add-inline"/);
+ assert.doesNotMatch(lane,/scope!=="timetable"/);
  assert.match(board,/dragging\|\|lanes\.some\(l=>l\?\.unresolvedSpacing\.length\)/);
  assert.match(builder,/picker\.chooseStudent&&shownStudents\.length>1/);
  assert.match(board,/onAddAt\(lane\.studentId,clock\.start\+t\)/);
