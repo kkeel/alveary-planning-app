@@ -26,9 +26,9 @@ export default function FamilyBlocksBoard({day,dayHeading,days,students,allStude
  const names=(ids:string[])=>allStudents.filter(s=>ids.includes(s.id)).map(s=>s.displayName);
  const newBlock=():FamilyBlock=>({id:crypto.randomUUID(),title:"",color:defaultColor,days:[day],section:"Morning"});
  const focusField=(id:string,field:"name"|"time")=>requestAnimationFrame(()=>dialog.current?.querySelector<HTMLInputElement>('[data-block-id="'+id+'"][data-field="'+field+'"]')?.focus());
- function open(e:MouseEvent<HTMLButtonElement>,block?:FamilyBlock){
+ function open(e:MouseEvent<HTMLButtonElement>,block?:FamilyBlock,field:"name"|"time"="name"){
   opener.current=e.currentTarget;setSaveError("");setPaletteId(null);
-  if(block){setDraft(blocks.map(b=>({...b,days:[...b.days]})));setExpandedId(block.id);focusField(block.id,"name");}
+  if(block){setDraft(blocks.map(b=>({...b,days:[...b.days]})));setExpandedId(block.id);focusField(block.id,field);}
   else {const next=newBlock();setDraft([next,...blocks.map(b=>({...b,days:[...b.days]}))]);setExpandedId(next.id);focusField(next.id,"name");}
  }
  function close(){setDraft(null);setSaveError("");setPaletteId(null);setExpandedId(null);requestAnimationFrame(()=>{const target=opener.current?.isConnected?opener.current:addButton.current;target?.focus({preventScroll:true});});}
@@ -85,9 +85,8 @@ export default function FamilyBlocksBoard({day,dayHeading,days,students,allStude
     <div className="sc-block-heading-title">
      <h3 className="sc-family-block-title">{block?.title??"Not in a block"}</h3>
      <span className="sc-block-duration" title={g.elapsed===null?"Time unresolved":"Calculated duration"}>{g.elapsed===null?"—":timeLabel(g.elapsed)}</span>
-     {block&&<button type="button" className="sc-block-title-edit" title={"Edit "+block.title} aria-label={"Edit "+block.title} onClick={e=>open(e,block)}><Pencil size={14} aria-hidden="true"/></button>}
     </div>
-    {block&&<span className="sc-block-heading-target" title={g.lateBy&&g.start!==null?"Target start; projected start "+clockLabel(g.start)+" ("+g.lateBy+"m later)":"Target start"}><span className="sr-only">Target start: </span>{g.target===null?"No target":clockLabel(g.target)}</span>}
+    {block&&<button type="button" className="sc-block-heading-target sc-block-title-edit" title={g.lateBy&&g.start!==null?"Edit block; projected start "+clockLabel(g.start)+" ("+g.lateBy+"m later)":"Edit "+block.title} aria-label={"Edit "+block.title+" · "+(g.target===null?"No start target":clockLabel(g.target))} onClick={e=>open(e,block,"time")}>{g.target===null?"No target":clockLabel(g.target)}<Pencil size={14} aria-hidden="true"/></button>}
    </div>
    <DailyBoard groupMode previewSection={section} hideHeadings mode="compact" day={day} students={students} rows={groupRows} batches={[]} alignmentOverride={g.alignment??undefined} forceFallback={!g.alignment}
     duration={duration} timeLabel={timeLabel} tint={tint} heading={()=>null}
