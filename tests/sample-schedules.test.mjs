@@ -98,7 +98,8 @@ test("sample time views have independent arrangements, a visible duration and we
  assert.match(page,/projectSampleBlocks\(sample.rows,days\)/);
  assert.match(page,/WeeklyTimeRail window=\{\{start:section.start,height:section.height\}\}/);
  assert.match(page,/sc-sample-section-duration"> · \{time\(section.height\)\}/);
- assert.match(page,/sc-week-timetable-duration[^\n]+time\(cell.minutes\)/);
+ assert.match(page,/TimetableHeadingTotals morning=\{shown.includes\("Morning"\)\?time\(total\(lane\(sample,day,"Morning"\)\)\):undefined\} afternoon=\{shown.includes\("Afternoon"\)/);
+ assert.doesNotMatch(page,/sc-week-timetable-duration/);
  assert.match(css,/\.sc-sample-time-board \.sc-week-section-heading \{width:100cqw;max-width:100%;left:0\}/);
  assert.match(page,/view==="Timetable"&&<div className="sc-sample-time-options"/);
  assert.doesNotMatch(page,/aria-label="Sample arrangement"|setArrangement|draggable=|onDrop=|setWeekdayChecks/);
