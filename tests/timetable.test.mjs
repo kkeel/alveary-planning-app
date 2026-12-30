@@ -180,3 +180,13 @@ test("week-wide time windows align shorter and delayed days without altering sch
  assert.match(board,/origin\+\(e.clientY-rect.top\)\/CLOCK_SCALE/);
  assert.match(board,/if\(weeklyLane&&minute<clock.start\)return null/);
 });
+
+
+test("timetable totals follow individual students and days, outside the clock geometry",()=>{
+ const page=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
+ const board=readFileSync(new URL("../app/scheduling/TimetableBoard.tsx",import.meta.url),"utf8");
+ assert.match(page,/dayRows\(state,day,section,studentId\)\.filter\(p=>!group\|\|group\.placementIds\.includes\(p.id\)\)/);
+ assert.match(page,/lessonTotals=\{students.map\(s=>timetableLessonTotal/);
+ assert.match(page,/sc-week-timetable-duration[^\n]+\{label\}/);
+ assert.match(board,/sc-timetable-student-totals[^\n]+lessonTotals\[i\]/);
+});
