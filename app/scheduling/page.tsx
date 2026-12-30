@@ -27,7 +27,7 @@ import {orderStudents,moveStudent} from "./student-order.mjs";
 import DailyBoard, {type SchedulePeriodFilter} from "./DailyBoard";
 import TimetableBoard,{TimetableDayFrame} from "./TimetableBoard";
 import FamilyBlocksBoard from "./FamilyBlocksBoard";
-import {activeFamilyBlocks,blockForPlacement,ensureDefaultFamilyBlocks,applyFamilyBlockPlan,validateFamilyBlockPlan,moveFamilyBlockOccurrence,resolveFamilyBlocks,type FamilyBlock} from "./family-blocks.mjs";
+import {activeFamilyBlocks,blockForPlacement,ensureDefaultFamilyBlocks,foundationalPeriodBlocks,linkFoundationalPeriods,applyFamilyBlockPlan,validateFamilyBlockPlan,moveFamilyBlockOccurrence,resolveFamilyBlocks,type FamilyBlock} from "./family-blocks.mjs";
 import {clockMinute,clockValue,clockLabel,timetablePeriods,setTimetableStart,elapsedClock} from "./timetable.mjs";
 import DailyPrintPreview from "./DailyPrintPreview";
 import AgendaPrintPreview from "./AgendaPrintPreview";
@@ -206,7 +206,9 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
  const [activeBatch,setActiveBatch]=useState("");
  const schoolDays=allDays.filter(d=>enabledDays.includes(d));
  const weekdays=schoolDays.filter(d=>!hiddenDays.includes(d));
- useEffect(()=>{if(blocksAvailable&&view==="Blocks"&&schoolDays.length)setState(s=>ensureDefaultFamilyBlocks(s,schoolDays,clockMorning,clockAfternoon));},[blocksAvailable,view,practice.blocks,enabledDays,clockMorning,clockAfternoon]);
+ useEffect(()=>{
+  if(blocksAvailable&&(view==="Blocks"||view==="Timetable")&&schoolDays.length)setState(s=>linkFoundationalPeriods(ensureDefaultFamilyBlocks(s,schoolDays,clockMorning,clockAfternoon),clockMorning,clockAfternoon));
+ },[blocksAvailable,view,practice.blocks,practice.weekday,enabledDays,clockMorning,clockAfternoon]);
  const [boardLayouts,setBoardLayouts]=useState<Record<string,ColumnLayout>>(draft.boardLayouts);
  const [planningSections,setPlanningSections]=useState<PlanningSection[]>(draft.planningSections);
  const seededChecklistStudents=useRef(new Set<string>(draft.seededChecklistStudents));
@@ -712,7 +714,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
     <button type="button" onClick={()=>{removeCard(p);setEditing(null);}}><Trash2 size={16} aria-hidden="true"/>{together?"Remove together":"Remove"}</button>
    </div>:<div className="sc-tile-actions">
     <button className="sc-action-back" type="button" onClick={()=>setLoopMenuStage("main")}>‹ Move</button>{together&&<small>{sharedNames?"Moves apply to the combined students.":"Day and period changes apply to the combined students."}</small>}
-    {scope==="blocks"?<><label>Block<select aria-label={"Block for "+titleFor(p.key)} value={blockForPlacement(practice.blocks,p)?.id??""} onChange={e=>{moveBlockCard(p,e.target.value||null);setEditing(null);}}><option value="">Not in a block</option>{activeFamilyBlocks(practice.blocks,p.day,p.section).map(b=><option key={b.id} value={b.id}>{b.title}</option>)}</select></label><button type="button" onClick={()=>nudgeBlockCard(p,-1)}><ArrowUp size={14}/> Earlier in block</button><button type="button" onClick={()=>nudgeBlockCard(p,1)}><ArrowDown size={14}/> Later in block</button></>:<><select aria-label={"Day for "+titleFor(p.key)} value={p.day} onChange={e=>{const d=e.target.value;sharedNames?moveSharedDaily(occurrenceIds(p),d,p.section):moveCard(p,d,p.section);setEditing(null);}}>{weekdays.map(d=><option key={d}>{d}</option>)}</select>
+    {scope==="blocks"?<><label>Block<select aria-label={"Block for "+titleFor(p.key)} value={blockForPlacement(practice.blocks,p)?.id??""} onChange={e=>{moveBlockCard(p,e.target.value||null);setEditing(null);}}>{(!foundationalPeriodBlocks(practice.blocks)||!blockForPlacement(practice.blocks,p))&&<option value="">Not in a block</option>}{activeFamilyBlocks(practice.blocks,p.day,p.section).map(b=><option key={b.id} value={b.id}>{b.title}</option>)}</select></label><button type="button" onClick={()=>nudgeBlockCard(p,-1)}><ArrowUp size={14}/> Earlier in block</button><button type="button" onClick={()=>nudgeBlockCard(p,1)}><ArrowDown size={14}/> Later in block</button></>:<><select aria-label={"Day for "+titleFor(p.key)} value={p.day} onChange={e=>{const d=e.target.value;sharedNames?moveSharedDaily(occurrenceIds(p),d,p.section):moveCard(p,d,p.section);setEditing(null);}}>{weekdays.map(d=><option key={d}>{d}</option>)}</select>
     <button type="button" onClick={()=>{const section=p.section==="Morning"?"Afternoon":"Morning";sharedNames?moveSharedDaily(occurrenceIds(p),p.day,section):moveCard(p,p.day,section);setEditing(null);}}>{p.section==="Morning"?<Sunset size={15}/>:<Sun size={15}/>} Move to {p.section==="Morning"?"afternoon":"morning"}</button>
     <button type="button" aria-label="Move earlier" onClick={()=>layout?layout.nudge(-1):sharedNames?reorderSharedDaily(p,-1):setState(s=>reconcileDailySpacing(s,reorderWeekday(s,p.id,-1),[p.id],duration))}><ArrowUp size={14}/> Earlier</button>
     <button type="button" aria-label="Move later" onClick={()=>layout?layout.nudge(1):sharedNames?reorderSharedDaily(p,1):setState(s=>reconcileDailySpacing(s,reorderWeekday(s,p.id,1),[p.id],duration))}><ArrowDown size={14}/> Later</button></>}
@@ -1318,11 +1320,33 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
  }
  function saveFamilyBlocks(draft:FamilyBlock[]){
   if(!blocksAvailable)return "Block editing is unavailable.";
+  const pair=foundationalPeriodBlocks(draft);
+  if(pair){
+   const morning=pair.morning.startGoal??"",afternoon=pair.afternoon.startGoal??"";
+   const m=clockMinute(morning),a=clockMinute(afternoon);
+   if(m===null||a===null||m>=a)return "Morning must start before Afternoon.";
+   const validation=validateFamilyBlockPlan(draft,afternoon);
+   if(validation.error)return validation.error;
+   // Keep period membership unchanged when editing the foundational pair.
+   // Both views use the same target preferences and block definitions.
+   setState(linkFoundationalPeriods({...practice,blocks:draft},morning,afternoon));
+   setClockMorning(morning);setClockAfternoon(afternoon);setDailyMoveNotice("");return null;
+  }
   const result=applyFamilyBlockPlan(practice,draft,clockAfternoon,alignmentInput);
   if(result.error)return result.error;
   setState(result.state);setDailyMoveNotice("");return null;
  }
+ function changeFoundationStart(morning:string,afternoon:string){
+  const m=clockMinute(morning),a=clockMinute(afternoon);
+  if(m===null||a===null||m>=a){setDailyMoveNotice("Morning must start before Afternoon.");return;}
+  setState(s=>linkFoundationalPeriods(s,morning,afternoon));setClockMorning(morning);setClockAfternoon(afternoon);setDailyMoveNotice("");
+ }
+ function changeTimetableMorning(value:string){
+  if(blocksAvailable&&foundationalPeriodBlocks(practice.blocks)){changeFoundationStart(value,clockAfternoon);return;}
+  setClockMorning(value);
+ }
  function changeTimetableAfternoon(value:string){
+  if(blocksAvailable&&foundationalPeriodBlocks(practice.blocks)){changeFoundationStart(clockMorning,value);return;}
   // The afternoon target is the section boundary. Reclassify configured
   // blocks atomically when this preference changes, just as in the editor.
   const blocks=practice.blocks??[];
@@ -1392,7 +1416,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
    // Empty unassigned groups are an editing affordance only while dragging.
    // Retain actual unassigned work and intentional openings in visible lanes.
    const populated=projected.groups.filter(g=>g.block||dragging||g.placementIds.some(pid=>visiblePlacementIds.has(pid))||g.alignment?.lanes.some(l=>visibleStudents.has(l.studentId)&&l.intentionalGaps.length>0));
-   const groups=!dragging||populated.some(g=>!g.block)?populated:[...populated,{block:null,placementIds:[],alignment:resolveDailyAlignment({...alignmentInput({day,section},practice),rows:[],spacing:[]}),elapsed:0,target:null,start:null,end:null,lateBy:null,gapBefore:null}];
+   const groups=!dragging||populated.some(g=>!g.block)||foundationalPeriodBlocks(practice.blocks)&&populated.some(g=>g.block)?populated:[...populated,{block:null,placementIds:[],alignment:resolveDailyAlignment({...alignmentInput({day,section},practice),rows:[],spacing:[]}),elapsed:0,target:null,start:null,end:null,lateBy:null,gapBefore:null}];
    return {section,groups,issue:projected.issues.length>0};
   }).filter(period=>period.groups.length||period.issue);
   return <section className="sc-student-week sc-blocks">
@@ -1421,7 +1445,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
    {(["Morning","Afternoon"] as const).filter(section=>periodFilter==="Both"||periodFilter===section).map(section=>{
     const alignment=section==="Morning"?timing.morning:timing.afternoon;
     return <TimetableBoard key={section} label={periodBlock(section)?.title} day={day} section={section} students={shownStudents} rows={state.weekday} alignment={alignment} clock={timing[section]}
-     startGoal={section==="Morning"?clockMorning:clockAfternoon} onStartChange={section==="Morning"?setClockMorning:changeTimetableAfternoon}
+     startGoal={section==="Morning"?clockMorning:clockAfternoon} onStartChange={section==="Morning"?changeTimetableMorning:changeTimetableAfternoon}
      onAddAt={(sid,minute)=>openPicker(section,sid,false,minute)} dragging={dragging||gapDragging} clockDropInfo={clockDropInfo} onClockDrop={(e,sid,minute)=>dropAtClock(e,day,section,sid,minute)}
      review={<>{section==="Afternoon"&&timing.afternoonDelayed&&<p className="sc-daily-layout-note">Morning work runs past the afternoon start time. Afternoon work begins after it finishes.</p>}{alignment.conflict&&orderReviewButton(day,section)}{teacherOverlapNotice(day,section,shownStudents.map(s=>s.id))}</>}
      card={(p,sid,names)=>weekdayCard(p,sid,"timetable",names)} fallback={sid=>daySection(day,section,sid,"timetable")} tint={tint}
