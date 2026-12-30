@@ -7,6 +7,7 @@ export function clockLabel(minute:number):string;
 export function elapsedClock(aligned:DailyAlignment):number|null;
 export type ClockPeriod={start:number;elapsed:number;end:number};
 export function timetableTrackMinutes(clock:ClockPeriod,dragging?:boolean):number;
+export function weeklyClockWindow(clocks:(ClockPeriod|null)[],dragging?:boolean):{start:number;height:number}|null;
 export function timetableFreeSlots(freeStart:number,height:number,offsets:number[]):{start:number;end:number}[];
 export function timetablePeriods(morning:DailyAlignment,afternoon:DailyAlignment,morningStart:string,afternoonStart:string):{Morning:ClockPeriod|null;Afternoon:ClockPeriod|null;afternoonDelayed:boolean};
 export function setTimetableStart(input:Parameters<typeof resolveDailyAlignment>[0],placementId:string,target:number,newId:string):{spacing:DailySpacing[];error:string|null};
