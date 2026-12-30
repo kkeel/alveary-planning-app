@@ -11,6 +11,14 @@ export const clockLabel=minute=>minute===1440?"12:00 AM (next day)":(Math.floor(
 export function timetableTrackMinutes(clock,dragging=false){
  return Math.min(1440-clock.start,Math.max(60,Math.ceil(clock.elapsed/10)*10+(dragging?40:10)));
 }
+// A weekly section shares an absolute-time origin and a display-only end.
+export function weeklyClockWindow(clocks,dragging=false){
+ const valid=clocks.filter(clock=>clock!==null);
+ if(!valid.length)return null;
+ const start=Math.min(...valid.map(clock=>clock.start));
+ const end=Math.min(1440,Math.max(...valid.map(clock=>clock.start+Math.max(10,Math.ceil(clock.elapsed/10)*10+(dragging?40:10)))));
+ return {start,height:end-start};
+}
 export function timetableFreeSlots(freeStart,height,offsets){
  const starts=[freeStart,...offsets.filter(t=>t>=freeStart+4&&t<height)];
  return starts.flatMap((start,i)=>{

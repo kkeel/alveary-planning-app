@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {intentKey} from "../app/scheduling/organization.mjs";
 import {resolveDailyAlignment} from "../app/scheduling/daily-alignment.mjs";
-import {clockMinute,clockValue,clockLabel,timetableTrackMinutes,timetableFreeSlots,timetablePeriods,setTimetableStart,elapsedClock} from "../app/scheduling/timetable.mjs";
+import {clockMinute,clockValue,clockLabel,timetableTrackMinutes,timetableFreeSlots,weeklyClockWindow,timetablePeriods,setTimetableStart,elapsedClock} from "../app/scheduling/timetable.mjs";
 import {normalizeSchedulePreferences,scheduleEntryPreferences} from "../app/scheduling/view-preferences.mjs";
 const row=(id,name,s)=>({id,key:intentKey(JSON.stringify([name,s]),"row"),day:"Monday",section:"Morning"});
 const rows=[row("a1","math","a"),row("b1","read","b"),row("a2","art","a"),row("b2","art","b"),row("a3","poetry","a")];
@@ -127,7 +127,7 @@ test("the busiest timetable lane always has display-only room to add another les
  assert.deepEqual(timetableFreeSlots(70,h,[3,13,23,33,43,53,63,73]),[{start:70,end:80}]);
  const board=readFileSync(new URL("../app/scheduling/TimetableBoard.tsx",import.meta.url),"utf8");
  assert.match(board,/timetableTrackMinutes\(clock,dragging\)/);
- assert.match(board,/timetableFreeSlots\(freeStart,height,offsets\)/);
+ assert.match(board,/timetableFreeSlots\(freeStart,height-offset,offsets\)/);
 });
 
 test("Timetable and Blocks use the same day projection and shared editing dialog",()=>{
@@ -156,9 +156,27 @@ test("weekly quick looks reuse day layouts and distinguish card menus from the c
  assert.match(page,/mode:"week",surface/);
  assert.match(page,/weekQuickLookAction\(day,s,"Blocks"\)/);
  assert.match(page,/weekQuickLookAction\(day,s,"Timetable"\)/);
- assert.match(page,/renderBlocksDay\(day,weeklyStudent,true\):timetableDaySections\(day,weeklyStudent,"quick-timetable"\)/);
+ assert.match(page,/weeklyQuickBoard\(surface,weeklyStudent\)/);
+ assert.match(page,/timetableDaySections\(day,students,"quick-timetable",\{section,group:/);
+ assert.match(page,/renderBlocksDay\(day,students,true,null,\{section,group:/);
+ assert.match(page,/<WeeklyTimeRail window=\{window\}/);
+ assert.match(blocks,/if\(contentOnly\)return/);
  assert.match(page,/weekdayCard\(p,sid,quick\?"quick-blocks":"blocks",names\)/);
  assert.match(page,/\{quickLookPanel\(\)\}\{timetableEditor\(\)\}/);
  assert.match(board,/n.shared\?\(allStudents\?\?students\).filter/);
  assert.match(blocks,/embedded\?content:<TimetableDayFrame/);
+});
+
+test("week-wide time windows align shorter and delayed days without altering schedules",()=>{
+ const monday={start:420,end:570,elapsed:150},tuesday={start:420,end:620,elapsed:200},wednesday={start:435,end:545,elapsed:110};
+ const clocks=[monday,tuesday,wednesday,null];
+ assert.deepEqual(weeklyClockWindow(clocks),{start:420,height:210});
+ assert.deepEqual(weeklyClockWindow(clocks,true),{start:420,height:240});
+ assert.deepEqual(weeklyClockWindow([null]),null);
+ assert.deepEqual(weeklyClockWindow([{start:1435,end:1440,elapsed:5}]),{start:1435,height:5});
+ assert.equal(wednesday.start,435);
+ const board=readFileSync(new URL("../app/scheduling/TimetableBoard.tsx",import.meta.url),"utf8");
+ assert.match(board,/marginTop:\(start\+offset\)\*CLOCK_SCALE/);
+ assert.match(board,/origin\+\(e.clientY-rect.top\)\/CLOCK_SCALE/);
+ assert.match(board,/if\(weeklyLane&&minute<clock.start\)return null/);
 });

@@ -10,7 +10,7 @@ import {clockLabel,clockMinute} from "./timetable.mjs";
 type Student={id:string;displayName:string};
 type Period="Morning"|"Afternoon";
 const defaultColor="#596e5e";
-type Props={day:string;dayHeading:ReactNode;embedded?:boolean;headingAction?:(student:Student)=>ReactNode;days:string[];students:Student[];allStudents:Student[];rows:WeekdayPlacement[];periods:{section:Period;groups:BlockGroup[];issue:boolean}[];
+type Props={day:string;dayHeading:ReactNode;embedded?:boolean;contentOnly?:boolean;headingAction?:(student:Student)=>ReactNode;days:string[];students:Student[];allStudents:Student[];rows:WeekdayPlacement[];periods:{section:Period;groups:BlockGroup[];issue:boolean}[];
  duration:(key:string)=>number;timeLabel:(minutes:number)=>string;tint:(key:string)=>CSSProperties;
  card:(p:WeekdayPlacement,sid:string,names?:string[])=>ReactNode;
  drop:(section:Period,sid:string,blockId:string|null,beforeId?:string)=>ReactNode;
@@ -81,12 +81,19 @@ export function useFamilyBlockEditor({day,days,blocks,palette,afternoonGoal,save
  </form></div>,document.body);
  return {open,addButton,form};
 }
-export default function FamilyBlocksBoard({day,dayHeading,embedded=false,headingAction,days,students,allStudents,rows,periods,duration,timeLabel,tint,card,drop,add,blocks,palette,afternoonGoal,save,notice,dismiss}:Props){
+export default function FamilyBlocksBoard({day,dayHeading,embedded=false,contentOnly=false,headingAction,days,students,allStudents,rows,periods,duration,timeLabel,tint,card,drop,add,blocks,palette,afternoonGoal,save,notice,dismiss}:Props){
  const {open,addButton,form}=useFamilyBlockEditor({day,days,blocks,palette,afternoonGoal,save});
  const names=(ids:string[])=>allStudents.filter(s=>ids.includes(s.id)).map(s=>s.displayName);
  function group(section:Period,g:BlockGroup){
   const block=g.block,bid=block?.id??null,ids=new Set(g.placementIds),groupRows=rows.filter(p=>ids.has(p.id));
   const fallback=(_section:string,sid:string)=>{const lane=groupRows.filter(p=>studentForKey(p.key)===sid);return <div key={sid} className="sc-day-zone">{lane.map(p=><div key={p.id}>{drop(section,sid,bid,p.id)}{card(p,sid)}</div>)}{drop(section,sid,bid)}<button type="button" className="sc-add-inline" onClick={()=>add(section,sid,bid)}>+ Add activity</button></div>;};
+  const body=<DailyBoard groupMode previewSection={section} hideHeadings mode="compact" day={day} students={students} rows={groupRows} batches={[]} alignmentOverride={g.alignment??undefined} forceFallback={!g.alignment}
+    duration={duration} timeLabel={timeLabel} tint={tint} heading={()=>null}
+    card={(p,sid,shared)=>{const node=g.alignment?.nodes.find(n=>n.placementIds.includes(p.id));return card(p,sid,node?.shared?names(node.studentIds):shared);}}
+    fallback={fallback} reviewOrder={()=>null} hasHiddenOrderConflict={()=>false}
+    add={(_,sid)=><button type="button" className="sc-add-inline" onClick={()=>add(section,sid,bid)}>+ Add activity</button>}
+    dropSlot={(_,sid,before)=>drop(section,sid,bid,before)} gapDrop={()=>null} gapControl={g=><small className="sc-block-gap-label">{timeLabel(g.minutes)}</small>} spacingControls={()=>null}/>;
+  if(contentOnly)return <div key={bid??"unassigned"} className="sc-week-block-lane">{body}</div>;
   return <section key={bid??"unassigned"} className={"sc-family-block"+(block?" is-named":" is-unassigned")} style={{"--sc-block-color":block?.color??"#d2d6d2"} as CSSProperties}>
    <div className="sc-timetable-period-heading sc-family-block-heading">
     {block?<h3 className="sc-block-heading-control"><button type="button" className="sc-block-title-edit" title={g.lateBy&&g.start!==null?"Edit block; projected start "+clockLabel(g.start)+" ("+g.lateBy+"m later)":"Edit "+block.title+" block"} aria-label={"Edit "+block.title+" block · "+(g.target===null?"No start target":clockLabel(g.target))} onClick={e=>open(e,block,e.target instanceof Element&&e.target.closest(".sc-block-heading-target")?"time":"name")}>
@@ -97,14 +104,10 @@ export default function FamilyBlocksBoard({day,dayHeading,embedded=false,heading
      <span className="sc-block-duration" title={g.elapsed===null?"Time unresolved":"Calculated duration"}>{g.elapsed===null?"—":timeLabel(g.elapsed)}</span>
     </div>}
    </div>
-   <DailyBoard groupMode previewSection={section} hideHeadings mode="compact" day={day} students={students} rows={groupRows} batches={[]} alignmentOverride={g.alignment??undefined} forceFallback={!g.alignment}
-    duration={duration} timeLabel={timeLabel} tint={tint} heading={()=>null}
-    card={(p,sid,shared)=>{const node=g.alignment?.nodes.find(n=>n.placementIds.includes(p.id));return card(p,sid,node?.shared?names(node.studentIds):shared);}}
-    fallback={fallback} reviewOrder={()=>null} hasHiddenOrderConflict={()=>false}
-    add={(_,sid)=><button type="button" className="sc-add-inline" onClick={()=>add(section,sid,bid)}>+ Add activity</button>}
-    dropSlot={(_,sid,before)=>drop(section,sid,bid,before)} gapDrop={()=>null} gapControl={g=><small className="sc-block-gap-label">{timeLabel(g.minutes)}</small>} spacingControls={()=>null}/>
+   {body}
   </section>;
  }
+ if(contentOnly)return <>{periods.flatMap(({section,groups})=>groups.map(g=>group(section,g)))}</>;
  const content=periods.map(({section,groups,issue})=><section key={section} className="sc-block-period" aria-label={section}>
     {issue&&<p role="status" className="sc-daily-layout-note">Some lessons are out of block order or combined across blocks. Move them into the same block or correct their order to restore the time calculation.</p>}
     {groups.map(g=>group(section,g))}
