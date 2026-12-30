@@ -10,7 +10,7 @@ import {days,periods,loadSampleCatalog,sampleCatalogCached,clearSampleCatalog,ty
 import {fitSchedulingToolbar,ResponsiveActivityRow,checklistDayPalette,checklistDayInk,agendaWeekGroups,guidanceGlyph,PeriodFilterControls,ScheduleFormatSelector,GridLessonBody,CompactLessonBody,styleForView,styleViews,type View} from "../SchedulePresentation";
 import {initialActivityLayout} from "../organization.mjs";
 import type {SchedulePeriodFilter} from "../DailyBoard";
-import {PeriodStartField,WeeklyTimeRail} from "../TimetableBoard";
+import {PeriodStartField,WeeklyTimeRail,TimetableHeadingTotals} from "../TimetableBoard";
 import {CLOCK_SCALE,clockLabel,clockMinute,clockValue} from "../timetable.mjs";
 import {projectSampleTimetable,projectSampleBlocks,sampleDefaultMorningStart,sampleTimetableFits,SAMPLE_MORNING_START,SAMPLE_AFTERNOON_START,type SampleTimeSection} from "../sample-time.mjs";
 import "../scheduling.css";
@@ -47,7 +47,7 @@ function SampleWeekFrame({sample,shown,view,children}:{sample:Sample;shown:reado
  const timed=view==="Timetable",columns=(timed?"64px ":"")+"repeat(5,minmax(var(--sc-week-day-min),1fr))";
  return <section className="sc-student-week sc-sample-time-board"><SampleHeading grade={sample.grade} period={shown.length===1?shown[0]:undefined}/>
   <div className="sc-board-scroll sc-week-quick-scroll" role="region" aria-label={"Weekly sample "+view.toLowerCase()} tabIndex={0}><div className={"sc-week-quick-grid"+(timed?" is-timetable":" is-blocks")} style={{minWidth:"calc(5 * var(--sc-week-day-min) + "+(timed?64:0)+"px)"}}>
-   <div className="sc-week-quick-headings" style={{gridTemplateColumns:columns}}>{timed&&<div/>}{days.map(day=><h3 key={day} className="sc-week-quick-day-heading">{day}</h3>)}</div>
+   <div className="sc-week-quick-headings" style={{gridTemplateColumns:columns}}>{timed&&<div/>}{days.map(day=><h3 key={day} className={"sc-week-quick-day-heading"+(timed?" sc-timetable-total-heading":"")}><span>{day}</span>{timed&&<TimetableHeadingTotals morning={shown.includes("Morning")?time(total(lane(sample,day,"Morning"))):undefined} afternoon={shown.includes("Afternoon")?time(total(lane(sample,day,"Afternoon"))):undefined}/>}</h3>)}</div>
    {children}
   </div></div>
  </section>;
@@ -58,8 +58,6 @@ function SampleTimetableBoard({sample,shown,morning,afternoon}:{sample:Sample;sh
   {sections.map(section=><section key={section.id} aria-label={section.title} className="sc-week-timetable-section">
    <div className="sc-timetable-period-heading sc-week-section-heading"><span className="sc-timetable-period-label">{section.title}</span><span className="sc-timetable-clock" title="Time range and longest day duration">{clockLabel(section.start)} – {clockLabel(section.end)}<span className="sc-sample-section-duration"> · {time(section.height)}</span></span></div>
    <div className="sc-week-section-grid" style={{gridTemplateColumns:"64px repeat(5,minmax(var(--sc-week-day-min),1fr))"}}>
-    <div aria-hidden="true"/>
-    {section.cells.map(cell=><div key={"total:"+cell.day} className="sc-week-block-duration sc-week-timetable-duration" aria-label={cell.day+" "+section.title+" total: "+time(cell.minutes)}>{time(cell.minutes)}</div>)}
     <WeeklyTimeRail window={{start:section.start,height:section.height}}/>
     {section.cells.map(cell=><div key={cell.day} className="sc-week-section-cell" aria-label={cell.day+" "+section.title}><SampleTimeTrack section={section} cell={cell}/></div>)}
    </div>
