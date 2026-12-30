@@ -155,7 +155,7 @@ test("first Blocks visit adopts the existing schedule without changing order, ga
  assert.deepEqual(next.weekday.map(p=>[p.id,p.blockId]),[["a","default-morning"],["b","default-afternoon"]]);
  assert.equal(next.dailySpacing,state.dailySpacing);assert.equal(next.entries,state.entries);
  assert.equal(ensureDefaultFamilyBlocks(next,["Monday"]),next);
- const removed={...next,blocks:[]};assert.equal(ensureDefaultFamilyBlocks(removed,["Monday"]),removed);
+ const removed={...next,blocks:[],weekday:[]};assert.equal(ensureDefaultFamilyBlocks(removed,["Monday"]),removed);
  assert.ok(validWorkingDraft({...emptyWorkingDraft(),practice:next}));
 });
 
@@ -271,3 +271,13 @@ test("empty unassigned blocks stay out of the resting board but retain a drag de
  assert.match(source,/!dragging\|\|populated\.some\(g=>!g\.block\)\?populated:\[\.\.\.populated,\{block:null/);
  assert.match(source,/\.filter\(period=>period\.groups\.length\|\|period\.issue\)/);
 });
+
+ test("existing lessons with an empty block list recover their period membership without changing order or spacing",()=>{
+ const weekday=[row("a","math","a"),{...row("b","art","b","deleted"),section:"Afternoon"}];
+ const state={...emptyWorkingDraft().practice,blocks:[],weekday};
+ const next=ensureDefaultFamilyBlocks(state,["Monday"],"09:00","13:00");
+ assert.deepEqual(next.blocks.map(b=>[b.title,b.startGoal]),[["Morning","09:00"],["Afternoon","13:00"]]);
+ assert.deepEqual(next.weekday,weekday.map((p,i)=>({...p,blockId:i?"default-afternoon":"default-morning"})));
+ assert.equal(next.dailySpacing,state.dailySpacing);
+ assert.equal(ensureDefaultFamilyBlocks(next,["Monday"],"09:00","13:00"),next);
+ });
