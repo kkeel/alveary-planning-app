@@ -137,7 +137,7 @@ export const styleForView=(view:View):ScheduleStyle=>(view==="Timetable"||view==
 export const styleViews:Record<"Grid"|"Checklist"|"Time",{value:View;label:string;description:string}[]>={
  Grid:[{value:"Weekly",label:"Weekly",description:"Week by student"},{value:"Daily",label:"Daily",description:"Students by day"}],
  Checklist:[{value:"Weekly Planner",label:"Weekly",description:"Weekly checklist"},{value:"Term Agenda",label:"Term",description:"Term agenda"}],
- Time:[{value:"Timetable",label:"Timetable",description:"Clock-based scheduling"},{value:"Blocks",label:"Blocks",description:"Flexible family time blocks"}]
+ Time:[{value:"Timetable",label:"Timetable",description:"Clock-based scheduling"},{value:"Blocks",label:"Blocks",description:"Flexible shared time blocks"}]
 };
 export function FormatIcon({value}:{value:ScheduleStyle}){
  return <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

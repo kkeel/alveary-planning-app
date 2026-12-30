@@ -475,6 +475,16 @@ assert.match(pageSource,/className="sc-activity-combined"/);
 assert.match(cssSource,/width:min\(100%,var\(--sc-activity-line-width,100%\)\)/);
 assert.match(cssSource,/\.sc-activity-list-row \.sc-activity-actions \{gap:7px\}/);
 assert.equal((pageSource.match(/className="sc-more sc-activity-add-control"/g)??[]).length,3);
+const checklistSection=pageSource.slice(pageSource.indexOf(" function agendaPeriodMeta("),pageSource.indexOf(" function checklistDayHeading("));
+assert.equal((checklistSection.match(/className="sc-more sc-activity-add-control"/g)??[]).length,2);
+assert.doesNotMatch(checklistSection,/rows.length>0&&<button|className="sc-add-inline"/);
+assert.match(cssSource,/\.sc-page button\.sc-activity-add-control \{[^}]*border:1px solid/);
+assert.match(pageSource,/Choose a scheduling style and view that work for you/);
+const schedulingDashboardSource=readFileSync(new URL("../app/scheduling/dashboard/page.tsx",import.meta.url),"utf8");
+assert.match(schedulingDashboardSource,/Create a schedule that works for you and your students/);
+assert.doesNotMatch(schedulingDashboardSource,/your family/);
+assert.match(presentationSource,/Flexible shared time blocks/);
+assert.match(pageSource,/Drag activities from the Scheduling Desk, use Quick Add in the desk, or select \+ on the board/);
 
 // A collapsed row uses one content measurement and one set of metadata slots; expansion remeasures independently.
 assert.match(pageSource,/row.dataset.activityAlignment="column";\s*const columnNeeds=columns.map\(measureColumn\)/);

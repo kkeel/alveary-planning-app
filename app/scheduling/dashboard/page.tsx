@@ -51,14 +51,14 @@ export default function SchedulingDashboard(){
   return <div className="sd-workspace">
     <header className="sd-heading">
       <h1>Scheduling</h1>
-      <p className="lead">Create a rhythm that works for your family.</p>
+      <p className="lead">Create a schedule that works for you and your students.</p>
     </header>
 
     <section className="sd-primary" aria-labelledby="sd-my-schedule">
       <span className="sd-icon sd-nav-icon" aria-hidden="true" style={{maskImage:`url("${assetsBase}/brand/navigation/schedule.svg")`}}/>
       <div className="sd-primary-copy">
         <h2 id="sd-my-schedule">My Schedule</h2>
-        <p>Build and refine your family's schedule using your selected courses.</p>
+        <p>Build and refine a schedule using your selected courses.</p>
         <Link className="sd-primary-link" href="/scheduling">Open Schedule Builder <ArrowRight size={16} aria-hidden="true"/></Link>
       </div>
     </section>
