@@ -4,18 +4,18 @@ import {allDays} from "./organization.mjs";
 
 // The ordered definitions belong to the whole family. A weekday placement
 // references exactly one definition; no separate lesson or loop is created.
-// Only initialize legacy/unconfigured schedules. An explicitly empty array means
-// the family removed its blocks; opening the view must not recreate them.
+// Recover the foundational periods for schedules with lessons but no blocks.
+// An empty schedule with explicitly removed blocks remains empty.
 export function ensureDefaultFamilyBlocks(state,days,morningGoal,afternoonGoal){
  if(!days.length)return state;
  let next=state;
- if(state.blocks===undefined){
+ if(state.blocks===undefined||(!state.blocks.length&&state.weekday.length)){
   const selected=[...new Set([...days,...state.weekday.map(p=>p.day)])];
   const blocks=[
    {id:"default-morning",title:"Morning",color:"#596e5e",days:selected,section:"Morning"},
    {id:"default-afternoon",title:"Afternoon",color:"#596e5e",days:selected,section:"Afternoon"}
   ];
-  next={...state,blocks,weekday:state.weekday.map(p=>p.blockId?p:{...p,blockId:p.section==="Morning"?blocks[0].id:blocks[1].id})};
+  next={...state,blocks,weekday:state.weekday.map(p=>({...p,blockId:p.section==="Morning"?blocks[0].id:blocks[1].id}))};
  }
  // Upgrade earlier default blocks that were created without targets. Do not
  // overwrite edits or invent a duplicate start on a shared day.
