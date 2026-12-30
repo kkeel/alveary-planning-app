@@ -5,4 +5,10 @@ export type SampleTimeCell={day:Day;lessons:SampleTimedLesson[];start:number;end
 export type SampleTimeSection={id:string;title:string;period:"Morning"|"Afternoon";color:string;cells:SampleTimeCell[];start:number;end:number;height:number};
 export const sampleBlockDefinitions:ReadonlyArray<Pick<SampleTimeSection,"id"|"title"|"period"|"color">>;
 export function sampleBlockId(row:Row,arrangement:SampleArrangement):string;
-export function projectSampleTime(rows:Row[],days:readonly Day[],arrangement:SampleArrangement,morningStart:number,afternoonStart:number):SampleTimeSection[];
+export const SAMPLE_MORNING_START:number;
+export const SAMPLE_AFTERNOON_START:number;
+export function sampleDefaultMorningStart(rows:Row[],days:readonly Day[],afternoonStart?:number):number;
+export function sampleTimetableFits(rows:Row[],days:readonly Day[],morningStart:number,afternoonStart:number):boolean;
+export function projectSampleTimetable(rows:Row[],days:readonly Day[],morningStart:number,afternoonStart:number):SampleTimeSection[];
+export type SampleBlockSection=Pick<SampleTimeSection,"id"|"title"|"period"|"color">&{cells:{day:Day;lessons:Row[];minutes:number}[]};
+export function projectSampleBlocks(rows:Row[],days:readonly Day[]):SampleBlockSection[];
