@@ -27,7 +27,7 @@ import {orderStudents,moveStudent} from "./student-order.mjs";
 import DailyBoard, {type SchedulePeriodFilter} from "./DailyBoard";
 import TimetableBoard,{TimetableDayFrame} from "./TimetableBoard";
 import FamilyBlocksBoard,{useFamilyBlockEditor} from "./FamilyBlocksBoard";
-import {activeFamilyBlocks,blockForPlacement,ensureDefaultFamilyBlocks,foundationalPeriodBlocks,linkFoundationalPeriods,applyFamilyBlockPlan,validateFamilyBlockPlan,moveFamilyBlockOccurrence,resolveFamilyBlockDay,scopedFamilyBlockInput,replaceFamilyBlockSpacing,type BlockGroup,type FamilyBlock} from "./family-blocks.mjs";
+import {activeFamilyBlocks,blockForPlacement,ensureDefaultFamilyBlocks,foundationalPeriodBlocks,linkFoundationalPeriods,applyFamilyBlockPlan,validateFamilyBlockPlan,moveFamilyBlockOccurrence,moveFamilyBlockDayOccurrence,resolveFamilyBlockDay,scopedFamilyBlockInput,replaceFamilyBlockSpacing,type BlockGroup,type FamilyBlock} from "./family-blocks.mjs";
 import {clockMinute,clockValue,clockLabel,timetablePeriods,setTimetableStart,elapsedClock} from "./timetable.mjs";
 import DailyPrintPreview from "./DailyPrintPreview";
 import AgendaPrintPreview from "./AgendaPrintPreview";
@@ -259,7 +259,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
  const printTrigger=useRef<HTMLButtonElement|null>(null);
  function closePrint(){setShowPrint(false);requestAnimationFrame(()=>printTrigger.current?.focus({preventScroll:true}));}
  
- const [quickLook,setQuickLook]=useState<{day:string;studentId:string;mode?:"week"}|null>(null);
+ const [quickLook,setQuickLook]=useState<{day:string;studentId:string;mode?:"week";surface?:"Blocks"|"Timetable"}|null>(null);
  const quickLookOpener=useRef<HTMLButtonElement|null>(null),quickLookClose=useRef<HTMLButtonElement|null>(null),timeSummaryTrigger=useRef<HTMLButtonElement|null>(null);
  const quickLookScroll=useRef<{x:number;y:number;ancestors:{node:HTMLElement;top:number;left:number}[]}|null>(null);
  useEffect(()=>{if(quickLook)quickLookClose.current?.focus({preventScroll:true});},[quickLook]);
@@ -701,24 +701,24 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
  }
  function weekdayCard(p:WeekdayPlacement,studentId:string,scope="main",sharedNames?:string[],layout?:{grip:ReactNode;dragProps:LayoutDragProps;nudge:(delta:number)=>void}){
   const open=editing===scope+":"+p.id,compact=scope==="agenda"||(scope==="planner"&&!!layout);
-  const together=occurrenceIds(p).length>1;
-  const teacherOverlap=conflictsVisible&&["daily","quick-day","quick","timetable"].includes(scope)&&teacherOverlapsFor(p.day,p.section).some(o=>o.first.placementIds.includes(p.id)||o.second.placementIds.includes(p.id));
+  const together=occurrenceIds(p).length>1,blockScope=scope==="blocks"||scope==="quick-blocks",timedScope=scope==="timetable"||scope==="quick-timetable",weeklyBlock=scope==="quick-blocks"||scope==="quick-timetable"&&blocksAvailable;
+  const teacherOverlap=conflictsVisible&&["daily","quick-day","quick","timetable","quick-timetable"].includes(scope)&&teacherOverlapsFor(p.day,p.section).some(o=>o.first.placementIds.includes(p.id)||o.second.placementIds.includes(p.id));
   const crossLaneOverlap=conflictsVisible&&crossLaneReview?.scope===scope&&crossLaneReview.day===p.day&&crossLaneReview.section===p.section&&teacherOverlapsFor(p.day,p.section).some(o=>[...o.first.studentIds,...o.second.studentIds].includes(crossLaneReview.studentId)&&(o.first.placementIds.includes(p.id)||o.second.placementIds.includes(p.id)));
-  return <article className={"sc-tile"+(compact?" sc-activity-list-row":"")+(teacherOverlap?" is-teacher-overlap":"")+(crossLaneOverlap?" is-cross-lane-overlap":"")+(dropTarget===scope+":w:"+p.id?" sc-card-target":"")} style={scope==="blocks"?{"--sc-subject":blockForPlacement(practice.blocks,p)?.color??"#d2d6d2"} as CSSProperties:tint(p.key)} key={p.id} draggable={!open} tabIndex={compact&&layout?0:undefined} aria-label={compact&&layout?titleFor(p.key)+"; use up or down arrow keys to reorder":undefined} onKeyDown={compact&&layout?e=>{if(e.target===e.currentTarget)layout.dragProps.onKeyDown?.(e);}:undefined} onDragStart={layout?.dragProps.onDragStart??(e=>startDrag(e,"weekday",p.id,(scope==="blocks"||sharedNames)?occurrenceIds(p):undefined))} onDragEnd={layout?.dragProps.onDragEnd??endDrag} onDragOver={e=>targetOver(e,scope+":w:"+p.id,scope==="blocks"?canBlock(p.day,p.section,studentId):canDay(studentId))} onDrop={e=>scope==="blocks"?dropBlock(e,p.day,p.section,studentId,blockForPlacement(practice.blocks,p)?.id??null,p.id):dropDay(e,p.day,p.section,studentId,p.id)}>
+  return <article className={"sc-tile"+(compact?" sc-activity-list-row":"")+(teacherOverlap?" is-teacher-overlap":"")+(crossLaneOverlap?" is-cross-lane-overlap":"")+(dropTarget===scope+":w:"+p.id?" sc-card-target":"")} style={blockScope?{"--sc-subject":blockForPlacement(practice.blocks,p)?.color??"#d2d6d2"} as CSSProperties:tint(p.key)} key={p.id} draggable={!open} tabIndex={compact&&layout?0:undefined} aria-label={compact&&layout?titleFor(p.key)+"; use up or down arrow keys to reorder":undefined} onKeyDown={compact&&layout?e=>{if(e.target===e.currentTarget)layout.dragProps.onKeyDown?.(e);}:undefined} onDragStart={layout?.dragProps.onDragStart??(e=>startDrag(e,"weekday",p.id,(blockScope||timedScope||sharedNames)?occurrenceIds(p):undefined))} onDragEnd={layout?.dragProps.onDragEnd??endDrag} onDragOver={e=>targetOver(e,scope+":w:"+p.id,blockScope||weeklyBlock?canBlock(p.day,p.section,studentId,weeklyBlock):canDay(studentId))} onDrop={e=>blockScope||weeklyBlock?dropBlock(e,p.day,p.section,studentId,blockForPlacement(practice.blocks,p)?.id??null,p.id,weeklyBlock):dropDay(e,p.day,p.section,studentId,p.id)}>
    {compact?<CompactLessonBody checks={scope!=="agenda"?<div className="sc-loop-checks"><input type="checkbox" title="Practice checkmark — not recorded in a tracker" aria-label={titleFor(p.key)+" complete (practice)"} checked={!!weekdayChecks[p.id]} onChange={e=>setWeekdayChecks(old=>({...old,[p.id]:e.target.checked}))}/></div>:null} duration={<button type="button" className="sc-more sc-inline-pref sc-loop-minutes" aria-label="Edit activity duration" onClick={e=>showMenu(e,"card-time:"+scope+":"+p.id)}>{duration(p.key)}m</button>} title={titleFor(p.key)} details={compactActivityDetails(p.key,scope+":"+p.id,together)} actions={<><button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,scope+":"+p.id)}>⋯</button><button className="sc-remove" type="button" aria-label={"Remove "+titleFor(p.key)+(together?" for combined students":"")} title={together?"Remove for combined students":"Remove activity"} onClick={()=>{removeCard(p);setEditing(null);}}>×</button></>}/>:<GridLessonBody title={titleFor(p.key)} grip={layout?.grip??<span className="sc-grip" title={sharedNames?"Drag to move together":"Drag to move"} aria-hidden="true">⠿</span>} actions={<><button className="sc-more" type="button" aria-label={"Edit "+titleFor(p.key)} aria-expanded={open} onClick={e=>showMenu(e,scope+":"+p.id)}>⋯</button><button className="sc-remove" type="button" aria-label={"Remove "+titleFor(p.key)+(together?" for combined students":"")} title={together?"Remove for combined students":"Remove activity"} onClick={()=>{removeCard(p);setEditing(null);}}>×</button></>} duration={<button type="button" className="sc-more sc-inline-pref" onClick={e=>showMenu(e,"card-time:"+scope+":"+p.id)} aria-label="Edit activity duration">{duration(p.key)} min</button>} sharedNames={sharedNames} preferences={cardPreferences(p.key,scope+":"+p.id)}/>}{editing==="card-time:"+scope+":"+p.id&&durationMenu(p.key)}
    {open&&!roster&&menu(loopMenuStage==="guidance"?guidanceChoices(p.key,()=>setLoopMenuStage("main"),true):loopMenuStage==="main"?<div className="sc-loop-action-menu sc-card-actions">
     {editStudents(p)}
-    {scope==="timetable"&&<><button type="button" onClick={()=>openTimeEditor(p)}>Start time <ChevronRight size={15}/></button><button type="button" onClick={e=>showMenu(e,"card-time:"+scope+":"+p.id)}>Duration <ChevronRight size={15}/></button><button type="button" onClick={()=>setLoopMenuStage("guidance")}>Guidance <ChevronRight size={15}/></button></>}
+    {timedScope&&<><button type="button" onClick={()=>openTimeEditor(p)}>Start time <ChevronRight size={15}/></button><button type="button" onClick={e=>showMenu(e,"card-time:"+scope+":"+p.id)}>Duration <ChevronRight size={15}/></button><button type="button" onClick={()=>setLoopMenuStage("guidance")}>Guidance <ChevronRight size={15}/></button></>}
     {compact&&<button type="button" onClick={()=>setLoopMenuStage("guidance")}>Guidance <ChevronRight size={15}/></button>}
     <button type="button" onClick={()=>setLoopMenuStage("move")}><ArrowRightLeft size={16} aria-hidden="true"/>Move <ChevronRight size={15} aria-hidden="true"/></button>
     <button type="button" onClick={()=>{removeCard(p);setEditing(null);}}><Trash2 size={16} aria-hidden="true"/>{together?"Remove together":"Remove"}</button>
    </div>:<div className="sc-tile-actions">
     <button className="sc-action-back" type="button" onClick={()=>setLoopMenuStage("main")}>‹ Move</button>{together&&<small>{sharedNames?"Moves apply to the combined students.":"Day and period changes apply to the combined students."}</small>}
-    {scope==="timetable"&&blocksAvailable&&<label>Block<select aria-label={"Block for "+titleFor(p.key)} value={blockForPlacement(practice.blocks,p)?.id??""} onChange={e=>{moveBlockCard(p,e.target.value||null);setEditing(null);}}>{(!foundationalPeriodBlocks(practice.blocks)||activeFamilyBlocks(practice.blocks,p.day,p.section).length!==1||!blockForPlacement(practice.blocks,p))&&<option value="">Not in a block</option>}{activeFamilyBlocks(practice.blocks,p.day,p.section).map(b=><option key={b.id} value={b.id}>{b.title}</option>)}</select></label>}
-    {scope==="blocks"?<><label>Block<select aria-label={"Block for "+titleFor(p.key)} value={blockForPlacement(practice.blocks,p)?.id??""} onChange={e=>{moveBlockCard(p,e.target.value||null);setEditing(null);}}>{(!foundationalPeriodBlocks(practice.blocks)||activeFamilyBlocks(practice.blocks,p.day,p.section).length!==1||!blockForPlacement(practice.blocks,p))&&<option value="">Not in a block</option>}{activeFamilyBlocks(practice.blocks,p.day,p.section).map(b=><option key={b.id} value={b.id}>{b.title}</option>)}</select></label><button type="button" onClick={()=>nudgeBlockCard(p,-1)}><ArrowUp size={14}/> Earlier in block</button><button type="button" onClick={()=>nudgeBlockCard(p,1)}><ArrowDown size={14}/> Later in block</button></>:<><select aria-label={"Day for "+titleFor(p.key)} value={p.day} onChange={e=>{const d=e.target.value;sharedNames?moveSharedDaily(occurrenceIds(p),d,p.section):moveCard(p,d,p.section);setEditing(null);}}>{weekdays.map(d=><option key={d}>{d}</option>)}</select>
+    {timedScope&&blocksAvailable&&<label>Block<select aria-label={"Block for "+titleFor(p.key)} value={blockForPlacement(practice.blocks,p)?.id??""} onChange={e=>{moveBlockCard(p,e.target.value||null);setEditing(null);}}>{(!foundationalPeriodBlocks(practice.blocks)||activeFamilyBlocks(practice.blocks,p.day,p.section).length!==1||!blockForPlacement(practice.blocks,p))&&<option value="">Not in a block</option>}{activeFamilyBlocks(practice.blocks,p.day,p.section).map(b=><option key={b.id} value={b.id}>{b.title}</option>)}</select></label>}
+    {blockScope?<><label>Block<select aria-label={"Block for "+titleFor(p.key)} value={blockForPlacement(practice.blocks,p)?.id??""} onChange={e=>{moveBlockCard(p,e.target.value||null);setEditing(null);}}>{(!foundationalPeriodBlocks(practice.blocks)||activeFamilyBlocks(practice.blocks,p.day,p.section).length!==1||!blockForPlacement(practice.blocks,p))&&<option value="">Not in a block</option>}{activeFamilyBlocks(practice.blocks,p.day,p.section).map(b=><option key={b.id} value={b.id}>{b.title}</option>)}</select></label><button type="button" onClick={()=>nudgeBlockCard(p,-1)}><ArrowUp size={14}/> Earlier in block</button><button type="button" onClick={()=>nudgeBlockCard(p,1)}><ArrowDown size={14}/> Later in block</button></>:<><select aria-label={"Day for "+titleFor(p.key)} value={p.day} onChange={e=>{const d=e.target.value;sharedNames?moveSharedDaily(occurrenceIds(p),d,p.section):moveCard(p,d,p.section);setEditing(null);}}>{weekdays.map(d=><option key={d}>{d}</option>)}</select>
     <button type="button" onClick={()=>{const section=p.section==="Morning"?"Afternoon":"Morning";sharedNames?moveSharedDaily(occurrenceIds(p),p.day,section):moveCard(p,p.day,section);setEditing(null);}}>{p.section==="Morning"?<Sunset size={15}/>:<Sun size={15}/>} Move to {p.section==="Morning"?"afternoon":"morning"}</button>
-    <button type="button" aria-label="Move earlier" onClick={()=>scope==="timetable"&&blocksAvailable?nudgeBlockCard(p,-1):layout?layout.nudge(-1):sharedNames?reorderSharedDaily(p,-1):setState(s=>reconcileDailySpacing(s,reorderWeekday(s,p.id,-1),[p.id],duration))}><ArrowUp size={14}/> Earlier</button>
-    <button type="button" aria-label="Move later" onClick={()=>scope==="timetable"&&blocksAvailable?nudgeBlockCard(p,1):layout?layout.nudge(1):sharedNames?reorderSharedDaily(p,1):setState(s=>reconcileDailySpacing(s,reorderWeekday(s,p.id,1),[p.id],duration))}><ArrowDown size={14}/> Later</button></>}
+    <button type="button" aria-label="Move earlier" onClick={()=>timedScope&&blocksAvailable?nudgeBlockCard(p,-1):layout?layout.nudge(-1):sharedNames?reorderSharedDaily(p,-1):setState(s=>reconcileDailySpacing(s,reorderWeekday(s,p.id,-1),[p.id],duration))}><ArrowUp size={14}/> Earlier</button>
+    <button type="button" aria-label="Move later" onClick={()=>timedScope&&blocksAvailable?nudgeBlockCard(p,1):layout?layout.nudge(1):sharedNames?reorderSharedDaily(p,1):setState(s=>reconcileDailySpacing(s,reorderWeekday(s,p.id,1),[p.id],duration))}><ArrowDown size={14}/> Later</button></>}
    </div>)}
   </article>;
  }
@@ -1023,15 +1023,19 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
    (opener?.isConnected?opener:timeSummaryTrigger.current)?.focus({preventScroll:true});
   });
  }
+ function weekQuickLookAction(day:string,s:{id:string;displayName:string},surface:"Blocks"|"Timetable"){return <button type="button" className="sc-look-button" title="View student’s week" aria-label={"Quick look at "+s.displayName+"’s week"} onClick={e=>openQuickLook(e,{day,studentId:s.id,mode:"week",surface})}><Search size={14} aria-hidden="true"/></button>;}
  function quickLookPanel(){
   if(!quickLook)return null;
   const d=quickLook.day,week=quickLook.mode==="week",person=plan.students.find(s=>s.id===quickLook.studentId);
   const columns=weekdays.map(day=>({day,studentId:quickLook.studentId,title:day}));
-  return <div className="sc-modal-shade" onClick={closeQuickLook}><section role="dialog" aria-modal="true" aria-label="Editable quick look" className="sc-quick-look" onClick={e=>e.stopPropagation()}>
+  const surface=quickLook.surface,weeklyStudent=orderedStudents.filter(s=>s.id===quickLook.studentId);
+  return <div className="sc-modal-shade" onClick={closeQuickLook}><section role="dialog" aria-modal="true" aria-label="Editable quick look" className={"sc-quick-look"+(surface?" sc-week-quick-look":"")} onClick={e=>e.stopPropagation()}>
    <div className="sc-view-heading"><h2>{week?person?.displayName:d} · Quick look{singlePeriodHeading()}</h2><div className="sc-quick-look-actions">{periodFilterControls()}{!week&&dailyDensityControls()}<button ref={quickLookClose} type="button" aria-label="Close quick look" onClick={closeQuickLook}>×</button></div></div>
    <p className="sc-preview">Edit placements here; changes appear immediately in the main schedule.</p>
    {dailyMoveNotice&&<div role="status" className="sc-daily-layout-note">{dailyMoveNotice} <button type="button" onClick={()=>setDailyMoveNotice("")}>Dismiss</button></div>}
-   {!week?familyDailyBoard(d,orderedStudents,"quick-day"):<div className="sc-board-scroll"><div className="sc-board" style={{gridTemplateColumns:"repeat("+Math.max(1,columns.length)+",minmax(145px,1fr))",minWidth:Math.max(1,columns.length)*150}}>
+   {surface?<div className="sc-board-scroll sc-week-quick-scroll"><div className={"sc-week-quick-grid"+(surface==="Timetable"?" is-timetable":" is-blocks")} style={{gridTemplateColumns:"repeat("+Math.max(1,weekdays.length)+",minmax(var(--sc-week-day-min),1fr))"}}>
+    {weekdays.map(day=><section key={day} className="sc-week-quick-day" aria-label={day}><h3 className="sc-week-quick-day-heading">{day}</h3>{surface==="Blocks"?renderBlocksDay(day,weeklyStudent,true):timetableDaySections(day,weeklyStudent,"quick-timetable")}</section>)}
+   </div></div>:!week?familyDailyBoard(d,orderedStudents,"quick-day"):<div className="sc-board-scroll"><div className="sc-board" style={{gridTemplateColumns:"repeat("+Math.max(1,columns.length)+",minmax(145px,1fr))",minWidth:Math.max(1,columns.length)*150}}>
     {columns.map(c=>columnHeading(c.title,c.day,c.studentId))}
     {showMorning&&columns.map(c=>daySection(c.day,"Morning",c.studentId,"quick"))}
     {showAfternoon&&<>{periodFilter==="Both"&&<div className="sc-section-divider" role="heading" aria-level={3}><span>Afternoon Work</span></div>}{columns.map(c=>daySection(c.day,"Afternoon",c.studentId,"quick"))}</>}
@@ -1411,17 +1415,22 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   if(delta<0&&index>0)moveBlockCard(p,blockId,lane[index-1].id);
   if(delta>0&&index>=0&&index<lane.length-1)moveBlockCard(p,blockId,lane[index+2]?.id);
  }
- function canBlock(day:string,section:string,sid:string){
+ function canBlock(day:string,section:string,sid:string,allowCross=false){
   if(!canDay(sid)||gapDragging)return false;
   const item=drag.current;
-  if(item?.kind==="weekday"){const source=state.weekday.find(p=>p.id===item.id);return source?.day===day&&source.section===section;}
+  if(item?.kind==="weekday"){const source=state.weekday.find(p=>p.id===item.id);return !!source&&(allowCross||source.day===day&&source.section===section);}
   return true;
  }
- function dropBlock(e:DragEvent,day:string,section:string,sid:string,blockId:string|null,before?:string){
-  const item=drag.current;if(!item||!canBlock(day,section,sid)){endDrag();return;}
+ function dropBlock(e:DragEvent,day:string,section:string,sid:string,blockId:string|null,before?:string,allowCross=false){
+  const item=drag.current;if(!item||!canBlock(day,section,sid,allowCross)){endDrag();return;}
   e.preventDefault();e.stopPropagation();
   if(item.kind==="weekday"){
-   const p=state.weekday.find(q=>q.id===item.id);if(p)moveBlockCard(p,blockId,before);
+   const p=state.weekday.find(q=>q.id===item.id);
+   if(p&&allowCross&&(p.day!==day||p.section!==section)){
+    const result=moveFamilyBlockDayOccurrence(state,alignmentInput,p.id,day,section,blockId,before);
+    setDailyMoveNotice(result.error??"");
+    if(!result.error)setState({...result.state,weekday:[...result.state.weekday,...practice.weekday.filter(q=>!lookup.has(q.key))]});
+   }else if(p)moveBlockCard(p,blockId,before);
   }else if(item.kind==="group"||item.kind==="activity"){
    const keys=item.kind==="group"?item.keys??[]:cardKeys(item.id);
    const unique=[...new Set(keys.flatMap(cardKeys))];
@@ -1447,8 +1456,14 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
  function blocksView(){
   const day=weekdays.includes(timetableDay)?timetableDay:weekdays[0];
   if(!day)return null;
+  return <section className="sc-student-week sc-blocks">
+   {editing==="timetable-day"&&menu(<div className="sc-inline-menu sc-timetable-day-menu" aria-label="Choose schedule day">{weekdays.map(d=><button key={d} type="button" aria-pressed={d===day} onClick={()=>{setTimetableDay(d);setEditing(null);setDailyMoveNotice("");requestAnimationFrame(()=>timetableMenuAnchor.current?.focus({preventScroll:true}));}}>{d}</button>)}</div>)}
+   {renderBlocksDay(day,shownStudents,false,<h3 tabIndex={-1} id={"sc-day-"+day}><button type="button" className="sc-timetable-day-trigger" aria-label={"Schedule day: "+day} aria-expanded={editing==="timetable-day"} onClick={e=>showMenu(e,"timetable-day")}>{day}<ChevronDown size={17} aria-hidden="true"/></button></h3>)}
+  </section>;
+ }
+ function renderBlocksDay(day:string,students:typeof shownStudents,quick:boolean,dayHeading:ReactNode=null){
   const {Morning:morning,Afternoon:afternoon}=blockDay(day);
-  const visibleStudents=new Set(shownStudents.map(s=>s.id));
+  const visibleStudents=new Set(students.map(s=>s.id));
   const visiblePlacementIds=new Set(state.weekday.filter(p=>visibleStudents.has(studentForKey(p.key)??"")).map(p=>p.id));
   const periods=(["Morning","Afternoon"] as const).filter(section=>periodFilter==="Both"||periodFilter===section).map(section=>{
    const projected=section==="Morning"?morning:afternoon;
@@ -1458,30 +1473,33 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
    const groups=!dragging||populated.some(g=>!g.block)||foundationalPeriodBlocks(practice.blocks)&&activeFamilyBlocks(practice.blocks,day,section).length===1&&populated.some(g=>g.block)?populated:[...populated,{block:null,placementIds:[],alignment:resolveDailyAlignment({...alignmentInput({day,section},practice),rows:[],spacing:[]}),elapsed:0,target:null,start:null,end:null,lateBy:null,gapBefore:null}];
    return {section,groups,issue:projected.issues.length>0};
   }).filter(period=>period.groups.length||period.issue);
-  return <section className="sc-student-week sc-blocks">
-   {editing==="timetable-day"&&menu(<div className="sc-inline-menu sc-timetable-day-menu" aria-label="Choose schedule day">{weekdays.map(d=><button key={d} type="button" aria-pressed={d===day} onClick={()=>{setTimetableDay(d);setEditing(null);setDailyMoveNotice("");requestAnimationFrame(()=>timetableMenuAnchor.current?.focus({preventScroll:true}));}}>{d}</button>)}</div>)}
-   <FamilyBlocksBoard day={day} dayHeading={<h3 tabIndex={-1} id={"sc-day-"+day}><button type="button" className="sc-timetable-day-trigger" aria-label={"Schedule day: "+day} aria-expanded={editing==="timetable-day"} onClick={e=>showMenu(e,"timetable-day")}>{day}<ChevronDown size={17} aria-hidden="true"/></button></h3>} days={[...new Set([...schoolDays,...(practice.blocks??[]).flatMap(b=>b.days)])].sort((a,b)=>allDays.indexOf(a)-allDays.indexOf(b))} students={shownStudents} allStudents={orderedStudents} rows={state.weekday} periods={periods} duration={duration} timeLabel={timeLabel} tint={tint}
-    card={(p,sid,names)=>weekdayCard(p,sid,"blocks",names)}
-    drop={(section,sid,bid,before)=>slot("blocks:"+day+":"+section+":"+(bid??"unassigned")+":"+sid+":"+(before??"end"),canBlock(day,section,sid),e=>dropBlock(e,day,section,sid,bid,before))}
+  return <>{quick&&!periods.length&&students[0]&&<button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day,section:showMorning?"Morning":"Afternoon",studentId:students[0].id,blockId:null});}}>+ Add activity</button>}<FamilyBlocksBoard day={day} dayHeading={dayHeading} embedded={quick} headingAction={quick?undefined:s=>weekQuickLookAction(day,s,"Blocks")} days={[...new Set([...schoolDays,...(practice.blocks??[]).flatMap(b=>b.days)])].sort((a,b)=>allDays.indexOf(a)-allDays.indexOf(b))} students={students} allStudents={orderedStudents} rows={state.weekday} periods={periods} duration={duration} timeLabel={timeLabel} tint={tint}
+    card={(p,sid,names)=>weekdayCard(p,sid,quick?"quick-blocks":"blocks",names)}
+    drop={(section,sid,bid,before)=>slot((quick?"quick-blocks:":"blocks:")+day+":"+section+":"+(bid??"unassigned")+":"+sid+":"+(before??"end"),canBlock(day,section,sid,quick),e=>dropBlock(e,day,section,sid,bid,before,quick))}
     add={(section,sid,bid,chooseStudent)=>{setPickerSearch("");setPickerNotice("");setPicker({day,section,studentId:sid,blockId:bid,chooseStudent});}}
-    blocks={practice.blocks??[]} palette={loopPalette} afternoonGoal={clockAfternoon} save={saveFamilyBlocks} notice={dailyMoveNotice} dismiss={()=>setDailyMoveNotice("")}/>
-  </section>;
+    blocks={practice.blocks??[]} palette={loopPalette} afternoonGoal={clockAfternoon} save={saveFamilyBlocks} notice={quick?"":dailyMoveNotice} dismiss={()=>setDailyMoveNotice("")}/></>;
  }
  const timetableBlockEditor=useFamilyBlockEditor({day:weekdays.includes(timetableDay)?timetableDay:weekdays[0]??"",days:[...new Set([...schoolDays,...(practice.blocks??[]).flatMap(b=>b.days)])].sort((a,b)=>allDays.indexOf(a)-allDays.indexOf(b)),blocks:practice.blocks??[],palette:loopPalette,afternoonGoal:clockAfternoon,save:saveFamilyBlocks});
  function timetableView(){
   const day=weekdays.includes(timetableDay)?timetableDay:weekdays[0];
   if(!day)return null;
-  const timing=dayClock(day),projected=blocksAvailable?blockDay(day):null;
   const closeTimetableMenu=()=>{setEditing(null);requestAnimationFrame(()=>timetableMenuAnchor.current?.focus({preventScroll:true}));};
-  const openPicker=(section:string,studentId:string,startMinute?:number,blockId?:string|null)=>{
-   if(!studentId)return;setEditing(null);setPickerSearch("");setPickerNotice("");setPicker({day,section,studentId,startMinute,blockId});
-  };
   const dayHeading=<h3 tabIndex={-1} id={"sc-day-"+day}><button type="button" className="sc-timetable-day-trigger" aria-label={"Schedule day: "+day} aria-expanded={editing==="timetable-day"} onClick={e=>showMenu(e,"timetable-day")}>{day}<ChevronDown size={17} aria-hidden="true"/></button></h3>;
   return <section className="sc-student-week sc-timetable">
    {editing==="timetable-day"&&menu(<div className="sc-inline-menu sc-timetable-day-menu" aria-label="Choose schedule day">{weekdays.map(d=><button key={d} type="button" aria-pressed={d===day} onClick={()=>{setTimetableDay(d);setDailyMoveNotice("");closeTimetableMenu();}}>{d}</button>)}</div>)}
    {dailyMoveNotice&&<div role="status" className="sc-daily-layout-note">{dailyMoveNotice} <button type="button" onClick={()=>setDailyMoveNotice("")}>Dismiss</button></div>}
-   <TimetableDayFrame students={shownStudents} topControls={<div className="sc-block-day-bar">{dayHeading}{blocksAvailable&&<button type="button" ref={timetableBlockEditor.addButton} className="sc-timetable-period-add" onClick={e=>timetableBlockEditor.open(e)}><Plus size={15}/> Add block</button>}</div>}>
-   {(["Morning","Afternoon"] as const).filter(section=>periodFilter==="Both"||periodFilter===section).map(section=>{
+   <TimetableDayFrame students={shownStudents} headingAction={s=>weekQuickLookAction(day,s,"Timetable")} topControls={<div className="sc-block-day-bar">{dayHeading}{blocksAvailable&&<button type="button" ref={timetableBlockEditor.addButton} className="sc-timetable-period-add" onClick={e=>timetableBlockEditor.open(e)}><Plus size={15}/> Add block</button>}</div>}>
+   {timetableDaySections(day,shownStudents,"timetable")}
+   </TimetableDayFrame>
+   {timetableBlockEditor.form()}
+  </section>;
+ }
+ function timetableDaySections(day:string,students:typeof shownStudents,scope:"timetable"|"quick-timetable"){
+  const timing=dayClock(day),projected=blocksAvailable?blockDay(day):null;
+  const openPicker=(section:string,studentId:string,startMinute?:number,blockId?:string|null)=>{
+   if(!studentId)return;setEditing(null);setPickerSearch("");setPickerNotice("");setPicker({day,section,studentId,startMinute,blockId});
+  };
+  return <>{(["Morning","Afternoon"] as const).filter(section=>periodFilter==="Both"||periodFilter===section).map(section=>{
     const ordinary=section==="Morning"?timing.morning:timing.afternoon;
     const projection=projected?.[section],groups=projection?.groups??[];
     const named=groups.some(g=>g.block),multi=groups.length>1;
@@ -1496,25 +1514,22 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
       if(error)setDailyMoveNotice(error);
      };
      const fallback=(sid:string)=>{
-      if(!g)return daySection(day,section,sid,"timetable");
+      if(!g)return daySection(day,section,sid,scope);
       const lane=groupRows.filter(p=>studentForKey(p.key)===sid);
-      return <div className="sc-day-zone">{lane.map(p=><div key={p.id}>{slot("timed-block:"+p.id,canBlock(day,section,sid),e=>dropBlock(e,day,section,sid,bid??null,p.id))}{weekdayCard(p,sid,"timetable")}</div>)}{slot("timed-block:end:"+section+":"+bid+":"+sid,canBlock(day,section,sid),e=>dropBlock(e,day,section,sid,bid??null))}<button type="button" className="sc-add-inline" onClick={()=>openPicker(section,sid,undefined,bid)}>+ Add activity</button></div>;
+      return <div className="sc-day-zone">{lane.map(p=><div key={p.id}>{slot(scope+":timed-block:"+p.id,canBlock(day,section,sid,scope==="quick-timetable"),e=>dropBlock(e,day,section,sid,bid??null,p.id,scope==="quick-timetable"))}{weekdayCard(p,sid,scope)}</div>)}{slot(scope+":timed-block:end:"+day+":"+section+":"+bid+":"+sid,canBlock(day,section,sid,scope==="quick-timetable"),e=>dropBlock(e,day,section,sid,bid??null,undefined,scope==="quick-timetable"))}<button type="button" className="sc-add-inline" onClick={()=>openPicker(section,sid,undefined,bid)}>+ Add activity</button></div>;
      };
-     return <TimetableBoard key={section+":"+(bid??"unassigned")} label={g?.block?.title??(named?"Not in a block":undefined)} onEditBlock={g?.block?e=>timetableBlockEditor.open(e,g.block!):undefined} readOnlyStart={!!g&&!g.block&&named} compactTrack={multi} day={day} section={section} students={shownStudents} rows={groupRows} alignment={alignment} clock={clock}
+     return <TimetableBoard key={section+":"+(bid??"unassigned")} label={g?.block?.title??(named?"Not in a block":undefined)} onEditBlock={g?.block?e=>timetableBlockEditor.open(e,g.block!,"name",day):undefined} readOnlyStart={!!g&&!g.block&&named} compactTrack={multi||scope==="quick-timetable"} day={day} section={section} students={students} allStudents={orderedStudents} rows={groupRows} alignment={alignment} clock={clock}
       startGoal={g?.block?.startGoal??(section==="Morning"?clockMorning:clockAfternoon)} onStartChange={editStart}
       onAddAt={(sid,minute)=>openPicker(section,sid,minute,bid)} dragging={dragging||gapDragging} clockDropInfo={clockDropInfo} onClockDrop={(e,sid,minute)=>dropAtClock(e,day,section,sid,minute,bid)}
-      review={<>{index===0&&<>{projection?.issues.length? <p role="status" className="sc-daily-layout-note">Some lessons are out of block order or combined across blocks. Move them into the same block to restore clock times.</p>:null}{ordinary.conflict&&orderReviewButton(day,section)}{teacherOverlapNotice(day,section,shownStudents.map(s=>s.id))}</>}</>}
-      card={(p,sid,names)=>weekdayCard(p,sid,"timetable",names)} fallback={fallback} tint={tint}
-      drop={(sid,before,opening)=>bid===undefined||gapDragging&&!multi?dailySlot(day,section,sid,before,opening,"timetable"):slot("timed-block:"+section+":"+bid+":"+sid+":"+(before??"end"),canBlock(day,section,sid),e=>dropBlock(e,day,section,sid,bid,before))}
-      gap={g=>multi?<small className="sc-block-gap-label">{timeLabel(g.minutes)}</small>:gapControl(g,"timetable")} spacing={(sid,lane)=>multi?null:spacingControls(day,section,sid,lane.unresolvedSpacing,"timetable")}/>;
+      review={<>{index===0&&<>{projection?.issues.length? <p role="status" className="sc-daily-layout-note">Some lessons are out of block order or combined across blocks. Move them into the same block to restore clock times.</p>:null}{ordinary.conflict&&orderReviewButton(day,section)}{teacherOverlapNotice(day,section,students.map(s=>s.id))}</>}</>}
+      card={(p,sid,names)=>weekdayCard(p,sid,scope,names)} fallback={fallback} tint={tint}
+      drop={(sid,before,opening)=>bid===undefined||gapDragging&&!multi?dailySlot(day,section,sid,before,opening,scope):slot(scope+":timed-block:"+day+":"+section+":"+bid+":"+sid+":"+(before??"end"),canBlock(day,section,sid,scope==="quick-timetable"),e=>dropBlock(e,day,section,sid,bid,before,scope==="quick-timetable"))}
+      gap={g=>multi?<small className="sc-block-gap-label">{timeLabel(g.minutes)}</small>:gapControl(g,scope)} spacing={(sid,lane)=>multi?null:spacingControls(day,section,sid,lane.unresolvedSpacing,scope)}/>;
     };
     // Keep empty named blocks. A period without definitions still exposes an
     // add destination; a named period never renders a phantom empty group.
     return groups.length?groups.map(render):render(undefined,0);
-   })}
-   </TimetableDayFrame>
-   {timetableBlockEditor.form()}
-  </section>;
+   })}</>;
  }
  function timetableEditor(){
   if(!timeEditor)return null;
@@ -1950,7 +1965,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
    </>}
   </section></div>
   {showTotals&&<div className="sc-modal-shade" onClick={()=>setShowTotals(false)}><section role="dialog" aria-modal="true" aria-label="Time Summary" className="sc-quick-look" onClick={e=>e.stopPropagation()}><div className="sc-view-heading"><h2>Time Summary</h2><button type="button" aria-label="Close Time Summary" title="Close" onClick={()=>setShowTotals(false)}>×</button></div><p className="sc-preview">Weekday placements only · loop rotations are separate.</p>{weekTotals()}</section></div>}
-  {timetableEditor()}{quickLookPanel()}{activityPicker()}{deskCustomPanel()}{customRosterPanel()}{gapEditorPanel()}{orderReviewPanel()}
+  {quickLookPanel()}{timetableEditor()}{activityPicker()}{deskCustomPanel()}{customRosterPanel()}{gapEditorPanel()}{orderReviewPanel()}
   {showPrint&&view==="Term Agenda"&&<AgendaPrintPreview days={weekdays} students={shownStudents} schedule={state} initialPeriod={periodFilter} duration={duration} titleFor={titleFor} timeLabel={timeLabel} guidanceFor={key=>cardDetails.guidance?commonGuidance(cardKeys(key)):null} combinedFor={p=>cardDetails.arrangement&&(lookup.get(p.key)?.a.arrangement==="Combined"||occurrenceIds(p).length>1)} planningFor={agendaPlanningRows} onClose={closePrint}/>}
   {showPrint&&view==="Daily"&&<DailyPrintPreview days={weekdays} students={shownStudents} rows={state.weekday} batches={[...allGroups.values()].flatMap(group=>deskBatches(group,plan,choices,state))} spacing={state.dailySpacing} duration={duration} titleFor={titleFor} colorFor={k=>subjectColor(lookup.get(k)?.a.subject)} timeLabel={timeLabel} onClose={closePrint}/>}
 {confirmation&&<div className="sc-confirm-overlay" onClick={()=>setConfirmation(null)}><section role="alertdialog" aria-modal="true" aria-label={confirmation.title} className="sc-confirm-dialog" onClick={e=>e.stopPropagation()}><h3>{confirmation.title}</h3><p>{confirmation.message}</p><div><button type="button" autoFocus onClick={()=>setConfirmation(null)}>Cancel</button><button type="button" className="sc-confirm-action" onClick={()=>{confirmation.apply();setConfirmation(null);}}>{confirmation.action}</button></div></section></div>}
