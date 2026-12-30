@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {intentKey,addWeekday,moveWeekday} from "../app/scheduling/organization.mjs";
-import {ensureDefaultFamilyBlocks,applyFamilyBlockPlan,validateFamilyBlockPlan,familyBlockSection,resolveFamilyBlocks,activeFamilyBlocks,blockForPlacement,assignFamilyBlock,removeFamilyBlock,moveFamilyBlockOccurrence} from "../app/scheduling/family-blocks.mjs";
+import {ensureDefaultFamilyBlocks,foundationalPeriodBlocks,linkFoundationalPeriods,applyFamilyBlockPlan,validateFamilyBlockPlan,familyBlockSection,resolveFamilyBlocks,activeFamilyBlocks,blockForPlacement,assignFamilyBlock,removeFamilyBlock,moveFamilyBlockOccurrence} from "../app/scheduling/family-blocks.mjs";
 import {emptyWorkingDraft,validWorkingDraft,draftFingerprint} from "../supabase/functions/demo-working-schedule/snapshot.mjs";
 const block=(id,options={})=>({id,title:id,color:"#596e5e",days:["Monday","Wednesday"],section:"Morning",...options});
 const row=(id,name,s,blockId,day="Monday")=>({id,key:intentKey(JSON.stringify([name,s]),"row"),day,section:"Morning",...(blockId?{blockId}:{})});
@@ -268,7 +268,7 @@ test("empty unassigned blocks stay out of the resting board but retain a drag de
  const page=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
  const source=page.slice(page.indexOf(" function blocksView("),page.indexOf(" function timetableView("));
  assert.match(source,/const populated=projected\.groups\.filter\(g=>g\.block\|\|dragging\|\|g\.placementIds\.some\(pid=>visiblePlacementIds\.has\(pid\)\)\|\|g\.alignment\?\.lanes\.some\(l=>visibleStudents\.has\(l\.studentId\)&&l\.intentionalGaps\.length>0\)\)/);
- assert.match(source,/!dragging\|\|populated\.some\(g=>!g\.block\)\?populated:\[\.\.\.populated,\{block:null/);
+ assert.match(source,/!dragging\|\|populated\.some\(g=>!g\.block\)\|\|foundationalPeriodBlocks\(practice.blocks\)&&populated\.some\(g=>g\.block\)\?populated:\[\.\.\.populated,\{block:null/);
  assert.match(source,/\.filter\(period=>period\.groups\.length\|\|period\.issue\)/);
 });
 
@@ -281,3 +281,21 @@ test("empty unassigned blocks stay out of the resting board but retain a drag de
  assert.equal(next.dailySpacing,state.dailySpacing);
  assert.equal(ensureDefaultFamilyBlocks(next,["Monday"],"09:00","13:00"),next);
  });
+
+test("existing Morning and Afternoon definitions adopt the timetable's two periods and targets",()=>{
+ const blocks=[block("custom-am",{title:"Morning",startGoal:"08:00"}),block("custom-pm",{title:"Afternoon",startGoal:"12:00"})];
+ const weekday=[row("a","math","a"),row("b","art","b"),{...row("c","read","a"),section:"Afternoon"}];
+ const state={...emptyWorkingDraft().practice,blocks,weekday};
+ const next=linkFoundationalPeriods(state,"08:00","14:00");
+ assert.deepEqual(next.blocks.map(b=>[b.id,b.section,b.startGoal]),[["custom-am","Morning","08:00"],["custom-pm","Afternoon","14:00"]]);
+ assert.deepEqual(next.weekday,weekday.map(p=>({...p,blockId:p.section==="Morning"?"custom-am":"custom-pm"})));
+ assert.equal(next.dailySpacing,state.dailySpacing);assert.equal(next.entries,state.entries);
+ assert.equal(linkFoundationalPeriods(next,"08:00","14:00"),next);
+ const edited=linkFoundationalPeriods(next,"09:00","13:00");
+ assert.deepEqual(edited.blocks.map(b=>b.startGoal),["09:00","13:00"]);
+ assert.equal(edited.weekday,next.weekday);
+ assert.equal(linkFoundationalPeriods(edited,"15:00","13:00"),edited);
+ const custom={...next,blocks:[...next.blocks,block("extra")]};
+ assert.equal(foundationalPeriodBlocks(custom.blocks),null);
+ assert.equal(linkFoundationalPeriods(custom,"08:00","14:00"),custom);
+});

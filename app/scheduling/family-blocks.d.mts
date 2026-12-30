@@ -4,6 +4,8 @@ import type {DailySpacing} from "./daily-spacing.mjs";
 export type FamilyBlock={id:string;title:string;color:string;days:string[];section:"Morning"|"Afternoon";startGoal?:string};
 type Input=Parameters<typeof resolveDailyAlignment>[0];
 export function ensureDefaultFamilyBlocks(state:ScheduleState,days:string[],morningGoal?:string,afternoonGoal?:string):ScheduleState;
+export function foundationalPeriodBlocks(blocks:FamilyBlock[]|undefined):{morning:FamilyBlock;afternoon:FamilyBlock}|null;
+export function linkFoundationalPeriods(state:ScheduleState,morningGoal:string,afternoonGoal:string):ScheduleState;
 export function familyBlockSection(goal:string|undefined,afternoonGoal:string):FamilyBlock["section"]|null;
 export function validateFamilyBlockPlan(blocks:FamilyBlock[],afternoonGoal:string):{error:string|null;conflicts:string[]};
 export function applyFamilyBlockPlan(state:ScheduleState,drafts:FamilyBlock[],afternoonGoal:string,inputFor:(source:{day:string;section:string},state:ScheduleState)=>Input):{state:ScheduleState;error:string|null};

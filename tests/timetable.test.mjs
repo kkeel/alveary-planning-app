@@ -62,7 +62,7 @@ test("one day frame owns the student headings and horizontal scroll for both per
  assert.match(builder,/className="sc-timetable-day-trigger" aria-label=\{"Schedule day: "\+day\}/);
  assert.doesNotMatch(builder,/sc-timetable-settings/);
  assert.match(board,/<PeriodStartField section=\{section\} goal=\{startGoal\}/);
- assert.match(builder,/onStartChange=\{section==="Morning"\?setClockMorning:changeTimetableAfternoon\}/);
+ assert.match(builder,/onStartChange=\{section==="Morning"\?changeTimetableMorning:changeTimetableAfternoon\}/);
  assert.doesNotMatch(board,/className="sc-timetable-add"|className="sc-timetable-period-add"|onAdd:\(\)=>void/);
  assert.doesNotMatch(builder,/needsBlockTiming|Additional blocks and start targets are not yet reflected/);
  assert.match(builder,/fallback=\{sid=>daySection\(day,section,sid,"timetable"\)\}/);
@@ -104,4 +104,11 @@ test("day menu uses regular-size options and period start controls save directly
  assert.doesNotMatch(board,/>Apply<|>Cancel<|Cancel start time edit/);
  assert.doesNotMatch(builder,/sc-timetable-start-menu|periodStartDraft/);
  assert.match(css,/\.sc-timetable-rail-start-input \{position:absolute/);
+});
+
+test("both timetable start controls update the shared foundational pair",()=>{
+ const page=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
+ assert.match(page,/changeFoundationStart\(value,clockAfternoon\)/);
+ assert.match(page,/changeFoundationStart\(clockMorning,value\)/);
+ assert.match(page,/linkFoundationalPeriods\(s,morning,afternoon\)/);
 });
