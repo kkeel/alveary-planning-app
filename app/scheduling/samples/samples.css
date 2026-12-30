@@ -23,15 +23,23 @@
 .sc-sample-time-options {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin:10px 0;font-size:12px;color:var(--muted)}
 .sc-sample-starts,.sc-sample-starts>span {display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .sc-sample-time-options .sc-timetable-start {color:var(--sage)}
-.sc-sample-time-board .sc-week-quick-grid {--sc-week-day-min:220px}
+.sc-sample-time-board .sc-week-quick-grid {--sc-week-day-min:220px;--sc-sample-rail:144px;min-width:calc(var(--sc-sample-rail) + 5 * var(--sc-week-day-min))}
+.sc-sample-time-board .sc-sample-week-grid {display:grid;grid-template-columns:var(--sc-sample-rail) repeat(5,minmax(var(--sc-week-day-min),1fr));gap:0}
+.sc-sample-time-board .sc-week-quick-headings {align-items:center}
+.sc-sample-week-grade {font-family:var(--font-plantin),Georgia,serif;font-size:26px;font-weight:400;line-height:1.25;margin:0;padding:0 8px 0 10px;border-left:3px solid var(--sage);color:var(--ink);position:sticky;left:0;z-index:15;background:var(--paper)}
+.sc-sample-time-readonly {font-size:12px;color:var(--muted);white-space:nowrap}
 .sc-sample-time-board .sc-week-section-grid {align-items:stretch}
 .sc-sample-time-board .sc-sample-time-track {box-sizing:border-box;border-right:0;border-block:0}
 .sc-sample-time-board .sc-week-section-cell:last-child .sc-sample-time-track {border-right:1px solid var(--line)}
 .sc-sample-time-board .sc-sample-time-track .sc-timetable-cell>.sc-tile {height:100%;box-sizing:border-box}
-.sc-sample-time-board .sc-family-block.is-named .sc-family-block-heading {padding:8px 11px}
+.sc-sample-time-board .sc-family-block.is-named .sc-family-block-heading {padding:0}
+.sc-sample-time-board .sc-sample-block-rail {position:sticky;left:0;z-index:10;background:var(--sc-block-wash)}
+.sc-sample-block-rail+.sc-week-section-cell {border-left:1px solid var(--sc-block-outline)}
 .sc-sample-block-cards {display:flex;flex-direction:column;gap:6px;padding:6px 7px 9px}
 .sc-sample-block-cards .sc-tile {flex:none}
-/* Sticky within the horizontal sample board, not the oversized week. */
-.sc-sample-time-board .sc-week-section-heading {width:100cqw;max-width:100%;left:0}
-.sc-sample-time-board .sc-timetable-clock {white-space:nowrap;font-variant-numeric:tabular-nums}
-.sc-sample-section-duration {font-weight:400}
+/* The header spans the full grid: only the title stays pinned during horizontal scrolling. */
+.sc-sample-time-board .sc-week-section-heading {position:relative;width:100%;max-width:none;left:auto;padding:0;align-items:stretch}
+.sc-sample-time-board .sc-sample-section-title {display:flex;align-items:center;padding:6px 9px;position:sticky;left:0;z-index:14;background:var(--sc-inactive-switch-bg);border-radius:4px 0 0 4px;min-width:0}
+.sc-sample-time-board .sc-family-block-heading .sc-sample-section-title {background:color-mix(in srgb,var(--sc-block-color) 23%,var(--surface));border-radius:5px 0 0 0}
+.sc-sample-time-board .sc-sample-section-total {display:flex;align-items:center;justify-content:flex-end;text-align:right;padding:6px 9px;font-size:12px;font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc-sample-time-board .sc-week-time-rail {position:sticky;left:0;z-index:10;background:var(--paper)}
