@@ -3,7 +3,7 @@ import {createPortal} from "react-dom";
 import {ChevronDown,Pencil,Plus,Trash2} from "lucide-react";
 import DailyBoard from "./DailyBoard";
 import {TimetableDayFrame} from "./TimetableBoard";
-import {familyBlockSection,validateFamilyBlockPlan,type FamilyBlock,type BlockGroup} from "./family-blocks.mjs";
+import {familyBlockSection,foundationalPeriodBlocks,validateFamilyBlockPlan,type FamilyBlock,type BlockGroup} from "./family-blocks.mjs";
 import type {WeekdayPlacement} from "./organization.mjs";
 import {studentForKey} from "./organization.mjs";
 import {clockLabel,clockMinute} from "./timetable.mjs";
@@ -33,7 +33,9 @@ export default function FamilyBlocksBoard({day,dayHeading,days,students,allStude
  }
  function close(){setDraft(null);setSaveError("");setPaletteId(null);setExpandedId(null);requestAnimationFrame(()=>{const target=opener.current?.isConnected?opener.current:addButton.current;target?.focus({preventScroll:true});});}
  function update(id:string,patch:Partial<FamilyBlock>){setDraft(current=>current?.map(b=>b.id===id?{...b,...patch}:b)??null);setSaveError("");}
- const validation=draft?validateFamilyBlockPlan(draft,afternoonGoal):null;
+ const pair=foundationalPeriodBlocks(draft??undefined);
+ const draftAfternoonGoal=pair?.afternoon.startGoal??afternoonGoal;
+ const validation=draft?validateFamilyBlockPlan(draft,draftAfternoonGoal):null;
  const removed=draft?blocks.filter(b=>!draft.some(d=>d.id===b.id)):[];
 
  const form=()=>draft&&createPortal(<div className="sc-modal-shade sc-page sc-block-editor-shade" onClick={close}><form ref={dialog} role="dialog" aria-modal="true" aria-label="Edit time blocks" className="sc-picker sc-block-plan-editor" onClick={e=>e.stopPropagation()} onSubmit={e=>{e.preventDefault();if(validation?.error)return;const error=save(draft);if(error)setSaveError(error);else close();}} onKeyDown={e=>{
@@ -41,10 +43,10 @@ export default function FamilyBlocksBoard({day,dayHeading,days,students,allStude
   if(e.key==="Tab"){const controls=e.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled),input:not(:disabled)");const first=controls[0],last=controls[controls.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}
  }}>
   <div className="sc-view-heading"><h2>Time blocks</h2><button type="button" aria-label="Close time block editor" onClick={close}>×</button></div>
-  <div className="sc-block-plan-content"><small>Blocks starting before {clockLabel(clockMinute(afternoonGoal)??720)} belong to Morning. Blocks starting at or after it belong to Afternoon.</small>
+  <div className="sc-block-plan-content"><small>Blocks starting before {clockLabel(clockMinute(draftAfternoonGoal)??720)} belong to Morning. Blocks starting at or after it belong to Afternoon.</small>
   <div className="sc-block-plan-rows">
   {draft.map((block,i)=>{
-   const conflict=validation?.conflicts.includes(block.id),section=familyBlockSection(block.startGoal,afternoonGoal),expanded=expandedId===block.id,isNew=!blocks.some(b=>b.id===block.id);
+   const conflict=validation?.conflicts.includes(block.id),section=familyBlockSection(block.startGoal,draftAfternoonGoal),expanded=expandedId===block.id,isNew=!blocks.some(b=>b.id===block.id);
    const incomplete=!block.title.trim()||clockMinute(block.startGoal)===null||!block.days.length;
    const selectedDays=days.filter(d=>block.days.includes(d));
    return <div key={block.id} className={"sc-block-plan-row"+(expanded?" is-expanded":"")+(conflict?" is-conflicting":"")} style={{"--sc-block-color":block.color} as CSSProperties}>
