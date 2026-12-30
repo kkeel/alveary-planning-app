@@ -1,5 +1,5 @@
 "use client";
-import {Suspense,useEffect,useRef,useState,type CSSProperties} from "react";
+import {Suspense,useEffect,useRef,useState,type CSSProperties,type ReactNode} from "react";
 import Link from "next/link";
 import {useRouter,useSearchParams} from "next/navigation";
 import {ArrowLeft,ChevronDown,Sun,Sunset,ChartNoAxesColumn} from "lucide-react";
@@ -11,9 +11,8 @@ import {fitSchedulingToolbar,ResponsiveActivityRow,checklistDayPalette,checklist
 import {initialActivityLayout} from "../organization.mjs";
 import type {SchedulePeriodFilter} from "../DailyBoard";
 import {PeriodStartField,WeeklyTimeRail} from "../TimetableBoard";
-import {CLOCK_SCALE,clockLabel,clockMinute} from "../timetable.mjs";
-import {projectSampleTime,type SampleArrangement,type SampleTimeSection} from "../sample-time.mjs";
-import {normalizeSchedulePreferences} from "../view-preferences.mjs";
+import {CLOCK_SCALE,clockLabel,clockMinute,clockValue} from "../timetable.mjs";
+import {projectSampleTimetable,projectSampleBlocks,sampleDefaultMorningStart,sampleTimetableFits,SAMPLE_MORNING_START,SAMPLE_AFTERNOON_START,type SampleTimeSection} from "../sample-time.mjs";
 import "../scheduling.css";
 import "./samples.css";
 
@@ -23,7 +22,6 @@ const total=(rows:Row[])=>rows.reduce((n,r)=>n+r.minutes,0);
 const lane=(s:Sample,d:Day,p:Period)=>s.rows.filter(r=>r.day===d&&r.period===p);
 const tint=(r:Row)=>({"--sc-subject":subjectColor(r.subject??undefined)} as CSSProperties);
 const title=(r:Row)=>r.title;
-const startDefaults=normalizeSchedulePreferences(null);
 function Shared({row}:{row:Row}){return row.shared?<span className="sc-inline-pref" role="img" aria-label="Shared across grades" title="Shared across grades">↔</span>:null;}
 function Guidance({row}:{row:Row}){return row.guidance?<span className="sc-inline-pref" role="img" aria-label={row.guidance} title={row.guidance}>{guidanceGlyph(row.guidance)}</span>:null;}
 function Note({row}:{row:Row}){return row.note?<small className="sc-sample-note">{row.note}</small>:null;}
@@ -45,21 +43,37 @@ function SampleTimeTrack({section,cell}:{section:SampleTimeSection;cell:SampleTi
   {cell.lessons.map(({row,start,end})=><div key={row.id} className={"sc-timetable-cell sc-daily-cell"+(row.minutes<15?" is-short":"")+(row.minutes<8?" is-tiny":"")} style={{gridColumn:1,gridRow:1,alignSelf:"start",marginTop:(start-section.start)*CLOCK_SCALE,height:(end-start)*CLOCK_SCALE}} aria-label={row.title+" · "+clockLabel(start)+" to "+clockLabel(end)}><Tile row={row}/></div>)}
  </div>;
 }
-function SampleTimeBoard({sample,shown,view,arrangement,morning,afternoon}:{sample:Sample;shown:readonly Period[];view:"Timetable"|"Blocks";arrangement:SampleArrangement;morning:string;afternoon:string}){
- const timed=view==="Timetable",sections=projectSampleTime(sample.rows,days,arrangement,clockMinute(morning)??510,clockMinute(afternoon)??780).filter(s=>shown.includes(s.period));
- const columns=(timed?"64px ":"")+"repeat(5,minmax(var(--sc-week-day-min),1fr))";
+function SampleWeekFrame({sample,shown,view,children}:{sample:Sample;shown:readonly Period[];view:"Timetable"|"Blocks";children:ReactNode}){
+ const timed=view==="Timetable",columns=(timed?"64px ":"")+"repeat(5,minmax(var(--sc-week-day-min),1fr))";
  return <section className="sc-student-week sc-sample-time-board"><SampleHeading grade={sample.grade} period={shown.length===1?shown[0]:undefined}/>
   <div className="sc-board-scroll sc-week-quick-scroll" role="region" aria-label={"Weekly sample "+view.toLowerCase()} tabIndex={0}><div className={"sc-week-quick-grid"+(timed?" is-timetable":" is-blocks")} style={{minWidth:"calc(5 * var(--sc-week-day-min) + "+(timed?64:0)+"px)"}}>
    <div className="sc-week-quick-headings" style={{gridTemplateColumns:columns}}>{timed&&<div/>}{days.map(day=><h3 key={day} className="sc-week-quick-day-heading">{day}</h3>)}</div>
-   {sections.map(section=><section key={section.id} aria-label={section.title} className={timed?"sc-week-timetable-section":"sc-family-block is-named sc-week-block-section sc-sample-time-block"} style={timed?undefined:{"--sc-block-color":section.color} as CSSProperties}>
-    <div className={"sc-timetable-period-heading sc-week-section-heading"+(timed?"":" sc-family-block-heading")}><span className={timed?"sc-timetable-period-label":"sc-family-block-title"}>{section.title}</span>{timed&&<span className="sc-timetable-clock">{clockLabel(section.start)} – {clockLabel(section.end)}</span>}</div>
-    <div className="sc-week-section-grid" style={{gridTemplateColumns:columns}}>
-     {timed&&<WeeklyTimeRail window={{start:section.start,height:section.height}}/>}
-     {section.cells.map(cell=><div key={cell.day} className="sc-week-section-cell" aria-label={cell.day+" "+section.title}>{timed?<SampleTimeTrack section={section} cell={cell}/>:<><div className="sc-week-block-duration">{time(cell.minutes)}</div><div className="sc-sample-block-cards">{cell.lessons.map(({row})=><Tile row={row} key={row.id}/>)}</div></>}</div>)}
-    </div>
-   </section>)}
+   {children}
   </div></div>
  </section>;
+}
+function SampleTimetableBoard({sample,shown,morning,afternoon}:{sample:Sample;shown:readonly Period[];morning:number;afternoon:number}){
+ const sections=projectSampleTimetable(sample.rows,days,morning,afternoon).filter(s=>shown.includes(s.period));
+ return <SampleWeekFrame sample={sample} shown={shown} view="Timetable">
+  {sections.map(section=><section key={section.id} aria-label={section.title} className="sc-week-timetable-section">
+   <div className="sc-timetable-period-heading sc-week-section-heading"><span className="sc-timetable-period-label">{section.title}</span><span className="sc-timetable-clock" title="Time range and longest day duration">{clockLabel(section.start)} – {clockLabel(section.end)}<span className="sc-sample-section-duration"> · {time(section.height)}</span></span></div>
+   <div className="sc-week-section-grid" style={{gridTemplateColumns:"64px repeat(5,minmax(var(--sc-week-day-min),1fr))"}}>
+    <WeeklyTimeRail window={{start:section.start,height:section.height}}/>
+    {section.cells.map(cell=><div key={cell.day} className="sc-week-section-cell" aria-label={cell.day+" "+section.title}><SampleTimeTrack section={section} cell={cell}/></div>)}
+   </div>
+  </section>)}
+ </SampleWeekFrame>;
+}
+function SampleBlocksBoard({sample,shown}:{sample:Sample;shown:readonly Period[]}){
+ const sections=projectSampleBlocks(sample.rows,days).filter(s=>shown.includes(s.period));
+ return <SampleWeekFrame sample={sample} shown={shown} view="Blocks">
+  {sections.map(section=><section key={section.id} aria-label={section.title} className="sc-family-block is-named sc-week-block-section sc-sample-time-block" style={{"--sc-block-color":section.color} as CSSProperties}>
+   <div className="sc-timetable-period-heading sc-week-section-heading sc-family-block-heading"><span className="sc-family-block-title">{section.title}</span></div>
+   <div className="sc-week-section-grid" style={{gridTemplateColumns:"repeat(5,minmax(var(--sc-week-day-min),1fr))"}}>
+    {section.cells.map(cell=><div key={cell.day} className="sc-week-section-cell" aria-label={cell.day+" "+section.title}><div className="sc-week-block-duration">{time(cell.minutes)}</div><div className="sc-sample-block-cards">{cell.lessons.map(row=><Tile row={row} key={row.id}/>)}</div></div>)}
+   </div>
+  </section>)}
+ </SampleWeekFrame>;
 }
 function Loading(){return <ConnectingScreen title="Loading sample schedules" message="Gathering the grade-level schedules."/>;}
 export default function SampleSchedulesPage(){return <Suspense fallback={<Loading/>}><SampleViewer/></Suspense>;}
@@ -67,7 +81,7 @@ function SampleViewer(){
  const {status,userId,getAccessToken}=usePlannerAuth(),params=useSearchParams(),router=useRouter();
  const [data,setData]=useState<{owner:string;samples:Sample[]}|null>(null),[error,setError]=useState(false),[attempt,setAttempt]=useState(0);
  const [view,setView]=useState<View>("Weekly"),[lastChecklist,setLastChecklist]=useState<"Weekly Planner"|"Term Agenda">("Weekly Planner"),[filter,setFilter]=useState<SchedulePeriodFilter>("Both"),[showTotals,setShowTotals]=useState(false);
- const [lastTime,setLastTime]=useState<"Timetable"|"Blocks">("Timetable"),[arrangement,setArrangement]=useState<SampleArrangement>("original"),[morning,setMorning]=useState(startDefaults.clockMorning),[afternoon,setAfternoon]=useState(startDefaults.clockAfternoon),[clockNotice,setClockNotice]=useState("");
+ const [lastTime,setLastTime]=useState<"Timetable"|"Blocks">("Timetable"),[clockOverrides,setClockOverrides]=useState<Record<string,{morning:number;afternoon:number}>>({}),[clockNotice,setClockNotice]=useState("");
  const toolbar=useRef<HTMLDivElement>(null),formatMenuRef=useRef<HTMLDetailsElement>(null);
  useEffect(()=>{if(status==="checking")return;if(status!=="signed-in"||!userId){clearSampleCatalog();return;}let active=true;setError(false);const cached=attempt===0?sampleCatalogCached(userId):null;if(cached)setData({owner:userId,samples:cached.samples});void loadSampleCatalog(userId,getAccessToken,attempt>0).then(result=>{if(active)setData({owner:userId,samples:result.samples});}).catch(()=>{if(active){setData(null);setError(true);}});return()=>{active=false;};},[status,userId,getAccessToken,attempt]);
  const samples=status==="signed-in"&&userId?(data?.owner===userId?data.samples:sampleCatalogCached(userId)?.samples??null):null;
@@ -78,11 +92,15 @@ function SampleViewer(){
  if(!sample)return <div className="sc-page"><h1>Sample Schedules</h1><p>No complete samples are available for review yet.</p><Link href="/scheduling/dashboard">Back to Scheduling</Link></div>;
  const shown=filter==="Both"?periods:[filter];const style=styleForView(view);
  const hasSharedMetadata=sample.rows.every(row=>typeof row.shared==="boolean");
- const activeArrangement=hasSharedMetadata?arrangement:"original";
- const changeClock=(period:Period,value:string)=>{const m=clockMinute(period==="Morning"?value:morning),a=clockMinute(period==="Afternoon"?value:afternoon);if(m===null||a===null)return;if(a<m){setClockNotice("Afternoon must start at or after Morning.");return;}if(projectSampleTime(sample.rows,days,activeArrangement,m,a).some(section=>section.end>1440)){setClockNotice("Choose an earlier start so all lessons fit within the day.");return;}setClockNotice("");(period==="Morning"?setMorning:setAfternoon)(value);};
- const projected=projectSampleTime(sample.rows,days,activeArrangement,clockMinute(morning)??510,clockMinute(afternoon)??780);
- const validTime=projected.every(section=>section.end<=1440);
- const chooseGrade=(grade:string)=>router.replace("/scheduling/samples?grade="+grade,{scroll:false});
+ const afternoon=clockOverrides[sample.id]?.afternoon??SAMPLE_AFTERNOON_START;
+ const defaultMorning=sampleDefaultMorningStart(sample.rows,days,afternoon);
+ const morning=clockOverrides[sample.id]?.morning??defaultMorning;
+ const validTime=sampleTimetableFits(sample.rows,days,morning,afternoon);
+ const changeClock=(period:Period,value:string)=>{const minute=clockMinute(value);if(minute===null)return;const m=period==="Morning"?minute:morning,a=period==="Afternoon"?minute:afternoon;
+  if(!sampleTimetableFits(sample.rows,days,m,a)){setClockNotice("Choose start times that fit every day’s lessons before Afternoon Work and before midnight.");return;}
+  setClockNotice("");setClockOverrides(current=>({...current,[sample.id]:{morning:m,afternoon:a}}));
+ };
+ const chooseGrade=(grade:string)=>{setClockNotice("");router.replace("/scheduling/samples?grade="+grade,{scroll:false});};
  return <div className="sc-page sc-compact sc-sample-page">
  <h1>Sample Schedules</h1><p className="lead">Explore suggested weekly rhythms for each grade.</p>
  <div ref={toolbar} className="sc-toolbar"><Link href="/scheduling/dashboard" className="sc-toolbar-neutral sc-sample-back"><ArrowLeft size={15} aria-hidden="true"/><span>Scheduling</span></Link><div className="sc-sample-grade"><select className="sc-toolbar-neutral" aria-label="Sample grade" value={sample.grade} onChange={e=>chooseGrade(e.target.value)}>{samples.map(s=><option key={s.id} value={s.grade}>Grade {s.grade}</option>)}</select><ChevronDown size={14} aria-hidden="true"/></div>
@@ -90,7 +108,7 @@ function SampleViewer(){
  <PeriodFilterControls value={filter} onChange={setFilter}/><div className="sc-toolbar-right"><button type="button" aria-label="Time Summary" aria-expanded={showTotals} onClick={()=>setShowTotals(v=>!v)}><ChartNoAxesColumn size={15} aria-hidden="true"/><span className="sc-toolbar-action-label">Time Summary</span></button></div></div>
  {showTotals&&<div className="sc-totals-scroll"><table className="sc-totals"><caption>Time Summary · Grade {sample.grade}</caption><thead><tr><th scope="col">Period</th>{days.map(d=><th key={d} scope="col">{d.slice(0,3)}</th>)}<th scope="col">Week</th></tr></thead><tbody>{shown.map(p=><tr key={p}><th scope="row">{p}</th>{days.map(d=><td key={d}>{time(total(lane(sample,d,p)))}</td>)}<td>{time(total(sample.rows.filter(r=>r.period===p)))}</td></tr>)}</tbody></table></div>}
  {sample.notes&&<p className="sc-sample-note">{sample.notes}</p>}
- {style==="Time"&&<div className="sc-sample-time-options"><label>Arrangement <select aria-label="Sample arrangement" value={activeArrangement} onChange={e=>setArrangement(e.target.value as SampleArrangement)}><option value="original">Original lesson order</option><option value="suggested" disabled={!hasSharedMetadata}>Suggested teaching blocks</option></select></label><div className="sc-sample-starts"><span>Example start times:</span><span>Morning <PeriodStartField section="Morning" goal={morning} actual={clockMinute(morning)} onChange={value=>changeClock("Morning",value)}/></span><span>Afternoon <PeriodStartField section="Afternoon" goal={afternoon} actual={clockMinute(afternoon)} onChange={value=>changeClock("Afternoon",value)}/></span></div>{clockNotice&&<span role="status">{clockNotice}</span>}{!clockNotice&&projected.some(section=>section.period==="Afternoon"&&section.cells.some(cell=>cell.lessons.length&&cell.start>(clockMinute(afternoon)??780)))&&<span>Afternoon follows Morning when it runs past the target.</span>}{!hasSharedMetadata&&<span>Suggested teaching blocks require refreshed sample data.</span>}</div>}
- {style==="Time"&&activeArrangement==="suggested"&&<p className="sc-sample-arrangement-note">Same weekly lessons and durations, rearranged for shared, guided, and independent work.</p>}
- <div className="sc-layout sc-no-desk"><div className="sc-workspace">{view==="Weekly"?<Grid sample={sample} shown={shown}/>:view==="Weekly Planner"?<Checklist sample={sample} shown={shown}/>:view==="Term Agenda"?<Term sample={sample} shown={shown}/>:view==="Timetable"||view==="Blocks"?validTime?<SampleTimeBoard sample={sample} shown={shown} view={view} arrangement={activeArrangement} morning={morning} afternoon={afternoon}/>:<p role="status">Choose earlier example start times to fit this grade’s lessons within the day.</p>:null}</div></div></div>;
+ {view==="Timetable"&&<div className="sc-sample-time-options"><div className="sc-sample-starts"><span>Example start times:</span><span>Morning <PeriodStartField section="Morning" goal={clockValue(morning)} actual={morning} onChange={value=>changeClock("Morning",value)}/></span><span>Afternoon <PeriodStartField section="Afternoon" goal={clockValue(afternoon)} actual={afternoon} onChange={value=>changeClock("Afternoon",value)}/></span></div>{clockNotice?<span role="status">{clockNotice}</span>:morning===defaultMorning&&defaultMorning<SAMPLE_MORNING_START?<span>Earlier morning start to fit all lessons before Afternoon Work.</span>:null}</div>}
+ {view==="Blocks"&&!hasSharedMetadata&&<p role="status">Refresh sample data to see suggested teaching blocks.</p>}
+ <div className="sc-layout sc-no-desk"><div className="sc-workspace">{view==="Weekly"?<Grid sample={sample} shown={shown}/>:view==="Weekly Planner"?<Checklist sample={sample} shown={shown}/>:view==="Term Agenda"?<Term sample={sample} shown={shown}/>:view==="Timetable"?validTime?<SampleTimetableBoard sample={sample} shown={shown} morning={morning} afternoon={afternoon}/>:<p role="status">Choose suitable example start times to fit this grade’s lessons within the day.</p>:view==="Blocks"&&hasSharedMetadata?<SampleBlocksBoard sample={sample} shown={shown}/>:null}</div></div></div>;
 }
