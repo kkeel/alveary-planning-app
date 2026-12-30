@@ -6,7 +6,7 @@ import {contiguousRuns} from "./daily-layout.mjs";
 import {openSpaceBlock,type OpenSpaceSource} from "./daily-spacing.mjs";
 import {CLOCK_SCALE,clockLabel,clockMinute,timetableTrackMinutes,timetableFreeSlots,type ClockPeriod} from "./timetable.mjs";
 type Student={id:string;displayName:string};
-type Props={label?:string;onEditBlock?:(e:MouseEvent<HTMLButtonElement>)=>void;readOnlyStart?:boolean;clockDropInfo:(sid:string)=>number|null;onClockDrop:(e:DragEvent,sid:string,minute:number)=>void;startGoal:string;onStartChange:(value:string)=>void;onAddAt:(sid:string,minute:number)=>void;dragging:boolean;day:string;students:Student[];rows:WeekdayPlacement[];section:"Morning"|"Afternoon";alignment:DailyAlignment;clock:ClockPeriod|null;review:ReactNode;fallback:(sid:string)=>ReactNode;card:(p:WeekdayPlacement,sid:string,names?:string[])=>ReactNode;drop:(sid:string,before?:string,gap?:boolean)=>ReactNode;gap:(source:OpenSpaceSource)=>ReactNode;spacing:(sid:string,lane:DailyAlignment["lanes"][number])=>ReactNode;tint:(key:string)=>CSSProperties;};
+type Props={label?:string;onEditBlock?:(e:MouseEvent<HTMLButtonElement>)=>void;readOnlyStart?:boolean;compactTrack?:boolean;clockDropInfo:(sid:string)=>number|null;onClockDrop:(e:DragEvent,sid:string,minute:number)=>void;startGoal:string;onStartChange:(value:string)=>void;onAddAt:(sid:string,minute:number)=>void;dragging:boolean;day:string;students:Student[];rows:WeekdayPlacement[];section:"Morning"|"Afternoon";alignment:DailyAlignment;clock:ClockPeriod|null;review:ReactNode;fallback:(sid:string)=>ReactNode;card:(p:WeekdayPlacement,sid:string,names?:string[])=>ReactNode;drop:(sid:string,before?:string,gap?:boolean)=>ReactNode;gap:(source:OpenSpaceSource)=>ReactNode;spacing:(sid:string,lane:DailyAlignment["lanes"][number])=>ReactNode;tint:(key:string)=>CSSProperties;};
 const boardWidth=(count:number,clockRail:boolean)=>"calc("+(clockRail?64:Math.max(0,count-1)*6)+"px + "+Math.max(1,count)+" * var(--sc-column-min,235px))";
 // Keep the column headings outside the horizontal overflow container so they
 // can stick under the scheduling toolbar even while the document scrolls.
@@ -37,14 +37,14 @@ export function PeriodStartField({section,goal,actual,onChange,rail=false,option
    onBlur={e=>finish(e.currentTarget.value,true)}
    onKeyDown={e=>{if(e.key==="Enter"||e.key==="Escape"){e.preventDefault();e.stopPropagation();finish(e.currentTarget.value,e.key==="Enter",true);}}}/>;
 }
-export default function TimetableBoard({label,onEditBlock,readOnlyStart=false,day,students,rows,section,alignment,clock,review,fallback,card,drop,gap,spacing,tint,startGoal,onStartChange,onAddAt,dragging,clockDropInfo,onClockDrop}:Props){
+export default function TimetableBoard({label,onEditBlock,readOnlyStart=false,compactTrack=false,day,students,rows,section,alignment,clock,review,fallback,card,drop,gap,spacing,tint,startGoal,onStartChange,onAddAt,dragging,clockDropInfo,onClockDrop}:Props){
  const [preview,setPreview]=useState<{column:number;minute:number;length:number}|null>(null);
  const ids=students.map(s=>s.id),lanes=ids.map(id=>alignment.lanes.find(l=>l.studentId===id));
  const columns="repeat("+Math.max(1,ids.length)+",minmax(0,1fr))";
  const byId=new Map(rows.map(p=>[p.id,p]));
  const visible=alignment.nodes.filter(n=>n.studentIds.some(id=>ids.includes(id)));
  const style={gridTemplateColumns:columns};
- const height=clock?timetableTrackMinutes(clock,dragging):0;
+ const height=clock?(compactTrack?Math.min(1440-clock.start,Math.max(10,Math.ceil(clock.elapsed/10)*10+(dragging?40:10))):timetableTrackMinutes(clock,dragging)):0;
  const clockTarget=(e:DragEvent<HTMLDivElement>)=>{
   if(!clock||!ids.length)return null;
   const rect=e.currentTarget.getBoundingClientRect();
