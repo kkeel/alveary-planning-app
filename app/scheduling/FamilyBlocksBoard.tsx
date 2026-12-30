@@ -17,13 +17,12 @@ type Props={day:string;dayHeading:ReactNode;days:string[];students:Student[];all
  add:(section:Period,sid:string,blockId:string|null,chooseStudent?:boolean)=>void;
  blocks:FamilyBlock[];palette:(color:string,onChoose:(color:string)=>void)=>ReactNode;afternoonGoal:string;save:(draft:FamilyBlock[])=>string|null;notice:string;dismiss:()=>void;
 };
-export default function FamilyBlocksBoard({day,dayHeading,days,students,allStudents,rows,periods,duration,timeLabel,tint,card,drop,add,blocks,palette,afternoonGoal,save,notice,dismiss}:Props){
+export function useFamilyBlockEditor({day,days,blocks,palette,afternoonGoal,save}:Pick<Props,"day"|"days"|"blocks"|"palette"|"afternoonGoal"|"save">){
  const [draft,setDraft]=useState<FamilyBlock[]|null>(null);
  const [saveError,setSaveError]=useState("");
  const [paletteId,setPaletteId]=useState<string|null>(null);
  const [expandedId,setExpandedId]=useState<string|null>(null);
  const opener=useRef<HTMLButtonElement|null>(null),addButton=useRef<HTMLButtonElement|null>(null),dialog=useRef<HTMLFormElement|null>(null);
- const names=(ids:string[])=>allStudents.filter(s=>ids.includes(s.id)).map(s=>s.displayName);
  const newBlock=():FamilyBlock=>({id:crypto.randomUUID(),title:"",color:defaultColor,days:[day],section:"Morning"});
  const focusField=(id:string,field:"name"|"time")=>requestAnimationFrame(()=>dialog.current?.querySelector<HTMLInputElement>('[data-block-id="'+id+'"][data-field="'+field+'"]')?.focus());
  function open(e:MouseEvent<HTMLButtonElement>,block?:FamilyBlock,field:"name"|"time"="name"){
@@ -79,6 +78,11 @@ export default function FamilyBlocksBoard({day,dayHeading,days,students,allStude
   <div className="sc-block-editor-actions"><button type="button" onClick={close}>Cancel</button><button type="submit" disabled={!!validation?.error}>Save blocks</button></div>
   </div>
  </form></div>,document.body);
+ return {open,addButton,form};
+}
+export default function FamilyBlocksBoard({day,dayHeading,days,students,allStudents,rows,periods,duration,timeLabel,tint,card,drop,add,blocks,palette,afternoonGoal,save,notice,dismiss}:Props){
+ const {open,addButton,form}=useFamilyBlockEditor({day,days,blocks,palette,afternoonGoal,save});
+ const names=(ids:string[])=>allStudents.filter(s=>ids.includes(s.id)).map(s=>s.displayName);
  function group(section:Period,g:BlockGroup){
   const block=g.block,bid=block?.id??null,ids=new Set(g.placementIds),groupRows=rows.filter(p=>ids.has(p.id));
   const fallback=(_section:string,sid:string)=>{const lane=groupRows.filter(p=>studentForKey(p.key)===sid);return <div key={sid} className="sc-day-zone">{lane.map(p=><div key={p.id}>{drop(section,sid,bid,p.id)}{card(p,sid)}</div>)}{drop(section,sid,bid)}<button type="button" className="sc-add-inline" onClick={()=>add(section,sid,bid)}>+ Add activity</button></div>;};

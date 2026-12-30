@@ -109,7 +109,7 @@ assert.match(pageSource,/const \{aligned,options\}=review;\s*if\(!aligned.confli
 assert.doesNotMatch(pageSource,/Combined lesson order is resolved\./);
 console.log("Order review closes after committed resolution; unresolved reviews stay open");
 
-assert.match(pageSource,/teacherGuidedOverlaps\(gapProjection\(\{day,section\}\)/);
+assert.match(pageSource,/teacherGuidedOverlaps\(alignment,pid=>/);
 assert.match(pageSource,/effectiveGuidance\(state.intentions\[p.key\],lookup.get\(p.key\)\?\.r.teacher\)/);
 assert.match(pageSource,/scope==="quick"&&teacherOverlapNotice\(d,section,\[studentId\],true\)/);
 assert.match(pageSource,/teacherReview=\{section=>teacherOverlapNotice\(d,section,students.map\(s=>s.id\)\)\}/);

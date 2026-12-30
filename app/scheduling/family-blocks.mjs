@@ -275,3 +275,29 @@ export function moveFamilyBlockOccurrence(state,input,placementId,blockId,before
  if([...invalid(after,weekday)].some(pair=>!previousInvalid.has(pair)))return fail("This move would reverse the block order. Move the other lesson first.");
  return {state:{...result.state,weekday},error:null};
 }
+
+// Both schedule surfaces use this projection, including empty named blocks,
+// the delayed start of later blocks, and the same full-roster alignment.
+export function resolveFamilyBlockDay(morningInput,afternoonInput,blocks,morningGoal,afternoonGoal){
+ const m=clockMinute(morningGoal),a=clockMinute(afternoonGoal);
+ const first=activeFamilyBlocks(blocks,morningInput.day,"Morning").map(b=>clockMinute(b.startGoal)).filter(v=>v!==null);
+ const morning=resolveFamilyBlocks(morningInput,blocks,m===null?null:Math.min(m,...first));
+ const afternoon=resolveFamilyBlocks(afternoonInput,blocks,morning.end===null||a===null?null:Math.max(morning.end,a));
+ return {Morning:morning,Afternoon:afternoon};
+}
+// Clock edits operate on the same rows and openings as the projected block,
+// never on unrelated blocks or the whole period's other anchored openings.
+export function scopedFamilyBlockInput(input,blocks,blockId){
+ const active=activeFamilyBlocks(blocks,input.day,input.section);
+ const rows=input.rows.filter(p=>p.day===input.day&&p.section===input.section);
+ const membership=p=>active.some(b=>b.id===p.blockId)?p.blockId:null;
+ const selected=rows.filter(p=>membership(p)===blockId);
+ const ids=new Set(selected.map(p=>p.id));
+ const tail=rows.some(p=>membership(p)===null)||!active.length?null:active[active.length-1].id;
+ const spacing=(input.spacing??[]).filter(g=>g.day===input.day&&g.section===input.section&&(g.beforePlacementId===null?blockId===tail:ids.has(g.beforePlacementId)));
+ return {...input,rows:selected,spacing};
+}
+export function replaceFamilyBlockSpacing(all,prior,next){
+ const ids=new Set(prior.map(g=>g.id));
+ return [...(all??[]).filter(g=>!ids.has(g.id)),...next];
+}

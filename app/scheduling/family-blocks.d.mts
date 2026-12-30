@@ -17,3 +17,7 @@ export type BlockGroup={block:FamilyBlock|null;placementIds:string[];alignment:D
 export function resolveFamilyBlocks(input:Input,blocks:FamilyBlock[]|undefined,periodStart:number|null):{groups:BlockGroup[];issues:{kind:"split-combined"|"block-order"|"lesson-order";placementIds:string[]}[];full:DailyAlignment;end:number|null;unresolvedSpacing:DailySpacing[]};
 
 export function moveFamilyBlockOccurrence(state:ScheduleState,input:Input,placementId:string,blockId:string|null,beforeId?:string):{state:ScheduleState;error:string|null};
+
+export function resolveFamilyBlockDay(morningInput:Input,afternoonInput:Input,blocks:FamilyBlock[]|undefined,morningGoal:string,afternoonGoal:string):{Morning:ReturnType<typeof resolveFamilyBlocks>;Afternoon:ReturnType<typeof resolveFamilyBlocks>};
+export function scopedFamilyBlockInput(input:Input,blocks:FamilyBlock[]|undefined,blockId:string|null):Input & {spacing:DailySpacing[]};
+export function replaceFamilyBlockSpacing(all:DailySpacing[]|undefined,prior:DailySpacing[],next:DailySpacing[]):DailySpacing[];
