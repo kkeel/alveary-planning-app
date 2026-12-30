@@ -268,7 +268,7 @@ test("empty unassigned blocks stay out of the resting board but retain a drag de
  const page=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
  const source=page.slice(page.indexOf(" function blocksView("),page.indexOf(" function timetableView("));
  assert.match(source,/const populated=projected\.groups\.filter\(g=>g\.block\|\|dragging\|\|g\.placementIds\.some\(pid=>visiblePlacementIds\.has\(pid\)\)\|\|g\.alignment\?\.lanes\.some\(l=>visibleStudents\.has\(l\.studentId\)&&l\.intentionalGaps\.length>0\)\)/);
- assert.match(source,/!dragging\|\|populated\.some\(g=>!g\.block\)\|\|foundationalPeriodBlocks\(practice.blocks\)&&populated\.some\(g=>g\.block\)\?populated:\[\.\.\.populated,\{block:null/);
+ assert.match(source,/!dragging\|\|populated\.some\(g=>!g\.block\)\|\|foundationalPeriodBlocks\(practice.blocks\)&&activeFamilyBlocks\(practice.blocks,day,section\)\.length===1&&populated\.some\(g=>g\.block\)\?populated:\[\.\.\.populated,\{block:null/);
  assert.match(source,/\.filter\(period=>period\.groups\.length\|\|period\.issue\)/);
 });
 
@@ -298,4 +298,36 @@ test("existing Morning and Afternoon definitions adopt the timetable's two perio
  const custom={...next,blocks:[...next.blocks,block("extra")]};
  assert.equal(foundationalPeriodBlocks(custom.blocks),null);
  assert.equal(linkFoundationalPeriods(custom,"08:00","14:00"),custom);
+});
+
+test("default periods link existing timetable lessons even with an extra block on Friday",()=>{
+ const days=["Monday","Tuesday","Wednesday","Thursday","Friday"];
+ const other=block("extra",{title:"Other",days:["Friday"],startGoal:"07:00"});
+ const blocks=[other,block("default-morning",{title:"Morning",days,startGoal:"08:00"}),block("default-afternoon",{title:"Afternoon",days,startGoal:"12:00"})];
+ // Legacy data: both definitions were stored under Morning, and timetable
+ // lessons have their section but no block ID.
+ const weekday=[row("a","math","a"),{...row("b","art","a"),section:"Afternoon"},row("f","read","a",null,"Friday"),{...row("g","music","a",null,"Friday"),section:"Afternoon"}];
+ const state={...emptyWorkingDraft().practice,blocks,weekday};
+ const next=linkFoundationalPeriods(state,"08:00","14:00");
+ assert.equal(next.blocks.length,3);
+ assert.equal(next.blocks[0],other);
+ assert.deepEqual(next.blocks.map(b=>[b.section,b.startGoal]),[["Morning","07:00"],["Morning","08:00"],["Afternoon","14:00"]]);
+ assert.deepEqual(next.weekday,weekday.map(p=>({...p,blockId:p.section==="Morning"?"default-morning":"default-afternoon"})));
+ for(const section of ["Morning","Afternoon"]){
+  const result=resolveFamilyBlocks({...makeInput(next.weekday,{a:150,b:20}),section},next.blocks,section==="Morning"?480:840);
+  assert.deepEqual(result.issues,[]);
+  assert.equal(result.groups.length,1);
+  assert.equal(result.groups[0].block.id,section==="Morning"?"default-morning":"default-afternoon");
+  assert.equal(result.groups[0].elapsed,section==="Morning"?150:20);
+ }
+ assert.equal(next.dailySpacing,state.dailySpacing);
+ assert.equal(next.entries,state.entries);
+ assert.equal(linkFoundationalPeriods(next,"08:00","14:00"),next);
+ assert.ok(validWorkingDraft({...emptyWorkingDraft(),practice:next}));
+ // Preserve explicit membership and deliberately unassigned activities in
+ // a customized period, while automatically linking new lessons on Monday.
+ const custom={...next,weekday:[...next.weekday,row("h","history","b","extra","Friday"),row("i","writing","b",null,"Friday"),row("j","science","b")]};
+ const linked=linkFoundationalPeriods(custom,"08:00","14:00");
+ assert.deepEqual(linked.weekday.slice(-3).map(p=>p.blockId),["extra",undefined,"default-morning"]);
+ assert.equal(linkFoundationalPeriods(linked,"08:00","14:00"),linked);
 });
