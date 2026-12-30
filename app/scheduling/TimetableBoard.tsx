@@ -4,7 +4,7 @@ import type {DailyAlignment} from "./daily-alignment.mjs";
 import type {WeekdayPlacement} from "./organization.mjs";
 import {contiguousRuns} from "./daily-layout.mjs";
 import {openSpaceBlock,type OpenSpaceSource} from "./daily-spacing.mjs";
-import {CLOCK_SCALE,clockLabel,clockMinute,type ClockPeriod} from "./timetable.mjs";
+import {CLOCK_SCALE,clockLabel,clockMinute,timetableTrackMinutes,timetableFreeSlots,type ClockPeriod} from "./timetable.mjs";
 type Student={id:string;displayName:string};
 type Props={label?:string;clockDropInfo:(sid:string)=>number|null;onClockDrop:(e:DragEvent,sid:string,minute:number)=>void;startGoal:string;onStartChange:(value:string)=>void;onAddAt:(sid:string,minute:number)=>void;dragging:boolean;day:string;students:Student[];rows:WeekdayPlacement[];section:"Morning"|"Afternoon";alignment:DailyAlignment;clock:ClockPeriod|null;review:ReactNode;fallback:(sid:string)=>ReactNode;card:(p:WeekdayPlacement,sid:string,names?:string[])=>ReactNode;drop:(sid:string,before?:string,gap?:boolean)=>ReactNode;gap:(source:OpenSpaceSource)=>ReactNode;spacing:(sid:string,lane:DailyAlignment["lanes"][number])=>ReactNode;tint:(key:string)=>CSSProperties;};
 const boardWidth=(count:number,clockRail:boolean)=>"calc("+(clockRail?64:Math.max(0,count-1)*6)+"px + "+Math.max(1,count)+" * var(--sc-column-min,235px))";
@@ -44,7 +44,7 @@ export default function TimetableBoard({label,day,students,rows,section,alignmen
  const byId=new Map(rows.map(p=>[p.id,p]));
  const visible=alignment.nodes.filter(n=>n.studentIds.some(id=>ids.includes(id)));
  const style={gridTemplateColumns:columns};
- const height=clock?Math.min(1440-clock.start,Math.max(60,Math.ceil(clock.elapsed/10)*10+(dragging?40:0))):0;
+ const height=clock?timetableTrackMinutes(clock,dragging):0;
  const clockTarget=(e:DragEvent<HTMLDivElement>)=>{
   if(!clock||!ids.length)return null;
   const rect=e.currentTarget.getBoundingClientRect();
@@ -72,12 +72,8 @@ export default function TimetableBoard({label,day,students,rows,section,alignmen
   // Blank trailing clock slots are real destinations, not artificial lessons.
   // Explicit trailing openings retain their original fill/drag semantics.
   const freeStart=end+trailing.minutes,offsets=ticks.map(t=>t-clock.start);
-  for(const t of trailing.minutes>0?[]:[freeStart,...offsets.filter(t=>t>freeStart)]){
-   if(t>=height)continue;
-   const next=offsets.find(v=>v>t)??height;
-   const slotEnd=Math.min(next,height);
-   if(slotEnd-t<4)continue;
-   gaps.push(<div key={"free:"+lane.studentId+":"+t} className="sc-timetable-free-slot" style={position(t,slotEnd,i,i+1)}>{drop(lane.studentId)}<button type="button" className="sc-timetable-free-add" title={"Add activity at "+clockLabel(clock.start+t)} aria-label={"Add activity for "+students[i].displayName+" at "+clockLabel(clock.start+t)} onClick={()=>onAddAt(lane.studentId,clock.start+t)}><Plus size={14} aria-hidden="true"/></button></div>);
+  for(const {start:t,end:slotEnd} of trailing.minutes>0?[]:timetableFreeSlots(freeStart,height,offsets)){
+   gaps.push(<div key={"free:"+lane.studentId+":"+t} className={"sc-timetable-free-slot"+(t===freeStart?" is-first":"")} style={position(t,slotEnd,i,i+1)}>{drop(lane.studentId)}<button type="button" className="sc-timetable-free-add" title={"Add activity at "+clockLabel(clock.start+t)} aria-label={"Add activity for "+students[i].displayName+" at "+clockLabel(clock.start+t)} onClick={()=>onAddAt(lane.studentId,clock.start+t)}><Plus size={14} aria-hidden="true"/></button></div>);
   }
   return gaps;
  })}
