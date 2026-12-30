@@ -337,7 +337,7 @@ assert.match(pageSource,/styleViews\[scheduleStyle\]\.map\(option=>/);
 assert.match(pageSource,/aria-label="Loop organization"[^\n]*setLoopOrientation\(v\);\}\}>\{v\}<\/button>/);
 assert.match(pageSource,/Grid:\[\{value:"Weekly",label:"Weekly"[^\n]*value:"Daily",label:"Daily"/);
 assert.match(pageSource,/Checklist:\[\{value:"Weekly Planner",label:"Weekly"[^\n]*value:"Term Agenda",label:"Term"/);
-assert.match(pageSource,/chooseScheduleView\(next==="Grid"\?lastGridView:next==="Checklist"\?lastChecklistView:next==="Time"\?"Timetable":"Loop"\)/);
+assert.match(pageSource,/chooseScheduleView\(next==="Grid"\?lastGridView:next==="Checklist"\?lastChecklistView:next==="Time"\?\(lastTimeView==="Blocks"&&!blocksAvailable\?"Timetable":lastTimeView\):"Loop"\)/);
 assert.match(pageSource,/value==="Checklist"\?<path d="m5 12 4 4 10-10"/);
 assert.match(pageSource,/<\/div>\s*<div className="sc-view-switch"><button type="button" className="sc-desk-toggle"/);
 assert.ok(pageSource.indexOf('className="sc-desk-toggle"')<pageSource.indexOf('className="sc-more sc-settings-trigger"'));

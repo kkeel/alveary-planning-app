@@ -1,6 +1,6 @@
 /** A personal display preference, not a schedule or a completion record. */
 /** @typedef {"Weekly"|"Daily"|"Loop"|"Weekly Planner"|"Term Agenda"|"Timetable"|"Blocks"} ScheduleView */
-/** @typedef {{view:ScheduleView,lastGridView:"Weekly"|"Daily",lastChecklistView:"Weekly Planner"|"Term Agenda",loopOrientation:"Student"|"Loop",desk:boolean,periodFilter:"Both"|"Morning"|"Afternoon",dailyDensity:"compact"|"expanded",cardDetails:{guidance:boolean,arrangement:boolean},showConflicts:boolean,showCompleted:boolean,checklistDayColors:Record<string,string>,clockMorning:string,clockAfternoon:string}} ScheduleViewPreferences */
+/** @typedef {{view:ScheduleView,lastGridView:"Weekly"|"Daily",lastChecklistView:"Weekly Planner"|"Term Agenda",lastTimeView:"Timetable"|"Blocks",loopOrientation:"Student"|"Loop",desk:boolean,periodFilter:"Both"|"Morning"|"Afternoon",dailyDensity:"compact"|"expanded",cardDetails:{guidance:boolean,arrangement:boolean},showConflicts:boolean,showCompleted:boolean,checklistDayColors:Record<string,string>,clockMorning:string,clockAfternoon:string}} ScheduleViewPreferences */
 const views=["Weekly","Daily","Loop","Weekly Planner","Term Agenda","Timetable","Blocks"];
 const days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 /** @returns {ScheduleViewPreferences} */
@@ -9,8 +9,9 @@ export function normalizeSchedulePreferences(raw){
  const colors=v.checklistDayColors&&typeof v.checklistDayColors==="object"?v.checklistDayColors:{};
  return {
   view:views.includes(v.view)?v.view:"Weekly",
-  lastGridView:v.lastGridView==="Daily"?"Daily":"Weekly",
-  lastChecklistView:v.lastChecklistView==="Term Agenda"?"Term Agenda":"Weekly Planner",
+  lastGridView:v.lastGridView==="Daily"||v.lastGridView===undefined&&v.view==="Daily"?"Daily":"Weekly",
+  lastChecklistView:v.lastChecklistView==="Term Agenda"||v.lastChecklistView===undefined&&v.view==="Term Agenda"?"Term Agenda":"Weekly Planner",
+  lastTimeView:v.lastTimeView==="Blocks"||v.lastTimeView===undefined&&v.view==="Blocks"?"Blocks":"Timetable",
   loopOrientation:v.loopOrientation==="Loop"?"Loop":"Student",
   desk:typeof v.desk==="boolean"?v.desk:true,
   periodFilter:v.periodFilter==="Morning"||v.periodFilter==="Afternoon"?v.periodFilter:"Both",
@@ -25,11 +26,18 @@ export function normalizeSchedulePreferences(raw){
 }
 /** @param {string|null} style @param {ScheduleViewPreferences} saved @returns {ScheduleViewPreferences} */
 export function scheduleEntryPreferences(style,saved){
- if(style==="grid")return {...saved,view:"Weekly",lastGridView:"Weekly"};
- if(style==="checklist")return {...saved,view:"Weekly Planner",lastChecklistView:"Weekly Planner"};
- if(style==="time")return {...saved,view:"Timetable"};
- if(style==="loops")return {...saved,view:"Loop",loopOrientation:"Student"};
+ if(style==="grid")return {...saved,view:saved.lastGridView};
+ if(style==="checklist")return {...saved,view:saved.lastChecklistView};
+ if(style==="time")return {...saved,view:saved.lastTimeView};
+ if(style==="loops")return {...saved,view:"Loop"};
  return saved;
+}
+/** Explicit dashboard style links are one-shot entry requests, not sticky modes. */
+export function consumeScheduleEntryStyle(href){
+ const url=new URL(href);
+ if(!["grid","checklist","time","loops"].includes(url.searchParams.get("style")))return null;
+ url.searchParams.delete("style");
+ return url.pathname+url.search+url.hash;
 }
 /** No global or anonymous key; never share preferences between accounts or years. */
 export const schedulingPreferenceKey=(userId,year="2027-28")=>userId?"alveary:schedule-view:"+year+":"+userId:null;

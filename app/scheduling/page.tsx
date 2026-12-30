@@ -7,7 +7,7 @@ import {usePlannerAuth} from "../components/PlannerAuthProvider";
 import {getWorkingScheduleStore,workingScheduleEnabled} from "./working-schedule-client";
 import {type ScheduleStore} from "./working-schedule-store.mjs";
 import {emptyWorkingDraft,type WorkingDraft} from "../../supabase/functions/demo-working-schedule/snapshot.mjs";
-import {normalizeSchedulePreferences,scheduleEntryPreferences,schedulingPreferenceKey,readSchedulePreferences,writeSchedulePreferences,type ScheduleViewPreferences} from "./view-preferences.mjs";
+import {normalizeSchedulePreferences,scheduleEntryPreferences,consumeScheduleEntryStyle,schedulingPreferenceKey,readSchedulePreferences,writeSchedulePreferences,type ScheduleViewPreferences} from "./view-preferences.mjs";
 import {resolveActivities,resolveCustomActivities,schedulingSubjectComparator,type Activity,type CustomActivity} from "./activity-resolver.mjs";
 import {weekdays as defaultWeekdays,allDays,sections,dailyWorkId,studentForKey,dropWeekday,emptySchedule,intentKey,changeIntent,recommendedGuidance,effectiveGuidance,type Guidance,addWeekday,moveWeekday,removeWeekday,reorderWeekday,fitLoopEditor,reconcileColumnLayout,initialActivityLayout,reconcileActivityLayout,projectColumnLayout,moveColumnLayoutItem,resizeLayoutColumn,type ColumnLayout,type ColumnLayoutTarget,addScopedLoop,loopAllows,toggleDailyWork,colorLoop,allocateLoopInstances,remainingLoopInstances,groupLoopInstances,moveLoopInstances,removeLoopEntry,dayRows,loopRows,combinedLoopMembers,addCombinedLoop,combinedLoopSessions,moveCombinedLoopSession,removeCombinedLoopSession,commonLoopOptions,addConnectedLoopSession,type ConnectedCandidate,type WeekdayPlacement,type LoopEntry,type Intent} from "./organization.mjs";
 import {subjectColor,subjectColors} from "../courses/legacy-subject-colors.mjs";
@@ -168,22 +168,30 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
  },[]);
  const [view,setView]=useState<View>(initialPreferences.view==="Blocks"&&!blocksAvailable?"Timetable":initialPreferences.view),[student,setStudent]=useState("");
  const [lastGridView,setLastGridView]=useState<"Weekly"|"Daily">(initialPreferences.lastGridView),[lastChecklistView,setLastChecklistView]=useState<"Weekly Planner"|"Term Agenda">(initialPreferences.lastChecklistView);
+ const [lastTimeView,setLastTimeView]=useState<"Timetable"|"Blocks">(initialPreferences.lastTimeView);
  const scheduleStyle=styleForView(view);
  function chooseScheduleView(next:View){
   if(next==="Blocks"&&!blocksAvailable)return;
   setEditing(null);setView(next);
   if(next==="Weekly"||next==="Daily")setLastGridView(next);
   else if(next==="Weekly Planner"||next==="Term Agenda")setLastChecklistView(next);
+  else if(next==="Timetable"||next==="Blocks")setLastTimeView(next);
  }
- function chooseStyle(next:ScheduleStyle){chooseScheduleView(next==="Grid"?lastGridView:next==="Checklist"?lastChecklistView:next==="Time"?"Timetable":"Loop");}
- // A changed explicit entry URL selects its style only; ordinary navigation resumes the current view.
+ function chooseStyle(next:ScheduleStyle){chooseScheduleView(next==="Grid"?lastGridView:next==="Checklist"?lastChecklistView:next==="Time"?(lastTimeView==="Blocks"&&!blocksAvailable?"Timetable":lastTimeView):"Loop");}
+ // The dashboard's style parameter is only an entry request. Consume it
+ // without a navigation so refreshing resumes the member's actual last view.
  useEffect(()=>{
-  if(previousStyle.current===requestedStyle)return;
-  previousStyle.current=requestedStyle;
-  if(requestedStyle==="grid")chooseScheduleView("Weekly");
-  else if(requestedStyle==="checklist")chooseScheduleView("Weekly Planner");
-  else if(requestedStyle==="time")chooseScheduleView("Timetable");
-  else if(requestedStyle==="loops"){chooseScheduleView("Loop");setLoopOrientation("Student");}
+  const style=requestedStyle;
+  if(previousStyle.current!==style){
+   previousStyle.current=style;
+   if(style==="grid")chooseStyle("Grid");
+   else if(style==="checklist")chooseStyle("Checklist");
+   else if(style==="time")chooseStyle("Time");
+   else if(style==="loops")chooseStyle("Loops");
+  }
+  if(!style)return;
+  const cleaned=consumeScheduleEntryStyle(window.location.href);
+  if(cleaned!==null)window.history.replaceState(null,"",cleaned);
  },[requestedStyle]);
  const [clockMorning,setClockMorning]=useState(initialPreferences.clockMorning),[clockAfternoon,setClockAfternoon]=useState(initialPreferences.clockAfternoon);
  const [timetableDay,setTimetableDay]=useState("");
@@ -282,8 +290,8 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
  // Only display preferences are persisted here. Draft placements and tracker completion remain separate.
  useEffect(()=>{
   if(!preferenceKey)return;
-  try{writeSchedulePreferences(window.localStorage,preferenceKey,{view,lastGridView,lastChecklistView,loopOrientation,desk,periodFilter,dailyDensity,cardDetails,showConflicts,showCompleted,checklistDayColors,clockMorning,clockAfternoon});}catch{/* optional browser storage */}
- },[preferenceKey,view,lastGridView,lastChecklistView,loopOrientation,desk,periodFilter,dailyDensity,cardDetails,showConflicts,showCompleted,checklistDayColors,clockMorning,clockAfternoon]);
+  try{writeSchedulePreferences(window.localStorage,preferenceKey,{view,lastGridView,lastChecklistView,lastTimeView,loopOrientation,desk,periodFilter,dailyDensity,cardDetails,showConflicts,showCompleted,checklistDayColors,clockMorning,clockAfternoon});}catch{/* optional browser storage */}
+ },[preferenceKey,view,lastGridView,lastChecklistView,lastTimeView,loopOrientation,desk,periodFilter,dailyDensity,cardDetails,showConflicts,showCompleted,checklistDayColors,clockMorning,clockAfternoon]);
  // Persist original (including currently unassigned/held) placements, not the filtered UI.
  // Completion marks are deliberately excluded from the recurring working schedule.
  useEffect(()=>{
@@ -1388,7 +1396,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
     card={(p,sid,names)=>weekdayCard(p,sid,"blocks",names)}
     drop={(section,sid,bid,before)=>slot("blocks:"+day+":"+section+":"+(bid??"unassigned")+":"+sid+":"+(before??"end"),canBlock(day,section,sid),e=>dropBlock(e,day,section,sid,bid,before))}
     add={(section,sid,bid,chooseStudent)=>{setPickerSearch("");setPickerNotice("");setPicker({day,section,studentId:sid,blockId:bid,chooseStudent});}}
-    blocks={practice.blocks??[]} afternoonGoal={clockAfternoon} save={saveFamilyBlocks} notice={dailyMoveNotice} dismiss={()=>setDailyMoveNotice("")}/>
+    blocks={practice.blocks??[]} palette={loopPalette} afternoonGoal={clockAfternoon} save={saveFamilyBlocks} notice={dailyMoveNotice} dismiss={()=>setDailyMoveNotice("")}/>
   </section>;
  }
  function timetableView(){

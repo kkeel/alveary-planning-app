@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {normalizeSchedulePreferences,scheduleEntryPreferences,schedulingPreferenceKey,readSchedulePreferences,writeSchedulePreferences} from "../app/scheduling/view-preferences.mjs";
+import {normalizeSchedulePreferences,scheduleEntryPreferences,consumeScheduleEntryStyle,schedulingPreferenceKey,readSchedulePreferences,writeSchedulePreferences} from "../app/scheduling/view-preferences.mjs";
 import { readFileSync } from "node:fs";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
@@ -429,6 +429,8 @@ test("Scheduling dashboard is the member-only Schedule entry; primary planning a
  assert.match(builder,/useState<View>\(initialPreferences.view==="Blocks"&&!blocksAvailable\?"Timetable":initialPreferences.view\)/);
  assert.match(builder,/loaded.key!==key\)return <ScheduleLoading\/>/);
  assert.match(builder,/writeSchedulePreferences\(window.localStorage,preferenceKey/);
+ assert.match(builder,/window\.history\.replaceState\(null,"",cleaned\)/);
+ assert.match(builder,/\{view,lastGridView,lastChecklistView,lastTimeView,loopOrientation/);
  assert.match(builder,/<Suspense fallback=/);
  assert.match(dashboard,/brand\/navigation\/schedule\.svg/);
  assert.match(dashboard,/icon:Files/);
@@ -438,16 +440,27 @@ test("Scheduling dashboard is the member-only Schedule entry; primary planning a
 });
 
 test("Scheduling display preferences resume exact variants; explicit dashboard style links take priority",()=>{
- const stored=normalizeSchedulePreferences({view:"Term Agenda",lastGridView:"Daily",lastChecklistView:"Term Agenda",loopOrientation:"Loop",desk:false,periodFilter:"Afternoon",dailyDensity:"expanded",cardDetails:{guidance:false,arrangement:true},checklistDayColors:{Monday:"#596e5e"},showCompleted:true,showConflicts:false});
+ const stored=normalizeSchedulePreferences({view:"Term Agenda",lastGridView:"Daily",lastChecklistView:"Term Agenda",lastTimeView:"Blocks",loopOrientation:"Loop",desk:false,periodFilter:"Afternoon",dailyDensity:"expanded",cardDetails:{guidance:false,arrangement:true},checklistDayColors:{Monday:"#596e5e"},showCompleted:true,showConflicts:false});
  assert.equal(scheduleEntryPreferences(null,stored),stored);
  assert.equal(scheduleEntryPreferences("unknown",stored),stored);
- assert.equal(scheduleEntryPreferences("grid",stored).view,"Weekly");
- assert.equal(scheduleEntryPreferences("checklist",stored).view,"Weekly Planner");
- assert.equal(scheduleEntryPreferences("loops",stored).loopOrientation,"Student");
+ assert.equal(scheduleEntryPreferences("grid",stored).view,"Daily");
+ assert.equal(scheduleEntryPreferences("checklist",stored).view,"Term Agenda");
+ assert.equal(scheduleEntryPreferences("loops",stored).loopOrientation,"Loop");
+ assert.equal(scheduleEntryPreferences("time",stored).view,"Blocks");
  assert.equal(stored.view,"Term Agenda");
  assert.equal(stored.loopOrientation,"Loop");
  assert.equal(scheduleEntryPreferences("grid",stored).desk,false);
  assert.equal(scheduleEntryPreferences(null,normalizeSchedulePreferences({view:"Loop",loopOrientation:"Loop"})).loopOrientation,"Loop");
+});
+test("Schedule style entry is consumed without removing other URL parameters or the fragment",()=>{
+ assert.equal(consumeScheduleEntryStyle("https://example.com/scheduling?style=time&year=2027#day"),"/scheduling?year=2027#day");
+ assert.equal(consumeScheduleEntryStyle("https://example.com/scheduling?style=grid"),"/scheduling");
+ assert.equal(consumeScheduleEntryStyle("https://example.com/scheduling?style=unknown"),null);
+ assert.equal(consumeScheduleEntryStyle("https://example.com/scheduling"),null);
+ assert.equal(normalizeSchedulePreferences({view:"Blocks"}).lastTimeView,"Blocks");
+ const latest=normalizeSchedulePreferences({view:"Loop",lastTimeView:"Blocks",loopOrientation:"Loop"});
+ assert.equal(scheduleEntryPreferences(null,latest).view,"Loop");
+ assert.equal(scheduleEntryPreferences("time",latest).view,"Blocks");
 });
 test("Scheduling preferences isolate users and years, validate and tolerate storage failures",()=>{
  const records=new Map();
