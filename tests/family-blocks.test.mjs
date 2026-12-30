@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {intentKey,addWeekday,moveWeekday} from "../app/scheduling/organization.mjs";
-import {ensureDefaultFamilyBlocks,foundationalPeriodBlocks,linkFoundationalPeriods,applyFamilyBlockPlan,validateFamilyBlockPlan,familyBlockSection,resolveFamilyBlocks,resolveFamilyBlockDay,scopedFamilyBlockInput,replaceFamilyBlockSpacing,activeFamilyBlocks,blockForPlacement,assignFamilyBlock,removeFamilyBlock,moveFamilyBlockOccurrence} from "../app/scheduling/family-blocks.mjs";
+import {ensureDefaultFamilyBlocks,foundationalPeriodBlocks,linkFoundationalPeriods,applyFamilyBlockPlan,validateFamilyBlockPlan,familyBlockSection,resolveFamilyBlocks,resolveFamilyBlockDay,scopedFamilyBlockInput,replaceFamilyBlockSpacing,activeFamilyBlocks,blockForPlacement,assignFamilyBlock,removeFamilyBlock,moveFamilyBlockOccurrence,moveFamilyBlockDayOccurrence} from "../app/scheduling/family-blocks.mjs";
 import {emptyWorkingDraft,validWorkingDraft,draftFingerprint} from "../supabase/functions/demo-working-schedule/snapshot.mjs";
 const block=(id,options={})=>({id,title:id,color:"#596e5e",days:["Monday","Wednesday"],section:"Morning",...options});
 const row=(id,name,s,blockId,day="Monday")=>({id,key:intentKey(JSON.stringify([name,s]),"row"),day,section:"Morning",...(blockId?{blockId}:{})});
@@ -245,7 +245,7 @@ test("named blocks share the loop palette and style the entire panel without sub
 test("block cards use their block color for icon and hover accents, with dark readable ink",()=>{
  const page=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
  const css=readFileSync(new URL("../app/scheduling/scheduling.css",import.meta.url),"utf8");
- assert.match(page,/style=\{scope==="blocks"\?\{"--sc-subject":blockForPlacement\(practice.blocks,p\)\?\.color\?\?"#d2d6d2"\} as CSSProperties:tint\(p.key\)\}/);
+ assert.match(page,/style=\{blockScope\?\{"--sc-subject":blockForPlacement\(practice.blocks,p\)\?\.color\?\?"#d2d6d2"\} as CSSProperties:tint\(p.key\)\}/);
  assert.match(css,/\.sc-family-block \.sc-card-preferences \{--sc-teaching-color:color-mix\(in srgb,var\(--sc-block-color\) 30%,#262b26\)\}/);
 });
 
@@ -347,4 +347,15 @@ test("both views project extra blocks, their actual starts, and unassigned lesso
  assert.equal(updated.find(g=>g.id==="a-gap").minutes,10);
  assert.equal(updated.find(g=>g.id==="late-gap").minutes,10);
  assert.equal(updated.find(g=>g.id==="b-gap").minutes,15);
+});
+
+test("weekly block move relocates all combined peers across days and rejects invalid blocks atomically",()=>{
+ const rows=[row("a1","art","a","core"),row("b1","art","b","core"),row("w","math","a","other","Wednesday")];
+ const state={...emptyWorkingDraft().practice,weekday:rows,blocks:[block("core"),block("other",{days:["Wednesday"]})]};
+ const input=(source,s)=>({...makeInput(s.weekday,{a1:20,b1:20,w:25},[{keys:[rows[0].key,rows[1].key]}],s.dailySpacing),...source});
+ const result=moveFamilyBlockDayOccurrence(state,input,"a1","Wednesday","Morning","other","w");
+ assert.equal(result.error,null);
+ assert.deepEqual(result.state.weekday.filter(p=>p.id!=="w").map(p=>[p.id,p.day,p.blockId]),[["a1","Wednesday","other"],["b1","Wednesday","other"]]);
+ const rejected=moveFamilyBlockDayOccurrence(state,input,"a1","Wednesday","Morning","missing","w");
+ assert.ok(rejected.error);assert.equal(rejected.state,state);
 });
