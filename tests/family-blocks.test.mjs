@@ -226,7 +226,7 @@ test("Blocks use a shared atomic time editor and compact daily layout",()=>{
  assert.match(board,/role="dialog" aria-modal="true" aria-label="Edit time blocks"/);
  assert.match(board,/mode="compact"/);assert.doesNotMatch(board,/PeriodStartField/);
  assert.match(board,/disabled=\{!!validation\?\.error\}>Save blocks/);
- assert.match(board,/onClick=\{e=>open\(e,block,"time"\)\}/);
+ assert.match(board,/onClick=\{e=>open\(e,block\)\}/);
  assert.match(page,/ensureDefaultFamilyBlocks\(s,schoolDays,clockMorning,clockAfternoon\)/);
  assert.match(page,/applyFamilyBlockPlan\(practice,draft,clockAfternoon,alignmentInput\)/);
 });
@@ -247,4 +247,18 @@ test("block cards use their block color for icon and hover accents, with dark re
  const css=readFileSync(new URL("../app/scheduling/scheduling.css",import.meta.url),"utf8");
  assert.match(page,/style=\{scope==="blocks"\?\{"--sc-subject":blockForPlacement\(practice.blocks,p\)\?\.color\?\?"#d2d6d2"\} as CSSProperties:tint\(p.key\)\}/);
  assert.match(css,/\.sc-family-block \.sc-card-preferences \{--sc-teaching-color:color-mix\(in srgb,var\(--sc-block-color\) 30%,#262b26\)\}/);
+});
+
+test("block editor expands one row, keeps all times in view, and puts the day controls in the sticky frame",()=>{
+ const board=readFileSync(new URL("../app/scheduling/FamilyBlocksBoard.tsx",import.meta.url),"utf8");
+ const frame=readFileSync(new URL("../app/scheduling/TimetableBoard.tsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../app/scheduling/scheduling.css",import.meta.url),"utf8");
+ assert.match(board,/expanded=expandedId===block.id/);assert.match(board,/\{expanded&&<div id=\{"block-fields-"\+block.id\}/);
+ assert.match(board,/setDraft\(\[next,\.\.\.blocks\.map/);assert.match(board,/sc-block-plan-summary-time/);
+ assert.match(frame,/className="sc-timetable-sticky">\{topControls\}/);assert.match(board,/topControls=\{<div className="sc-block-day-bar">\{dayHeading\}/);
+ assert.match(css,/\.sc-page \.sc-picker\.sc-block-plan-editor \{width:min\(780px,100%\)/);
+ assert.match(board,/className="sc-block-heading-title">[\s\S]*?sc-family-block-title[\s\S]*?sc-block-duration[\s\S]*?sc-block-title-edit/);
+ assert.match(board,/className="sc-block-heading-target"[\s\S]*?clockLabel\(g.target\)/);
+ assert.doesNotMatch(board,/Estimated end<\/small>|\+" planned"/);
+ assert.doesNotMatch(board,/onClick=\{\(\)=>add\(section,students\[0\]\.id,bid,true\)\}/);
 });
