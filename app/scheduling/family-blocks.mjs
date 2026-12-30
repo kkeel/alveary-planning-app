@@ -1,6 +1,7 @@
 import {resolveDailyAlignment} from "./daily-alignment.mjs";
 import {clockMinute,elapsedClock} from "./timetable.mjs";
 import {allDays} from "./organization.mjs";
+import {moveDailyOccurrence} from "./daily-movement.mjs";
 
 // The ordered definitions belong to the whole family. A weekday placement
 // references exactly one definition; no separate lesson or loop is created.
@@ -300,4 +301,20 @@ export function scopedFamilyBlockInput(input,blocks,blockId){
 export function replaceFamilyBlockSpacing(all,prior,next){
  const ids=new Set(prior.map(g=>g.id));
  return [...(all??[]).filter(g=>!ids.has(g.id)),...next];
+}
+
+// The student-week surface may move an occurrence across weekdays or
+// periods. Relocate all its real partners first, then assign the destination
+// block atomically. A failed move never leaves a partly relocated lesson.
+export function moveFamilyBlockDayOccurrence(state,inputFor,placementId,day,section,blockId,beforeId){
+ const source=state.weekday.find(p=>p.id===placementId);
+ if(!source)return {state,error:"This lesson is no longer available."};
+ const input=inputFor(source,state);
+ if(source.day===day&&source.section===section)return moveFamilyBlockOccurrence(state,input,placementId,blockId,beforeId);
+ const node=resolveDailyAlignment(input).nodes.find(n=>n.placementIds.includes(placementId));
+ if(!node)return {state,error:"This lesson is no longer available."};
+ const moved=moveDailyOccurrence(state,{ids:node.placementIds,day,section,beforeId,studentIds:input.studentIds,batches:input.batches,duration:input.duration});
+ if(moved.reason)return {state,error:moved.reason};
+ const assigned=moveFamilyBlockOccurrence(moved.state,inputFor({day,section},moved.state),placementId,blockId,beforeId);
+ return assigned.error?{state,error:assigned.error}:assigned;
 }

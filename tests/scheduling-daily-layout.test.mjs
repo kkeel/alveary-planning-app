@@ -118,7 +118,7 @@ assert.match(pageSource,/if\(!conflictsVisible\)return null/);
 console.log("Teacher review uses full-family timing and optional conflict visibility");
 
 assert.match(pageSource,/useState\(initialPreferences.cardDetails\)/);
-assert.match(pageSource,/conflictsVisible&&\["daily","quick-day","quick","timetable"\]\.includes\(scope\)&&teacherOverlapsFor\(p.day,p.section\)/);
+assert.match(pageSource,/conflictsVisible&&\["daily","quick-day","quick","timetable","quick-timetable"\]\.includes\(scope\)&&teacherOverlapsFor\(p.day,p.section\)/);
 assert.match(pageSource,/o.first.placementIds.includes\(p.id\)\|\|o.second.placementIds.includes\(p.id\)/);
 assert.match(pageSource,/teacherOverlapsFor\(day,section\).filter/);
 assert.match(cssSource,/\.sc-teacher-overlap\[open\]\+\.sc-daily-period \.sc-tile.is-teacher-overlap/);

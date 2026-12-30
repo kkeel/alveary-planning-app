@@ -10,7 +10,7 @@ import {clockLabel,clockMinute} from "./timetable.mjs";
 type Student={id:string;displayName:string};
 type Period="Morning"|"Afternoon";
 const defaultColor="#596e5e";
-type Props={day:string;dayHeading:ReactNode;days:string[];students:Student[];allStudents:Student[];rows:WeekdayPlacement[];periods:{section:Period;groups:BlockGroup[];issue:boolean}[];
+type Props={day:string;dayHeading:ReactNode;embedded?:boolean;headingAction?:(student:Student)=>ReactNode;days:string[];students:Student[];allStudents:Student[];rows:WeekdayPlacement[];periods:{section:Period;groups:BlockGroup[];issue:boolean}[];
  duration:(key:string)=>number;timeLabel:(minutes:number)=>string;tint:(key:string)=>CSSProperties;
  card:(p:WeekdayPlacement,sid:string,names?:string[])=>ReactNode;
  drop:(section:Period,sid:string,blockId:string|null,beforeId?:string)=>ReactNode;
@@ -19,16 +19,17 @@ type Props={day:string;dayHeading:ReactNode;days:string[];students:Student[];all
 };
 export function useFamilyBlockEditor({day,days,blocks,palette,afternoonGoal,save}:Pick<Props,"day"|"days"|"blocks"|"palette"|"afternoonGoal"|"save">){
  const [draft,setDraft]=useState<FamilyBlock[]|null>(null);
+ const [editorDay,setEditorDay]=useState(day);
  const [saveError,setSaveError]=useState("");
  const [paletteId,setPaletteId]=useState<string|null>(null);
  const [expandedId,setExpandedId]=useState<string|null>(null);
  const opener=useRef<HTMLButtonElement|null>(null),addButton=useRef<HTMLButtonElement|null>(null),dialog=useRef<HTMLFormElement|null>(null);
- const newBlock=():FamilyBlock=>({id:crypto.randomUUID(),title:"",color:defaultColor,days:[day],section:"Morning"});
+ const newBlock=(targetDay=editorDay):FamilyBlock=>({id:crypto.randomUUID(),title:"",color:defaultColor,days:[targetDay],section:"Morning"});
  const focusField=(id:string,field:"name"|"time")=>requestAnimationFrame(()=>dialog.current?.querySelector<HTMLInputElement>('[data-block-id="'+id+'"][data-field="'+field+'"]')?.focus());
- function open(e:MouseEvent<HTMLButtonElement>,block?:FamilyBlock,field:"name"|"time"="name"){
-  opener.current=e.currentTarget;setSaveError("");setPaletteId(null);
+ function open(e:MouseEvent<HTMLButtonElement>,block?:FamilyBlock,field:"name"|"time"="name",targetDay=day){
+  opener.current=e.currentTarget;setEditorDay(targetDay);setSaveError("");setPaletteId(null);
   if(block){setDraft(blocks.map(b=>({...b,days:[...b.days]})));setExpandedId(block.id);focusField(block.id,field);}
-  else {const next=newBlock();setDraft([next,...blocks.map(b=>({...b,days:[...b.days]}))]);setExpandedId(next.id);focusField(next.id,"name");}
+  else {const next=newBlock(targetDay);setDraft([next,...blocks.map(b=>({...b,days:[...b.days]}))]);setExpandedId(next.id);focusField(next.id,"name");}
  }
  function close(){setDraft(null);setSaveError("");setPaletteId(null);setExpandedId(null);requestAnimationFrame(()=>{const target=opener.current?.isConnected?opener.current:addButton.current;target?.focus({preventScroll:true});});}
  function update(id:string,patch:Partial<FamilyBlock>){setDraft(current=>current?.map(b=>b.id===id?{...b,...patch}:b)??null);setSaveError("");}
@@ -70,7 +71,7 @@ export function useFamilyBlockEditor({day,days,blocks,palette,afternoonGoal,save
   })}
   </div>
   <button type="button" className="sc-block-plan-add" onClick={()=>{const b=newBlock();setDraft([b,...draft]);setExpandedId(b.id);setPaletteId(null);setSaveError("");focusField(b.id,"name");}}><Plus size={15}/> Add block</button>
-  <div className="sc-block-plan-preview"><strong>{day} lineup</strong><div>{draft.filter(b=>b.days.includes(day)&&clockMinute(b.startGoal)!==null).sort((a,b)=>clockMinute(a.startGoal)!-clockMinute(b.startGoal)!).map(b=><span key={b.id} style={{"--sc-block-color":b.color} as CSSProperties}>{clockLabel(clockMinute(b.startGoal)!)} · {b.title||"New block"}</span>)}</div></div>
+  <div className="sc-block-plan-preview"><strong>{editorDay} lineup</strong><div>{draft.filter(b=>b.days.includes(editorDay)&&clockMinute(b.startGoal)!==null).sort((a,b)=>clockMinute(a.startGoal)!-clockMinute(b.startGoal)!).map(b=><span key={b.id} style={{"--sc-block-color":b.color} as CSSProperties}>{clockLabel(clockMinute(b.startGoal)!)} · {b.title||"New block"}</span>)}</div></div>
   </div><div className="sc-block-plan-footer">
   {removed.length>0&&<small>Lessons in removed blocks will remain on your schedule, outside a block. Cancel to keep the blocks.</small>}
   {validation?.error&&<p role="status" className={validation.conflicts.length?"sc-block-plan-error":"sc-block-plan-help"}>{validation.conflicts.length?"Two blocks cannot start at the same time on the same weekday.":validation.error}</p>}
@@ -80,7 +81,7 @@ export function useFamilyBlockEditor({day,days,blocks,palette,afternoonGoal,save
  </form></div>,document.body);
  return {open,addButton,form};
 }
-export default function FamilyBlocksBoard({day,dayHeading,days,students,allStudents,rows,periods,duration,timeLabel,tint,card,drop,add,blocks,palette,afternoonGoal,save,notice,dismiss}:Props){
+export default function FamilyBlocksBoard({day,dayHeading,embedded=false,headingAction,days,students,allStudents,rows,periods,duration,timeLabel,tint,card,drop,add,blocks,palette,afternoonGoal,save,notice,dismiss}:Props){
  const {open,addButton,form}=useFamilyBlockEditor({day,days,blocks,palette,afternoonGoal,save});
  const names=(ids:string[])=>allStudents.filter(s=>ids.includes(s.id)).map(s=>s.displayName);
  function group(section:Period,g:BlockGroup){
@@ -104,14 +105,15 @@ export default function FamilyBlocksBoard({day,dayHeading,days,students,allStude
     dropSlot={(_,sid,before)=>drop(section,sid,bid,before)} gapDrop={()=>null} gapControl={g=><small className="sc-block-gap-label">{timeLabel(g.minutes)}</small>} spacingControls={()=>null}/>
   </section>;
  }
- return <div className="sc-family-blocks">
-  {notice&&<div role="status" className="sc-daily-layout-note">{notice} <button type="button" onClick={dismiss}>Dismiss</button></div>}
-  <TimetableDayFrame students={students} clockRail={false} topControls={<div className="sc-block-day-bar">{dayHeading}<button ref={addButton} type="button" className="sc-timetable-period-add" onClick={e=>open(e)}><Plus size={15}/> Add block</button></div>}>
-   {periods.map(({section,groups,issue})=><section key={section} className="sc-block-period" aria-label={section}>
+ const content=periods.map(({section,groups,issue})=><section key={section} className="sc-block-period" aria-label={section}>
     {issue&&<p role="status" className="sc-daily-layout-note">Some lessons are out of block order or combined across blocks. Move them into the same block or correct their order to restore the time calculation.</p>}
     {groups.map(g=>group(section,g))}
-   </section>)}
-  </TimetableDayFrame>
+   </section>);
+ return <div className="sc-family-blocks">
+  {notice&&<div role="status" className="sc-daily-layout-note">{notice} <button type="button" onClick={dismiss}>Dismiss</button></div>}
+  {embedded?content:<TimetableDayFrame students={students} clockRail={false} headingAction={headingAction} topControls={<div className="sc-block-day-bar">{dayHeading}<button ref={addButton} type="button" className="sc-timetable-period-add" onClick={e=>open(e)}><Plus size={15}/> Add block</button></div>}>
+   {content}
+  </TimetableDayFrame>}
   {form()}
  </div>;
 }

@@ -55,7 +55,7 @@ test("one day frame owns the student headings and horizontal scroll for both per
  const builder=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
  const board=readFileSync(new URL("../app/scheduling/TimetableBoard.tsx",import.meta.url),"utf8");
  const css=readFileSync(new URL("../app/scheduling/scheduling.css",import.meta.url),"utf8");
- assert.match(builder,/<TimetableDayFrame students=\{shownStudents\} topControls=\{<div className="sc-block-day-bar">\{dayHeading\}[\s\S]*periodFilter==="Both"\|\|periodFilter===section/);
+ assert.match(builder,/<TimetableDayFrame students=\{shownStudents\} headingAction=\{s=>weekQuickLookAction\(day,s,"Timetable"\)\} topControls=\{<div className="sc-block-day-bar">\{dayHeading\}[\s\S]*periodFilter==="Both"\|\|periodFilter===section/);
  assert.equal((board.match(/className="sc-timetable-headers"/g)||[]).length,1);
  assert.match(board,/headings\.current\.scrollLeft=e\.currentTarget\.scrollLeft/);
  assert.match(css,/\.sc-timetable-sticky \{position:sticky;top:calc\(var\(--sc-shell-top/);
@@ -65,7 +65,7 @@ test("one day frame owns the student headings and horizontal scroll for both per
  assert.match(builder,/onStartChange=\{editStart\}/);assert.match(builder,/saveFamilyBlocks\(\(practice.blocks\?\?\[\]\).map/);
  assert.doesNotMatch(board,/className="sc-timetable-add"|className="sc-timetable-period-add"|onAdd:\(\)=>void/);
  assert.doesNotMatch(builder,/needsBlockTiming|Additional blocks and start targets are not yet reflected/);
- assert.match(builder,/if\(!g\)return daySection\(day,section,sid,"timetable"\)/);
+ assert.match(builder,/if\(!g\)return daySection\(day,section,sid,scope\)/);
  const lane=builder.slice(builder.indexOf(" function daySection("),builder.indexOf(" function weekTotals("));
  assert.match(lane,/className="sc-add-inline"/);
  assert.doesNotMatch(lane,/scope!=="timetable"/);
@@ -147,4 +147,18 @@ test("the named timetable block edit pencil follows the clock range",()=>{
  const board=readFileSync(new URL("../app/scheduling/TimetableBoard.tsx",import.meta.url),"utf8");
  assert.match(board,/className="sc-timetable-period-label"><span>\{label\?\?/);
  assert.match(board,/clockLabel\(clock.end\)\}<\/span>\}\{onEditBlock&&<button[^>]+sc-timetable-block-edit[\s\S]*?<Pencil size=\{14\}/);
+});
+
+test("weekly quick looks reuse day layouts and distinguish card menus from the covered day",()=>{
+ const page=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
+ const board=readFileSync(new URL("../app/scheduling/TimetableBoard.tsx",import.meta.url),"utf8");
+ const blocks=readFileSync(new URL("../app/scheduling/FamilyBlocksBoard.tsx",import.meta.url),"utf8");
+ assert.match(page,/mode:"week",surface/);
+ assert.match(page,/weekQuickLookAction\(day,s,"Blocks"\)/);
+ assert.match(page,/weekQuickLookAction\(day,s,"Timetable"\)/);
+ assert.match(page,/renderBlocksDay\(day,weeklyStudent,true\):timetableDaySections\(day,weeklyStudent,"quick-timetable"\)/);
+ assert.match(page,/weekdayCard\(p,sid,quick\?"quick-blocks":"blocks",names\)/);
+ assert.match(page,/\{quickLookPanel\(\)\}\{timetableEditor\(\)\}/);
+ assert.match(board,/n.shared\?\(allStudents\?\?students\).filter/);
+ assert.match(blocks,/embedded\?content:<TimetableDayFrame/);
 });

@@ -1861,3 +1861,22 @@
 .sc-block-editor-actions button {border:1px solid var(--line);padding:5px 9px;border-radius:4px;background:var(--surface);color:var(--ink)}
 .sc-block-editor-actions button[type=submit] {color:var(--surface);background:var(--sage)}
 .sc-block-editor-actions button:disabled {opacity:.5}
+
+/* Student-week Quick Look: keep the existing toolbar and let weekdays scroll
+   horizontally, with each day retaining its own real block/clock layout. */
+.sc-timetable-headers h3 {display:flex;align-items:center;justify-content:center;gap:4px}
+.sc-timetable-headers .sc-look-button>svg.lucide-search {width:13px;height:13px}
+.sc-quick-look.sc-week-quick-look {width:min(1480px,100%)}
+.sc-week-quick-grid {--sc-week-day-min:235px;display:grid;gap:8px;align-items:start}
+.sc-week-quick-grid.is-timetable {--sc-week-day-min:270px}
+.sc-week-quick-day {min-width:0;container-type:inline-size;--sc-column-min:200px}
+.sc-week-quick-day-heading {font-family:var(--font-plantin),Georgia,serif;font-size:18px;font-weight:400;text-align:center;margin:3px 0 9px;padding:5px 0;border-bottom:1px solid var(--line)}
+.sc-week-quick-day .sc-timetable-period-heading {width:100%;max-width:100%;gap:4px;padding:6px 7px;font-size:12px}
+.sc-week-quick-day .sc-timetable-clock {gap:3px}
+.sc-week-quick-day .sc-timetable-body {grid-template-columns:55px minmax(0,1fr)}
+.sc-week-quick-day .sc-timetable-end-controls,.sc-week-quick-day .sc-timetable-fallback {margin-inline-start:55px}
+.sc-week-quick-day .sc-timetable-rail,.sc-week-quick-day .sc-timetable-rail-start {font-size:9px}
+.sc-week-quick-day .sc-timetable-rail span,.sc-week-quick-day .sc-timetable-rail-start {right:4px}
+.sc-week-quick-day .sc-block-heading-title {gap:5px;flex-wrap:wrap}
+.sc-week-quick-day .sc-family-block .sc-block-title-edit {padding:7px 8px}
+.sc-week-quick-day .sc-family-block>.sc-board-scroll {padding-inline:4px}

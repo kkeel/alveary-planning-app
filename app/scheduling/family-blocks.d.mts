@@ -21,3 +21,4 @@ export function moveFamilyBlockOccurrence(state:ScheduleState,input:Input,placem
 export function resolveFamilyBlockDay(morningInput:Input,afternoonInput:Input,blocks:FamilyBlock[]|undefined,morningGoal:string,afternoonGoal:string):{Morning:ReturnType<typeof resolveFamilyBlocks>;Afternoon:ReturnType<typeof resolveFamilyBlocks>};
 export function scopedFamilyBlockInput(input:Input,blocks:FamilyBlock[]|undefined,blockId:string|null):Input & {spacing:DailySpacing[]};
 export function replaceFamilyBlockSpacing(all:DailySpacing[]|undefined,prior:DailySpacing[],next:DailySpacing[]):DailySpacing[];
+export function moveFamilyBlockDayOccurrence(state:ScheduleState,inputFor:(source:{day:string;section:string},state:ScheduleState)=>Input,placementId:string,day:string,section:string,blockId:string|null,beforeId?:string):{state:ScheduleState;error:string|null};
