@@ -263,3 +263,11 @@ test("block editor expands one row, keeps all times in view, and puts the day co
  assert.doesNotMatch(board,/Estimated end<\/small>|\+" planned"/);
  assert.doesNotMatch(board,/onClick=\{\(\)=>add\(section,students\[0\]\.id,bid,true\)\}/);
 });
+
+test("empty unassigned blocks stay out of the resting board but retain a drag destination",()=>{
+ const page=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
+ const source=page.slice(page.indexOf(" function blocksView("),page.indexOf(" function timetableView("));
+ assert.match(source,/const populated=projected\.groups\.filter\(g=>g\.block\|\|dragging\|\|g\.placementIds\.some\(pid=>visiblePlacementIds\.has\(pid\)\)\|\|g\.alignment\?\.lanes\.some\(l=>visibleStudents\.has\(l\.studentId\)&&l\.intentionalGaps\.length>0\)\)/);
+ assert.match(source,/!dragging\|\|populated\.some\(g=>!g\.block\)\?populated:\[\.\.\.populated,\{block:null/);
+ assert.match(source,/\.filter\(period=>period\.groups\.length\|\|period\.issue\)/);
+});
