@@ -58,9 +58,13 @@ test("sample timetable and independent teaching blocks retain exactly the author
  assert.deepEqual(all(original),rows.map(r=>r.id).sort());
  assert.deepEqual(all(suggested),all(original));
  assert.deepEqual(original[0].cells[0].lessons.map(l=>l.row.id),["m1","m2","m3","m4"]);
- assert.deepEqual(suggested.map(s=>s.id),["together","guided","independent","other","afternoon"]);
+ assert.deepEqual(suggested.map(s=>s.id),["together","guided","independent","afternoon"]);
  assert.equal(sampleBlockId(rows[4],"suggested"),"afternoon");
- assert.equal(sampleBlockId(rows[3],"suggested"),"other");
+ assert.equal(sampleBlockId(rows[3],"suggested"),"independent");
+ assert.deepEqual(suggested[2].cells[0].lessons.map(r=>r.id),["m1","m4"]);
+ assert.equal(suggested[2].cells[0].minutes,40);
+ assert.equal(rows[3].guidance,null);
+ assert.deepEqual(original[0].cells.map(c=>c.minutes),[80,100]);
  assert.equal(suggested[0].cells[0].lessons[0].id,"m2");
  assert.equal(suggested[1].cells[0].minutes,25);
  assert.equal(suggested[1].cells[1].minutes,100);
@@ -94,6 +98,7 @@ test("sample time views have independent arrangements, a visible duration and we
  assert.match(page,/projectSampleBlocks\(sample.rows,days\)/);
  assert.match(page,/WeeklyTimeRail window=\{\{start:section.start,height:section.height\}\}/);
  assert.match(page,/sc-sample-section-duration"> · \{time\(section.height\)\}/);
+ assert.match(page,/sc-week-timetable-duration[^\n]+time\(cell.minutes\)/);
  assert.match(css,/\.sc-sample-time-board \.sc-week-section-heading \{width:100cqw;max-width:100%;left:0\}/);
  assert.match(page,/view==="Timetable"&&<div className="sc-sample-time-options"/);
  assert.doesNotMatch(page,/aria-label="Sample arrangement"|setArrangement|draggable=|onDrop=|setWeekdayChecks/);
