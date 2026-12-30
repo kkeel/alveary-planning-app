@@ -97,10 +97,13 @@ test("sample time views have independent arrangements, a visible duration and we
  assert.match(page,/projectSampleTimetable\(sample.rows,days,morning,afternoon\)/);
  assert.match(page,/projectSampleBlocks\(sample.rows,days\)/);
  assert.match(page,/WeeklyTimeRail window=\{\{start:section.start,height:section.height\}\}/);
- assert.match(page,/sc-sample-section-duration"> · \{time\(section.height\)\}/);
- assert.match(page,/TimetableHeadingTotals morning=\{shown.includes\("Morning"\)\?time\(total\(lane\(sample,day,"Morning"\)\)\):undefined\} afternoon=\{shown.includes\("Afternoon"\)/);
- assert.doesNotMatch(page,/sc-week-timetable-duration/);
- assert.match(css,/\.sc-sample-time-board \.sc-week-section-heading \{width:100cqw;max-width:100%;left:0\}/);
+ assert.match(page,/sc-sample-week-grade">Grade \{sample.grade\}<\/h3>\{days.map/);
+ assert.match(page,/function SampleSectionHeading[\s\S]*?sc-sample-section-total[^\n]+time\(cell.minutes\)/);
+ assert.match(page,/<SampleSectionHeading title=\{section.title\} cells=\{section.cells\}\/>/);
+ assert.match(page,/<SampleSectionHeading title=\{section.title\} cells=\{section.cells\} block\/>/);
+ assert.doesNotMatch(page,/TimetableHeadingTotals|sc-week-block-duration|sc-sample-section-duration/);
+ assert.match(css,/grid-template-columns:var\(--sc-sample-rail\) repeat\(5,minmax\(var\(--sc-week-day-min\),1fr\)\)/);
+ assert.match(css,/\.sc-sample-time-board \.sc-sample-section-total \{[^}]*justify-content:flex-end/);
  assert.match(page,/view==="Timetable"&&<div className="sc-sample-time-options"/);
  assert.doesNotMatch(page,/aria-label="Sample arrangement"|setArrangement|draggable=|onDrop=|setWeekdayChecks/);
  assert.match(page,/if\(option.value==="Timetable"\|\|option.value==="Blocks"\)setLastTime/);
