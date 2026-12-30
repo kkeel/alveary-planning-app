@@ -1385,11 +1385,16 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   const morning=resolveFamilyBlocks(alignmentInput({day,section:"Morning"},practice),practice.blocks,baseMorning===null?null:Math.min(baseMorning,...firstMorning));
   const afternoonStart=clockMinute(clockAfternoon);
   const afternoon=resolveFamilyBlocks(alignmentInput({day,section:"Afternoon"},practice),practice.blocks,morning.end===null||afternoonStart===null?null:Math.max(morning.end,afternoonStart));
+  const visibleStudents=new Set(shownStudents.map(s=>s.id));
+  const visiblePlacementIds=new Set(state.weekday.filter(p=>visibleStudents.has(studentForKey(p.key)??"")).map(p=>p.id));
   const periods=(["Morning","Afternoon"] as const).filter(section=>periodFilter==="Both"||periodFilter===section).map(section=>{
    const projected=section==="Morning"?morning:afternoon;
-   const groups=!dragging||projected.groups.some(g=>!g.block)?projected.groups:[...projected.groups,{block:null,placementIds:[],alignment:resolveDailyAlignment({...alignmentInput({day,section},practice),rows:[],spacing:[]}),elapsed:0,target:null,start:null,end:null,lateBy:null,gapBefore:null}];
+   // Empty unassigned groups are an editing affordance only while dragging.
+   // Retain actual unassigned work and intentional openings in visible lanes.
+   const populated=projected.groups.filter(g=>g.block||dragging||g.placementIds.some(pid=>visiblePlacementIds.has(pid))||g.alignment?.lanes.some(l=>visibleStudents.has(l.studentId)&&l.intentionalGaps.length>0));
+   const groups=!dragging||populated.some(g=>!g.block)?populated:[...populated,{block:null,placementIds:[],alignment:resolveDailyAlignment({...alignmentInput({day,section},practice),rows:[],spacing:[]}),elapsed:0,target:null,start:null,end:null,lateBy:null,gapBefore:null}];
    return {section,groups,issue:projected.issues.length>0};
-  });
+  }).filter(period=>period.groups.length||period.issue);
   return <section className="sc-student-week sc-blocks">
    {editing==="timetable-day"&&menu(<div className="sc-inline-menu sc-timetable-day-menu" aria-label="Choose schedule day">{weekdays.map(d=><button key={d} type="button" aria-pressed={d===day} onClick={()=>{setTimetableDay(d);setEditing(null);setDailyMoveNotice("");requestAnimationFrame(()=>timetableMenuAnchor.current?.focus({preventScroll:true}));}}>{d}</button>)}</div>)}
    <FamilyBlocksBoard day={day} dayHeading={<h3 tabIndex={-1} id={"sc-day-"+day}><button type="button" className="sc-timetable-day-trigger" aria-label={"Schedule day: "+day} aria-expanded={editing==="timetable-day"} onClick={e=>showMenu(e,"timetable-day")}>{day}<ChevronDown size={17} aria-hidden="true"/></button></h3>} days={[...new Set([...schoolDays,...(practice.blocks??[]).flatMap(b=>b.days)])].sort((a,b)=>allDays.indexOf(a)-allDays.indexOf(b))} students={shownStudents} allStudents={orderedStudents} rows={state.weekday} periods={periods} duration={duration} timeLabel={timeLabel} tint={tint}
