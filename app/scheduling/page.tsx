@@ -1655,7 +1655,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
    setEditing(null);
   }}>
    <strong className="sc-popup-title">{section?"Edit section":"New section"}</strong>
-   <label>Title<input autoFocus value={draft.title} onChange={e=>patch({title:e.target.value})} placeholder="e.g. Family goals"/></label>
+   <label>Title<input autoFocus value={draft.title} onChange={e=>patch({title:e.target.value})} placeholder="e.g. Weekly goals"/></label>
    {(!section||section.kind!=="notes")&&<label>Type<select value={draft.kind} onChange={e=>patch({kind:e.target.value as PlanningKind})}>{!section&&<option value="notes">Free writing</option>}<option value="checklist">Checklist</option><option value="bullets">Bulleted list</option></select></label>}
    {draft.view==="Agenda"?<>
     <label>Location<select value={agendaStudent?.id??""} onChange={e=>patch({parentId:e.target.value?(agendaDay?agendaDayParent(e.target.value,agendaDay):e.target.value):null})}>{!agendaStudent&&<option value="">Choose student</option>}{shownStudents.map(s=><option key={s.id} value={s.id}>{s.displayName}</option>)}</select></label>
@@ -1759,7 +1759,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
  }
  return <div ref={pageRef} className={"sc-page"+" sc-compact"+(dragging?" sc-dragging":"")}>
   <h1>Schedule Builder</h1>
-  <p className="lead">Choose a scheduling style and view that work for your family.</p>
+  <p className="lead">Choose a scheduling style and view that work for you.</p>
   <p className="sc-preview sc-add-hint">Drag activities from the Scheduling Desk, use Quick Add in the desk, or select + on the board.</p><p className="sc-preview sc-save-hint">{workingStore?"Your schedule saves automatically. Checkmarks are for practice until you create a tracker.":"Student assignments, arrangements and priorities save to My Plan. Practice schedules and time edits reset when you leave or refresh."}</p>
   <div ref={toolbarRef} className="sc-toolbar">
    <div className="sc-schedule-style-controls">

@@ -479,7 +479,11 @@ const checklistSection=pageSource.slice(pageSource.indexOf(" function agendaPeri
 assert.equal((checklistSection.match(/className="sc-more sc-activity-add-control"/g)??[]).length,2);
 assert.doesNotMatch(checklistSection,/rows.length>0&&<button|className="sc-add-inline"/);
 assert.match(cssSource,/\.sc-page button\.sc-activity-add-control \{[^}]*border:1px solid/);
-assert.match(pageSource,/Choose a scheduling style and view that work for your family/);
+assert.match(pageSource,/Choose a scheduling style and view that work for you/);
+const schedulingDashboardSource=readFileSync(new URL("../app/scheduling/dashboard/page.tsx",import.meta.url),"utf8");
+assert.match(schedulingDashboardSource,/Create a schedule that works for you and your students/);
+assert.doesNotMatch(schedulingDashboardSource,/your family/);
+assert.match(presentationSource,/Flexible shared time blocks/);
 assert.match(pageSource,/Drag activities from the Scheduling Desk, use Quick Add in the desk, or select \+ on the board/);
 
 // A collapsed row uses one content measurement and one set of metadata slots; expansion remeasures independently.
