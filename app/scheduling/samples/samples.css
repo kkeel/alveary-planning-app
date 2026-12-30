@@ -19,3 +19,17 @@
 .sc-sample-page .sc-sample-note {font-weight:400;white-space:pre-wrap;overflow-wrap:anywhere;margin:2px 0}
 @container sc-agenda-sheet (min-width:620px) {.sc-sample-page .sc-agenda-layout .sc-loop-minutes {font-size:13px}}
 @container sc-agenda-sheet (min-width:790px) {.sc-sample-page .sc-agenda-layout .sc-loop-minutes {font-size:15px}}
+
+.sc-sample-time-options {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin:10px 0;font-size:12px;color:var(--muted)}
+.sc-sample-time-options label,.sc-sample-starts,.sc-sample-starts>span {display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.sc-sample-time-options select {font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:5px 7px}
+.sc-sample-time-options .sc-timetable-start {color:var(--sage)}
+.sc-sample-arrangement-note {font-size:12px;color:var(--muted);margin:0 0 8px}
+.sc-sample-time-board .sc-week-quick-grid {--sc-week-day-min:220px}
+.sc-sample-time-board .sc-week-section-grid {align-items:stretch}
+.sc-sample-time-board .sc-sample-time-track {box-sizing:border-box;border-right:0;border-block:0}
+.sc-sample-time-board .sc-week-section-cell:last-child .sc-sample-time-track {border-right:1px solid var(--line)}
+.sc-sample-time-board .sc-sample-time-track .sc-timetable-cell>.sc-tile {height:100%;box-sizing:border-box}
+.sc-sample-time-board .sc-family-block.is-named .sc-family-block-heading {padding:8px 11px}
+.sc-sample-block-cards {display:flex;flex-direction:column;gap:6px;padding:6px 7px 9px}
+.sc-sample-block-cards .sc-tile {flex:none}
