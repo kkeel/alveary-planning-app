@@ -31,6 +31,30 @@ export function ensureDefaultFamilyBlocks(state,days,morningGoal,afternoonGoal){
  return changed?{...next,blocks}:next;
 }
 
+// A simple Morning/Afternoon pair is the two timetable periods, even when
+// earlier versions saved Afternoon in the wrong section or left lesson IDs unset.
+// Do not guess membership in a customized multi-block layout.
+export function foundationalPeriodBlocks(blocks){
+ if(blocks?.length!==2)return null;
+ const morning=blocks.find(b=>b.id==="default-morning"||b.title.trim().toLowerCase()==="morning");
+ const afternoon=blocks.find(b=>b.id==="default-afternoon"||b.title.trim().toLowerCase()==="afternoon");
+ return morning&&afternoon&&morning!==afternoon?{morning,afternoon}:null;
+}
+export function linkFoundationalPeriods(state,morningGoal,afternoonGoal){
+ const pair=foundationalPeriodBlocks(state.blocks);
+ const morning=clockMinute(morningGoal),afternoon=clockMinute(afternoonGoal);
+ if(!pair||morning===null||afternoon===null||morning>=afternoon)return state;
+ const blocks=[{...pair.morning,section:"Morning",startGoal:morningGoal},{...pair.afternoon,section:"Afternoon",startGoal:afternoonGoal}];
+ let rowsChanged=false;
+ const weekday=state.weekday.map(p=>{
+  const block=blocks.find(b=>b.section===p.section&&b.days.includes(p.day));
+  if(!block||p.blockId===block.id)return p;
+  rowsChanged=true;return {...p,blockId:block.id};
+ });
+ const blocksChanged=blocks.some((b,i)=>state.blocks[i].id!==b.id||state.blocks[i].section!==b.section||state.blocks[i].startGoal!==b.startGoal);
+ return blocksChanged||rowsChanged?{...state,blocks:blocksChanged?blocks:state.blocks,weekday:rowsChanged?weekday:state.weekday}:state;
+}
+
 // Morning covers all starts before the timetable's afternoon target; a
 // block exactly at that target belongs to Afternoon. The targets are soft
 // anchors: overlapping estimated durations are not duplicate-start errors.
