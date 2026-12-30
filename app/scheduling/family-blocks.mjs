@@ -31,27 +31,40 @@ export function ensureDefaultFamilyBlocks(state,days,morningGoal,afternoonGoal){
  return changed?{...next,blocks}:next;
 }
 
-// A simple Morning/Afternoon pair is the two timetable periods, even when
-// earlier versions saved Afternoon in the wrong section or left lesson IDs unset.
-// Do not guess membership in a customized multi-block layout.
+// Stable default IDs identify the shared timetable periods even when the
+// family adds other blocks. Only infer identities from names for a simple
+// two-block legacy layout; never guess among custom blocks.
 export function foundationalPeriodBlocks(blocks){
+ const morning=blocks?.find(b=>b.id==="default-morning");
+ const afternoon=blocks?.find(b=>b.id==="default-afternoon");
+ if(morning&&afternoon)return {morning,afternoon};
  if(blocks?.length!==2)return null;
- const morning=blocks.find(b=>b.id==="default-morning"||b.title.trim().toLowerCase()==="morning");
- const afternoon=blocks.find(b=>b.id==="default-afternoon"||b.title.trim().toLowerCase()==="afternoon");
- return morning&&afternoon&&morning!==afternoon?{morning,afternoon}:null;
+ const am=morning??blocks.find(b=>b.title.trim().toLowerCase()==="morning");
+ const pm=afternoon??blocks.find(b=>b.title.trim().toLowerCase()==="afternoon");
+ return am&&pm&&am!==pm?{morning:am,afternoon:pm}:null;
 }
 export function linkFoundationalPeriods(state,morningGoal,afternoonGoal){
  const pair=foundationalPeriodBlocks(state.blocks);
  const morning=clockMinute(morningGoal),afternoon=clockMinute(afternoonGoal);
  if(!pair||morning===null||afternoon===null||morning>=afternoon)return state;
- const blocks=[{...pair.morning,section:"Morning",startGoal:morningGoal},{...pair.afternoon,section:"Afternoon",startGoal:afternoonGoal}];
+ const blocks=state.blocks.map(b=>b.id===pair.morning.id?{...b,section:"Morning",startGoal:morningGoal}:b.id===pair.afternoon.id?{...b,section:"Afternoon",startGoal:afternoonGoal}:b);
+ // Earlier snapshots had no memberships at all, even with a Friday-only
+ // custom block. Recover those rows by their existing timetable period.
+ // In a genuinely customized period, keep deliberate unassigned work and
+ // valid custom memberships instead of silently moving them.
+ const legacy=state.weekday.every(p=>!p.blockId);
+ const byId=new Map(blocks.map(b=>[b.id,b]));
  let rowsChanged=false;
  const weekday=state.weekday.map(p=>{
-  const block=blocks.find(b=>b.section===p.section&&b.days.includes(p.day));
-  if(!block||p.blockId===block.id)return p;
-  rowsChanged=true;return {...p,blockId:block.id};
+  const target=p.section==="Morning"?pair.morning:pair.afternoon;
+  if(!target.days.includes(p.day))return p;
+  const current=byId.get(p.blockId);
+  if(current&&current.section===p.section&&current.days.includes(p.day))return p;
+  const active=activeFamilyBlocks(blocks,p.day,p.section);
+  if(!legacy&&active.length!==1)return p;
+  rowsChanged=true;return {...p,blockId:target.id};
  });
- const blocksChanged=blocks.some((b,i)=>state.blocks[i].id!==b.id||state.blocks[i].section!==b.section||state.blocks[i].startGoal!==b.startGoal);
+ const blocksChanged=blocks.some((b,i)=>state.blocks[i].section!==b.section||state.blocks[i].startGoal!==b.startGoal);
  return blocksChanged||rowsChanged?{...state,blocks:blocksChanged?blocks:state.blocks,weekday:rowsChanged?weekday:state.weekday}:state;
 }
 
