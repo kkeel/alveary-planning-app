@@ -205,3 +205,51 @@
 @media print {
  .sc-print-root.is-timetable-print .sc-time-paper-true-scale,.sc-time-paper-true-scale .sc-time-paper-fixed-grid {break-inside:avoid}
 }
+
+
+/* Weekly Rhythm uses the same editorial language without a clock rail. */
+.sc-time-paper-rhythm .sc-time-paper-periods.has-notes-space {grid-template-columns:minmax(0,1fr) calc(100% / 3)}
+.sc-time-paper-rhythm .sc-time-paper-rhythm-grid {align-items:start}
+.sc-time-paper-rhythm .sc-time-paper-rhythm-column {min-width:0;padding:0 1px}
+.sc-time-paper-rhythm .sc-time-paper-section-heading {row-gap:1px}
+.sc-time-paper-rhythm .sc-time-paper-lesson {padding:calc(2px * var(--paper-density,1)) 3px}
+.sc-time-paper-rhythm .sc-time-paper-period {padding-bottom:0}
+.sc-time-paper-skipped:not(:empty) {font:italic 7pt/1.15 var(--paper-body);color:var(--paper-muted);padding-top:4px}
+@media print {
+ .sc-time-paper-rhythm .sc-time-paper-lesson {break-inside:avoid}
+}
+/* Print settings stay separate from the physical sheets and their measurement. */
+@media screen {
+ .sc-time-paper-preview {width:min(1440px,100%);display:grid;grid-template-columns:272px minmax(0,1fr);overflow:hidden}
+ .sc-time-paper-preview .sc-print-sheets {min-width:0;overflow:auto;max-height:calc(100dvh - 36px);box-sizing:border-box;padding:20px}
+ .sc-time-editor {display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:0;position:static;max-height:calc(100dvh - 36px);border:0;border-right:1px solid #d2d6d2;box-sizing:border-box;min-width:0}
+ .sc-time-editor-heading {display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:18px 16px 14px;border-bottom:1px solid #e0e3dc}
+ .sc-time-editor-heading h2 {font-size:23px;line-height:1.1}
+ .sc-time-editor-heading p {margin:5px 0 0;color:#687167;font-size:12px}
+ .sc-time-editor-heading button {font-size:20px;line-height:1;padding:3px 7px;border:0;background:transparent}
+ .sc-time-editor-settings {overflow:auto;min-height:0;flex:1;padding:0 16px}
+ .sc-time-editor fieldset {border:0;border-bottom:1px solid #e0e3dc;padding:10px 0 14px;margin:15px 0 0;min-width:0;display:flex;flex-direction:column;gap:9px}
+ .sc-time-editor fieldset:last-child {border:0;margin-bottom:8px}
+ .sc-time-editor legend {font-weight:600;color:#39493b;font-size:13px;padding:0}
+ .sc-time-editor label {display:flex;align-items:flex-start;gap:7px;font-size:13px;line-height:1.3;cursor:pointer}
+ .sc-time-editor input {margin:2px 0 0;accent-color:#596e5e;flex:none}
+ .sc-time-editor .sc-time-editor-select {display:grid;grid-template-columns:1fr;gap:4px;font-size:12px;color:#626a61}
+ .sc-time-editor select {width:100%;padding:7px 8px}
+ .sc-time-editor-scale {display:grid;gap:8px;margin-top:4px}
+ .sc-time-editor-scale>span {font-size:12px;color:#626a61}
+ .sc-time-editor-scale small {display:block;font-size:11px;color:#626a61;margin-top:2px}
+ .sc-time-editor-detail {margin:-3px 0 2px 21px;color:#626a61;font-size:12px}
+ .sc-time-editor-detail summary {cursor:pointer;padding:3px 0}
+ .sc-time-editor-detail label {margin:7px 0;font-size:12px;color:#39493b}
+ .sc-time-editor-bottom {border-top:1px solid #d2d6d2;padding:14px 16px 16px;background:#fbfbf9}
+ .sc-time-editor-estimate {font-size:12px;color:#596459;margin:0 0 9px}
+ .sc-time-editor-bottom .sc-print-action {display:flex;align-items:center;justify-content:center;gap:7px;background:#596e5e;border-color:#596e5e;color:white;width:100%;font-weight:600;padding:10px}
+ .sc-time-editor-bottom .sc-print-action:hover {background:#405845;color:white}
+ .sc-time-editor-bottom .sc-print-action:disabled {opacity:.5;cursor:not-allowed}
+ @media (max-width:760px) {
+  .sc-time-paper-preview {display:block;overflow:auto}
+  .sc-time-editor {max-height:none;border-right:0;border-bottom:1px solid #d2d6d2}
+  .sc-time-editor-settings {display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;overflow:visible}
+  .sc-time-paper-preview .sc-print-sheets {max-height:none}
+ }
+}

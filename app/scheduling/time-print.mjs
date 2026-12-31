@@ -57,3 +57,19 @@ export function trueScaleWindows(timeline,capacity,minimumMinutes){
  }
  return windows;
 }
+
+// Omit only whole empty windows. Every printed grid retains its original
+// start/end and fixed scale, including any gaps inside occupied windows.
+export function omitEmptyScaleWindows(windows){
+ const result=[];
+ let skipped;
+ for(const window of windows){
+  if(!window.cells.some(cell=>cell.lessons.length)){
+   skipped={start:skipped?.start??window.start,end:window.end};
+   continue;
+  }
+  result.push(skipped?{...window,skippedBefore:skipped}:window);
+  skipped=undefined;
+ }
+ return result;
+}
