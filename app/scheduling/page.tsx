@@ -26,7 +26,7 @@ import {deskBatches,placementPattern,combinedOccurrenceIds,type Batch} from "./d
 import {orderStudents,moveStudent} from "./student-order.mjs";
 import DailyBoard, {type SchedulePeriodFilter} from "./DailyBoard";
 import TimetableBoard,{TimetableDayFrame,PeriodStartField,WeeklyTimeRail,type WeeklyClockWindow} from "./TimetableBoard";
-import {DailyTotal,useDailyTotalPreference} from "./DailyTotal";
+import {DailyTotal,useDailyTotalPreference,useSectionTimeDisplayPreference} from "./DailyTotal";
 import {SectionTitle} from "./SectionTitle";
 import FamilyBlocksBoard,{useFamilyBlockEditor} from "./FamilyBlocksBoard";
 import {activeFamilyBlocks,blockForPlacement,ensureDefaultFamilyBlocks,foundationalPeriodBlocks,linkFoundationalPeriods,applyFamilyBlockPlan,validateFamilyBlockPlan,moveFamilyBlockOccurrence,moveFamilyBlockDayOccurrence,resolveFamilyBlockDay,scopedFamilyBlockInput,replaceFamilyBlockSpacing,type BlockGroup,type FamilyBlock} from "./family-blocks.mjs";
@@ -200,7 +200,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
  const [timeEditor,setTimeEditor]=useState<{placementId:string;value:string;error:string}|null>(null);
  const [periodFilter,setPeriodFilter]=useState<SchedulePeriodFilter>(initialPreferences.periodFilter);
  const totalPreference=useDailyTotalPreference(preferenceKey?preferenceKey+":daily-totals":null);
- const sectionPreference=useDailyTotalPreference(preferenceKey?preferenceKey+":section-totals":null);
+ const sectionPreference=useSectionTimeDisplayPreference(preferenceKey?preferenceKey+":section-totals":null);
  const showMorning=periodFilter!=="Afternoon",showAfternoon=periodFilter!=="Morning";
  const [enabledDays,setEnabledDays]=useState<string[]>(draft.enabledDays);
  const [hiddenDays,setHiddenDays]=useState<string[]>(draft.hiddenDays);
@@ -1059,11 +1059,12 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
      const editStart=(value:string)=>{if(block){const error=saveFamilyBlocks((practice.blocks??[]).map(b=>b.id===block.id?{...b,startGoal:value}:b));if(error)setDailyMoveNotice(error);}else (section==="Morning"?changeTimetableMorning:changeTimetableAfternoon)(value);};
      const editDay=weekdays[cells.findIndex(g=>g!==null)]??weekdays[0];
      const sectionId=block?"block:"+block.id:"period:"+section;
-     const showSectionTotals=!sectionPreference.excluded.includes(sectionId);
+     const showSectionTotals=sectionPreference.display(sectionId)==="totals";
+     const showSectionStart=sectionPreference.display(sectionId)==="start"&&(block||!blocks.length)&&target!==null;
      const sectionTitle=<SectionTitle title={title} sectionId={sectionId} preference={sectionPreference} onEdit={block?anchor=>timetableBlockEditor.open(anchor,block,"name",editDay):undefined} startControl={timed&&(block||!blocks.length)?<PeriodStartField section={title} goal={goal} actual={target} onChange={editStart}/>:undefined}/>;
      return <section key={section+":"+(block?.id??"unassigned")} className={timed?"sc-week-timetable-section":"sc-family-block sc-week-block-section"+(block?" is-named":" is-unassigned")} style={timed?undefined:{"--sc-block-color":block?.color??"#d2d6d2"} as CSSProperties} aria-label={title}>
-      {timed?<div className="sc-timetable-period-heading sc-week-section-heading sc-timetable-aligned-heading" style={{gridTemplateColumns}}><div className="sc-timetable-period-label">{sectionTitle}</div>{weekdays.map((day,i)=>{const rows=dayRows(state,day,section,students[0]?.id).filter(p=>cells[i]===undefined||cells[i]?.placementIds.includes(p.id));const minutes=lessonMinutes(rows);return <span className="sc-week-lesson-totals" key={day} title={showSectionTotals?day+" "+title+" lesson total":undefined}>{showSectionTotals?(cells[i]===null?"—":minutes===null?"—":timeLabel(minutes)):null}</span>;})}</div>:
-       <div className="sc-timetable-period-heading sc-family-block-heading sc-week-section-heading sc-section-option-heading"><h3 className="sc-family-block-title">{sectionTitle}</h3>{block&&<button type="button" className="sc-timetable-start sc-block-heading-target" aria-label={"Edit "+title+" block"} title={"Edit "+title+" block"} onClick={e=>timetableBlockEditor.open(e,block,"name",editDay)}>{target===null?"No target":clockLabel(target)}<Pencil size={14}/></button>}</div>}
+      {timed?<div className="sc-timetable-period-heading sc-week-section-heading sc-timetable-aligned-heading" style={{gridTemplateColumns}}><div className="sc-timetable-period-label">{sectionTitle}</div>{showSectionStart?<span className="sc-section-target-time" style={{gridColumn:"2 / -1"}}>{clockLabel(target!)}</span>:weekdays.map((day,i)=>{const rows=dayRows(state,day,section,students[0]?.id).filter(p=>cells[i]===undefined||cells[i]?.placementIds.includes(p.id));const minutes=lessonMinutes(rows);return <span className="sc-week-lesson-totals" key={day} title={showSectionTotals?day+" "+title+" lesson total":undefined}>{showSectionTotals?(cells[i]===null?"—":minutes===null?"—":timeLabel(minutes)):null}</span>;})}</div>:
+       <div className="sc-timetable-period-heading sc-family-block-heading sc-week-section-heading sc-section-option-heading"><h3 className="sc-family-block-title">{sectionTitle}</h3>{showSectionStart&&<span className="sc-section-target-time">{clockLabel(target!)}</span>}</div>}
       <div className="sc-week-section-grid" style={{gridTemplateColumns}}>
        {timed&&(window?<WeeklyTimeRail window={window}/>:<div/>)}
        {weekdays.map((day,i)=><div key={day} className={"sc-week-section-cell"+(cells[i]===null?" is-absent":"")} aria-label={day+" "+title}>
@@ -1522,7 +1523,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
    const groups=!dragging||populated.some(g=>!g.block)||foundationalPeriodBlocks(practice.blocks)&&activeFamilyBlocks(practice.blocks,day,section).length===1&&populated.some(g=>g.block)?populated:[...populated,{block:null,placementIds:[],alignment:resolveDailyAlignment({...alignmentInput({day,section},practice),rows:[],spacing:[]}),elapsed:0,target:null,start:null,end:null,lateBy:null,gapBefore:null}];
    return {section,groups,issue:projected.issues.length>0};
   }).filter(period=>period.groups.length||period.issue);
-  return <>{quick&&!periods.length&&students[0]&&<button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day,section:showMorning?"Morning":"Afternoon",studentId:students[0].id,blockId:null});}}>+ Add activity</button>}<FamilyBlocksBoard day={day} dayHeading={dayHeading} embedded={quick} contentOnly={!!weekly} headingAction={quick?undefined:s=>weekQuickLookAction(day,s,"Blocks")} headingTotals={s=>timetableHeadingTotals(day,s.id)} sectionPreference={sectionPreference} days={[...new Set([...schoolDays,...(practice.blocks??[]).flatMap(b=>b.days)])].sort((a,b)=>allDays.indexOf(a)-allDays.indexOf(b))} students={students} allStudents={orderedStudents} rows={state.weekday} periods={periods} duration={duration} timeLabel={timeLabel} tint={tint}
+  return <>{quick&&!periods.length&&students[0]&&<button type="button" className="sc-add-inline sc-block-add-activity" aria-label="Add activity" title="Add activity" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day,section:showMorning?"Morning":"Afternoon",studentId:students[0].id,blockId:null});}}><Plus size={14} aria-hidden="true"/></button>}<FamilyBlocksBoard day={day} dayHeading={dayHeading} embedded={quick} contentOnly={!!weekly} headingAction={quick?undefined:s=>weekQuickLookAction(day,s,"Blocks")} headingTotals={s=>timetableHeadingTotals(day,s.id)} sectionPreference={sectionPreference} days={[...new Set([...schoolDays,...(practice.blocks??[]).flatMap(b=>b.days)])].sort((a,b)=>allDays.indexOf(a)-allDays.indexOf(b))} students={students} allStudents={orderedStudents} rows={state.weekday} periods={periods} duration={duration} timeLabel={timeLabel} tint={tint}
     card={(p,sid,names)=>weekdayCard(p,sid,quick?"quick-blocks":"blocks",names)}
     drop={(section,sid,bid,before)=>slot((quick?"quick-blocks:":"blocks:")+day+":"+section+":"+(bid??"unassigned")+":"+sid+":"+(before??"end"),canBlock(day,section,sid,quick),e=>dropBlock(e,day,section,sid,bid,before,quick))}
     add={(section,sid,bid,chooseStudent)=>{setPickerSearch("");setPickerNotice("");setPicker({day,section,studentId:sid,blockId:bid,chooseStudent});}}
