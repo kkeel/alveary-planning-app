@@ -103,7 +103,7 @@ test("sample time views have independent arrangements, a visible duration and we
  assert.match(page,/<DailyTotal label=\{day\} minutes=/);
  assert.match(css,/\.sc-sample-time-title \{padding-inline-start:108px\}/);
  assert.match(page,/function SampleSectionHeading[\s\S]*?sc-sample-section-total[^\n]+time\(cell.minutes\)/);
- assert.match(page,/<SampleSectionHeading title=\{section.title\} cells=\{section.cells\} sectionId=\{section.id\} sectionPreference=\{sectionPreference\}\/>/);
+ assert.match(page,/<SampleSectionHeading title=\{section.title\} cells=\{section.cells\} sectionId=\{section.id\} sectionPreference=\{sectionPreference\} options=\{options\} notice=\{clockNotice\}\/>/);
  assert.match(page,/!sectionPreference.excluded.includes\(sectionId\)&&cells.map/);
  assert.match(page,/!sectionPreference.excluded.includes\(section.id\)&&<div className="sc-week-block-duration"/);
  assert.doesNotMatch(page,/<SectionTitle[^>]*onEdit=/);
@@ -117,4 +117,13 @@ test("sample time views have independent arrangements, a visible duration and we
  assert.match(page,/sc-sample-heading-controls">\{view==="Timetable"&&<div className="sc-sample-starts"/);
  assert.doesNotMatch(page,/aria-label="Sample arrangement"|setArrangement|draggable=|onDrop=|setWeekdayChecks/);
  assert.match(page,/if\(option.value==="Timetable"\|\|option.value==="Blocks"\)setLastTime/);
+});
+
+test("sample section editor only exposes display and allowed example start controls",()=>{
+ const page=readFileSync(new URL("../app/scheduling/samples/page.tsx",import.meta.url),"utf8");
+ const title=readFileSync(new URL("../app/scheduling/SectionTitle.tsx",import.meta.url),"utf8");
+ assert.match(page,/options=\{allSections\}/);
+ assert.match(page,/startControl:<PeriodStartField/);
+ assert.match(title,/<SectionsDialog displayOnly/);
+ assert.doesNotMatch(page,/<SectionTitle[^>]*onEdit=/);
 });
