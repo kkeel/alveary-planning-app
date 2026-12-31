@@ -10,3 +10,6 @@ export function consumeScheduleEntryStyle(href:string):string|null;
 export function schedulingPreferenceKey(userId:string|null,year?:string):string|null;
 export function readSchedulePreferences(storage:Pick<Storage,"getItem">,key:string|null):ScheduleViewPreferences;
 export function writeSchedulePreferences(storage:Pick<Storage,"setItem">,key:string|null,preferences:ScheduleViewPreferences):boolean;
+export type SectionTimeDisplay="totals"|"start"|"none"|"both";
+export function sectionTimeDisplay(hidden:readonly string[],starts:readonly string[],id:string,allowBoth?:boolean):SectionTimeDisplay;
+export function sectionTimeDisplayFlags(mode:SectionTimeDisplay):{hideTotals:boolean;showStart:boolean};
