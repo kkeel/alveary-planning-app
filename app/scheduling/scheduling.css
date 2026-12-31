@@ -1976,3 +1976,15 @@
 .sc-page .sc-display-section-summary {grid-template-columns:minmax(0,1fr) 16px}
 .sc-page .sc-display-section-summary>svg {grid-row:1;grid-column:2}
 .sc-display-sections-editor .sc-block-plan-details {align-items:center}
+
+/* Time display is a presentation preference, not a change to placement or target time. */
+.sc-block-plan-main {grid-template-columns:minmax(120px,1fr) minmax(125px,180px) minmax(125px,155px) 34px}
+.sc-page .sc-section-time-display select {width:100%;min-width:0;height:32px;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:4px 7px;font-weight:400}
+.sc-block-student-totals {display:grid;gap:6px;padding:0 5px}
+.sc-block-student-totals .sc-week-block-duration {padding:6px 7px 0}
+.sc-section-target-time {font-family:"DM Sans",Arial,sans-serif;font-size:11px;font-weight:400;font-variant-numeric:tabular-nums;color:var(--muted);margin-inline-start:auto;align-self:center;padding-inline:9px;white-space:nowrap;text-align:right}
+.sc-family-block-heading .sc-section-target-time {padding-inline:0}
+.sc-family-block .sc-daily-add-actions:has(.sc-block-add-activity) {justify-content:flex-start}
+.sc-page .sc-block-add-activity,.sc-page .sc-daily-add-actions .sc-block-add-activity {display:inline-flex;align-items:center;justify-content:center;width:27px;height:26px;padding:0;margin:0;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--muted)}
+.sc-page .sc-block-add-activity:hover {background:var(--surface);color:var(--ink)}
+@media(max-width:550px){.sc-block-plan-main {grid-template-columns:minmax(0,1fr) minmax(100px,130px) 30px}.sc-block-plan-main .sc-section-time-display {grid-row:2;grid-column:1/-1}}
