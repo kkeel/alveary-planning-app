@@ -44,7 +44,7 @@ test("sample toolbar shares neutral control styling and preserves grade and read
  assert.match(css,/inset-inline-end:9px[^}]+pointer-events:none/);
  assert.match(shared,/\.sc-toolbar-neutral,\s*\.sc-page \.sc-toolbar \.sc-toolbar-right > button \{/);
  assert.equal((page.match(/<SampleHeading grade=\{sample.grade\}/g)||[]).length,4);
- assert.match(page,/sc-sample-week-grade">Grade \{sample.grade\}/);
+ assert.match(page,/function SampleHeading[\s\S]*?<h3>Grade \{grade\}/);
  assert.match(page,/sc-sample-page-heading"><h1>Sample Schedules<\/h1><div className="sc-sample-heading-controls">/);
  assert.match(page,/sc-sample-readonly">Read-only sample/);
  assert.doesNotMatch(page,/sc-sample-meta|2027–28 ·/);
@@ -99,7 +99,9 @@ test("sample time views have independent arrangements, a visible duration and we
  assert.match(page,/projectSampleTimetable\(sample.rows,days,morning,afternoon\)/);
  assert.match(page,/projectSampleBlocks\(sample.rows,days\)/);
  assert.match(page,/WeeklyTimeRail window=\{\{start:section.start,height:section.height\}\}/);
- assert.match(page,/\{timed&&<h3 className="sc-sample-week-grade">Grade \{sample.grade\}<\/h3>\}\{days.map/);
+ assert.match(page,/className=\{timed\?"sc-sample-time-title":undefined\}><SampleHeading grade=\{sample.grade\}/);
+ assert.match(page,/<DailyTotal label=\{day\} minutes=/);
+ assert.match(css,/\.sc-sample-time-title \{padding-inline-start:108px\}/);
  assert.match(page,/function SampleSectionHeading[\s\S]*?sc-sample-section-total[^\n]+time\(cell.minutes\)/);
  assert.match(page,/<SampleSectionHeading title=\{section.title\} cells=\{section.cells\}\/>/);
  assert.match(page,/sc-week-block-duration[^\n]+time\(cell.minutes\)/);
