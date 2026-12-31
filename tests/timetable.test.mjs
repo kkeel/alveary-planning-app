@@ -138,7 +138,7 @@ test("Timetable and Blocks use the same day projection and shared editing dialog
  assert.match(page,/projected=blocksAvailable\?blockDay\(day\):null/);
  assert.match(page,/groups.length\?groups.map\(render\)/);
  assert.match(page,/timetableBlockEditor.open\(anchor,g.block!/);
- assert.match(blocks,/useFamilyBlockEditor\(\{day,days,blocks,palette,afternoonGoal,save\}\)/);
+ assert.match(blocks,/useFamilyBlockEditor\(\{day,days,blocks,palette,afternoonGoal,save,sectionPreference\}\)/);
  assert.match(page,/dropAtClock\(e,day,section,sid,minute,bid\)/);
  assert.match(page,/openPicker\(section,sid,minute,bid\)/);
 });
@@ -152,8 +152,8 @@ test("timetable section editing lives in the title menu and totals share its hea
  assert.doesNotMatch(board,/sc-timetable-block-edit|clockLabel\(clock.end\)/);
  assert.match(page,/timed\?<div className="sc-timetable-period-heading sc-week-section-heading sc-timetable-aligned-heading"/);
  assert.match(page,/startControl=\{timed&&/);
- assert.match(control,/Start time target/);
- assert.match(control,/Edit section title/);
+ assert.match(control,/Target start/);
+ assert.match(control,/if\(onEdit&&trigger.current\)\{onEdit\(trigger.current\);return;\}/);
 });
 
 test("weekly quick looks reuse day layouts and distinguish card menus from the covered day",()=>{
@@ -215,7 +215,7 @@ test("section visibility is independent of daily workload selection and uses sta
  assert.match(board,/sc-day-section-totals[^\n]+!sectionPreference.excluded.includes\(sectionId\)/);
  assert.match(blocks,/!sectionPreference.excluded.includes\(block\?"block:"\+block.id:"period:"\+section\)/);
  assert.match(control,/Show section totals/);
- assert.match(control,/onEdit&&<button/);
+ assert.match(control,/<SectionsDialog displayOnly/);
  assert.doesNotMatch(css,/sc-daily-total-trigger\.is-filtered\s*\{/);
  assert.match(css,/\.sc-week-block-duration,\.sc-week-lesson-totals,\.sc-block-duration,\.sc-day-section-totals \{[^}]*font-family:"DM Sans"[^}]*font-size:11px;font-weight:400/);
  assert.match(css,/\.sc-page button\.sc-daily-total-trigger,\.sc-quick-look button\.sc-daily-total-trigger \{[^}]*font-family:"DM Sans"[^}]*font-weight:400/);

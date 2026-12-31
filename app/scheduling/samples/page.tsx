@@ -14,7 +14,7 @@ import {PeriodStartField,WeeklyTimeRail} from "../TimetableBoard";
 import {CLOCK_SCALE,clockLabel,clockMinute,clockValue} from "../timetable.mjs";
 import {projectSampleTimetable,projectSampleBlocks,sampleBlockDefinitions,sampleBlockId,sampleDefaultMorningStart,sampleTimetableFits,SAMPLE_MORNING_START,SAMPLE_AFTERNOON_START,type SampleTimeSection} from "../sample-time.mjs";
 import {DailyTotal,useDailyTotalPreference,type DailyTotalPreference} from "../DailyTotal";
-import {SectionTitle} from "../SectionTitle";
+import {SectionTitle,type DisplaySection} from "../SectionTitle";
 import SampleTimePrintPreview from "./SampleTimePrintPreview";
 import "../scheduling.css";
 import "./samples.css";
@@ -56,17 +56,19 @@ function SampleWeekFrame({sample,view,shown,preference,children}:{sample:Sample;
   </div></div>
  </section>;
 }
-function SampleSectionHeading({title,cells,sectionId,sectionPreference}:{title:string;cells:readonly {day:Day;minutes:number}[];sectionId:string;sectionPreference:DailyTotalPreference}){
+function SampleSectionHeading({title,cells,sectionId,sectionPreference,options,notice}:{title:string;cells:readonly {day:Day;minutes:number}[];sectionId:string;sectionPreference:DailyTotalPreference;options:readonly DisplaySection[];notice:string}){
  return <div className="sc-timetable-period-heading sc-week-section-heading sc-sample-week-grid">
-  <span className="sc-sample-section-title sc-timetable-period-label"><SectionTitle title={title} sectionId={sectionId} preference={sectionPreference}/></span>
+  <span className="sc-sample-section-title sc-timetable-period-label"><SectionTitle title={title} sectionId={sectionId} preference={sectionPreference} options={options} notice={notice}/></span>
   {!sectionPreference.excluded.includes(sectionId)&&cells.map(cell=><span key={cell.day} className="sc-sample-section-total" title={cell.day+" "+title+" total"}><span className="sr-only">{cell.day} {title}: </span>{time(cell.minutes)}</span>)}
  </div>;
 }
-function SampleTimetableBoard({sample,shown,morning,afternoon,preference,sectionPreference}:{sample:Sample;shown:readonly Period[];morning:number;afternoon:number;preference:DailyTotalPreference;sectionPreference:DailyTotalPreference}){
- const sections=projectSampleTimetable(sample.rows,days,morning,afternoon).filter(s=>shown.includes(s.period));
+function SampleTimetableBoard({sample,shown,morning,afternoon,preference,sectionPreference,onClockChange,clockNotice}:{sample:Sample;shown:readonly Period[];morning:number;afternoon:number;preference:DailyTotalPreference;sectionPreference:DailyTotalPreference;onClockChange:(period:Period,value:string)=>void;clockNotice:string}){
+ const allSections=projectSampleTimetable(sample.rows,days,morning,afternoon);
+ const sections=allSections.filter(s=>shown.includes(s.period));
+ const options=allSections.map(s=>({...s,startControl:<PeriodStartField section={s.title} goal={clockValue(s.start)} actual={s.start} onChange={value=>onClockChange(s.period,value)}/>}));
  return <SampleWeekFrame sample={sample} view="Timetable" shown={shown} preference={preference}>
   {sections.map(section=><section key={section.id} aria-label={section.title} className="sc-week-timetable-section">
-   <SampleSectionHeading title={section.title} cells={section.cells} sectionId={section.id} sectionPreference={sectionPreference}/>
+   <SampleSectionHeading title={section.title} cells={section.cells} sectionId={section.id} sectionPreference={sectionPreference} options={options} notice={clockNotice}/>
    <div className="sc-week-section-grid sc-sample-week-grid">
     <WeeklyTimeRail window={{start:section.start,height:section.height}}/>
     {section.cells.map(cell=><div key={cell.day} className="sc-week-section-cell" aria-label={cell.day+" "+section.title}><SampleTimeTrack section={section} cell={cell}/></div>)}
@@ -75,10 +77,11 @@ function SampleTimetableBoard({sample,shown,morning,afternoon,preference,section
  </SampleWeekFrame>;
 }
 function SampleBlocksBoard({sample,shown,preference,sectionPreference}:{sample:Sample;shown:readonly Period[];preference:DailyTotalPreference;sectionPreference:DailyTotalPreference}){
- const sections=projectSampleBlocks(sample.rows,days).filter(s=>shown.includes(s.period));
+ const allSections=projectSampleBlocks(sample.rows,days);
+ const sections=allSections.filter(s=>shown.includes(s.period));
  return <SampleWeekFrame sample={sample} view="Blocks" shown={shown} preference={preference}>
   {sections.map(section=><section key={section.id} aria-label={section.title} className="sc-family-block is-named sc-week-block-section sc-sample-time-block" style={{"--sc-block-color":section.color} as CSSProperties}>
-   <div className="sc-timetable-period-heading sc-week-section-heading sc-family-block-heading"><span className="sc-family-block-title"><SectionTitle title={section.title} sectionId={section.id} preference={sectionPreference}/></span></div>
+   <div className="sc-timetable-period-heading sc-week-section-heading sc-family-block-heading"><span className="sc-family-block-title"><SectionTitle title={section.title} sectionId={section.id} preference={sectionPreference} options={allSections}/></span></div>
    <div className="sc-week-section-grid sc-sample-week-grid">
     {section.cells.map(cell=><div key={cell.day} className="sc-week-section-cell" aria-label={cell.day+" "+section.title}>{!sectionPreference.excluded.includes(section.id)&&<div className="sc-week-block-duration" title={cell.day+" "+section.title+" total"}>{time(cell.minutes)}</div>}<div className="sc-sample-block-cards">{cell.lessons.map(row=><Tile row={row} key={row.id}/>)}</div></div>)}
    </div>
@@ -124,5 +127,5 @@ function SampleViewer(){
  {sample.notes&&<p className="sc-sample-note">{sample.notes}</p>}
 
  {view==="Blocks"&&!hasSharedMetadata&&<p role="status">Refresh sample data to see suggested teaching blocks.</p>}
- <div className="sc-layout sc-no-desk"><div className="sc-workspace">{view==="Weekly"?<Grid sample={sample} shown={shown}/>:view==="Weekly Planner"?<Checklist sample={sample} shown={shown}/>:view==="Term Agenda"?<Term sample={sample} shown={shown}/>:view==="Timetable"?validTime?<SampleTimetableBoard sample={sample} shown={shown} morning={morning} afternoon={afternoon} preference={totalPreference} sectionPreference={sectionPreference}/>:<p role="status">Choose suitable example start times to fit this grade’s lessons within the day.</p>:view==="Blocks"&&hasSharedMetadata?<SampleBlocksBoard sample={sample} shown={shown} preference={totalPreference} sectionPreference={sectionPreference}/>:null}</div></div>{showPrint&&(view==="Timetable"||view==="Blocks")&&<SampleTimePrintPreview sample={sample} shown={shown} view={view} morning={morning} afternoon={afternoon} preference={totalPreference} sectionPreference={sectionPreference} onClose={()=>setShowPrint(false)}/>}</div>;
+ <div className="sc-layout sc-no-desk"><div className="sc-workspace">{view==="Weekly"?<Grid sample={sample} shown={shown}/>:view==="Weekly Planner"?<Checklist sample={sample} shown={shown}/>:view==="Term Agenda"?<Term sample={sample} shown={shown}/>:view==="Timetable"?validTime?<SampleTimetableBoard sample={sample} shown={shown} morning={morning} afternoon={afternoon} preference={totalPreference} sectionPreference={sectionPreference} onClockChange={changeClock} clockNotice={clockNotice}/>:<p role="status">Choose suitable example start times to fit this grade’s lessons within the day.</p>:view==="Blocks"&&hasSharedMetadata?<SampleBlocksBoard sample={sample} shown={shown} preference={totalPreference} sectionPreference={sectionPreference}/>:null}</div></div>{showPrint&&(view==="Timetable"||view==="Blocks")&&<SampleTimePrintPreview sample={sample} shown={shown} view={view} morning={morning} afternoon={afternoon} preference={totalPreference} sectionPreference={sectionPreference} onClose={()=>setShowPrint(false)}/>}</div>;
 }
