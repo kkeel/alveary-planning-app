@@ -273,3 +273,25 @@
 @media print {
  .sc-rhythm-summary .sc-rhythm-slot,.sc-rhythm-summary .sc-rhythm-bottom-notes {break-inside:avoid}
 }
+
+
+/* Finish only exposed lesson ends. These thin rules are overlays, so they do
+   not change the paper's track widths or the existing colored start borders. */
+.sc-time-paper-timed .sc-clock-end-rule {justify-self:end;align-self:stretch;z-index:2;width:0;min-height:0;margin-inline-end:1px;border-inline-end:.4pt solid var(--paper-rule);pointer-events:none}
+.sc-time-paper-timed .sc-clock-end-rule.is-lesson-end {margin-bottom:calc(1px * var(--paper-density,1))}
+.sc-time-paper-fixed-grid .sc-clock-end-rule.is-lesson-end {margin-bottom:0}
+.sc-rhythm-slot.has-exposed-end {position:relative}
+.sc-rhythm-slot.has-exposed-end::after {content:"";position:absolute;inset-block:0;inset-inline-end:1px;border-inline-end:.4pt solid var(--paper-rule);pointer-events:none}
+.sc-time-paper-root.is-ink-saver .sc-clock-end-rule,.sc-time-paper-root.is-ink-saver .sc-rhythm-slot.has-exposed-end::after {border-color:#b7bbb5}
+
+/* Favor real word and slash boundaries before emergency long-word wrapping. */
+.sc-time-paper-timed .sc-time-paper-lesson-title {overflow-wrap:break-word;word-break:normal}
+
+/* The planner's second sheet opens the side notes into one continuous
+   full-width writing area beneath the final lesson row. The total body
+   height stays the same as the measured side-only notes layout. */
+.sc-rhythm-page-body.has-joined-notes {grid-template-rows:auto minmax(0,1fr)}
+.sc-rhythm-page-body.has-joined-notes>.sc-rhythm-section-list {grid-column:1;grid-row:1;align-self:start}
+.sc-rhythm-summary .has-joined-notes>.sc-rhythm-side-notes {grid-column:2;grid-row:1;border-bottom:0}
+.sc-rhythm-summary .has-joined-notes>.sc-rhythm-joined-notes {grid-column:1/-1;grid-row:2;margin:0;border-top:0}
+.sc-rhythm-summary .sc-rhythm-joined-notes::before {content:"";position:absolute;inset-block-start:0;inset-inline-start:0;width:calc(66.666667% + 4px);border-top:.45pt solid var(--paper-rule)}
