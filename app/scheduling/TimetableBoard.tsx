@@ -1,4 +1,6 @@
 import {useRef,useState,type CSSProperties,type ReactNode,type DragEvent,type MouseEvent} from "react";
+import {SectionTitle} from "./SectionTitle";
+import type {DailyTotalPreference} from "./DailyTotal";
 import {Clock,Plus,Pencil,Sun,Sunset} from "lucide-react";
 import type {DailyAlignment} from "./daily-alignment.mjs";
 import type {WeekdayPlacement} from "./organization.mjs";
@@ -18,7 +20,7 @@ export function TimetableHeadingTotals({morning,afternoon}:{morning?:string;afte
   {afternoon!==undefined&&<span title={"Afternoon: "+afternoon}><Sunset size={12} aria-hidden="true"/><span className="sr-only">Afternoon: </span>{afternoon}</span>}
  </span>;
 }
-type Props={weeklyLane?:boolean;weeklyWindow?:WeeklyClockWindow;label?:string;allStudents?:Student[];onEditBlock?:(e:MouseEvent<HTMLButtonElement>)=>void;readOnlyStart?:boolean;compactTrack?:boolean;clockDropInfo:(sid:string)=>number|null;onClockDrop:(e:DragEvent,sid:string,minute:number)=>void;startGoal:string;onStartChange:(value:string)=>void;onAddAt:(sid:string,minute:number)=>void;dragging:boolean;day:string;students:Student[];rows:WeekdayPlacement[];section:"Morning"|"Afternoon";alignment:DailyAlignment;clock:ClockPeriod|null;review:ReactNode;fallback:(sid:string)=>ReactNode;card:(p:WeekdayPlacement,sid:string,names?:string[])=>ReactNode;drop:(sid:string,before?:string,gap?:boolean)=>ReactNode;gap:(source:OpenSpaceSource)=>ReactNode;spacing:(sid:string,lane:DailyAlignment["lanes"][number])=>ReactNode;tint:(key:string)=>CSSProperties;};
+type Props={sectionPreference?:DailyTotalPreference;sectionId?:string;sectionTotals?:string[];onEditTitle?:(anchor:HTMLButtonElement)=>void;weeklyLane?:boolean;weeklyWindow?:WeeklyClockWindow;label?:string;allStudents?:Student[];onEditBlock?:(e:MouseEvent<HTMLButtonElement>)=>void;readOnlyStart?:boolean;compactTrack?:boolean;clockDropInfo:(sid:string)=>number|null;onClockDrop:(e:DragEvent,sid:string,minute:number)=>void;startGoal:string;onStartChange:(value:string)=>void;onAddAt:(sid:string,minute:number)=>void;dragging:boolean;day:string;students:Student[];rows:WeekdayPlacement[];section:"Morning"|"Afternoon";alignment:DailyAlignment;clock:ClockPeriod|null;review:ReactNode;fallback:(sid:string)=>ReactNode;card:(p:WeekdayPlacement,sid:string,names?:string[])=>ReactNode;drop:(sid:string,before?:string,gap?:boolean)=>ReactNode;gap:(source:OpenSpaceSource)=>ReactNode;spacing:(sid:string,lane:DailyAlignment["lanes"][number])=>ReactNode;tint:(key:string)=>CSSProperties;};
 const boardWidth=(count:number,clockRail:boolean)=>"calc("+(clockRail?64:Math.max(0,count-1)*6)+"px + "+Math.max(1,count)+" * var(--sc-column-min,235px))";
 // Keep the column headings outside the horizontal overflow container so they
 // can stick under the scheduling toolbar even while the document scrolls.
@@ -49,7 +51,7 @@ export function PeriodStartField({section,goal,actual,onChange,rail=false,option
    onBlur={e=>finish(e.currentTarget.value,true)}
    onKeyDown={e=>{if(e.key==="Enter"||e.key==="Escape"){e.preventDefault();e.stopPropagation();finish(e.currentTarget.value,e.key==="Enter",true);}}}/>;
 }
-export default function TimetableBoard({weeklyLane=false,weeklyWindow,label,allStudents,onEditBlock,readOnlyStart=false,compactTrack=false,day,students,rows,section,alignment,clock,review,fallback,card,drop,gap,spacing,tint,startGoal,onStartChange,onAddAt,dragging,clockDropInfo,onClockDrop}:Props){
+export default function TimetableBoard({weeklyLane=false,weeklyWindow,label,allStudents,onEditBlock,sectionPreference,sectionId,sectionTotals,onEditTitle,readOnlyStart=false,compactTrack=false,day,students,rows,section,alignment,clock,review,fallback,card,drop,gap,spacing,tint,startGoal,onStartChange,onAddAt,dragging,clockDropInfo,onClockDrop}:Props){
  const [preview,setPreview]=useState<{column:number;minute:number;length:number}|null>(null);
  const ids=students.map(s=>s.id),lanes=ids.map(id=>alignment.lanes.find(l=>l.studentId===id));
  const columns="repeat("+Math.max(1,ids.length)+",minmax(0,1fr))";
@@ -71,7 +73,8 @@ export default function TimetableBoard({weeklyLane=false,weeklyWindow,label,allS
  const ticks=clock?Array.from({length:Math.floor((origin+height)/10)-Math.ceil(origin/10)+1},(_,i)=>Math.ceil(origin/10)*10+i*10):[];
  const position=(start:number,end:number,first:number,last:number):CSSProperties=>({gridColumn:(first+1)+" / "+(last+1),gridRow:1,alignSelf:"start",marginTop:(start+offset)*CLOCK_SCALE,height:(end-start)*CLOCK_SCALE});
  return <section className={"sc-timetable-period"+(weeklyLane?" sc-timetable-week-lane":"")} aria-label={day+" "+(label??section)}>
- {!weeklyLane&&<><div className="sc-timetable-period-heading"><div className="sc-timetable-period-label"><span>{label??(section==="Morning"?"Morning":"Afternoon Work")}</span></div><div className="sc-timetable-clock">{readOnlyStart?<span>{clock?clockLabel(clock.start):"Time unresolved"}</span>:<PeriodStartField section={section} goal={startGoal} actual={clock?.start??clockMinute(startGoal)??0} onChange={onStartChange}/>}{clock&&clock.elapsed>0&&<span>– {clockLabel(clock.end)}</span>}{onEditBlock&&<button type="button" className="sc-timetable-start sc-timetable-block-edit" title={"Edit "+label+" block"} aria-label={"Edit "+label+" block"} onClick={onEditBlock}><Pencil size={14} aria-hidden="true"/></button>}</div></div>
+ {!weeklyLane&&<><div className="sc-timetable-period-heading"><div className="sc-timetable-period-label">{sectionPreference&&sectionId?<SectionTitle title={label??(section==="Morning"?"Morning":"Afternoon Work")} sectionId={sectionId} preference={sectionPreference} onEdit={onEditTitle}/>:<span>{label??(section==="Morning"?"Morning":"Afternoon Work")}</span>}</div><div className="sc-timetable-clock">{readOnlyStart?<span>{clock?clockLabel(clock.start):"Time unresolved"}</span>:<PeriodStartField section={section} goal={startGoal} actual={clock?.start??clockMinute(startGoal)??0} onChange={onStartChange}/>}{clock&&clock.elapsed>0&&<span>– {clockLabel(clock.end)}</span>}{onEditBlock&&<button type="button" className="sc-timetable-start sc-timetable-block-edit" title={"Edit "+label+" block"} aria-label={"Edit "+label+" block"} onClick={onEditBlock}><Pencil size={14} aria-hidden="true"/></button>}</div></div>
+ {sectionTotals&&sectionPreference&&sectionId&&!sectionPreference.excluded.includes(sectionId)&&<div className="sc-day-section-totals" style={style}>{students.map((s,i)=><span key={s.id} title={s.displayName+" section total"}>{sectionTotals[i]}</span>)}</div>}
  {review}</>}
 
  {!clock?<><p className="sc-daily-layout-note">Clock times are unavailable until lesson order, durations and the day’s time range are resolved.</p><div className="sc-timetable-fallback" style={style}>{students.map(s=><div key={s.id}>{fallback(s.id)}</div>)}</div></>:<div className="sc-timetable-body">
