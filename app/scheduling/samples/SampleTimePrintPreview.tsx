@@ -66,11 +66,11 @@ export default function SampleTimePrintPreview(props:Props){
  const [fit,setFit]=useState<{land:number;portrait:number;split:number;landOK:boolean;portraitOK:boolean;splitOK:boolean}|null>(null);
  const timed=view==="Timetable";
  const split=timed&&layout==="landscape"&&fit!==null&&!fit.landOK;
- const density=timed?(spread?fit?.portrait:split?fit?.split:fit?.land)??1:1;
  const closeRef=useRef<HTMLButtonElement>(null);
  const measureRef=useRef<HTMLDivElement>(null);
  const sheetsRef=useRef<HTMLDivElement>(null);
  const spread=layout==="spread"||(layout==="auto"&&(timed?fit!==null&&!fit.landOK:needsSpread===true));
+ const density=timed?(spread?fit?.portrait:split?fit?.split:fit?.land)??1:1;
  useEffect(()=>{closeRef.current?.focus({preventScroll:true});},[]);
  useEffect(()=>{const handler=(e:KeyboardEvent)=>{if(e.key==="Escape")onClose();};window.addEventListener("keydown",handler);return ()=>window.removeEventListener("keydown",handler);},[onClose]);
  // Measure actual content at the physical landscape paper width, including loaded fonts.
