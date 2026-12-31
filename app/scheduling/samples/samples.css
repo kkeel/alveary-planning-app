@@ -106,3 +106,19 @@
  .sc-print-sheet.sc-time-paper-sheet {width:auto;min-height:0;padding:0;margin:0;box-shadow:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}
  .sc-time-paper-period,.sc-time-paper-block,.sc-time-paper-week,.sc-time-paper-masthead,.sc-time-paper-footer {break-inside:avoid}
 }
+
+/* Compact duration-first editorial refinement. */
+.sc-time-paper-brand {display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.sc-time-paper-brand .alveary-mark {width:24px;height:24px;object-fit:contain;filter:brightness(.45);border-radius:0;background:transparent}
+.sc-time-paper-root.is-ink-saver .sc-time-paper-brand .alveary-mark {filter:grayscale(1) brightness(.45)}
+.sc-time-paper-week {border-bottom:0}
+.sc-time-paper-block-title {border-bottom:0}
+.sc-time-paper-block-grid {border-bottom:0}
+.sc-time-paper-lesson {background:white;border-bottom:.4pt solid var(--paper-rule)}
+.sc-time-paper-line {display:grid;grid-template-columns:2.6em minmax(0,1fr);gap:3px;align-items:baseline}
+.sc-time-paper-duration {font-size:7.5pt;color:#4c554c;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc-time-paper-symbols {font-size:7pt;color:#4c554c;white-space:nowrap}
+.sc-time-paper-start {padding-inline-start:calc(2.6em + 3px);font-size:7pt;color:#4c554c}
+.sc-time-paper-block-column .sc-time-paper-lesson {padding:3px 0}
+.sc-time-paper-root.is-ink-saver .sc-time-paper-timed-cell .sc-time-paper-lesson {border-top:0;border-bottom:.4pt solid #b7bbb5}
+.sc-time-paper-sheet.is-spread-sheet .sc-time-paper-block-column {border-right:.45pt solid var(--paper-rule)}
