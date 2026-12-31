@@ -226,7 +226,8 @@ test("Blocks use a shared atomic time editor and compact daily layout",()=>{
  assert.match(board,/role="dialog" aria-modal="true" aria-label="Edit time blocks"/);
  assert.match(board,/mode="compact"/);assert.doesNotMatch(board,/PeriodStartField/);
  assert.match(board,/disabled=\{!!validation\?\.error\}>Save blocks/);
- assert.match(board,/onClick=\{e=>open\(e,block,e.target instanceof Element&&e.target.closest\("\.sc-block-heading-target"\)\?"time":"name"\)\}/);
+ assert.match(board,/onEdit=\{block\?anchor=>open\(anchor,block,"name"\):undefined\}/);
+ assert.match(board,/onClick=\{e=>open\(e,block,"time"\)\}/);
  assert.match(page,/ensureDefaultFamilyBlocks\(s,schoolDays,clockMorning,clockAfternoon\)/);
  assert.match(page,/applyFamilyBlockPlan\(practice,draft,clockAfternoon,alignmentInput\)/);
 });
@@ -257,9 +258,10 @@ test("block editor expands one row, keeps all times in view, and puts the day co
  assert.match(board,/setDraft\(\[next,\.\.\.blocks\.map/);assert.match(board,/sc-block-plan-summary-time/);
  assert.match(frame,/className="sc-timetable-sticky">\{topControls\}/);assert.match(board,/topControls=\{<div className="sc-block-day-bar">\{dayHeading\}/);
  assert.match(css,/\.sc-page \.sc-picker\.sc-block-plan-editor \{width:min\(780px,100%\)/);
- assert.match(board,/className="sc-block-title-edit"[\s\S]*?className="sc-block-heading-title">[\s\S]*?sc-family-block-title[\s\S]*?sc-block-duration[\s\S]*?sc-block-heading-target/);
- assert.match(board,/className="sc-block-heading-target"[\s\S]*?clockLabel\(g.target\)\}<Pencil/);
- assert.match(css,/\.sc-page \.sc-block-title-edit \{[^}]*width:100%/);
+ assert.match(board,/className="sc-section-option-heading"|sc-family-block-heading sc-section-option-heading/);
+ assert.match(board,/className="sc-block-heading-title">[\s\S]*?sc-family-block-title[\s\S]*?sc-block-duration[\s\S]*?sc-block-heading-target/);
+ assert.match(board,/className="sc-timetable-start sc-block-heading-target"[\s\S]*?clockLabel\(g.target\)\}<Pencil/);
+ assert.match(css,/\.sc-family-block.is-named \.sc-family-block-heading.sc-section-option-heading \{padding:6px 11px\}/);
  assert.doesNotMatch(board,/Estimated end<\/small>|\+" planned"/);
  assert.doesNotMatch(board,/onClick=\{\(\)=>add\(section,students\[0\]\.id,bid,true\)\}/);
 });

@@ -1,6 +1,8 @@
 import {useRef,useState,type CSSProperties,type ReactNode,type MouseEvent} from "react";
 import {createPortal} from "react-dom";
 import {ChevronDown,Pencil,Plus,Trash2} from "lucide-react";
+import {SectionTitle} from "./SectionTitle";
+import type {DailyTotalPreference} from "./DailyTotal";
 import DailyBoard from "./DailyBoard";
 import {TimetableDayFrame} from "./TimetableBoard";
 import {familyBlockSection,foundationalPeriodBlocks,validateFamilyBlockPlan,type FamilyBlock,type BlockGroup} from "./family-blocks.mjs";
@@ -10,7 +12,7 @@ import {clockLabel,clockMinute} from "./timetable.mjs";
 type Student={id:string;displayName:string};
 type Period="Morning"|"Afternoon";
 const defaultColor="#596e5e";
-type Props={day:string;dayHeading:ReactNode;embedded?:boolean;contentOnly?:boolean;headingAction?:(student:Student)=>ReactNode;headingTotals?:(student:Student)=>ReactNode;days:string[];students:Student[];allStudents:Student[];rows:WeekdayPlacement[];periods:{section:Period;groups:BlockGroup[];issue:boolean}[];
+type Props={day:string;dayHeading:ReactNode;embedded?:boolean;contentOnly?:boolean;headingAction?:(student:Student)=>ReactNode;headingTotals?:(student:Student)=>ReactNode;sectionPreference:DailyTotalPreference;days:string[];students:Student[];allStudents:Student[];rows:WeekdayPlacement[];periods:{section:Period;groups:BlockGroup[];issue:boolean}[];
  duration:(key:string)=>number;timeLabel:(minutes:number)=>string;tint:(key:string)=>CSSProperties;
  card:(p:WeekdayPlacement,sid:string,names?:string[])=>ReactNode;
  drop:(section:Period,sid:string,blockId:string|null,beforeId?:string)=>ReactNode;
@@ -26,8 +28,8 @@ export function useFamilyBlockEditor({day,days,blocks,palette,afternoonGoal,save
  const opener=useRef<HTMLButtonElement|null>(null),addButton=useRef<HTMLButtonElement|null>(null),dialog=useRef<HTMLFormElement|null>(null);
  const newBlock=(targetDay=editorDay):FamilyBlock=>({id:crypto.randomUUID(),title:"",color:defaultColor,days:[targetDay],section:"Morning"});
  const focusField=(id:string,field:"name"|"time")=>requestAnimationFrame(()=>dialog.current?.querySelector<HTMLInputElement>('[data-block-id="'+id+'"][data-field="'+field+'"]')?.focus());
- function open(e:MouseEvent<HTMLButtonElement>,block?:FamilyBlock,field:"name"|"time"="name",targetDay=day){
-  opener.current=e.currentTarget;setEditorDay(targetDay);setSaveError("");setPaletteId(null);
+ function open(e:MouseEvent<HTMLButtonElement>|HTMLButtonElement,block?:FamilyBlock,field:"name"|"time"="name",targetDay=day){
+  opener.current=e instanceof HTMLButtonElement?e:e.currentTarget;setEditorDay(targetDay);setSaveError("");setPaletteId(null);
   if(block){setDraft(blocks.map(b=>({...b,days:[...b.days]})));setExpandedId(block.id);focusField(block.id,field);}
   else {const next=newBlock(targetDay);setDraft([next,...blocks.map(b=>({...b,days:[...b.days]}))]);setExpandedId(next.id);focusField(next.id,"name");}
  }
@@ -81,7 +83,7 @@ export function useFamilyBlockEditor({day,days,blocks,palette,afternoonGoal,save
  </form></div>,document.body);
  return {open,addButton,form};
 }
-export default function FamilyBlocksBoard({day,dayHeading,embedded=false,contentOnly=false,headingAction,headingTotals,days,students,allStudents,rows,periods,duration,timeLabel,tint,card,drop,add,blocks,palette,afternoonGoal,save,notice,dismiss}:Props){
+export default function FamilyBlocksBoard({day,dayHeading,embedded=false,contentOnly=false,headingAction,headingTotals,sectionPreference,days,students,allStudents,rows,periods,duration,timeLabel,tint,card,drop,add,blocks,palette,afternoonGoal,save,notice,dismiss}:Props){
  const {open,addButton,form}=useFamilyBlockEditor({day,days,blocks,palette,afternoonGoal,save});
  const names=(ids:string[])=>allStudents.filter(s=>ids.includes(s.id)).map(s=>s.displayName);
  function group(section:Period,g:BlockGroup){
@@ -95,14 +97,10 @@ export default function FamilyBlocksBoard({day,dayHeading,embedded=false,content
     dropSlot={(_,sid,before)=>drop(section,sid,bid,before)} gapDrop={()=>null} gapControl={g=><small className="sc-block-gap-label">{timeLabel(g.minutes)}</small>} spacingControls={()=>null}/>;
   if(contentOnly)return <div key={bid??"unassigned"} className="sc-week-block-lane">{body}</div>;
   return <section key={bid??"unassigned"} className={"sc-family-block"+(block?" is-named":" is-unassigned")} style={{"--sc-block-color":block?.color??"#d2d6d2"} as CSSProperties}>
-   <div className="sc-timetable-period-heading sc-family-block-heading">
-    {block?<h3 className="sc-block-heading-control"><button type="button" className="sc-block-title-edit" title={g.lateBy&&g.start!==null?"Edit block; projected start "+clockLabel(g.start)+" ("+g.lateBy+"m later)":"Edit "+block.title+" block"} aria-label={"Edit "+block.title+" block · "+(g.target===null?"No start target":clockLabel(g.target))} onClick={e=>open(e,block,e.target instanceof Element&&e.target.closest(".sc-block-heading-target")?"time":"name")}>
-     <span className="sc-block-heading-title"><span className="sc-family-block-title">{block.title}</span><span className="sc-block-duration" title={g.elapsed===null?"Time unresolved":"Calculated duration"}>{g.elapsed===null?"—":timeLabel(g.elapsed)}</span></span>
-     <span className="sc-block-heading-target">{g.target===null?"No target":clockLabel(g.target)}<Pencil size={14} aria-hidden="true"/></span>
-    </button></h3>:<div className="sc-block-heading-title">
-     <h3 className="sc-family-block-title">Not in a block</h3>
-     <span className="sc-block-duration" title={g.elapsed===null?"Time unresolved":"Calculated duration"}>{g.elapsed===null?"—":timeLabel(g.elapsed)}</span>
-    </div>}
+   <div className="sc-timetable-period-heading sc-family-block-heading sc-section-option-heading">
+    <div className="sc-block-heading-title"><h3 className="sc-family-block-title"><SectionTitle title={block?.title??"Not in a block"} sectionId={block?"block:"+block.id:"period:"+section} preference={sectionPreference} onEdit={block?anchor=>open(anchor,block,"name"):undefined}/></h3>
+     {!sectionPreference.excluded.includes(block?"block:"+block.id:"period:"+section)&&<span className="sc-block-duration" title={g.elapsed===null?"Time unresolved":"Calculated duration"}>{g.elapsed===null?"—":timeLabel(g.elapsed)}</span>}</div>
+    {block&&<button type="button" className="sc-timetable-start sc-block-heading-target" aria-label={"Edit "+block.title+" block · "+(g.target===null?"No target":clockLabel(g.target))} title={g.lateBy&&g.start!==null?"Edit block; projected start "+clockLabel(g.start)+" ("+g.lateBy+"m later)":"Edit "+block.title+" block"} onClick={e=>open(e,block,"time")}>{g.target===null?"No target":clockLabel(g.target)}<Pencil size={14} aria-hidden="true"/></button>}
    </div>
    {body}
   </section>;

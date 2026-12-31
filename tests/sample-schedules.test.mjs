@@ -103,7 +103,10 @@ test("sample time views have independent arrangements, a visible duration and we
  assert.match(page,/<DailyTotal label=\{day\} minutes=/);
  assert.match(css,/\.sc-sample-time-title \{padding-inline-start:108px\}/);
  assert.match(page,/function SampleSectionHeading[\s\S]*?sc-sample-section-total[^\n]+time\(cell.minutes\)/);
- assert.match(page,/<SampleSectionHeading title=\{section.title\} cells=\{section.cells\}\/>/);
+ assert.match(page,/<SampleSectionHeading title=\{section.title\} cells=\{section.cells\} sectionId=\{section.id\} sectionPreference=\{sectionPreference\}\/>/);
+ assert.match(page,/!sectionPreference.excluded.includes\(sectionId\)&&cells.map/);
+ assert.match(page,/!sectionPreference.excluded.includes\(section.id\)&&<div className="sc-week-block-duration"/);
+ assert.doesNotMatch(page,/<SectionTitle[^>]*onEdit=/);
  assert.match(page,/sc-week-block-duration[^\n]+time\(cell.minutes\)/);
  assert.doesNotMatch(page,/TimetableHeadingTotals|sc-sample-block-rail|sc-sample-section-duration/);
  assert.match(css,/grid-template-columns:var\(--sc-sample-rail\) repeat\(5,minmax\(var\(--sc-week-day-min\),1fr\)\)/);

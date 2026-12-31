@@ -145,7 +145,7 @@ test("Timetable and Blocks use the same day projection and shared editing dialog
 
 test("the named timetable block edit pencil follows the clock range",()=>{
  const board=readFileSync(new URL("../app/scheduling/TimetableBoard.tsx",import.meta.url),"utf8");
- assert.match(board,/className="sc-timetable-period-label"><span>\{label\?\?/);
+ assert.match(board,/className="sc-timetable-period-label">\{sectionPreference&&sectionId\?<SectionTitle/);
  assert.match(board,/clockLabel\(clock.end\)\}<\/span>\}\{onEditBlock&&<button[^>]+sc-timetable-block-edit[\s\S]*?<Pencil size=\{14\}/);
 });
 
@@ -193,4 +193,22 @@ test("timetable totals follow individual students and days, outside the clock ge
  assert.match(page,/headingAction=\{quick\?undefined:s=>weekQuickLookAction\(day,s,"Blocks"\)\} headingTotals=/);
  assert.match(board,/sc-timetable-heading-name[^\n]+headingTotals\(s\)/);
  assert.doesNotMatch(board,/sc-timetable-student-totals/);
+});
+
+test("section visibility is independent of daily workload selection and uses stable section IDs",()=>{
+ const page=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
+ const board=readFileSync(new URL("../app/scheduling/TimetableBoard.tsx",import.meta.url),"utf8");
+ const blocks=readFileSync(new URL("../app/scheduling/FamilyBlocksBoard.tsx",import.meta.url),"utf8");
+ const control=readFileSync(new URL("../app/scheduling/SectionTitle.tsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../app/scheduling/scheduling.css",import.meta.url),"utf8");
+ assert.match(page,/preferenceKey\+":section-totals"/);
+ assert.match(page,/const showSectionTotals=!sectionPreference.excluded.includes\(sectionId\)/);
+ assert.match(page,/timed&&showSectionTotals&&<div/);
+ assert.match(page,/showSectionTotals&&<div className="sc-week-block-duration"/);
+ assert.match(board,/!sectionPreference.excluded.includes\(sectionId\)&&<div className="sc-day-section-totals"/);
+ assert.match(blocks,/!sectionPreference.excluded.includes\(block\?"block:"\+block.id:"period:"\+section\)/);
+ assert.match(control,/Show section totals/);
+ assert.match(control,/onEdit&&<button/);
+ assert.doesNotMatch(css,/sc-daily-total-trigger\.is-filtered\s*\{/);
+ assert.match(css,/\.sc-week-block-duration,\.sc-week-lesson-totals,\.sc-block-duration,\.sc-day-section-totals \{[^}]*font-size:11px/);
 });
