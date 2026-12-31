@@ -127,7 +127,9 @@ console.log("Default guidance/arrangement and disclosure-scoped live card outlin
 
 assert.match(pageSource,/overlaps=overlaps.filter\(o=>!dismissedTeacherOverlaps.has\(teacherOverlapKey\(day,section,o\)\)\)/);
 assert.match(pageSource,/teacherOverlapMinutes\(relevant\)/);
-assert.match(pageSource,/setDismissedTeacherOverlaps\(old=>new Set\(\[\.\.\.old,\.\.\.relevant.map\(o=>teacherOverlapKey\(day,section,o\)\)\]\)\)/);
+assert.match(pageSource,/dismissTeacherOverlaps\(relevant.map\(o=>teacherOverlapKey\(day,section,o\)\)\)/);
+assert.match(pageSource,/rememberDismissedTeacherOverlaps\(overlapPreferenceStorage\(\),preferenceKey,dismissedTeacherOverlaps,keys\)/);
+assert.match(pageSource,/useState<Set<string>>\(\(\)=>readDismissedTeacherOverlaps\(overlapPreferenceStorage\(\),preferenceKey\)\)/);
 assert.match(pageSource,/className="sc-teacher-dismiss"/);
 assert.doesNotMatch(pageSource,/className="sc-teacher-overlap-pair"/);
 console.log("Teacher review shows a concise duration and dismisses only the relevant overlap pairs");
