@@ -367,10 +367,23 @@ test("section visibility is staged with member edits and only committed after su
  const board=readFileSync(new URL("../app/scheduling/FamilyBlocksBoard.tsx",import.meta.url),"utf8");
  const title=readFileSync(new URL("../app/scheduling/SectionTitle.tsx",import.meta.url),"utf8");
  assert.match(board,/setHiddenTotals\(\[\.\.\.sectionPreference.excluded\]\)/);
- assert.match(board,/SectionTimeDisplayField value=\{startDisplays.includes/);
+ assert.match(board,/SectionTimeDisplayField allowBoth=\{editorAllowsBoth\} value=\{sectionTimeDisplay/);
  assert.match(board,/setStartDisplays\(\[\.\.\.sectionPreference.starts\]\)/);
- assert.match(title,/<option value="totals">Section totals<\/option><option value="start">Target start<\/option><option value="none">None<\/option>/);
+ assert.match(title,/<option value="totals">Section totals<\/option><option value="start">Target start<\/option>\{allowBoth&&<option value="both">Both<\/option>\}<option value="none">None<\/option>/);
  assert.match(board,/if\(error\)setSaveError\(error\);else \{sectionPreference.replace/);
  assert.match(title,/aria-label="Sections"/);
  assert.match(title,/<h2>Sections<\/h2>/);
+});
+
+import {sectionTimeDisplay,sectionTimeDisplayFlags} from "../app/scheduling/view-preferences.mjs";
+test("Both is a Blocks-only option; Timetable shows totals without changing the saved preference",()=>{
+ const id="block:morning";
+ for(const mode of ["totals","start","none","both"]){
+  const {hideTotals,showStart}=sectionTimeDisplayFlags(mode);
+  const hidden=hideTotals?[id]:[],starts=showStart?[id]:[];
+  assert.equal(sectionTimeDisplay(hidden,starts,id),mode);
+  assert.equal(sectionTimeDisplay(hidden,starts,id,false),mode==="both"?"totals":mode);
+  assert.equal(sectionTimeDisplay(hidden,starts,id),mode);
+  assert.equal(sectionTimeDisplay(hidden,starts,"another"),"totals");
+ }
 });
