@@ -1898,7 +1898,7 @@
 .sc-week-quick-day-heading.sc-timetable-total-heading,.sc-timetable-headers h3.sc-timetable-total-heading {justify-content:flex-start;gap:8px;flex-wrap:wrap;font-family:var(--font-circular),"DM Sans",Arial,sans-serif;font-size:16px;font-weight:500;line-height:1.25;text-align:left;padding-inline:9px}
 .sc-timetable-headers .sc-timetable-heading-name {display:inline;overflow-wrap:anywhere}
 .sc-week-block-duration {text-align:left;padding-inline:8px;font-variant-numeric:tabular-nums}
-.sc-page .sc-daily-total-trigger,.sc-quick-look .sc-daily-total-trigger {display:inline-flex;align-items:center;gap:2px;flex:none;border:0;background:transparent;color:var(--muted);font:400 12px/1.3 var(--font-circular),"DM Sans",Arial,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;padding:3px 1px;cursor:pointer}
+.sc-page .sc-daily-total-trigger,.sc-quick-look .sc-daily-total-trigger {display:inline-flex;align-items:center;gap:2px;flex:none;border:0;background:transparent;color:var(--muted);font:400 12px/1.3 "DM Sans",Arial,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;padding:3px 1px;cursor:pointer}
 .sc-daily-total-trigger:hover,.sc-daily-total-trigger:focus-visible {color:var(--sage);outline:1px solid var(--sage);border-radius:3px}
 .sc-daily-total-popover {position:fixed;z-index:11000;box-sizing:border-box;width:min(260px,calc(100vw - 16px));max-height:min(250px,calc(100vh - 16px));overflow:auto;display:flex;flex-direction:column;gap:9px;padding:12px;background:#fbfbf9;color:#262b26;border:1px solid #d2d6d2;border-radius:6px;box-shadow:0 6px 18px #262b2620;font:400 13px/1.4 var(--font-circular),"DM Sans",Arial,sans-serif}
 .sc-daily-total-popover label {display:flex;align-items:flex-start;gap:8px;cursor:pointer}
@@ -1913,15 +1913,18 @@
 
 /* Time views use Circular Pro for navigation and section labels; Plantin remains for the main heading. */
 .sc-timetable-period-heading,.sc-family-block-title,.sc-family-block.is-unassigned .sc-family-block-title {font-family:var(--font-circular),"DM Sans",Arial,sans-serif;font-size:14px;font-weight:500;line-height:1.25}
-.sc-page button.sc-daily-total-trigger,.sc-quick-look button.sc-daily-total-trigger {font-family:var(--font-circular),"DM Sans",Arial,sans-serif;font-size:12px;font-weight:500;text-decoration:none}
+.sc-page button.sc-daily-total-trigger,.sc-quick-look button.sc-daily-total-trigger {font-family:"DM Sans",Arial,sans-serif;font-size:12px;font-weight:400;text-decoration:none}
 .sc-page button.sc-section-title-trigger,.sc-quick-look button.sc-section-title-trigger {display:inline-flex;align-items:center;gap:3px;max-width:100%;min-width:0;color:inherit;background:transparent;border:0;padding:2px 0;font-family:var(--font-circular),"DM Sans",Arial,sans-serif;font-size:14px;font-weight:500;line-height:1.25;text-align:left;cursor:pointer}
 .sc-section-title-trigger>span {min-width:0;overflow-wrap:anywhere}
 .sc-section-title-trigger>svg {flex:none;opacity:.75}
 .sc-page button.sc-section-title-trigger:hover:not(:disabled),.sc-quick-look button.sc-section-title-trigger:hover:not(:disabled) {color:inherit;background:color-mix(in srgb,var(--ink) 7%,transparent)}
 .sc-section-title-trigger:focus-visible {outline:1px solid var(--sage);outline-offset:2px}
-.sc-week-block-duration,.sc-week-lesson-totals,.sc-block-duration,.sc-day-section-totals {font-family:var(--font-circular),"DM Sans",Arial,sans-serif;font-size:11px;font-weight:400;font-variant-numeric:tabular-nums}
+.sc-week-block-duration,.sc-week-lesson-totals,.sc-block-duration,.sc-day-section-totals {font-family:"DM Sans",Arial,sans-serif;font-size:11px;font-weight:400;font-variant-numeric:tabular-nums}
 .sc-day-section-totals {display:grid;gap:6px;margin-inline-start:64px;color:var(--muted);padding:3px 0}
 .sc-day-section-totals>span {padding-inline:9px}
 .sc-family-block.is-named .sc-family-block-heading.sc-section-option-heading {padding:6px 11px}
 .sc-section-option-heading .sc-block-heading-target {flex:none}
 .sc-section-options button.sc-section-rename {align-self:stretch;text-align:left}
+
+/* Circular Pro is supplied only in Medium. Keep labels in Circular, and use genuine regular DM Sans for workload numbers. */
+.sc-page .sc-timetable-period-label .sc-section-title-trigger,.sc-quick-look .sc-timetable-period-label .sc-section-title-trigger {font-size:12px}
