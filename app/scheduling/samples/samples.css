@@ -145,8 +145,8 @@
 .sc-time-paper-timed .sc-time-paper-section-heading {grid-template-rows:auto auto;row-gap:1px}
 .sc-time-paper-timed .sc-time-paper-section-heading strong {grid-column:1/-1;white-space:nowrap}
 .sc-time-paper-timed .sc-time-paper-section-heading span {grid-row:2}
-.sc-time-paper-timed .sc-time-paper-notes {position:relative;z-index:1;min-height:0;overflow:hidden;border-inline-start:.5pt solid var(--paper-rule);margin-inline-start:4px}
-.sc-time-paper-notes-rules {position:absolute;inset:0 0 0 6px;display:flex;flex-direction:column;overflow:hidden}
+.sc-time-paper-timed .sc-time-paper-notes {position:relative;min-height:0;min-width:0;overflow:hidden;border:.45pt solid var(--paper-rule);margin-inline-start:4px;margin-top:calc(6px * var(--paper-density,1));box-sizing:border-box}
+.sc-time-paper-notes-rules {position:absolute;inset:0 5px 0 5px;display:flex;flex-direction:column;overflow:hidden}
 .sc-time-paper-notes-rules>span {display:block;box-sizing:border-box;flex:0 0 24px;border-bottom:.45pt solid #d9ddd6}
 .sc-time-paper-root.is-ink-saver .sc-time-paper-notes-rules>span {border-color:#c9ccc7}
 @media print {
@@ -163,8 +163,29 @@
 .sc-time-paper-timed .sc-guidance-glyph.is-guided {background:transparent;border-color:currentColor;color:#59615b;font-weight:500}
 .sc-time-paper-timed .sc-time-paper-legend .sc-guidance-glyph {vertical-align:middle}
 .sc-time-paper-timed .sc-time-paper-rule.is-major {border-top:.45pt solid var(--paper-rule);margin-inline-end:4px}
-.sc-time-paper-timed .sc-time-paper-end {width:61px;box-sizing:border-box}
 .sc-time-paper-timed .sc-time-paper-notes {align-self:stretch}
 @media print {
  .sc-print-root.is-timetable-print .sc-time-paper-sheet {box-sizing:border-box;min-height:0}
 }
+
+/* Final timetable paper details: preserve existing type sizes and sheet geometry. */
+.sc-time-paper-timed .sc-time-paper-section-heading strong {font-weight:600;color:#35473a}
+.sc-time-paper-root.is-ink-saver .sc-time-paper-timed .sc-time-paper-section-heading {background:#efefef;border-color:#c5c5c5}
+.sc-time-paper-root.is-ink-saver .sc-time-paper-timed .sc-time-paper-section-heading strong {color:#303030}
+.sc-time-paper-root.is-ink-saver .sc-time-paper-timed .sc-time-paper-section-heading span {color:#626262}
+/* Reserve the exact existing third-column width; only the first two carry lessons.
+   The continuous ruled notes box stretches to the height of the whole day. */
+.sc-time-paper-periods,.sc-time-paper-period-list {display:flow-root}
+.sc-time-paper-periods.has-notes-space {display:grid;grid-template-columns:minmax(0,1fr) calc((100% - 65px) / 3);align-items:stretch}
+.sc-time-paper-periods.has-notes-space>.sc-time-paper-period-list {--paper-days:2;min-width:0}
+/* Keep the old end-label's breathing room, but omit the label and rule. */
+.sc-time-paper-timed .sc-time-paper-period {padding-bottom:calc(7pt * 1.15 + 2px + .45pt)}
+.sc-time-paper-timed .sc-time-paper-rule.is-start {border-top-color:transparent}
+.sc-time-paper-timed .sc-time-paper-rule.is-start span {top:1px;transform:none}
+.sc-time-paper-timed .sc-time-paper-rule.is-start::after {content:"";position:absolute;top:6px;right:0;width:14px;border-top:.45pt solid var(--paper-rule)}
+/* A true vector half-filled square avoids gradient artifacts in printed PDFs. */
+.sc-time-paper-timed .sc-time-paper-partly-glyph {display:inline-block;width:9px;height:9px;flex:none;vertical-align:baseline;color:inherit}
+.sc-time-paper-timed .sc-time-paper-legend .sc-time-paper-partly-glyph {vertical-align:middle}
+.sc-time-paper-timed .sc-time-paper-footer {color:#73766f;border-top-color:#e3e4e0}
+.sc-time-paper-timed .sc-time-paper-footer .sc-guidance-glyph {color:inherit}
+.sc-time-paper-timed .sc-time-paper-disclaimer {font-style:italic}
