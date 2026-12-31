@@ -5,3 +5,6 @@ export type TrueScaleClockWindow<T,D extends string>={start:number;end:number;ti
 export function trueScaleWindows<T extends {id:string},D extends string>(timeline:{start:number;end:number;sectionStarts:number[];cells:{day:D;minutes:number;lessons:{row:T;start:number;end:number}[]}[]},capacity:number,minimumMinutes:Record<string,number>):TrueScaleClockWindow<T,D>[]|null;
 
 export function omitEmptyScaleWindows<T extends {start:number;end:number;cells:{lessons:unknown[]}[]}>(windows:T[]):(T&{skippedBefore?:{start:number;end:number}})[];
+
+export type RhythmPageSlice<P extends string>={period:P;start:number;end:number};
+export function planRhythmPages<P extends string>(sections:{period:P;rows:number;heading:number}[],slotHeight:number,capacity:number,gap?:number):RhythmPageSlice<P>[][]|null;
