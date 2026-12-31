@@ -185,10 +185,12 @@ test("week-wide time windows align shorter and delayed days without altering sch
 test("timetable totals follow individual students and days, outside the clock geometry",()=>{
  const page=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
  const board=readFileSync(new URL("../app/scheduling/TimetableBoard.tsx",import.meta.url),"utf8");
- assert.match(page,/const rows=dayRows\(state,day,section,studentId\)/);
+ assert.match(page,/flatMap\(section=>dayRows\(state,day,section,studentId\)\)/);
  assert.match(page,/headingTotals=\{s=>timetableHeadingTotals\(day,s.id\)\}/);
- assert.match(page,/timed&&students.length===1&&timetableHeadingTotals\(day,students\[0\].id\)/);
- assert.match(page,/TimetableHeadingTotals morning=\{periodFilter!=="Afternoon"[^\n]+afternoon=\{periodFilter!=="Morning"/);
+ assert.match(page,/students.length===1&&timetableHeadingTotals\(day,students\[0\].id\)/);
+ assert.match(page,/totalPreference.excluded.includes\(totalGroupId\(p\)\)/);
+ assert.match(page,/<DailyTotal label=/);
+ assert.match(page,/headingAction=\{quick\?undefined:s=>weekQuickLookAction\(day,s,"Blocks"\)\} headingTotals=/);
  assert.match(board,/sc-timetable-heading-name[^\n]+headingTotals\(s\)/);
  assert.doesNotMatch(board,/sc-timetable-student-totals/);
 });
