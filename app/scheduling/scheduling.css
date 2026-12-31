@@ -1909,3 +1909,5 @@
 
 .sc-week-lesson-totals {font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;padding:3px 0;background:var(--sc-inactive-switch-bg)}
 .sc-week-lesson-totals>span {padding-inline:9px}
+
+.sc-week-quick-look.is-timetable-quick-look>.sc-view-heading>h2 {margin-inline-start:64px}
