@@ -110,7 +110,8 @@ test("sample time views have independent arrangements, a visible duration and we
  assert.match(page,/sc-week-block-duration[^\n]+time\(cell.minutes\)/);
  assert.doesNotMatch(page,/TimetableHeadingTotals|sc-sample-block-rail|sc-sample-section-duration/);
  assert.match(css,/grid-template-columns:var\(--sc-sample-rail\) repeat\(5,minmax\(var\(--sc-week-day-min\),1fr\)\)/);
- assert.match(css,/\.sc-sample-time-board \.sc-sample-section-total \{[^}]*justify-content:flex-start/);
+ assert.match(css,/\.sc-sample-time-board \.sc-sample-section-total \{[^}]*justify-content:flex-start[^}]*font-family:"DM Sans"[^}]*font-weight:400/);
+ assert.match(css,/\.sc-sample-time-board \.sc-sample-section-title button\.sc-section-title-trigger \{font-size:11px;gap:2px;white-space:nowrap\}/);
  assert.match(css,/\.is-blocks \.sc-sample-week-grid \{grid-template-columns:repeat\(5,/);
  assert.match(css,/\.sc-sample-time-board \.sc-week-quick-day-heading \{[^}]*font-family:var\(--font-circular\)[^}]*text-align:left/);
  assert.match(page,/sc-sample-heading-controls">\{view==="Timetable"&&<div className="sc-sample-starts"/);
