@@ -156,3 +156,40 @@ test("sample viewer hydrates before rendering and persists the rendered grade an
  assert.match(page,/resolveSampleGrade\(samples\?\.map\(s=>s.grade\)\?\?\[\],params.get\("grade"\),lastGrade\)/);
  assert.match(page,/writeSampleViewPreferences\(samplePreferenceStorage\(\),sampleViewPreferenceKey\(userId\),\{grade:selectedGrade,view,lastChecklist,lastTime,filter\}\)/);
 });
+
+import {trueScaleWindows} from "../app/scheduling/time-print.mjs";
+test("true-scale pagination preserves every clock interval, including the gap between periods",()=>{
+ const make=(id,start,end)=>({row:{id},start,end});
+ const cells=[
+  {day:"Monday",lessons:[make("a",510,515),make("b",515,560),make("c",560,590),make("d",640,660)]},
+  {day:"Tuesday",lessons:[make("e",510,530),make("f",530,575),make("g",575,600),make("h",640,675)]}
+ ];
+ const minimums={"Monday:a":5,"Monday:b":8,"Monday:c":7,"Monday:d":8,"Tuesday:e":7,"Tuesday:f":8,"Tuesday:g":8,"Tuesday:h":8};
+ const timeline={start:510,end:675,sectionStarts:[510,640],cells};
+ const windows=trueScaleWindows(timeline,65,minimums);
+ assert.ok(windows&&windows.length>1);
+ assert.equal(windows[0].start,510);
+ assert.equal(windows.at(-1).end,675);
+ assert.equal(windows.reduce((sum,w)=>sum+w.end-w.start,0),165);
+ for(const [i,w] of windows.entries()){
+  assert.ok(w.end-w.start<=65);
+  if(i)assert.equal(w.start,windows[i-1].end);
+  assert.equal(w.ticks[0],w.start);
+  assert.equal(w.ticks.at(-1),w.end);
+ }
+ for(const cell of cells)for(const l of cell.lessons){
+  const parts=windows.flatMap(w=>w.cells.find(c=>c.day===cell.day).lessons.filter(x=>x.row.id===l.row.id));
+  assert.equal(parts.reduce((sum,x)=>sum+x.visibleEnd-x.visibleStart,0),l.end-l.start);
+  assert.ok(parts.some(x=>x.showLabel),"full lesson label must fit");
+  assert.equal(parts[0].visibleStart,l.start);
+  assert.equal(parts.at(-1).visibleEnd,l.end);
+  if(parts.length>1){assert.ok(parts[0].continues);assert.ok(parts[1].continued);}
+ }
+});
+test("true-scale print uses clean nearby boundaries and refuses unsafe cuts",()=>{
+ const lesson={row:{id:"long"},start:0,end:60};
+ const timeline={start:0,end:90,sectionStarts:[0,60],cells:[{day:"Monday",lessons:[lesson]}]};
+ const windows=trueScaleWindows(timeline,65,{"Monday:long":10});
+ assert.equal(windows[0].end,60);
+ assert.equal(trueScaleWindows(timeline,20,{"Monday:long":30}),null);
+});

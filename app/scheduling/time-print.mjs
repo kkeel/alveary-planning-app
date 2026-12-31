@@ -20,3 +20,40 @@ export function printClockWindows(section, limit=180) {
  }
  return windows;
 }
+
+// A continuous elapsed-time grid. Only cut after the first visible part of
+// every intersected lesson has room for its full label.
+export function trueScaleWindows(timeline,capacity,minimumMinutes){
+ if(!Number.isFinite(capacity)||capacity<=0||timeline.end<=timeline.start)return null;
+ const lessons=timeline.cells.flatMap(cell=>cell.lessons.map(l=>({...l,key:cell.day+":"+l.row.id})));
+ const natural=new Set([timeline.start,timeline.end,...timeline.sectionStarts]);
+ for(const l of lessons){natural.add(l.start);natural.add(l.end);}
+ const boundaries=new Set(natural);
+ for(let t=Math.ceil(timeline.start);t<timeline.end;t++)boundaries.add(t);
+ const safe=[...boundaries].filter(t=>t>=timeline.start&&t<=timeline.end&&
+  lessons.every(l=>t<=l.start||t>=l.end||t-l.start+1e-6>=(minimumMinutes[l.key]??l.end-l.start))).sort((a,b)=>a-b);
+ const cutsAt=t=>lessons.filter(l=>l.start<t&&l.end>t).length;
+ const windows=[];
+ let start=timeline.start;
+ while(start<timeline.end){
+  const target=Math.min(start+capacity,timeline.end);
+  const candidates=safe.filter(t=>t>start&&t<=target+1e-6);
+  if(!candidates.length)return null;
+  let end=candidates[candidates.length-1];
+  if(target===timeline.end)end=timeline.end;
+  else{
+   const near=candidates.filter(t=>t>=start+capacity*.75);
+   if(near.length)end=near.sort((a,b)=>cutsAt(a)-cutsAt(b)||Number(timeline.sectionStarts.includes(b))-Number(timeline.sectionStarts.includes(a))||Number(natural.has(b))-Number(natural.has(a))||Number(b%30===0)-Number(a%30===0)||Number(b%5===0)-Number(a%5===0)||b-a)[0];
+  }
+  const cells=timeline.cells.map(cell=>({...cell,lessons:cell.lessons.filter(l=>l.start<end&&l.end>start).map(l=>{
+   const visibleStart=Math.max(start,l.start),visibleEnd=Math.min(end,l.end);
+   return {...l,visibleStart,visibleEnd,continued:l.start<start,continues:l.end>end,showLabel:visibleEnd-visibleStart+1e-6>=(minimumMinutes[cell.day+":"+l.row.id]??l.end-l.start)};
+  })}));
+  const ticks=new Set([start,end,...timeline.sectionStarts.filter(t=>t>start&&t<end)]);
+  for(let t=Math.ceil(start/30)*30;t<end;t+=30)ticks.add(t);
+  for(const cell of cells)for(const l of cell.lessons){ticks.add(l.visibleStart);ticks.add(l.visibleEnd);}
+  windows.push({start,end,cells,ticks:[...ticks].sort((a,b)=>a-b)});
+  start=end;
+ }
+ return windows;
+}
