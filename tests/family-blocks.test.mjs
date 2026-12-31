@@ -367,10 +367,38 @@ test("section visibility is staged with member edits and only committed after su
  const board=readFileSync(new URL("../app/scheduling/FamilyBlocksBoard.tsx",import.meta.url),"utf8");
  const title=readFileSync(new URL("../app/scheduling/SectionTitle.tsx",import.meta.url),"utf8");
  assert.match(board,/setHiddenTotals\(\[\.\.\.sectionPreference.excluded\]\)/);
- assert.match(board,/SectionTimeDisplayField value=\{startDisplays.includes/);
+ assert.match(board,/SectionTimeDisplayField allowBoth=\{editorAllowsBoth\} value=\{sectionTimeDisplay/);
  assert.match(board,/setStartDisplays\(\[\.\.\.sectionPreference.starts\]\)/);
- assert.match(title,/<option value="totals">Section totals<\/option><option value="start">Target start<\/option><option value="none">None<\/option>/);
+ assert.match(title,/<option value="totals">Section totals<\/option><option value="start">Target start<\/option>\{allowBoth&&<option value="both">Both<\/option>\}<option value="none">None<\/option>/);
  assert.match(board,/if\(error\)setSaveError\(error\);else \{sectionPreference.replace/);
  assert.match(title,/aria-label="Sections"/);
  assert.match(title,/<h2>Sections<\/h2>/);
+});
+
+import {sectionTimeDisplay,sectionTimeDisplayFlags} from "../app/scheduling/view-preferences.mjs";
+test("Both is a Blocks-only option; Timetable shows totals without changing the saved preference",()=>{
+ const id="block:morning";
+ for(const mode of ["totals","start","none","both"]){
+  const {hideTotals,showStart}=sectionTimeDisplayFlags(mode);
+  const hidden=hideTotals?[id]:[],starts=showStart?[id]:[];
+  assert.equal(sectionTimeDisplay(hidden,starts,id),mode);
+  assert.equal(sectionTimeDisplay(hidden,starts,id,false),mode==="both"?"totals":mode);
+  assert.equal(sectionTimeDisplay(hidden,starts,id),mode);
+  assert.equal(sectionTimeDisplay(hidden,starts,"another"),"totals");
+ }
+});
+
+test("weekly single-student Blocks stack lessons and the add control without family alignment tracks",()=>{
+ const board=readFileSync(new URL("../app/scheduling/FamilyBlocksBoard.tsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../app/scheduling/scheduling.css",import.meta.url),"utf8");
+ const stack=board.slice(board.indexOf("const compactStudent="),board.indexOf("</div>:<DailyBoard groupMode"));
+ assert.match(stack,/contentOnly&&students.length===1/);
+ assert.match(stack,/groupRows.filter\(p=>studentForKey\(p.key\)===compactStudent.id\).map/);
+ assert.match(stack,/drop\(section,compactStudent.id,bid,p.id\)\}\{renderCard\(p,compactStudent.id\)/);
+ assert.match(stack,/drop\(section,compactStudent.id,bid\)\}\{addButtonFor\(compactStudent.id\)/);
+ assert.match(stack,/intentionalGaps/);
+ assert.doesNotMatch(stack,/gridTemplateRows|\.gaps|elapsedMinutes/);
+ assert.match(board,/<DailyBoard groupMode[^\n]+alignmentOverride=\{g.alignment\?\?undefined\}/);
+ assert.match(css,/\.sc-week-block-stack \{display:flex;flex-direction:column/);
+ assert.match(css,/\.sc-week-block-stack \.sc-daily-cell \.sc-tile \{flex:none\}/);
 });

@@ -138,7 +138,7 @@ test("Timetable and Blocks use the same day projection and shared editing dialog
  assert.match(page,/projected=blocksAvailable\?blockDay\(day\):null/);
  assert.match(page,/groups.length\?groups.map\(render\)/);
  assert.match(page,/timetableBlockEditor.open\(anchor,g.block!/);
- assert.match(blocks,/useFamilyBlockEditor\(\{day,days,blocks,palette,afternoonGoal,save,sectionPreference\}\)/);
+ assert.match(blocks,/useFamilyBlockEditor\(\{day,days,blocks,palette,afternoonGoal,save,sectionPreference,allowBoth:true\}\)/);
  assert.match(page,/dropAtClock\(e,day,section,sid,minute,bid\)/);
  assert.match(page,/openPicker\(section,sid,minute,bid\)/);
 });
@@ -209,12 +209,13 @@ test("section visibility is independent of daily workload selection and uses sta
  const control=readFileSync(new URL("../app/scheduling/SectionTitle.tsx",import.meta.url),"utf8");
  const css=readFileSync(new URL("../app/scheduling/scheduling.css",import.meta.url),"utf8");
  assert.match(page,/preferenceKey\+":section-totals"/);
- assert.match(page,/const showSectionTotals=sectionPreference.display\(sectionId\)==="totals"/);
+ assert.match(page,/const timeDisplay=sectionPreference.display\(sectionId,!timed\)/);
+ assert.match(page,/const showSectionTotals=timeDisplay==="totals"\|\|timeDisplay==="both"/);
  assert.match(page,/showSectionStart\?<span className="sc-section-target-time"/);
  assert.match(page,/sc-week-lesson-totals[^\n]+showSectionTotals/);
  assert.match(page,/showSectionTotals&&<div className="sc-week-block-duration"/);
- assert.match(board,/sc-day-section-totals[^\n]+display\(sectionId\)==="start"[^\n]+display\(sectionId\)==="totals"/);
- assert.match(blocks,/sectionPreference.display\(sectionId\)==="totals"&&<div className="sc-block-student-totals"/);
+ assert.match(board,/sc-day-section-totals[^\n]+display\(sectionId,false\)==="start"[^\n]+display\(sectionId,false\)==="totals"/);
+ assert.match(blocks,/\(timeDisplay==="totals"\|\|timeDisplay==="both"\)&&<div className="sc-block-student-totals"/);
  assert.match(control,/Show section totals/);
  assert.match(control,/<SectionsDialog displayOnly/);
  assert.doesNotMatch(css,/sc-daily-total-trigger\.is-filtered\s*\{/);

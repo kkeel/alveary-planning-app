@@ -1988,3 +1988,13 @@
 .sc-page .sc-block-add-activity,.sc-page .sc-daily-add-actions .sc-block-add-activity {display:inline-flex;align-items:center;justify-content:center;width:27px;height:26px;padding:0;margin:0;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--muted)}
 .sc-page .sc-block-add-activity:hover {background:var(--surface);color:var(--ink)}
 @media(max-width:550px){.sc-block-plan-main {grid-template-columns:minmax(0,1fr) minmax(100px,130px) 30px}.sc-block-plan-main .sc-section-time-display {grid-row:2;grid-column:1/-1}}
+
+/* Section editor field labels share the same typography and baseline. */
+.sc-page .sc-picker.sc-block-plan-editor .sc-block-plan-main label,.sc-page .sc-picker.sc-block-plan-editor .sc-block-plan-details legend {font-family:"DM Sans",sans-serif;font-size:12px;font-weight:400;color:var(--ink);line-height:1.4}
+.sc-page .sc-picker.sc-block-plan-editor .sc-block-plan-details {align-items:flex-start}
+
+/* Weekly single-student Blocks use intrinsic card heights, not shared clock tracks. */
+.sc-week-block-stack {display:flex;flex-direction:column;align-items:stretch;padding:6px 5px 3px;min-width:0}
+.sc-week-block-stack .sc-daily-cell .sc-tile {flex:none}
+.sc-week-block-stack-add {margin:0 3px 3px}
+.sc-week-block-stack .sc-week-block-opening {text-align:left;padding:2px 0}

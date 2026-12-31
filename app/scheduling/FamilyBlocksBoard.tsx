@@ -2,6 +2,7 @@ import {useRef,useState,type CSSProperties,type ReactNode,type MouseEvent} from 
 import {ChevronDown,Plus,Trash2} from "lucide-react";
 import {SectionTitle,SectionsDialog,SectionTimeDisplayField} from "./SectionTitle";
 import type {SectionTimeDisplayPreference} from "./DailyTotal";
+import {sectionTimeDisplay,sectionTimeDisplayFlags} from "./view-preferences.mjs";
 import DailyBoard from "./DailyBoard";
 import {TimetableDayFrame} from "./TimetableBoard";
 import {foundationalPeriodBlocks,validateFamilyBlockPlan,type FamilyBlock,type BlockGroup} from "./family-blocks.mjs";
@@ -18,9 +19,10 @@ type Props={day:string;dayHeading:ReactNode;embedded?:boolean;contentOnly?:boole
  add:(section:Period,sid:string,blockId:string|null,chooseStudent?:boolean)=>void;
  blocks:FamilyBlock[];palette:(color:string,onChoose:(color:string)=>void)=>ReactNode;afternoonGoal:string;save:(draft:FamilyBlock[])=>string|null;notice:string;dismiss:()=>void;
 };
-export function useFamilyBlockEditor({day,days,blocks,palette,afternoonGoal,save,sectionPreference}:Pick<Props,"day"|"days"|"blocks"|"palette"|"afternoonGoal"|"save"|"sectionPreference">){
+export function useFamilyBlockEditor({day,days,blocks,palette,afternoonGoal,save,sectionPreference,allowBoth=false}:Pick<Props,"day"|"days"|"blocks"|"palette"|"afternoonGoal"|"save"|"sectionPreference">&{allowBoth?:boolean}){
  const [draft,setDraft]=useState<FamilyBlock[]|null>(null);
  const [editorDay,setEditorDay]=useState(day);
+ const [editorAllowsBoth,setEditorAllowsBoth]=useState(allowBoth);
  const [hiddenTotals,setHiddenTotals]=useState<string[]>([]);
  const [startDisplays,setStartDisplays]=useState<string[]>([]);
  const [saveError,setSaveError]=useState("");
@@ -29,8 +31,8 @@ export function useFamilyBlockEditor({day,days,blocks,palette,afternoonGoal,save
  const opener=useRef<HTMLButtonElement|null>(null),addButton=useRef<HTMLButtonElement|null>(null),dialog=useRef<HTMLFormElement|null>(null);
  const newBlock=(targetDay=editorDay):FamilyBlock=>({id:crypto.randomUUID(),title:"",color:defaultColor,days:[targetDay],section:"Morning"});
  const focusField=(id:string,field:"name"|"time")=>requestAnimationFrame(()=>dialog.current?.querySelector<HTMLInputElement>('[data-block-id="'+id+'"][data-field="'+field+'"]')?.focus());
- function open(e:MouseEvent<HTMLButtonElement>|HTMLButtonElement,block?:FamilyBlock,field:"name"|"time"="name",targetDay=day){
-  opener.current=e instanceof HTMLButtonElement?e:e.currentTarget;setEditorDay(targetDay);setHiddenTotals([...sectionPreference.excluded]);setStartDisplays([...sectionPreference.starts]);setSaveError("");setPaletteId(null);
+ function open(e:MouseEvent<HTMLButtonElement>|HTMLButtonElement,block?:FamilyBlock,field:"name"|"time"="name",targetDay=day,displayBoth=allowBoth){
+  opener.current=e instanceof HTMLButtonElement?e:e.currentTarget;setEditorDay(targetDay);setEditorAllowsBoth(displayBoth);setHiddenTotals([...sectionPreference.excluded]);setStartDisplays([...sectionPreference.starts]);setSaveError("");setPaletteId(null);
   if(block){setDraft(blocks.map(b=>({...b,days:[...b.days]})));setExpandedId(block.id);focusField(block.id,field);}
   else {const next=newBlock(targetDay);setDraft([next,...blocks.map(b=>({...b,days:[...b.days]}))]);setExpandedId(next.id);focusField(next.id,"name");}
  }
@@ -63,7 +65,7 @@ export function useFamilyBlockEditor({day,days,blocks,palette,afternoonGoal,save
     <div className="sc-block-plan-main">
      <label>Section name<input data-block-id={block.id} data-field="name" aria-label={"Section "+(i+1)+" name"} required value={block.title} onChange={e=>update(block.id,{title:e.target.value})} placeholder="e.g. Morning Together"/></label>
      <label>Target start<input data-block-id={block.id} data-field="time" aria-label={(block.title||"New section")+" target start"} type="time" required value={block.startGoal??""} aria-invalid={!!conflict} onChange={e=>update(block.id,{startGoal:e.target.value||undefined})}/></label>
-     <SectionTimeDisplayField value={startDisplays.includes("block:"+block.id)?"start":hiddenTotals.includes("block:"+block.id)?"none":"totals"} onChange={mode=>{const id="block:"+block.id;setHiddenTotals(current=>[...current.filter(v=>v!==id),...(mode==="totals"?[]:[id])]);setStartDisplays(current=>[...current.filter(v=>v!==id),...(mode==="start"?[id]:[])]);}}/>
+     <SectionTimeDisplayField allowBoth={editorAllowsBoth} value={sectionTimeDisplay(hiddenTotals,startDisplays,"block:"+block.id)} onChange={mode=>{const id="block:"+block.id,{hideTotals,showStart}=sectionTimeDisplayFlags(mode);setHiddenTotals(current=>[...current.filter(v=>v!==id),...(hideTotals?[id]:[])]);setStartDisplays(current=>[...current.filter(v=>v!==id),...(showStart?[id]:[])]);}}/>
      <button type="button" className="sc-more" aria-label={"Remove "+(block.title||"new section")} title="Remove section" onClick={()=>{setDraft(draft.filter(b=>b.id!==block.id));setHiddenTotals(current=>current.filter(id=>id!=="block:"+block.id));setStartDisplays(current=>current.filter(id=>id!=="block:"+block.id));setExpandedId(null);setPaletteId(null);setSaveError("");requestAnimationFrame(()=>dialog.current?.querySelector<HTMLButtonElement>(".sc-block-plan-add")?.focus());}}><Trash2 size={15}/></button>
     </div>
     <div className="sc-block-plan-details"><fieldset><legend>Weekdays</legend><div className="sc-block-days">{days.map(d=><label key={d}><input type="checkbox" checked={block.days.includes(d)} onChange={()=>update(block.id,{days:block.days.includes(d)?block.days.filter(x=>x!==d):[...block.days,d]})}/>{d.slice(0,3)}</label>)}</div></fieldset>
@@ -79,16 +81,26 @@ export function useFamilyBlockEditor({day,days,blocks,palette,afternoonGoal,save
  return {open,addButton,form};
 }
 export default function FamilyBlocksBoard({day,dayHeading,embedded=false,contentOnly=false,headingAction,headingTotals,sectionPreference,days,students,allStudents,rows,periods,duration,timeLabel,tint,card,drop,add,blocks,palette,afternoonGoal,save,notice,dismiss}:Props){
- const {open,addButton,form}=useFamilyBlockEditor({day,days,blocks,palette,afternoonGoal,save,sectionPreference});
+ const {open,addButton,form}=useFamilyBlockEditor({day,days,blocks,palette,afternoonGoal,save,sectionPreference,allowBoth:true});
  const names=(ids:string[])=>allStudents.filter(s=>ids.includes(s.id)).map(s=>s.displayName);
  function group(section:Period,g:BlockGroup){
   const block=g.block,bid=block?.id??null,ids=new Set(g.placementIds),groupRows=rows.filter(p=>ids.has(p.id));
   const sectionId=block?"block:"+block.id:"period:"+section;
+  const timeDisplay=sectionPreference.display(sectionId);
   const addButtonFor=(sid:string)=><button type="button" className="sc-add-inline sc-block-add-activity" aria-label={"Add activity for "+(students.find(s=>s.id===sid)?.displayName??sid)+" in "+(block?.title??section)} title="Add activity" onClick={()=>add(section,sid,bid)}><Plus size={14} aria-hidden="true"/></button>;
   const fallback=(_section:string,sid:string)=>{const lane=groupRows.filter(p=>studentForKey(p.key)===sid);return <div key={sid} className="sc-day-zone">{lane.map(p=><div key={p.id}>{drop(section,sid,bid,p.id)}{card(p,sid)}</div>)}{drop(section,sid,bid)}{addButtonFor(sid)}</div>;};
-  const body=<DailyBoard groupMode previewSection={section} hideHeadings mode="compact" day={day} students={students} rows={groupRows} batches={[]} alignmentOverride={g.alignment??undefined} forceFallback={!g.alignment}
+  const renderCard=(p:WeekdayPlacement,sid:string,shared?:string[])=>{const node=g.alignment?.nodes.find(n=>n.placementIds.includes(p.id));return card(p,sid,node?.shared?names(node.studentIds):shared);};
+  // A one-student weekly Blocks lane is a list, not a projection of the family grid.
+  // Keep actual placement order and deliberate openings, but discard automatic alignment space.
+  const compactStudent=contentOnly&&students.length===1?students[0]:undefined;
+  const compactLane=compactStudent?g.alignment?.lanes.find(l=>l.studentId===compactStudent.id):undefined;
+  const opening=(beforeId:string|null)=>{const minutes=compactLane?.intentionalGaps.filter(gap=>gap.beforePlacementId===beforeId).reduce((sum,gap)=>sum+gap.minutes,0)??0;return minutes>0?<small className="sc-block-gap-label sc-week-block-opening">{timeLabel(minutes)} open</small>:null;};
+  const body=compactStudent?<div className="sc-week-block-stack">
+   {groupRows.filter(p=>studentForKey(p.key)===compactStudent.id).map(p=><div key={p.id} className="sc-daily-cell">{opening(p.id)}{drop(section,compactStudent.id,bid,p.id)}{renderCard(p,compactStudent.id)}</div>)}
+   <div className="sc-week-block-stack-add">{opening(null)}{drop(section,compactStudent.id,bid)}{addButtonFor(compactStudent.id)}</div>
+  </div>:<DailyBoard groupMode previewSection={section} hideHeadings mode="compact" day={day} students={students} rows={groupRows} batches={[]} alignmentOverride={g.alignment??undefined} forceFallback={!g.alignment}
     duration={duration} timeLabel={timeLabel} tint={tint} heading={()=>null}
-    card={(p,sid,shared)=>{const node=g.alignment?.nodes.find(n=>n.placementIds.includes(p.id));return card(p,sid,node?.shared?names(node.studentIds):shared);}}
+    card={renderCard}
     fallback={fallback} reviewOrder={()=>null} hasHiddenOrderConflict={()=>false}
     add={(_,sid)=>addButtonFor(sid)}
     dropSlot={(_,sid,before)=>drop(section,sid,bid,before)} gapDrop={()=>null} gapControl={g=><small className="sc-block-gap-label">{timeLabel(g.minutes)}</small>} spacingControls={()=>null}/>;
@@ -97,9 +109,9 @@ export default function FamilyBlocksBoard({day,dayHeading,embedded=false,content
    <div className="sc-timetable-period-heading sc-family-block-heading sc-section-option-heading">
     <div className="sc-block-heading-title"><h3 className="sc-family-block-title"><SectionTitle title={block?.title??"Not in a block"} sectionId={block?"block:"+block.id:"period:"+section} preference={sectionPreference} onEdit={block?anchor=>open(anchor,block,"name"):undefined}/></h3>
     </div>
-    {block&&sectionPreference.display(sectionId)==="start"&&g.target!==null&&<span className="sc-section-target-time">{clockLabel(g.target)}</span>}
+    {block&&(timeDisplay==="start"||timeDisplay==="both")&&g.target!==null&&<span className="sc-section-target-time">{clockLabel(g.target)}</span>}
    </div>
-   {sectionPreference.display(sectionId)==="totals"&&<div className="sc-block-student-totals" style={{gridTemplateColumns:"repeat("+Math.max(1,students.length)+",minmax(0,1fr))"}}>{students.map(s=>{const minutes=groupRows.filter(p=>studentForKey(p.key)===s.id).map(p=>duration(p.key));return <span key={s.id} className="sc-week-block-duration" title={s.displayName+" section total"}>{minutes.some(n=>!Number.isFinite(n)||n<=0)?"—":timeLabel(minutes.reduce((sum,n)=>sum+n,0))}</span>;})}</div>}
+   {(timeDisplay==="totals"||timeDisplay==="both")&&<div className="sc-block-student-totals" style={{gridTemplateColumns:"repeat("+Math.max(1,students.length)+",minmax(0,1fr))"}}>{students.map(s=>{const minutes=groupRows.filter(p=>studentForKey(p.key)===s.id).map(p=>duration(p.key));return <span key={s.id} className="sc-week-block-duration" title={s.displayName+" section total"}>{minutes.some(n=>!Number.isFinite(n)||n<=0)?"—":timeLabel(minutes.reduce((sum,n)=>sum+n,0))}</span>;})}</div>}
    {body}
   </section>;
  }

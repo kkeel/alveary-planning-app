@@ -2,6 +2,8 @@
 import {useEffect,useId,useRef,useState} from "react";
 import {createPortal} from "react-dom";
 import {ChevronDown} from "lucide-react";
+import {sectionTimeDisplay,sectionTimeDisplayFlags,type SectionTimeDisplay} from "./view-preferences.mjs";
+export type {SectionTimeDisplay} from "./view-preferences.mjs";
 export type TotalOption={id:string;title:string};
 export function useDailyTotalPreference(key:string|null){
  const [record,setRecord]=useState<{key:string|null;excluded:string[]}>({key:null,excluded:[]});
@@ -19,15 +21,14 @@ export function useDailyTotalPreference(key:string|null){
  return {excluded,change,replace};
 }
 export type DailyTotalPreference=ReturnType<typeof useDailyTotalPreference>;
-export type SectionTimeDisplay="totals"|"start"|"none";
 export function useSectionTimeDisplayPreference(key:string|null){
  const totals=useDailyTotalPreference(key);
  const start=useDailyTotalPreference(key?key+":start-times":null);
- // Keep the existing hidden-total preference; start display is an exclusive alternative.
+ // Preserve the two existing storage keys. Both means start is enabled and totals are not hidden.
  const starts=start.excluded;
- function display(id:string):SectionTimeDisplay{return starts.includes(id)?"start":totals.excluded.includes(id)?"none":"totals";}
- function replaceDisplay(hidden:string[],nextStarts:string[]){totals.replace([...new Set([...hidden,...nextStarts])]);start.replace(nextStarts);}
- function setDisplay(id:string,mode:SectionTimeDisplay){replaceDisplay([...totals.excluded.filter(v=>v!==id),...(mode==="totals"?[]:[id])],[...starts.filter(v=>v!==id),...(mode==="start"?[id]:[])]);}
+ function display(id:string,allowBoth=true):SectionTimeDisplay{return sectionTimeDisplay(totals.excluded,starts,id,allowBoth);}
+ function replaceDisplay(hidden:string[],nextStarts:string[]){totals.replace([...new Set(hidden)]);start.replace([...new Set(nextStarts)]);}
+ function setDisplay(id:string,mode:SectionTimeDisplay){const {hideTotals,showStart}=sectionTimeDisplayFlags(mode);replaceDisplay([...totals.excluded.filter(v=>v!==id),...(hideTotals?[id]:[])],[...starts.filter(v=>v!==id),...(showStart?[id]:[])]);}
  return {...totals,starts,display,setDisplay,replaceDisplay,change:(id:string,included:boolean)=>setDisplay(id,included?"totals":"none")};
 }
 export type SectionTimeDisplayPreference=ReturnType<typeof useSectionTimeDisplayPreference>;
