@@ -25,7 +25,8 @@ import WeekdayQuickAdd from "./WeekdayQuickAdd";
 import {deskBatches,placementPattern,combinedOccurrenceIds,type Batch} from "./desk-groups.mjs";
 import {orderStudents,moveStudent} from "./student-order.mjs";
 import DailyBoard, {type SchedulePeriodFilter} from "./DailyBoard";
-import TimetableBoard,{TimetableDayFrame,PeriodStartField,WeeklyTimeRail,TimetableHeadingTotals,type WeeklyClockWindow} from "./TimetableBoard";
+import TimetableBoard,{TimetableDayFrame,PeriodStartField,WeeklyTimeRail,type WeeklyClockWindow} from "./TimetableBoard";
+import {DailyTotal,useDailyTotalPreference} from "./DailyTotal";
 import FamilyBlocksBoard,{useFamilyBlockEditor} from "./FamilyBlocksBoard";
 import {activeFamilyBlocks,blockForPlacement,ensureDefaultFamilyBlocks,foundationalPeriodBlocks,linkFoundationalPeriods,applyFamilyBlockPlan,validateFamilyBlockPlan,moveFamilyBlockOccurrence,moveFamilyBlockDayOccurrence,resolveFamilyBlockDay,scopedFamilyBlockInput,replaceFamilyBlockSpacing,type BlockGroup,type FamilyBlock} from "./family-blocks.mjs";
 import {CLOCK_SCALE,clockMinute,clockValue,clockLabel,weeklyClockWindow,timetablePeriods,setTimetableStart,elapsedClock} from "./timetable.mjs";
@@ -197,6 +198,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
  const [timetableDay,setTimetableDay]=useState("");
  const [timeEditor,setTimeEditor]=useState<{placementId:string;value:string;error:string}|null>(null);
  const [periodFilter,setPeriodFilter]=useState<SchedulePeriodFilter>(initialPreferences.periodFilter);
+ const totalPreference=useDailyTotalPreference(preferenceKey?preferenceKey+":daily-totals":null);
  const showMorning=periodFilter!=="Afternoon",showAfternoon=periodFilter!=="Morning";
  const [enabledDays,setEnabledDays]=useState<string[]>(draft.enabledDays);
  const [hiddenDays,setHiddenDays]=useState<string[]>(draft.hiddenDays);
@@ -1031,7 +1033,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   const gridTemplateColumns=(timed?"64px ":"")+columns;
   const visibleIds=new Set(state.weekday.filter(p=>students.some(s=>s.id===studentForKey(p.key))).map(p=>p.id));
   return <div className="sc-board-scroll sc-week-quick-scroll"><div className={"sc-week-quick-grid"+(timed?" is-timetable":" is-blocks")} style={{minWidth:"calc("+Math.max(1,weekdays.length)+" * var(--sc-week-day-min) + "+(timed?64:0)+"px)"}}>
-   <div className="sc-week-quick-headings" style={{gridTemplateColumns}}>{timed&&<div/>}{weekdays.map(day=><h3 key={day} className={"sc-week-quick-day-heading"+(timed?" sc-timetable-total-heading":"")}><span>{day}</span>{timed&&students.length===1&&timetableHeadingTotals(day,students[0].id)}</h3>)}</div>
+   <div className="sc-week-quick-headings" style={{gridTemplateColumns}}>{timed&&<div/>}{weekdays.map(day=><h3 key={day} className="sc-week-quick-day-heading sc-timetable-total-heading"><span>{day}</span>{students.length===1&&timetableHeadingTotals(day,students[0].id)}</h3>)}</div>
    {(["Morning","Afternoon"] as const).filter(section=>periodFilter==="Both"||periodFilter===section).flatMap(section=>{
     const groups=projections.map((p,i)=>{
      const gs=p?.[section].groups??[];
@@ -1058,10 +1060,11 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
       {timed?<div className="sc-timetable-period-heading sc-week-section-heading"><div className="sc-timetable-period-label">{title}</div><div className="sc-timetable-clock">{(block||!blocks.length)&&<PeriodStartField section={title} goal={goal} actual={target} onChange={editStart}/>}
        {block&&<button type="button" className="sc-timetable-start sc-timetable-block-edit" aria-label={"Edit "+title+" block"} title={"Edit "+title+" block"} onClick={e=>timetableBlockEditor.open(e,block,"name",editDay)}><Pencil size={14}/></button>}</div></div>:
        <div className="sc-timetable-period-heading sc-family-block-heading sc-week-section-heading">{block?<h3 className="sc-block-heading-control"><button type="button" className="sc-block-title-edit" title={"Edit "+title+" block"} onClick={e=>timetableBlockEditor.open(e,block,"name",editDay)}><span className="sc-family-block-title">{title}</span><span className="sc-block-heading-target">{target===null?"No target":clockLabel(target)}<Pencil size={14}/></span></button></h3>:<h3 className="sc-family-block-title">{title}</h3>}</div>}
+      {timed&&<div className="sc-week-section-grid sc-week-lesson-totals" style={{gridTemplateColumns}}><div/>{weekdays.map((day,i)=>{const rows=dayRows(state,day,section,students[0]?.id).filter(p=>cells[i]===undefined||cells[i]?.placementIds.includes(p.id));const minutes=lessonMinutes(rows);return <span key={day} title={day+" "+title+" lesson total"}>{cells[i]===null?"—":minutes===null?"—":timeLabel(minutes)}</span>;})}</div>}
       <div className="sc-week-section-grid" style={{gridTemplateColumns}}>
        {timed&&(window?<WeeklyTimeRail window={window}/>:<div/>)}
        {weekdays.map((day,i)=><div key={day} className={"sc-week-section-cell"+(cells[i]===null?" is-absent":"")} aria-label={day+" "+title}>
-        {cells[i]===null?<div className="sc-week-absent" style={timed&&window?{minHeight:window.height*CLOCK_SCALE}:undefined}>Not scheduled</div>:timed?timetableDaySections(day,students,"quick-timetable",{section,group:cells[i]??undefined,window}):cells[i]?<><div className="sc-week-block-duration">{cells[i]!.elapsed===null?"—":timeLabel(cells[i]!.elapsed!)}</div>{renderBlocksDay(day,students,true,null,{section,group:cells[i]!})}{!!projections[i]?.[section].issues.length&&<p role="status" className="sc-daily-layout-note">Resolve block or lesson order to restore the time calculation.</p>}</>:null}
+        {cells[i]===null?<div className="sc-week-absent" style={timed&&window?{minHeight:window.height*CLOCK_SCALE}:undefined}>Not scheduled</div>:timed?timetableDaySections(day,students,"quick-timetable",{section,group:cells[i]??undefined,window}):cells[i]?<><div className="sc-week-block-duration">{(()=>{const minutes=lessonMinutes(state.weekday.filter(p=>cells[i]!.placementIds.includes(p.id)&&visibleIds.has(p.id)));return minutes===null?"—":timeLabel(minutes);})()}</div>{renderBlocksDay(day,students,true,null,{section,group:cells[i]!})}{!!projections[i]?.[section].issues.length&&<p role="status" className="sc-daily-layout-note">Resolve block or lesson order to restore the time calculation.</p>}</>:null}
        </div>)}
       </div>
      </section>;
@@ -1516,7 +1519,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
    const groups=!dragging||populated.some(g=>!g.block)||foundationalPeriodBlocks(practice.blocks)&&activeFamilyBlocks(practice.blocks,day,section).length===1&&populated.some(g=>g.block)?populated:[...populated,{block:null,placementIds:[],alignment:resolveDailyAlignment({...alignmentInput({day,section},practice),rows:[],spacing:[]}),elapsed:0,target:null,start:null,end:null,lateBy:null,gapBefore:null}];
    return {section,groups,issue:projected.issues.length>0};
   }).filter(period=>period.groups.length||period.issue);
-  return <>{quick&&!periods.length&&students[0]&&<button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day,section:showMorning?"Morning":"Afternoon",studentId:students[0].id,blockId:null});}}>+ Add activity</button>}<FamilyBlocksBoard day={day} dayHeading={dayHeading} embedded={quick} contentOnly={!!weekly} headingAction={quick?undefined:s=>weekQuickLookAction(day,s,"Blocks")} days={[...new Set([...schoolDays,...(practice.blocks??[]).flatMap(b=>b.days)])].sort((a,b)=>allDays.indexOf(a)-allDays.indexOf(b))} students={students} allStudents={orderedStudents} rows={state.weekday} periods={periods} duration={duration} timeLabel={timeLabel} tint={tint}
+  return <>{quick&&!periods.length&&students[0]&&<button type="button" className="sc-add-inline" onClick={()=>{setPickerSearch("");setPickerNotice("");setPicker({day,section:showMorning?"Morning":"Afternoon",studentId:students[0].id,blockId:null});}}>+ Add activity</button>}<FamilyBlocksBoard day={day} dayHeading={dayHeading} embedded={quick} contentOnly={!!weekly} headingAction={quick?undefined:s=>weekQuickLookAction(day,s,"Blocks")} headingTotals={s=>timetableHeadingTotals(day,s.id)} days={[...new Set([...schoolDays,...(practice.blocks??[]).flatMap(b=>b.days)])].sort((a,b)=>allDays.indexOf(a)-allDays.indexOf(b))} students={students} allStudents={orderedStudents} rows={state.weekday} periods={periods} duration={duration} timeLabel={timeLabel} tint={tint}
     card={(p,sid,names)=>weekdayCard(p,sid,quick?"quick-blocks":"blocks",names)}
     drop={(section,sid,bid,before)=>slot((quick?"quick-blocks:":"blocks:")+day+":"+section+":"+(bid??"unassigned")+":"+sid+":"+(before??"end"),canBlock(day,section,sid,quick),e=>dropBlock(e,day,section,sid,bid,before,quick))}
     add={(section,sid,bid,chooseStudent)=>{setPickerSearch("");setPickerNotice("");setPicker({day,section,studentId:sid,blockId:bid,chooseStudent});}}
@@ -1536,12 +1539,25 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
    </TimetableDayFrame>
   </section>;
  }
- function timetableLessonTotal(day:string,section:"Morning"|"Afternoon",studentId:string){
-  const rows=dayRows(state,day,section,studentId);
-  return rows.some(p=>duration(p.key)<=0)?"—":timeLabel(rows.reduce((sum,p)=>sum+duration(p.key),0));
+ function totalGroupId(p:WeekdayPlacement){
+  const block=blocksAvailable?blockForPlacement(practice.blocks,p):null;
+  return block?"block:"+block.id:"period:"+p.section;
+ }
+ function totalOptions(){
+  const options=(blocksAvailable?practice.blocks??[]:[]).map(b=>({id:"block:"+b.id,title:b.title}));
+  for(const section of ["Morning","Afternoon"] as const){
+   const id="period:"+section;
+   if(!options.length||!blocksAvailable||!(practice.blocks??[]).some(b=>b.section===section)||state.weekday.some(p=>p.section===section&&totalGroupId(p)===id))
+    options.push({id,title:(practice.blocks??[]).some(b=>b.section===section)&&blocksAvailable?"Not in a block · "+section:section==="Morning"?"Morning":"Afternoon Work"});
+  }
+  return options;
+ }
+ function lessonMinutes(rows:WeekdayPlacement[]){
+  return rows.some(p=>duration(p.key)<=0)?null:rows.reduce((sum,p)=>sum+duration(p.key),0);
  }
  function timetableHeadingTotals(day:string,studentId:string){
-  return <TimetableHeadingTotals morning={periodFilter!=="Afternoon"?timetableLessonTotal(day,"Morning",studentId):undefined} afternoon={periodFilter!=="Morning"?timetableLessonTotal(day,"Afternoon",studentId):undefined}/>;
+  const rows=(["Morning","Afternoon"] as const).filter(section=>periodFilter==="Both"||periodFilter===section).flatMap(section=>dayRows(state,day,section,studentId)).filter(p=>!totalPreference.excluded.includes(totalGroupId(p)));
+  return <DailyTotal label={day+" · "+(orderedStudents.find(s=>s.id===studentId)?.displayName??"Student")} minutes={lessonMinutes(rows)} options={totalOptions()} preference={totalPreference}/>;
  }
  function timetableDaySections(day:string,students:typeof shownStudents,scope:"timetable"|"quick-timetable",weekly?:{section:"Morning"|"Afternoon";group:BlockGroup|undefined;window?:WeeklyClockWindow}){
   const timing=dayClock(day),projected=blocksAvailable?blockDay(day):null;
