@@ -1077,7 +1077,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   const d=quickLook.day,week=quickLook.mode==="week",person=plan.students.find(s=>s.id===quickLook.studentId);
   const columns=weekdays.map(day=>({day,studentId:quickLook.studentId,title:day}));
   const surface=quickLook.surface,weeklyStudent=orderedStudents.filter(s=>s.id===quickLook.studentId);
-  return <div className="sc-modal-shade" onClick={closeQuickLook}><section role="dialog" aria-modal="true" aria-label="Editable quick look" className={"sc-quick-look"+(surface?" sc-week-quick-look":"")} onClick={e=>e.stopPropagation()}>
+  return <div className="sc-modal-shade" onClick={closeQuickLook}><section role="dialog" aria-modal="true" aria-label="Editable quick look" className={"sc-quick-look"+(surface?" sc-week-quick-look":"")+(surface==="Timetable"?" is-timetable-quick-look":"")} onClick={e=>e.stopPropagation()}>
    <div className="sc-view-heading"><h2>{week?person?.displayName:d} · Quick look{singlePeriodHeading()}</h2><div className="sc-quick-look-actions">{periodFilterControls()}{!week&&dailyDensityControls()}<button ref={quickLookClose} type="button" aria-label="Close quick look" onClick={closeQuickLook}>×</button></div></div>
    <p className="sc-preview">Edit placements here; changes appear immediately in the main schedule.</p>
    {dailyMoveNotice&&<div role="status" className="sc-daily-layout-note">{dailyMoveNotice} <button type="button" onClick={()=>setDailyMoveNotice("")}>Dismiss</button></div>}
