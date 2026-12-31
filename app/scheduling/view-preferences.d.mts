@@ -13,3 +13,11 @@ export function writeSchedulePreferences(storage:Pick<Storage,"setItem">,key:str
 export type SectionTimeDisplay="totals"|"start"|"none"|"both";
 export function sectionTimeDisplay(hidden:readonly string[],starts:readonly string[],id:string,allowBoth?:boolean):SectionTimeDisplay;
 export function sectionTimeDisplayFlags(mode:SectionTimeDisplay):{hideTotals:boolean;showStart:boolean};
+export function readDismissedTeacherOverlaps(storage:Pick<Storage,"getItem">|null,key:string|null):Set<string>;
+export function rememberDismissedTeacherOverlaps(storage:Pick<Storage,"getItem"|"setItem">|null,key:string|null,previous:ReadonlySet<string>,added:readonly string[]):Set<string>;
+export type SampleViewPreferences={grade:number|null;view:"Weekly"|"Weekly Planner"|"Term Agenda"|"Timetable"|"Blocks";lastChecklist:"Weekly Planner"|"Term Agenda";lastTime:"Timetable"|"Blocks";filter:"Both"|"Morning"|"Afternoon"};
+export function normalizeSampleViewPreferences(raw:unknown):SampleViewPreferences;
+export function sampleViewPreferenceKey(userId:string|null,year?:string):string|null;
+export function readSampleViewPreferences(storage:Pick<Storage,"getItem">|null,key:string|null):SampleViewPreferences;
+export function writeSampleViewPreferences(storage:Pick<Storage,"setItem">|null,key:string|null,preferences:unknown):boolean;
+export function resolveSampleGrade(available:readonly number[],requested:string|null,saved:number|null):number|null;
