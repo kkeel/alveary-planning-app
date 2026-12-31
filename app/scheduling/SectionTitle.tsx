@@ -16,8 +16,8 @@ export function SectionsDialog({dialogRef,onClose,onSubmit,children,footer,displ
 export function SectionTotalsField({visible,onChange}:{visible:boolean;onChange:(visible:boolean)=>void}){
  return <fieldset className="sc-section-display-field"><legend>Time display</legend><label><input type="checkbox" checked={visible} onChange={e=>onChange(e.target.checked)}/> Show section totals</label></fieldset>;
 }
-export function SectionTimeDisplayField({value,onChange}:{value:SectionTimeDisplay;onChange:(value:SectionTimeDisplay)=>void}){
- return <label className="sc-section-time-display">Time display<select value={value} onChange={e=>onChange(e.target.value as SectionTimeDisplay)}><option value="totals">Section totals</option><option value="start">Target start</option><option value="none">None</option></select></label>;
+export function SectionTimeDisplayField({value,onChange,allowBoth=false}:{value:SectionTimeDisplay;onChange:(value:SectionTimeDisplay)=>void;allowBoth?:boolean}){
+ return <label className="sc-section-time-display">Time display<select value={value==="both"&&!allowBoth?"totals":value} title={value==="both"&&!allowBoth?"Both in Blocks; section totals in Timetable":undefined} onChange={e=>onChange(e.target.value as SectionTimeDisplay)}><option value="totals">Section totals</option><option value="start">Target start</option>{allowBoth&&<option value="both">Both</option>}<option value="none">None</option></select></label>;
 }
 export type DisplaySection={id:string;title:string;color?:string;startControl?:ReactNode};
 export function SectionTitle({title,sectionId,preference,onEdit,startControl,options,notice}:{title:string;sectionId:string;preference:DailyTotalPreference|SectionTimeDisplayPreference;onEdit?:(anchor:HTMLButtonElement)=>void;startControl?:ReactNode;options?:readonly DisplaySection[];notice?:string}){
