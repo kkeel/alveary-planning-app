@@ -43,11 +43,12 @@
 /* The header spans the full grid: only the title stays pinned during horizontal scrolling. */
 .sc-sample-time-board .sc-week-section-heading {position:relative;width:100%;max-width:none;left:auto;padding:0;align-items:stretch}
 .sc-sample-time-board .sc-sample-section-title {display:flex;align-items:center;padding:6px 5px;position:sticky;left:0;z-index:14;background:var(--sc-inactive-switch-bg);border-radius:4px 0 0 4px;min-width:0}
-.sc-sample-time-board .sc-sample-section-total {display:flex;align-items:center;justify-content:flex-start;text-align:left;padding:6px 9px;font-family:var(--font-circular),"DM Sans",Arial,sans-serif;font-size:11px;font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc-sample-time-board .sc-sample-section-total {display:flex;align-items:center;justify-content:flex-start;text-align:left;padding:6px 9px;font-family:"DM Sans",Arial,sans-serif;font-size:11px;font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sc-sample-time-board .sc-week-time-rail {position:sticky;left:0;z-index:10;background:var(--paper)}
 
 .sc-sample-time-title {padding-inline-start:108px}
 .sc-sample-time-board .sc-sample-heading {margin-bottom:8px}
 .sc-sample-time-board .sc-week-quick-day-heading.sc-timetable-total-heading {justify-content:flex-start;gap:8px}
 
-.sc-sample-time-board .sc-sample-section-title .sc-section-title-trigger {font-size:13px;gap:2px}
+.sc-sample-time-board .sc-sample-section-title button.sc-section-title-trigger {font-size:11px;gap:2px;white-space:nowrap}
+.sc-sample-time-board .sc-sample-section-title .sc-section-title-trigger>svg {width:10px;height:10px}

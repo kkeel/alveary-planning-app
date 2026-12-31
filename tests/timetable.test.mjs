@@ -210,5 +210,7 @@ test("section visibility is independent of daily workload selection and uses sta
  assert.match(control,/Show section totals/);
  assert.match(control,/onEdit&&<button/);
  assert.doesNotMatch(css,/sc-daily-total-trigger\.is-filtered\s*\{/);
- assert.match(css,/\.sc-week-block-duration,\.sc-week-lesson-totals,\.sc-block-duration,\.sc-day-section-totals \{[^}]*font-size:11px/);
+ assert.match(css,/\.sc-week-block-duration,\.sc-week-lesson-totals,\.sc-block-duration,\.sc-day-section-totals \{[^}]*font-family:"DM Sans"[^}]*font-size:11px;font-weight:400/);
+ assert.match(css,/\.sc-page button\.sc-daily-total-trigger,\.sc-quick-look button\.sc-daily-total-trigger \{[^}]*font-family:"DM Sans"[^}]*font-weight:400/);
+ assert.match(css,/\.sc-timetable-period-label \.sc-section-title-trigger \{font-size:12px\}/);
 });
