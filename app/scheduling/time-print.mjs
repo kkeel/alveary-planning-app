@@ -73,3 +73,28 @@ export function omitEmptyScaleWindows(windows){
  }
  return result;
 }
+
+// A rhythm page contains whole lesson-index rows, never partial cards.
+// Keep whole periods together when possible; exceptionally dense periods
+// may continue on the next page using the same measured slot height.
+export function planRhythmPages(sections,slotHeight,capacity,gap=6){
+ if(!Number.isFinite(slotHeight)||slotHeight<=0||capacity<=0)return null;
+ const pages=[];let page=[],used=0;
+ const finish=()=>{if(page.length)pages.push(page);page=[];used=0;};
+ for(const section of sections){
+  let start=0;
+  if(!section.rows)continue;
+  const full=section.heading+section.rows*slotHeight;
+  if(full<=capacity&&page.length&&used+gap+full>capacity)finish();
+  while(start<section.rows){
+   const cost=(page.length?gap:0)+section.heading;
+   const count=Math.min(section.rows-start,Math.floor((capacity-used-cost+1e-6)/slotHeight));
+   if(count<=0){if(!page.length)return null;finish();continue;}
+   page.push({period:section.period,start,end:start+count});
+   used+=cost+count*slotHeight;start+=count;
+   if(start<section.rows)finish();
+  }
+ }
+ finish();
+ return pages;
+}

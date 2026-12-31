@@ -253,3 +253,23 @@
   .sc-time-paper-preview .sc-print-sheets {max-height:none}
  }
 }
+
+/* Rhythm: a physical full-week summary or a dedicated portrait planner spread.
+   Probe cards have intrinsic height; visible cards share one measured slot size. */
+.sc-rhythm-page-body {display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch}
+.sc-rhythm-page-body.has-rhythm-side {grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.sc-rhythm-page-body.has-rhythm-side>.sc-rhythm-section-list {--paper-days:2}
+.sc-rhythm-section-list {display:flex;flex-direction:column;gap:6px;min-width:0}
+.sc-rhythm-summary .sc-rhythm-section-list>.sc-time-paper-period {margin:0;padding:0;min-width:0}
+.sc-rhythm-grid {display:grid;align-items:stretch;min-width:0}
+.sc-rhythm-slot {min-width:0;min-height:0;padding:0 1px;display:flex}
+.sc-rhythm-slot>.sc-time-paper-lesson {height:100%;min-height:0}
+.is-rhythm-probe .sc-rhythm-slot {align-self:start}
+.is-rhythm-probe .sc-rhythm-slot>.sc-time-paper-lesson {height:auto}
+.sc-rhythm-summary .sc-rhythm-side-notes {margin-top:0;align-self:stretch}
+.sc-rhythm-bottom-notes {display:flex;flex-direction:column;gap:4px;margin-top:8px;box-sizing:border-box}
+.sc-rhythm-bottom-notes>strong {font:400 10pt/1.1 var(--paper-serif);color:var(--paper-muted)}
+.sc-rhythm-summary .sc-rhythm-bottom-notes>.sc-time-paper-notes {flex:1;margin:0;min-height:0}
+@media print {
+ .sc-rhythm-summary .sc-rhythm-slot,.sc-rhythm-summary .sc-rhythm-bottom-notes {break-inside:avoid}
+}

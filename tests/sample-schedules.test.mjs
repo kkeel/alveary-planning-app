@@ -211,6 +211,31 @@ test("weekly sample rhythm exposes print without requiring valid clock start tim
  const page=readFileSync(new URL("../app/scheduling/samples/page.tsx",import.meta.url),"utf8");
  const preview=readFileSync(new URL("../app/scheduling/samples/SampleTimePrintPreview.tsx",import.meta.url),"utf8");
  assert.match(page,/view==="Weekly"\|\|\(view==="Timetable"&&validTime\)/);
- assert.match(preview,/rhythm\?"Weekly Rhythm":"Time Blocks"/);
+ assert.match(preview,/kind="Weekly Rhythm"/);
  assert.match(preview,/const trueScale=timed&&scaleMode==="true"/);
+});
+
+import {planRhythmPages} from "../app/scheduling/time-print.mjs";
+test("rhythm summary prefers one page and keeps whole periods together when possible",()=>{
+ const sections=[{period:"Morning",rows:10,heading:30},{period:"Afternoon",rows:4,heading:30}];
+ assert.deepEqual(planRhythmPages(sections,24,420),[[{period:"Morning",start:0,end:10},{period:"Afternoon",start:0,end:4}]]);
+ assert.deepEqual(planRhythmPages(sections,24,300),[[{period:"Morning",start:0,end:10}],[{period:"Afternoon",start:0,end:4}]]);
+});
+test("dense rhythm sections break only at complete lesson rows and never skip rows",()=>{
+ const sections=[{period:"Morning",rows:23,heading:30},{period:"Afternoon",rows:5,heading:30}];
+ const pages=planRhythmPages(sections,24,300);
+ assert.ok(pages.length>=3);
+ for(const section of sections){
+  const rows=pages.flat().filter(s=>s.period===section.period).flatMap(s=>Array.from({length:s.end-s.start},(_,i)=>s.start+i));
+  assert.deepEqual(rows,Array.from({length:section.rows},(_,i)=>i));
+ }
+ for(const page of pages)assert.ok(page.reduce((n,s,i)=>n+30+(s.end-s.start)*24+(i?6:0),0)<=300);
+ assert.equal(planRhythmPages(sections,400,300),null);
+});
+test("rhythm uses measured uniform slots, full-week summary and optional portrait planner",()=>{
+ const preview=readFileSync(new URL("../app/scheduling/samples/SampleTimePrintPreview.tsx",import.meta.url),"utf8");
+ assert.match(preview,/useState<"summary"\|"planner">\("summary"\)/);
+ assert.match(preview,/slotHeight\+"px"/);
+ assert.match(preview,/daily:view!=="Weekly"/);
+ assert.match(preview,/kind==="planner"\?\[days.slice\(0,3\),days.slice\(3\)\]:\[days\]/);
 });
