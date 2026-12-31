@@ -209,11 +209,12 @@ test("section visibility is independent of daily workload selection and uses sta
  const control=readFileSync(new URL("../app/scheduling/SectionTitle.tsx",import.meta.url),"utf8");
  const css=readFileSync(new URL("../app/scheduling/scheduling.css",import.meta.url),"utf8");
  assert.match(page,/preferenceKey\+":section-totals"/);
- assert.match(page,/const showSectionTotals=!sectionPreference.excluded.includes\(sectionId\)/);
+ assert.match(page,/const showSectionTotals=sectionPreference.display\(sectionId\)==="totals"/);
+ assert.match(page,/showSectionStart\?<span className="sc-section-target-time"/);
  assert.match(page,/sc-week-lesson-totals[^\n]+showSectionTotals/);
  assert.match(page,/showSectionTotals&&<div className="sc-week-block-duration"/);
- assert.match(board,/sc-day-section-totals[^\n]+!sectionPreference.excluded.includes\(sectionId\)/);
- assert.match(blocks,/!sectionPreference.excluded.includes\(block\?"block:"\+block.id:"period:"\+section\)/);
+ assert.match(board,/sc-day-section-totals[^\n]+display\(sectionId\)==="start"[^\n]+display\(sectionId\)==="totals"/);
+ assert.match(blocks,/sectionPreference.display\(sectionId\)==="totals"&&<div className="sc-block-student-totals"/);
  assert.match(control,/Show section totals/);
  assert.match(control,/<SectionsDialog displayOnly/);
  assert.doesNotMatch(css,/sc-daily-total-trigger\.is-filtered\s*\{/);
