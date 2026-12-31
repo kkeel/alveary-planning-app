@@ -58,3 +58,50 @@ export function sectionTimeDisplay(hidden,starts,id,allowBoth=true){
 export function sectionTimeDisplayFlags(mode){
  return {hideTotals:mode==="start"||mode==="none",showStart:mode==="start"||mode==="both"};
 }
+
+// Dismissals acknowledge one concrete advisory overlap, not the conflict setting.
+// Store separately so changing views cannot overwrite them.
+const teacherOverlapStorageKey=key=>key?key+":teacher-overlap-dismissals":null;
+export function readDismissedTeacherOverlaps(storage,key){
+ const storageKey=teacherOverlapStorageKey(key);
+ if(!storage||!storageKey)return new Set();
+ try{
+  const saved=JSON.parse(storage.getItem(storageKey)??"[]");
+  return new Set(Array.isArray(saved)?saved.filter(value=>typeof value==="string"):[]);
+ }catch{return new Set();}
+}
+export function rememberDismissedTeacherOverlaps(storage,key,previous,added){
+ const next=new Set([...readDismissedTeacherOverlaps(storage,key),...previous,...added]);
+ const storageKey=teacherOverlapStorageKey(key);
+ if(storage&&storageKey)try{storage.setItem(storageKey,JSON.stringify([...next]));}catch{/* Keep session dismissals when storage is unavailable. */}
+ return next;
+}
+
+// Sample browsing is separate from the member's editable schedule preferences.
+const sampleViews=["Weekly","Weekly Planner","Term Agenda","Timetable","Blocks"];
+export function normalizeSampleViewPreferences(raw){
+ const v=raw&&typeof raw==="object"?raw:{};
+ return {
+  grade:Number.isInteger(v.grade)&&v.grade>=1&&v.grade<=12?v.grade:null,
+  view:sampleViews.includes(v.view)?v.view:"Weekly",
+  lastChecklist:v.lastChecklist==="Term Agenda"||v.lastChecklist===undefined&&v.view==="Term Agenda"?"Term Agenda":"Weekly Planner",
+  lastTime:v.lastTime==="Blocks"||v.lastTime===undefined&&v.view==="Blocks"?"Blocks":"Timetable",
+  filter:v.filter==="Morning"||v.filter==="Afternoon"?v.filter:"Both"
+ };
+}
+export function sampleViewPreferenceKey(userId,year="2027-28"){
+ const key=schedulingPreferenceKey(userId,year);
+ return key?key+":sample-view":null;
+}
+export function readSampleViewPreferences(storage,key){
+ try{return normalizeSampleViewPreferences(key&&storage?JSON.parse(storage.getItem(key)??"null"):null);}
+ catch{return normalizeSampleViewPreferences(null);}
+}
+export function writeSampleViewPreferences(storage,key,preferences){
+ if(!key||!storage)return false;
+ try{storage.setItem(key,JSON.stringify(normalizeSampleViewPreferences(preferences)));return true;}catch{return false;}
+}
+export function resolveSampleGrade(available,requested,saved){
+ const grade=Number(requested);
+ return requested&&available.includes(grade)?grade:available.includes(saved)?saved:available[0]??null;
+}
