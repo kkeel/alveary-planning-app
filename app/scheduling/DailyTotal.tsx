@@ -19,6 +19,18 @@ export function useDailyTotalPreference(key:string|null){
  return {excluded,change,replace};
 }
 export type DailyTotalPreference=ReturnType<typeof useDailyTotalPreference>;
+export type SectionTimeDisplay="totals"|"start"|"none";
+export function useSectionTimeDisplayPreference(key:string|null){
+ const totals=useDailyTotalPreference(key);
+ const start=useDailyTotalPreference(key?key+":start-times":null);
+ // Keep the existing hidden-total preference; start display is an exclusive alternative.
+ const starts=start.excluded;
+ function display(id:string):SectionTimeDisplay{return starts.includes(id)?"start":totals.excluded.includes(id)?"none":"totals";}
+ function replaceDisplay(hidden:string[],nextStarts:string[]){totals.replace([...new Set([...hidden,...nextStarts])]);start.replace(nextStarts);}
+ function setDisplay(id:string,mode:SectionTimeDisplay){replaceDisplay([...totals.excluded.filter(v=>v!==id),...(mode==="totals"?[]:[id])],[...starts.filter(v=>v!==id),...(mode==="start"?[id]:[])]);}
+ return {...totals,starts,display,setDisplay,replaceDisplay,change:(id:string,included:boolean)=>setDisplay(id,included?"totals":"none")};
+}
+export type SectionTimeDisplayPreference=ReturnType<typeof useSectionTimeDisplayPreference>;
 export function DailyTotal({label,minutes,options,preference}:{label:string;minutes:number|null;options:readonly TotalOption[];preference:DailyTotalPreference}){
  const [position,setPosition]=useState<{left:number;top:number}|null>(null);
  const trigger=useRef<HTMLButtonElement>(null),panel=useRef<HTMLDivElement>(null),panelId=useId();
