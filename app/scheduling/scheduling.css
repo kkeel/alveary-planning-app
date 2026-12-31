@@ -1959,3 +1959,20 @@
 .sc-time-student-look>svg {flex:none;color:var(--sage)}
 .sc-page .sc-timetable-headers .sc-time-student-look:hover,.sc-page .sc-timetable-headers .sc-time-student-look:focus-visible {color:var(--sage)}
 .sc-timetable-headers .sc-time-student-look .sc-timetable-heading-name {font:inherit}
+
+/* Continuous sample-style wash; the sticky label retains an opaque matching tone. */
+.sc-timetable-period-heading.sc-timetable-aligned-heading {background:var(--sc-inactive-switch-bg)}
+.sc-timetable-aligned-heading .sc-timetable-period-label,
+.sc-week-quick-look.is-timetable-quick-look .sc-timetable-aligned-heading .sc-timetable-period-label {background:var(--sc-inactive-switch-bg);border-radius:4px 0 0 4px}
+.sc-timetable-aligned-heading .sc-day-section-totals,.sc-timetable-aligned-heading .sc-week-lesson-totals {background:transparent}
+.sc-daily-total-popover.sc-daily-total-menu {width:min(208px,calc(100vw - 16px));gap:5px;padding:8px;font:400 12px/1.35 "DM Sans",Arial,sans-serif;box-shadow:0 3px 10px #262b261a}
+.sc-daily-total-menu .sc-popup-title {font:600 12px/1.35 "DM Sans",Arial,sans-serif;color:#596e5e;border-bottom:1px solid #d2d6d2;padding:0 0 5px;margin:0}
+.sc-daily-total-menu label {align-items:center;gap:6px;padding:2px 3px;font-weight:400}
+.sc-daily-total-menu input {margin:0;width:13px;height:13px}
+.sc-daily-total-menu button {font:500 12px/1.25 "DM Sans",Arial,sans-serif;padding:3px 8px;margin-top:2px}
+.sc-page .sc-block-plan-details .sc-section-display-field label {display:flex;align-items:center;gap:6px;font-weight:400}
+.sc-section-display-field input {accent-color:var(--sage);margin:0}
+.sc-page .sc-picker.sc-display-sections-editor {width:min(520px,100%)}
+.sc-page .sc-display-section-summary {grid-template-columns:minmax(0,1fr) 16px}
+.sc-page .sc-display-section-summary>svg {grid-row:1;grid-column:2}
+.sc-display-sections-editor .sc-block-plan-details {align-items:center}
