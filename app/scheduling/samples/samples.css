@@ -189,3 +189,19 @@
 .sc-time-paper-timed .sc-time-paper-footer {color:#73766f;border-top-color:#e3e4e0}
 .sc-time-paper-timed .sc-time-paper-footer .sc-guidance-glyph {color:inherit}
 .sc-time-paper-timed .sc-time-paper-disclaimer {font-style:italic}
+
+/* True-scale mode uses fixed clock tracks, not the elastic compact grid. */
+.sc-time-paper-scale-range {display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:400 8pt/1.2 var(--paper-body);color:var(--paper-muted);padding:4px 0 0;white-space:nowrap}
+.sc-time-paper-true-scale .sc-time-paper-period {margin-top:4px}
+.sc-time-paper-scale-probe-day {min-width:0;align-self:start}
+.sc-time-paper-scale-probe-day>.sc-time-paper-timed-cell {align-items:flex-start}
+.sc-time-paper-fixed-grid {align-content:start}
+.sc-time-paper-fixed-grid .sc-time-paper-timed-cell {min-height:0;padding-bottom:0;box-sizing:border-box}
+.sc-time-paper-fixed-grid .sc-time-paper-lesson {min-height:0;height:100%;overflow:hidden}
+.sc-time-paper-fixed-grid .sc-time-paper-rule.is-start::after {top:0}
+.sc-time-paper-fixed-grid .sc-time-paper-timed-cell.is-continued>.sc-time-paper-lesson {border-top:.6pt dashed var(--paper-muted)}
+.sc-time-paper-fixed-grid .sc-time-paper-timed-cell.continues>.sc-time-paper-lesson {border-bottom:.6pt dashed var(--paper-muted)}
+.sc-time-paper-fixed-grid .sc-time-paper-continuation {padding:0 3px;font-size:7pt;line-height:1;color:var(--paper-muted)}
+@media print {
+ .sc-print-root.is-timetable-print .sc-time-paper-true-scale,.sc-time-paper-true-scale .sc-time-paper-fixed-grid {break-inside:avoid}
+}
