@@ -122,3 +122,20 @@
 .sc-time-paper-block-column .sc-time-paper-lesson {padding:3px 0}
 .sc-time-paper-root.is-ink-saver .sc-time-paper-timed-cell .sc-time-paper-lesson {border-top:0;border-bottom:.4pt solid #b7bbb5}
 .sc-time-paper-sheet.is-spread-sheet .sc-time-paper-block-column {border-right:.45pt solid var(--paper-rule)}
+
+/* Timetable-only paper fit: keep text readable while tightening clock spacing. */
+.sc-time-paper-timed .sc-time-paper-clock-columns {grid-template-columns:65px repeat(var(--paper-days),minmax(0,1fr))}
+.sc-time-paper-timed .sc-time-paper-line {grid-template-columns:2.8em minmax(0,1fr);align-items:start}
+.sc-time-paper-timed .sc-time-paper-start {display:block;padding:0;font-size:7pt;line-height:1.1;color:var(--paper-muted)}
+.sc-time-paper-timed .sc-time-paper-lesson {padding:calc(2px * var(--paper-density,1)) 3px;font-size:8.5pt;line-height:1.12}
+.sc-time-paper-timed .sc-time-paper-timed-cell {padding-bottom:calc(1px * var(--paper-density,1))}
+.sc-time-paper-timed .sc-time-paper-section-heading strong {font-size:10pt}
+.sc-time-paper-timed .sc-time-paper-period {margin-top:calc(6px * var(--paper-density,1))}
+.sc-time-paper-timed .sc-time-paper-section-heading {padding:calc(3px * var(--paper-density,1)) 0}
+.sc-time-paper-timed .sc-time-paper-footer {margin-top:4px}
+@media print {
+ .sc-print-root.sc-time-paper-root:has(.sc-time-paper-timed) .sc-time-paper-timed {break-inside:auto}
+ .sc-time-paper-timed .sc-time-paper-period {break-inside:auto}
+ .sc-time-paper-timed .sc-time-paper-timed-cell {break-inside:avoid}
+ .sc-time-paper-timed .sc-time-paper-section-heading {break-after:avoid}
+}
