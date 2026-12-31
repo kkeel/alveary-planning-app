@@ -1,0 +1,39 @@
+"use client";
+import {useEffect,useId,useRef,useState} from "react";
+import {createPortal} from "react-dom";
+import {ChevronDown} from "lucide-react";
+export type TotalOption={id:string;title:string};
+export function useDailyTotalPreference(key:string|null){
+ const [record,setRecord]=useState<{key:string|null;excluded:string[]}>({key:null,excluded:[]});
+ const excluded=record.key===key?record.excluded:[];
+ useEffect(()=>{
+  let values:string[]=[];
+  if(key)try{const saved:unknown=JSON.parse(localStorage.getItem(key)??"[]");if(Array.isArray(saved))values=saved.filter((v):v is string=>typeof v==="string");}catch{/* storage unavailable */}
+  setRecord({key,excluded:values});
+ },[key]);
+ function change(id:string,included:boolean){
+  const next=included?excluded.filter(v=>v!==id):[...new Set([...excluded,id])];
+  setRecord({key,excluded:next});
+  if(key)try{localStorage.setItem(key,JSON.stringify(next));}catch{/* session preference still works */}
+ }
+ return {excluded,change};
+}
+export type DailyTotalPreference=ReturnType<typeof useDailyTotalPreference>;
+export function DailyTotal({label,minutes,options,preference}:{label:string;minutes:number|null;options:readonly TotalOption[];preference:DailyTotalPreference}){
+ const [position,setPosition]=useState<{left:number;top:number}|null>(null);
+ const trigger=useRef<HTMLButtonElement>(null),panel=useRef<HTMLDivElement>(null),panelId=useId();
+ const filtered=options.some(o=>preference.excluded.includes(o.id));
+ const value=minutes===null?"—":minutes>=60?Math.floor(minutes/60)+"h"+(minutes%60?" "+minutes%60+"m":""):minutes+"m";
+ function close(restore=false){setPosition(null);if(restore)trigger.current?.focus({preventScroll:true});}
+ useEffect(()=>{
+  if(!position)return;
+  panel.current?.querySelector<HTMLInputElement>("input")?.focus({preventScroll:true});
+  const outside=(e:PointerEvent)=>{if(!panel.current?.contains(e.target as Node)&&!trigger.current?.contains(e.target as Node))close();};
+  const escape=(e:KeyboardEvent)=>{if(e.key==="Escape"){e.stopPropagation();close(true);}};
+  const moved=(e:Event)=>{if(!panel.current?.contains(e.target as Node))close();};
+  document.addEventListener("pointerdown",outside);document.addEventListener("keydown",escape,true);window.addEventListener("resize",moved);window.addEventListener("scroll",moved,true);
+  return()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape,true);window.removeEventListener("resize",moved);window.removeEventListener("scroll",moved,true);};
+ },[position]);
+ return <><button ref={trigger} type="button" className={"sc-daily-total-trigger"+(filtered?" is-filtered":"")} aria-label={label+" daily total: "+value+(filtered?", selected blocks":"")+". Choose included blocks"} title="Choose which blocks count toward daily totals" aria-expanded={!!position} aria-controls={position?panelId:undefined} onClick={()=>{if(position){close();return;}const r=trigger.current!.getBoundingClientRect();setPosition({left:Math.max(8,Math.min(r.left,window.innerWidth-268)),top:Math.min(r.bottom+5,Math.max(8,window.innerHeight-260))});}}>{value}<ChevronDown size={11} aria-hidden="true"/></button>
+ {position&&createPortal(<div ref={panel} id={panelId} role="dialog" aria-label="Include in daily totals" className="sc-daily-total-popover" style={position}><strong>Include in daily totals</strong>{options.map(o=><label key={o.id}><input type="checkbox" checked={!preference.excluded.includes(o.id)} onChange={e=>preference.change(o.id,e.target.checked)}/><span>{o.title}</span></label>)}<button type="button" onClick={()=>close(true)}>Done</button></div>,document.body)}</>;
+}

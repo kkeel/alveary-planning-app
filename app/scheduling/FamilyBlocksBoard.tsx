@@ -10,7 +10,7 @@ import {clockLabel,clockMinute} from "./timetable.mjs";
 type Student={id:string;displayName:string};
 type Period="Morning"|"Afternoon";
 const defaultColor="#596e5e";
-type Props={day:string;dayHeading:ReactNode;embedded?:boolean;contentOnly?:boolean;headingAction?:(student:Student)=>ReactNode;days:string[];students:Student[];allStudents:Student[];rows:WeekdayPlacement[];periods:{section:Period;groups:BlockGroup[];issue:boolean}[];
+type Props={day:string;dayHeading:ReactNode;embedded?:boolean;contentOnly?:boolean;headingAction?:(student:Student)=>ReactNode;headingTotals?:(student:Student)=>ReactNode;days:string[];students:Student[];allStudents:Student[];rows:WeekdayPlacement[];periods:{section:Period;groups:BlockGroup[];issue:boolean}[];
  duration:(key:string)=>number;timeLabel:(minutes:number)=>string;tint:(key:string)=>CSSProperties;
  card:(p:WeekdayPlacement,sid:string,names?:string[])=>ReactNode;
  drop:(section:Period,sid:string,blockId:string|null,beforeId?:string)=>ReactNode;
@@ -81,7 +81,7 @@ export function useFamilyBlockEditor({day,days,blocks,palette,afternoonGoal,save
  </form></div>,document.body);
  return {open,addButton,form};
 }
-export default function FamilyBlocksBoard({day,dayHeading,embedded=false,contentOnly=false,headingAction,days,students,allStudents,rows,periods,duration,timeLabel,tint,card,drop,add,blocks,palette,afternoonGoal,save,notice,dismiss}:Props){
+export default function FamilyBlocksBoard({day,dayHeading,embedded=false,contentOnly=false,headingAction,headingTotals,days,students,allStudents,rows,periods,duration,timeLabel,tint,card,drop,add,blocks,palette,afternoonGoal,save,notice,dismiss}:Props){
  const {open,addButton,form}=useFamilyBlockEditor({day,days,blocks,palette,afternoonGoal,save});
  const names=(ids:string[])=>allStudents.filter(s=>ids.includes(s.id)).map(s=>s.displayName);
  function group(section:Period,g:BlockGroup){
@@ -114,7 +114,7 @@ export default function FamilyBlocksBoard({day,dayHeading,embedded=false,content
    </section>);
  return <div className="sc-family-blocks">
   {notice&&<div role="status" className="sc-daily-layout-note">{notice} <button type="button" onClick={dismiss}>Dismiss</button></div>}
-  {embedded?content:<TimetableDayFrame students={students} clockRail={false} headingAction={headingAction} topControls={<div className="sc-block-day-bar">{dayHeading}<button ref={addButton} type="button" className="sc-timetable-period-add" onClick={e=>open(e)}><Plus size={15}/> Add block</button></div>}>
+  {embedded?content:<TimetableDayFrame students={students} clockRail={false} headingAction={headingAction} headingTotals={headingTotals} topControls={<div className="sc-block-day-bar">{dayHeading}<button ref={addButton} type="button" className="sc-timetable-period-add" onClick={e=>open(e)}><Plus size={15}/> Add block</button></div>}>
    {content}
   </TimetableDayFrame>}
   {form()}
