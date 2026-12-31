@@ -81,15 +81,15 @@ export default function SampleTimePrintPreview(props:Props){
  const [fit,setFit]=useState<PaperFit|null>(null);
  const timed=view==="Timetable";
  const split=timed&&layout==="landscape"&&fit!==null&&!fit.land.ok;
- const periodSplit=split&&fit!==null&&!fit.split.ok&&fit.period.ok;
+ const periodSplit=split&&fit!==null&&!fit.split.ok&&!fit.splitNotes.ok&&fit.period.ok&&notesChoice!==true;
  const closeRef=useRef<HTMLButtonElement>(null);
  const measureRef=useRef<HTMLDivElement>(null);
  const sheetsRef=useRef<HTMLDivElement>(null);
  const spread=layout==="spread"||(layout==="auto"&&(timed?fit!==null&&!fit.land.ok:needsSpread===true));
- const canHaveNotes=timed&&(spread||split)&&!periodSplit;
+ const canHaveNotes=timed&&(spread||split);
  const plainFit=spread?fit?.portrait:split?fit?.split:fit?.land;
  const notesFit=spread?fit?.portraitNotes:fit?.splitNotes;
- const notes=canHaveNotes&&(notesChoice??!!notesFit?.ok);
+ const notes=canHaveNotes&&!periodSplit&&(notesChoice??!!notesFit?.ok);
  const paperOptions={...options,notes};
  const density=timed?(periodSplit?fit?.period.density:notes?notesFit?.density:plainFit?.density)??1:1;
  const visiblePeriods=props.shown.filter(period=>props.sample.rows.some(row=>row.period===period));
