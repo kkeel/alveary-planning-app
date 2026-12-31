@@ -2,7 +2,7 @@
 import {Suspense,useEffect,useRef,useState,type CSSProperties,type ReactNode} from "react";
 import Link from "next/link";
 import {useRouter,useSearchParams} from "next/navigation";
-import {ArrowLeft,ChevronDown,Sun,Sunset,ChartNoAxesColumn} from "lucide-react";
+import {ArrowLeft,ChevronDown,Sun,Sunset,ChartNoAxesColumn,Printer} from "lucide-react";
 import {usePlannerAuth} from "../../components/PlannerAuthProvider";
 import {ConnectingScreen} from "../../components/ConnectingScreen";
 import {subjectColor} from "../../courses/legacy-subject-colors.mjs";
@@ -15,6 +15,7 @@ import {CLOCK_SCALE,clockLabel,clockMinute,clockValue} from "../timetable.mjs";
 import {projectSampleTimetable,projectSampleBlocks,sampleBlockDefinitions,sampleBlockId,sampleDefaultMorningStart,sampleTimetableFits,SAMPLE_MORNING_START,SAMPLE_AFTERNOON_START,type SampleTimeSection} from "../sample-time.mjs";
 import {DailyTotal,useDailyTotalPreference,type DailyTotalPreference} from "../DailyTotal";
 import {SectionTitle} from "../SectionTitle";
+import SampleTimePrintPreview from "./SampleTimePrintPreview";
 import "../scheduling.css";
 import "./samples.css";
 
@@ -89,7 +90,7 @@ export default function SampleSchedulesPage(){return <Suspense fallback={<Loadin
 function SampleViewer(){
  const {status,userId,getAccessToken}=usePlannerAuth(),params=useSearchParams(),router=useRouter();
  const [data,setData]=useState<{owner:string;samples:Sample[]}|null>(null),[error,setError]=useState(false),[attempt,setAttempt]=useState(0);
- const [view,setView]=useState<View>("Weekly"),[lastChecklist,setLastChecklist]=useState<"Weekly Planner"|"Term Agenda">("Weekly Planner"),[filter,setFilter]=useState<SchedulePeriodFilter>("Both"),[showTotals,setShowTotals]=useState(false);
+ const [view,setView]=useState<View>("Weekly"),[lastChecklist,setLastChecklist]=useState<"Weekly Planner"|"Term Agenda">("Weekly Planner"),[filter,setFilter]=useState<SchedulePeriodFilter>("Both"),[showTotals,setShowTotals]=useState(false),[showPrint,setShowPrint]=useState(false);
  const [lastTime,setLastTime]=useState<"Timetable"|"Blocks">("Timetable"),[clockOverrides,setClockOverrides]=useState<Record<string,{morning:number;afternoon:number}>>({}),[clockNotice,setClockNotice]=useState("");
  const totalPreference=useDailyTotalPreference(userId?"alveary:sample-daily-totals:"+userId:null);
  const sectionPreference=useDailyTotalPreference(userId?"alveary:sample-section-totals:"+userId:null);
@@ -118,10 +119,10 @@ function SampleViewer(){
  {view==="Timetable"&&(clockNotice?<p className="sc-sample-clock-notice" role="status">{clockNotice}</p>:morning===defaultMorning&&defaultMorning<SAMPLE_MORNING_START?<p className="sc-sample-clock-notice">Earlier morning start to fit all lessons before Afternoon Work.</p>:null)}
  <div ref={toolbar} className="sc-toolbar"><Link href="/scheduling/dashboard" className="sc-toolbar-neutral sc-sample-back"><ArrowLeft size={15} aria-hidden="true"/><span>Scheduling</span></Link><div className="sc-sample-grade"><select className="sc-toolbar-neutral" aria-label="Sample grade" value={sample.grade} onChange={e=>chooseGrade(e.target.value)}>{samples.map(s=><option key={s.id} value={s.grade}>Grade {s.grade}</option>)}</select><ChevronDown size={14} aria-hidden="true"/></div>
  <div className="sc-schedule-style-controls"><ScheduleFormatSelector scheduleStyle={style} chooseStyle={next=>setView(next==="Grid"?"Weekly":next==="Time"?lastTime:lastChecklist)} formatMenuRef={formatMenuRef} allowLoops={false}/><div className="sc-tabs sc-view-switch" role="group" aria-label={(style==="Grid"?"Rhythm":style)+" view"}>{style!=="Loops"&&styleViews[style].filter(option=>option.value!=="Daily").map(option=><button key={option.value} type="button" title={option.description} aria-pressed={view===option.value} onClick={()=>{setView(option.value);if(option.value==="Weekly Planner"||option.value==="Term Agenda")setLastChecklist(option.value);if(option.value==="Timetable"||option.value==="Blocks")setLastTime(option.value);}}>{option.label}</button>)}</div></div>
- <PeriodFilterControls value={filter} onChange={setFilter}/><div className="sc-toolbar-right"><button type="button" aria-label="Time Summary" aria-expanded={showTotals} onClick={()=>setShowTotals(v=>!v)}><ChartNoAxesColumn size={15} aria-hidden="true"/><span className="sc-toolbar-action-label">Time Summary</span></button></div></div>
+ <PeriodFilterControls value={filter} onChange={setFilter}/><div className="sc-toolbar-right"><button type="button" aria-label="Time Summary" aria-expanded={showTotals} onClick={()=>setShowTotals(v=>!v)}><ChartNoAxesColumn size={15} aria-hidden="true"/><span className="sc-toolbar-action-label">Time Summary</span></button>{((view==="Timetable"&&validTime)||(view==="Blocks"&&hasSharedMetadata))&&<button type="button" aria-label="Print" onClick={()=>setShowPrint(true)}><Printer size={15} aria-hidden="true"/><span className="sc-toolbar-action-label">Print</span></button>}</div></div>
  {showTotals&&<div className="sc-totals-scroll"><table className="sc-totals"><caption>Time Summary · Grade {sample.grade}</caption><thead><tr><th scope="col">Period</th>{days.map(d=><th key={d} scope="col">{d.slice(0,3)}</th>)}<th scope="col">Week</th></tr></thead><tbody>{shown.map(p=><tr key={p}><th scope="row">{p}</th>{days.map(d=><td key={d}>{time(total(lane(sample,d,p)))}</td>)}<td>{time(total(sample.rows.filter(r=>r.period===p)))}</td></tr>)}</tbody></table></div>}
  {sample.notes&&<p className="sc-sample-note">{sample.notes}</p>}
 
  {view==="Blocks"&&!hasSharedMetadata&&<p role="status">Refresh sample data to see suggested teaching blocks.</p>}
- <div className="sc-layout sc-no-desk"><div className="sc-workspace">{view==="Weekly"?<Grid sample={sample} shown={shown}/>:view==="Weekly Planner"?<Checklist sample={sample} shown={shown}/>:view==="Term Agenda"?<Term sample={sample} shown={shown}/>:view==="Timetable"?validTime?<SampleTimetableBoard sample={sample} shown={shown} morning={morning} afternoon={afternoon} preference={totalPreference} sectionPreference={sectionPreference}/>:<p role="status">Choose suitable example start times to fit this grade’s lessons within the day.</p>:view==="Blocks"&&hasSharedMetadata?<SampleBlocksBoard sample={sample} shown={shown} preference={totalPreference} sectionPreference={sectionPreference}/>:null}</div></div></div>;
+ <div className="sc-layout sc-no-desk"><div className="sc-workspace">{view==="Weekly"?<Grid sample={sample} shown={shown}/>:view==="Weekly Planner"?<Checklist sample={sample} shown={shown}/>:view==="Term Agenda"?<Term sample={sample} shown={shown}/>:view==="Timetable"?validTime?<SampleTimetableBoard sample={sample} shown={shown} morning={morning} afternoon={afternoon} preference={totalPreference} sectionPreference={sectionPreference}/>:<p role="status">Choose suitable example start times to fit this grade’s lessons within the day.</p>:view==="Blocks"&&hasSharedMetadata?<SampleBlocksBoard sample={sample} shown={shown} preference={totalPreference} sectionPreference={sectionPreference}/>:null}</div></div>{showPrint&&(view==="Timetable"||view==="Blocks")&&<SampleTimePrintPreview sample={sample} shown={shown} view={view} morning={morning} afternoon={afternoon} preference={totalPreference} sectionPreference={sectionPreference} onClose={()=>setShowPrint(false)}/>}</div>;
 }
