@@ -11,12 +11,12 @@ export function useDailyTotalPreference(key:string|null){
   if(key)try{const saved:unknown=JSON.parse(localStorage.getItem(key)??"[]");if(Array.isArray(saved))values=saved.filter((v):v is string=>typeof v==="string");}catch{/* storage unavailable */}
   setRecord({key,excluded:values});
  },[key]);
- function change(id:string,included:boolean){
-  const next=included?excluded.filter(v=>v!==id):[...new Set([...excluded,id])];
+ function replace(next:string[]){
   setRecord({key,excluded:next});
   if(key)try{localStorage.setItem(key,JSON.stringify(next));}catch{/* session preference still works */}
  }
- return {excluded,change};
+ function change(id:string,included:boolean){replace(included?excluded.filter(v=>v!==id):[...new Set([...excluded,id])]);}
+ return {excluded,change,replace};
 }
 export type DailyTotalPreference=ReturnType<typeof useDailyTotalPreference>;
 export function DailyTotal({label,minutes,options,preference}:{label:string;minutes:number|null;options:readonly TotalOption[];preference:DailyTotalPreference}){
@@ -34,6 +34,6 @@ export function DailyTotal({label,minutes,options,preference}:{label:string;minu
   document.addEventListener("pointerdown",outside);document.addEventListener("keydown",escape,true);window.addEventListener("resize",moved);window.addEventListener("scroll",moved,true);
   return()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape,true);window.removeEventListener("resize",moved);window.removeEventListener("scroll",moved,true);};
  },[position]);
- return <><button ref={trigger} type="button" className={"sc-daily-total-trigger"+(filtered?" is-filtered":"")} aria-label={label+" daily total: "+value+(filtered?", selected blocks":"")+". Choose included blocks"} title="Choose which blocks count toward daily totals" aria-expanded={!!position} aria-controls={position?panelId:undefined} onClick={()=>{if(position){close();return;}const r=trigger.current!.getBoundingClientRect();setPosition({left:Math.max(8,Math.min(r.left,window.innerWidth-268)),top:Math.min(r.bottom+5,Math.max(8,window.innerHeight-260))});}}>{value}<ChevronDown size={11} aria-hidden="true"/></button>
- {position&&createPortal(<div ref={panel} id={panelId} role="dialog" aria-label="Include in daily totals" className="sc-daily-total-popover" style={position}><strong>Include in daily totals</strong>{options.map(o=><label key={o.id}><input type="checkbox" checked={!preference.excluded.includes(o.id)} onChange={e=>preference.change(o.id,e.target.checked)}/><span>{o.title}</span></label>)}<button type="button" onClick={()=>close(true)}>Done</button></div>,document.body)}</>;
+ return <><button ref={trigger} type="button" className={"sc-daily-total-trigger"+(filtered?" is-filtered":"")} aria-label={label+" daily total: "+value+(filtered?", selected sections":"")+". Choose included sections"} title="Choose which sections count toward daily totals" aria-expanded={!!position} aria-controls={position?panelId:undefined} onClick={()=>{if(position){close();return;}const r=trigger.current!.getBoundingClientRect();setPosition({left:Math.max(8,Math.min(r.left,window.innerWidth-216)),top:Math.min(r.bottom+5,Math.max(8,window.innerHeight-210))});}}>{value}<ChevronDown size={11} aria-hidden="true"/></button>
+ {position&&createPortal(<div ref={panel} id={panelId} role="dialog" aria-label="Include in daily totals" className="sc-daily-total-popover sc-daily-total-menu" style={position}><strong className="sc-popup-title">Include in daily totals</strong>{options.map(o=><label key={o.id}><input type="checkbox" checked={!preference.excluded.includes(o.id)} onChange={e=>preference.change(o.id,e.target.checked)}/><span>{o.title}</span></label>)}<button type="button" onClick={()=>close(true)}>Done</button></div>,document.body)}</>;
 }
