@@ -98,3 +98,17 @@ export function planRhythmPages(sections,slotHeight,capacity,gap=6){
  finish();
  return pages;
 }
+
+// The neighbor's colored start edge already visually closes a lesson.
+// Return only the clock intervals where that neighbor has no lesson.
+export function exposedEndRanges(start,end,neighbors){
+ if(end<=start)return [];
+ const covered=neighbors.map(n=>[Math.max(start,n.visibleStart),Math.min(end,n.visibleEnd)]).filter(([a,b])=>b>a).sort((a,b)=>a[0]-b[0]);
+ const exposed=[];let cursor=start;
+ for(const [a,b] of covered){
+  if(a>cursor)exposed.push([cursor,a]);
+  cursor=Math.max(cursor,b);
+ }
+ if(cursor<end)exposed.push([cursor,end]);
+ return exposed;
+}

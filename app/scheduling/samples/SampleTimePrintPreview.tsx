@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useRef,useState,type CSSProperties} from "react";
+import {Fragment,useEffect,useRef,useState,type CSSProperties} from "react";
 import {createPortal} from "react-dom";
 import {Printer} from "lucide-react";
 import SchedulePrintHeader from "../SchedulePrintHeader";
@@ -7,7 +7,7 @@ import {subjectColor} from "../../courses/legacy-subject-colors.mjs";
 import {days,type Day,type Row,type Sample} from "../sample-catalog-client";
 import {clockLabel} from "../timetable.mjs";
 import {projectSampleTimetable,projectSampleBlocks,sampleBlockId,sampleBlockDefinitions} from "../sample-time.mjs";
-import {printClockWindows,trueScaleWindows,omitEmptyScaleWindows,planRhythmPages,type RhythmPageSlice} from "../time-print.mjs";
+import {printClockWindows,trueScaleWindows,omitEmptyScaleWindows,planRhythmPages,exposedEndRanges,type RhythmPageSlice} from "../time-print.mjs";
 import type {DailyTotalPreference} from "../DailyTotal";
 type Period=Row["period"];
 type Props={sample:Sample;view:"Timetable"|"Blocks"|"Weekly";shown:readonly Period[];morning:number;afternoon:number;preference:DailyTotalPreference;sectionPreference:DailyTotalPreference;onClose:()=>void};
@@ -18,10 +18,12 @@ function PrintGuidance({guidance}:{guidance:Row["guidance"]}){
  if(guidance==="Independent")return <span className="sc-guidance-glyph" aria-label="Independent"/>;
  return null;
 }
+// Prefer breaks at the existing slash without adding or changing printed text.
+function PaperWords({text}:{text:string}){return <>{text.split(/(\/)/).map((part,i)=>part==="/"?<Fragment key={i}>/<wbr/></Fragment>:part)}</>;}
 function PaperTitle({title}:{title:string}){
  const colon=title.indexOf(":");
- if(colon<0||!title.slice(colon+1).trim())return <>{title}</>;
- return <>{title.slice(0,colon+1)}{" "}<span className="sc-time-paper-title-tail">{title.slice(colon+1).trim().replace(/\b(Grades?)\s+(?=\d)/gi,"$1\u00a0")}</span></>;
+ if(colon<0||!title.slice(colon+1).trim())return <PaperWords text={title}/>;
+ return <><PaperWords text={title.slice(0,colon+1)}/>{" "}<span className="sc-time-paper-title-tail"><PaperWords text={title.slice(colon+1).trim().replace(/\b(Grades?)\s+(?=\d)/gi,"$1\u00a0")}/></span></>;
 }
 function Lesson({row,color,start,arrangement=true,guidance=true,timed=false}:{row:Row;color:string;start?:number;arrangement?:boolean;guidance?:boolean;timed?:boolean}){
  return <div className="sc-time-paper-lesson" style={{"--paper-lesson-color":color} as CSSProperties}>
@@ -31,6 +33,9 @@ function Lesson({row,color,start,arrangement=true,guidance=true,timed=false}:{ro
 }
 type PrintOptions={daily:boolean;sections:boolean;starts:boolean;arrangement:boolean;guidance:boolean;notes?:boolean};
 type PaperAlignment={weekHeight:number;sections:Record<string,{headingHeight:number;rows:number[]}>};
+function ClockEndRules({cells,ticks}:{cells:readonly {day:Day;lessons:readonly {visibleStart:number;visibleEnd:number}[]}[];ticks:readonly number[]}){
+ return <>{cells.flatMap((cell,col)=>cell.lessons.flatMap((lesson,i)=>exposedEndRanges(lesson.visibleStart,lesson.visibleEnd,cells[col+1]?.lessons??[]).map(([start,end])=><span aria-hidden="true" className={"sc-clock-end-rule"+(end===lesson.visibleEnd?" is-lesson-end":"")} key={cell.day+":"+i+":"+start} style={{gridColumn:col+2,gridRow:(ticks.indexOf(start)+1)+" / "+(ticks.indexOf(end)+1)}}/>)))}</>;
+}
 function NotesRules(){
  return <div className="sc-time-paper-notes-rules" aria-hidden="true">{Array.from({length:42},(_,i)=><span key={i}/>)}</div>;
 }
@@ -61,6 +66,7 @@ function Sheet({sample,view,shown,morning,afternoon,preference,sectionPreference
      <div className="sc-time-paper-grid sc-time-paper-clock-columns" style={{gridTemplateRows:window.ticks.slice(0,-1).map((t,i)=>"minmax("+Math.max(1,shared?.rows[i]??(window.ticks[i+1]-t)*.65*density)+"px, auto)").join(" ")}}>
       {window.ticks.slice(0,-1).map((t,i)=><div key={t} className={"sc-time-paper-rule"+(i===0||t%30===0?" is-major":"")+(i===0?" is-start":"")} style={{gridRow:i+1,gridColumn:1}}>{(i===0||t%30===0)&&<span>{clockLabel(t)}</span>}</div>)}
       {window.cells.filter(cell=>week.includes(cell.day)).map((cell,col)=>cell.lessons.map(lesson=><div className="sc-time-paper-timed-cell" key={cell.day+":"+lesson.row.id} style={{gridColumn:col+2,gridRow:(window.ticks.indexOf(lesson.visibleStart)+1)+" / "+(window.ticks.indexOf(lesson.visibleEnd)+1)}}><Lesson row={lesson.row} color={subjectColor(lesson.row.subject??undefined)} start={options.starts?lesson.start:undefined} arrangement={options.arrangement} guidance={options.guidance} timed/></div>))}
+      <ClockEndRules cells={window.cells.filter(cell=>week.includes(cell.day))} ticks={window.ticks}/>
      </div>
     </section>;
    })}</div>{showNotes&&<div className="sc-time-paper-notes"><NotesRules/></div>}</div>:blocks.map(section=><section className="sc-time-paper-block" key={section.id} style={{"--paper-block-color":section.color} as CSSProperties}>
@@ -84,13 +90,14 @@ const rhythmRows=(sample:Sample,period:Period)=>Math.max(0,...days.map(day=>samp
 function RhythmSheet({sample,week,kind,page,options,sectionPreference,density=1,slotHeight,probe=false,notes=false}:{sample:Sample;week:readonly Day[];kind:RhythmKind;page:RhythmPage;options:PrintOptions;sectionPreference:DailyTotalPreference;density?:number;slotHeight?:number;probe?:boolean;notes?:boolean}){
  const planner=kind==="planner",side=planner&&week.length===2;
  const sideNotes=side&&notes;
+ const joinedNotes=sideNotes&&page.bottomNotes>=RHYTHM_MIN_NOTES;
  const bottomNotes=!side&&notes&&page.bottomNotes>=RHYTHM_MIN_NOTES;
  const style={"--paper-days":planner?3:5,"--paper-density":density} as CSSProperties;
  return <article className={"sc-print-sheet sc-time-paper-sheet sc-time-paper-timed sc-time-paper-rhythm sc-rhythm-summary"+(kind!=="land"?" is-spread-sheet":"")+(probe?" is-rhythm-probe":"")} style={style}>
   <div className="sc-time-paper-content">
    <SchedulePrintHeader name={"Grade "+sample.grade} kind="Weekly Rhythm" imprint="Alveary · Sample schedule"/>
    <div className="sc-time-paper-week sc-time-paper-day-columns">{week.map(day=><div key={day}><strong>{day}</strong></div>)}{side&&(sideNotes||probe)&&<div><strong>Notes</strong></div>}</div>
-   <div className={"sc-rhythm-page-body"+(side?" has-rhythm-side":"")} data-rhythm-body>
+   <div className={"sc-rhythm-page-body"+(side?" has-rhythm-side":"")+(joinedNotes?" has-joined-notes":"")} style={joinedNotes?{minHeight:page.sideNotes}:undefined} data-rhythm-body>
     <div className="sc-rhythm-section-list">
      {page.slices.map(slice=>{
       const {period,start,end}=slice,id=period==="Morning"?"morning":"afternoon";
@@ -98,12 +105,13 @@ function RhythmSheet({sample,week,kind,page,options,sectionPreference,density=1,
       return <section className="sc-time-paper-period" key={period+":"+start} data-rhythm-period={period}>
        <div className="sc-time-paper-section-heading sc-time-paper-day-columns"><strong>{period==="Morning"?"Morning":"Afternoon Work"}{start>0?" (continued)":""}</strong>{cells.map((cell,col)=><span key={cell.day} style={{gridColumn:col+1,gridRow:2}}>{options.sections&&!sectionPreference.excluded.includes(id)?format(cell.rows.reduce((n,r)=>n+r.minutes,0)):""}</span>)}</div>
        <div className="sc-time-paper-day-columns sc-rhythm-grid" data-rhythm-grid style={{gridTemplateRows:"repeat("+Math.max(1,end-start)+", "+(slotHeight?slotHeight+"px":"auto")+")"}}>
-        {cells.flatMap((cell,col)=>cell.rows.slice(start,end).map((row,i)=><div className="sc-rhythm-slot" key={cell.day+":"+row.id} style={{gridColumn:col+1,gridRow:i+1}}><Lesson row={row} color={subjectColor(row.subject??undefined)} arrangement={options.arrangement} guidance={options.guidance} timed/></div>))}
+        {cells.flatMap((cell,col)=>cell.rows.slice(start,end).map((row,i)=><div className={"sc-rhythm-slot"+(!cells[col+1]?.rows[start+i]?" has-exposed-end":"")} key={cell.day+":"+row.id} style={{gridColumn:col+1,gridRow:i+1}}><Lesson row={row} color={subjectColor(row.subject??undefined)} arrangement={options.arrangement} guidance={options.guidance} timed/></div>))}
        </div>
       </section>;
      })}
     </div>
-    {sideNotes&&<div className="sc-time-paper-notes sc-rhythm-side-notes" style={{minHeight:page.sideNotes}}><NotesRules/></div>}
+    {sideNotes&&<div className="sc-time-paper-notes sc-rhythm-side-notes" style={joinedNotes?undefined:{minHeight:page.sideNotes}}><NotesRules/></div>}
+    {joinedNotes&&<div className="sc-time-paper-notes sc-rhythm-joined-notes"><NotesRules/></div>}
    </div>
    {bottomNotes&&<div className="sc-rhythm-bottom-notes" style={{height:page.bottomNotes}}><strong>Notes</strong><div className="sc-time-paper-notes"><NotesRules/></div></div>}
    <footer className="sc-time-paper-footer">{(options.arrangement||options.guidance)&&<p className="sc-time-paper-legend">{options.arrangement&&<span>↔ Shared across grades</span>}{options.arrangement&&options.guidance&&" · "}{options.guidance&&<><PrintGuidance guidance="Guided"/> Guided · <PrintGuidance guidance="Partly Guided"/> Partly guided · <PrintGuidance guidance="Independent"/> Independent</>}</p>}</footer>
@@ -146,6 +154,7 @@ function TrueScaleSheet({sample,preference,sectionPreference,shown,week,spread,o
          return <div key={t} className={"sc-time-paper-rule"+(major?" is-major":"")+(i===0?" is-start":"")} style={{gridRow:i+1,gridColumn:1}}>{major&&<span>{clockLabel(t)}</span>}</div>;
         })}
         {window.cells.filter(cell=>week.includes(cell.day)).map((cell,col)=>cell.lessons.map(l=><div key={cell.day+":"+l.row.id} className={"sc-time-paper-timed-cell"+(l.continued?" is-continued":"")+(l.continues?" continues":"")} style={{gridColumn:col+2,gridRow:(window.ticks.indexOf(l.visibleStart)+1)+" / "+(window.ticks.indexOf(l.visibleEnd)+1)}}>{l.showLabel?renderLesson(l):<div className="sc-time-paper-lesson sc-time-paper-continuation" style={{"--paper-lesson-color":subjectColor(l.row.subject??undefined)} as CSSProperties} aria-label={l.row.title+", continued from previous page"}><span>↳</span></div>}</div>))}
+        <ClockEndRules cells={window.cells.filter(cell=>week.includes(cell.day))} ticks={window.ticks}/>
        </div>}
      </section>
     </div>{notes&&<div className="sc-time-paper-notes"><NotesRules/></div>}

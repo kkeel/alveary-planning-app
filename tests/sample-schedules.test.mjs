@@ -239,3 +239,20 @@ test("rhythm uses measured uniform slots, full-week summary and optional portrai
  assert.match(preview,/daily:view!=="Weekly"/);
  assert.match(preview,/kind==="planner"\?\[days.slice\(0,3\),days.slice\(3\)\]:\[days\]/);
 });
+
+import {exposedEndRanges} from "../app/scheduling/time-print.mjs";
+test("timetable closing rules cover only the gaps in a neighboring lesson column",()=>{
+ const n=(visibleStart,visibleEnd)=>({visibleStart,visibleEnd});
+ assert.deepEqual(exposedEndRanges(10,40,[]),[[10,40]]);
+ assert.deepEqual(exposedEndRanges(10,40,[n(0,20),n(25,45)]),[[20,25]]);
+ assert.deepEqual(exposedEndRanges(10,40,[n(0,20),n(15,25),n(25,45)]),[]);
+ assert.deepEqual(exposedEndRanges(10,40,[n(20,25),n(30,35)]),[[10,20],[25,30],[35,40]]);
+ assert.deepEqual(exposedEndRanges(10,40,[n(0,10),n(40,50)]),[[10,40]]);
+});
+test("sample paper uses exposed ends for both timetables and rhythm and joins planner notes only with usable room",()=>{
+ const preview=readFileSync(new URL("../app/scheduling/samples/SampleTimePrintPreview.tsx",import.meta.url),"utf8");
+ assert.equal((preview.match(/<ClockEndRules cells=/g)||[]).length,2);
+ assert.match(preview,/!cells\[col\+1\]\?\.rows\[start\+i\]/);
+ assert.match(preview,/joinedNotes=sideNotes&&page\.bottomNotes>=RHYTHM_MIN_NOTES/);
+ assert.match(preview,/<wbr\/>/);
+});
