@@ -14,7 +14,7 @@ type Props={sample:Sample;view:"Timetable"|"Blocks";shown:readonly Period[];morn
 const format=(n:number)=>Math.floor(n/60)?Math.floor(n/60)+"h"+(n%60?" "+n%60+"m":""):n+"m";
 function PrintGuidance({guidance}:{guidance:Row["guidance"]}){
  if(guidance==="Guided")return <span className="sc-guidance-glyph is-guided" aria-label="Guided">T</span>;
- if(guidance==="Partly Guided")return <span className="sc-guidance-glyph is-partly" aria-label="Partly guided"/>;
+ if(guidance==="Partly Guided")return <svg className="sc-time-paper-partly-glyph" viewBox="0 0 10 10" role="img" aria-label="Partly guided"><path d="M1 1H9V9Z" fill="currentColor"/><rect x=".65" y=".65" width="8.7" height="8.7" rx=".45" fill="none" stroke="currentColor" strokeWidth="1.1"/></svg>;
  if(guidance==="Independent")return <span className="sc-guidance-glyph" aria-label="Independent"/>;
  return null;
 }
@@ -37,6 +37,8 @@ function NotesRules(){
 function Sheet({sample,view,shown,morning,afternoon,preference,sectionPreference,week,spread=false,options,density=1,split=false,periodFilter,alignment,measureShared=false}:{sample:Sample;view:Props["view"];shown:Props["shown"];morning:number;afternoon:number;preference:DailyTotalPreference;sectionPreference:DailyTotalPreference;week:readonly Day[];spread?:boolean;options:PrintOptions;density?:number;split?:boolean;periodFilter?:Period;alignment?:PaperAlignment;measureShared?:boolean}){
  const dailyTotal=(day:Day)=>format(sample.rows.filter(row=>row.day===day&&shown.includes(row.period)&&!preference.excluded.includes(sampleBlockId(row,"suggested"))).reduce((n,row)=>n+row.minutes,0));
  const timed=view==="Timetable";
+ const notesSpace=timed&&(spread||split)&&week.length===2;
+ const showNotes=notesSpace&&options.notes;
  const sections=projectSampleTimetable(sample.rows,days,morning,afternoon).filter(s=>shown.includes(s.period)&&(!periodFilter||s.period===periodFilter));
  const blocks=projectSampleBlocks(sample.rows,days).filter(s=>shown.includes(s.period));
  const columns={"--paper-days":spread||split?3:week.length} as CSSProperties;
@@ -46,8 +48,8 @@ function Sheet({sample,view,shown,morning,afternoon,preference,sectionPreference
  return <article className={"sc-print-sheet sc-time-paper-sheet "+(timed?"sc-time-paper-timed":"sc-time-paper-blocks")+(spread?" is-spread-sheet":"")} style={columns}>
   <div className="sc-time-paper-content">
    <SchedulePrintHeader name={"Grade "+sample.grade} kind={timed?"Timetable":"Time Blocks"} imprint="Alveary · Sample schedule"/>
-   <div className={"sc-time-paper-week "+(timed?"sc-time-paper-clock-columns":"sc-time-paper-day-columns")} style={alignment?{minHeight:alignment.weekHeight,boxSizing:"border-box"}:undefined}>{timed&&<span/>}{week.map(day=><div key={day}><strong>{day}</strong>{options.daily&&<small>{dailyTotal(day)}</small>}</div>)}{timed&&(spread||split)&&week.length===2&&options.notes&&<div><strong>Notes</strong></div>}</div>
-   {timed?sections.map(section=>{
+   <div className={"sc-time-paper-week "+(timed?"sc-time-paper-clock-columns":"sc-time-paper-day-columns")} style={alignment?{minHeight:alignment.weekHeight,boxSizing:"border-box"}:undefined}>{timed&&<span/>}{week.map(day=><div key={day}><strong>{day}</strong>{options.daily&&<small>{dailyTotal(day)}</small>}</div>)}{showNotes&&<div><strong>Notes</strong></div>}</div>
+   {timed?<div className={"sc-time-paper-periods"+(notesSpace?" has-notes-space":"")}><div className="sc-time-paper-period-list">{sections.map(section=>{
     // One common clock grid per period; content may expand the clock rows on paper.
     // Optional exact lesson start times supplement the elastic clock grid.
     const window=printClockWindows(section,1440)[0];
@@ -56,18 +58,18 @@ function Sheet({sample,view,shown,morning,afternoon,preference,sectionPreference
     return <section className="sc-time-paper-period" key={section.id} data-paper-section={section.id}>
      <div className="sc-time-paper-section-heading sc-time-paper-clock-columns" style={shared?{minHeight:shared.headingHeight,boxSizing:"border-box"}:undefined}><strong>{section.title}</strong>{window.cells.filter(cell=>week.includes(cell.day)).map((cell,col)=><span key={cell.day} style={{gridColumn:col+2,gridRow:2}}>{!options.sections||sectionPreference.excluded.includes(section.id)?"":format(cell.minutes)}</span>)}</div>
      <div className="sc-time-paper-grid sc-time-paper-clock-columns" style={{gridTemplateRows:window.ticks.slice(0,-1).map((t,i)=>"minmax("+Math.max(1,shared?.rows[i]??(window.ticks[i+1]-t)*.65*density)+"px, auto)").join(" ")}}>
-      {window.ticks.slice(0,-1).map((t,i)=><div key={t} className={"sc-time-paper-rule"+(i===0||t%30===0?" is-major":"")} style={{gridRow:i+1,gridColumn:1}}>{(i===0||t%30===0)&&<span>{clockLabel(t)}</span>}</div>)}
-      {(spread||split)&&week.length===2&&options.notes&&<div className="sc-time-paper-notes" style={{gridColumn:4,gridRow:"1 / "+window.ticks.length}}><NotesRules/></div>}{window.cells.filter(cell=>week.includes(cell.day)).map((cell,col)=>cell.lessons.map(lesson=><div className="sc-time-paper-timed-cell" key={cell.day+":"+lesson.row.id} style={{gridColumn:col+2,gridRow:(window.ticks.indexOf(lesson.visibleStart)+1)+" / "+(window.ticks.indexOf(lesson.visibleEnd)+1)}}><Lesson row={lesson.row} color={subjectColor(lesson.row.subject??undefined)} start={options.starts?lesson.start:undefined} arrangement={options.arrangement} guidance={options.guidance} timed/></div>))}
-     </div><div className="sc-time-paper-end">{clockLabel(window.end)}</div>
+      {window.ticks.slice(0,-1).map((t,i)=><div key={t} className={"sc-time-paper-rule"+(i===0||t%30===0?" is-major":"")+(i===0?" is-start":"")} style={{gridRow:i+1,gridColumn:1}}>{(i===0||t%30===0)&&<span>{clockLabel(t)}</span>}</div>)}
+      {window.cells.filter(cell=>week.includes(cell.day)).map((cell,col)=>cell.lessons.map(lesson=><div className="sc-time-paper-timed-cell" key={cell.day+":"+lesson.row.id} style={{gridColumn:col+2,gridRow:(window.ticks.indexOf(lesson.visibleStart)+1)+" / "+(window.ticks.indexOf(lesson.visibleEnd)+1)}}><Lesson row={lesson.row} color={subjectColor(lesson.row.subject??undefined)} start={options.starts?lesson.start:undefined} arrangement={options.arrangement} guidance={options.guidance} timed/></div>))}
+     </div>
     </section>;
-   }):blocks.map(section=><section className="sc-time-paper-block" key={section.id} style={{"--paper-block-color":section.color} as CSSProperties}>
+   })}</div>{showNotes&&<div className="sc-time-paper-notes"><NotesRules/></div>}</div>:blocks.map(section=><section className="sc-time-paper-block" key={section.id} style={{"--paper-block-color":section.color} as CSSProperties}>
     <h3 className="sc-time-paper-block-title">{section.title}</h3>
     <div className="sc-time-paper-day-columns sc-time-paper-block-grid">{section.cells.filter(cell=>week.includes(cell.day)).map(cell=><div className="sc-time-paper-block-column" key={cell.day}>
      {options.sections&&!sectionPreference.excluded.includes(section.id)&&<div className="sc-time-paper-block-total">{format(cell.minutes)}</div>}
      {cell.lessons.map(row=><Lesson row={row} color={section.color} key={row.id} arrangement={options.arrangement} guidance={options.guidance}/>)}
     </div>)}</div>
    </section>)}
-   <footer className="sc-time-paper-footer">{(options.arrangement||options.guidance)&&<p className="sc-time-paper-legend">{timed?<>{options.arrangement&&<span>↔ Shared across grades</span>}{options.arrangement&&options.guidance&&" · "}{options.guidance&&<><PrintGuidance guidance="Guided"/> Guided · <PrintGuidance guidance="Partly Guided"/> Partly guided · <PrintGuidance guidance="Independent"/> Independent</>}</>:[options.arrangement?"↔ Shared across grades":"",options.guidance?"T Guided · ◩ Partly guided · □ Independent":""].filter(Boolean).join(" · ")}</p>}{timed&&<p>Clock rows expand to fit text.{options.starts?" Lesson start times are exact example times.":""}</p>}</footer>
+   <footer className="sc-time-paper-footer">{(options.arrangement||options.guidance)&&<p className="sc-time-paper-legend">{timed?<>{options.arrangement&&<span>↔ Shared across grades</span>}{options.arrangement&&options.guidance&&" · "}{options.guidance&&<><PrintGuidance guidance="Guided"/> Guided · <PrintGuidance guidance="Partly Guided"/> Partly guided · <PrintGuidance guidance="Independent"/> Independent</>}</>:[options.arrangement?"↔ Shared across grades":"",options.guidance?"T Guided · ◩ Partly guided · □ Independent":""].filter(Boolean).join(" · ")}</p>}{timed&&<p className="sc-time-paper-disclaimer">* Clock rows expand to fit text.{options.starts?" Lesson start times are exact example times.":""}</p>}</footer>
   </div>
  </article>;
 }
