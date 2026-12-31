@@ -1528,7 +1528,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
     add={(section,sid,bid,chooseStudent)=>{setPickerSearch("");setPickerNotice("");setPicker({day,section,studentId:sid,blockId:bid,chooseStudent});}}
     blocks={practice.blocks??[]} palette={loopPalette} afternoonGoal={clockAfternoon} save={saveFamilyBlocks} notice={quick?"":dailyMoveNotice} dismiss={()=>setDailyMoveNotice("")}/></>;
  }
- const timetableBlockEditor=useFamilyBlockEditor({day:weekdays.includes(timetableDay)?timetableDay:weekdays[0]??"",days:[...new Set([...schoolDays,...(practice.blocks??[]).flatMap(b=>b.days)])].sort((a,b)=>allDays.indexOf(a)-allDays.indexOf(b)),blocks:practice.blocks??[],palette:loopPalette,afternoonGoal:clockAfternoon,save:saveFamilyBlocks});
+ const timetableBlockEditor=useFamilyBlockEditor({day:weekdays.includes(timetableDay)?timetableDay:weekdays[0]??"",days:[...new Set([...schoolDays,...(practice.blocks??[]).flatMap(b=>b.days)])].sort((a,b)=>allDays.indexOf(a)-allDays.indexOf(b)),blocks:practice.blocks??[],palette:loopPalette,afternoonGoal:clockAfternoon,save:saveFamilyBlocks,sectionPreference});
  function timetableView(){
   const day=weekdays.includes(timetableDay)?timetableDay:weekdays[0];
   if(!day)return null;
@@ -1537,7 +1537,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   return <section className="sc-student-week sc-timetable">
    {editing==="timetable-day"&&menu(<div className="sc-inline-menu sc-timetable-day-menu" aria-label="Choose schedule day">{weekdays.map(d=><button key={d} type="button" aria-pressed={d===day} onClick={()=>{setTimetableDay(d);setDailyMoveNotice("");closeTimetableMenu();}}>{d}</button>)}</div>)}
    {dailyMoveNotice&&<div role="status" className="sc-daily-layout-note">{dailyMoveNotice} <button type="button" onClick={()=>setDailyMoveNotice("")}>Dismiss</button></div>}
-   <TimetableDayFrame students={shownStudents} headingAction={s=>weekQuickLookAction(day,s,"Timetable")} headingTotals={s=>timetableHeadingTotals(day,s.id)} topControls={<div className="sc-block-day-bar">{dayHeading}{blocksAvailable&&<button type="button" ref={timetableBlockEditor.addButton} className="sc-timetable-period-add" onClick={e=>timetableBlockEditor.open(e)}><Plus size={15}/> Add block</button>}</div>}>
+   <TimetableDayFrame students={shownStudents} headingAction={s=>weekQuickLookAction(day,s,"Timetable")} headingTotals={s=>timetableHeadingTotals(day,s.id)} topControls={<div className="sc-block-day-bar">{dayHeading}{blocksAvailable&&<button type="button" ref={timetableBlockEditor.addButton} className="sc-timetable-period-add" onClick={e=>timetableBlockEditor.open(e)}><Plus size={15}/> Section</button>}</div>}>
    {timetableDaySections(day,shownStudents,"timetable")}
    </TimetableDayFrame>
   </section>;
