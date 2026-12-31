@@ -223,9 +223,9 @@ test("removing a block in the atomic editor preserves lessons outside a block",(
 test("Blocks use a shared atomic time editor and compact daily layout",()=>{
  const board=readFileSync(new URL("../app/scheduling/FamilyBlocksBoard.tsx",import.meta.url),"utf8");
  const page=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
- assert.match(board,/role="dialog" aria-modal="true" aria-label="Edit time blocks"/);
+ assert.match(board,/<SectionsDialog dialogRef=\{dialog\}/);
  assert.match(board,/mode="compact"/);assert.doesNotMatch(board,/PeriodStartField/);
- assert.match(board,/disabled=\{!!validation\?\.error\}>Save blocks/);
+ assert.match(board,/disabled=\{!!validation\?\.error\}>Save sections/);
  assert.match(board,/onEdit=\{block\?anchor=>open\(anchor,block,"name"\):undefined\}/);
  assert.match(board,/onClick=\{e=>open\(e,block,"time"\)\}/);
  assert.match(page,/ensureDefaultFamilyBlocks\(s,schoolDays,clockMorning,clockAfternoon\)/);
@@ -360,4 +360,14 @@ test("weekly block move relocates all combined peers across days and rejects inv
  assert.deepEqual(result.state.weekday.filter(p=>p.id!=="w").map(p=>[p.id,p.day,p.blockId]),[["a1","Wednesday","other"],["b1","Wednesday","other"]]);
  const rejected=moveFamilyBlockDayOccurrence(state,input,"a1","Wednesday","Morning","missing","w");
  assert.ok(rejected.error);assert.equal(rejected.state,state);
+});
+
+test("section visibility is staged with member edits and only committed after successful save",()=>{
+ const board=readFileSync(new URL("../app/scheduling/FamilyBlocksBoard.tsx",import.meta.url),"utf8");
+ const title=readFileSync(new URL("../app/scheduling/SectionTitle.tsx",import.meta.url),"utf8");
+ assert.match(board,/setHiddenTotals\(\[\.\.\.sectionPreference.excluded\]\)/);
+ assert.match(board,/SectionTotalsField visible=\{!hiddenTotals.includes\("block:"\+block.id\)\}/);
+ assert.match(board,/if\(error\)setSaveError\(error\);else \{sectionPreference.replace/);
+ assert.match(title,/aria-label="Sections"/);
+ assert.match(title,/<h2>Sections<\/h2>/);
 });
