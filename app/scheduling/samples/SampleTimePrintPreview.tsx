@@ -7,7 +7,7 @@ import {subjectColor} from "../../courses/legacy-subject-colors.mjs";
 import {days,type Day,type Row,type Sample} from "../sample-catalog-client";
 import {clockLabel} from "../timetable.mjs";
 import {projectSampleTimetable,projectSampleBlocks,sampleBlockId,sampleBlockDefinitions} from "../sample-time.mjs";
-import {printClockWindows} from "../time-print.mjs";
+import {printClockWindows,trueScaleWindows} from "../time-print.mjs";
 import type {DailyTotalPreference} from "../DailyTotal";
 type Period=Row["period"];
 type Props={sample:Sample;view:"Timetable"|"Blocks";shown:readonly Period[];morning:number;afternoon:number;preference:DailyTotalPreference;sectionPreference:DailyTotalPreference;onClose:()=>void};
@@ -73,6 +73,49 @@ function Sheet({sample,view,shown,morning,afternoon,preference,sectionPreference
   </div>
  </article>;
 }
+type ScaleLesson={row:Row;start:number;end:number};
+type ScaleCell={day:Day;lessons:ScaleLesson[];minutes:number};
+type ScaleSection={id:string;title:string;period:Period;start:number;end:number;cells:ScaleCell[]};
+type ScaleWindow={start:number;end:number;ticks:number[];cells:{day:Day;lessons:(ScaleLesson&{visibleStart:number;visibleEnd:number;continued:boolean;continues:boolean;showLabel:boolean})[]}[]};
+type ScaleTimeline={start:number;end:number;sectionStarts:number[];cells:ScaleCell[]};
+type ScalePlan={key:string;scale:number;windows:ScaleWindow[]|null};
+function makeTimeline(sections:ScaleSection[]):ScaleTimeline{
+ return {start:sections[0]?.start??0,end:sections[sections.length-1]?.end??0,sectionStarts:sections.map(s=>s.start),cells:days.map(day=>{
+  const cells=sections.flatMap(s=>s.cells.filter(c=>c.day===day));
+  return {day,lessons:cells.flatMap(c=>c.lessons),minutes:cells.reduce((sum,c)=>sum+c.minutes,0)};
+ })};
+}
+function TrueScaleSheet({sample,preference,sectionPreference,shown,week,spread,options,sections,timeline,window,scale=1,probe=false,pageNumber,pageCount}:{sample:Sample;preference:DailyTotalPreference;sectionPreference:DailyTotalPreference;shown:readonly Period[];week:readonly Day[];spread:boolean;options:PrintOptions;sections:ScaleSection[];timeline:ScaleTimeline;window?:ScaleWindow;scale?:number;probe?:boolean;pageNumber?:number;pageCount?:number}){
+ const notesSpace=spread&&week.length===2;
+ const notes=notesSpace&&options.notes;
+ const visible=window?sections.filter(s=>s.start<window.end&&s.end>window.start):sections;
+ const totals=(day:Day)=>format(sample.rows.filter(row=>row.day===day&&shown.includes(row.period)&&!preference.excluded.includes(sampleBlockId(row,"suggested"))).reduce((n,row)=>n+row.minutes,0));
+ const style={"--paper-days":spread?3:week.length,"--paper-density":1} as CSSProperties;
+ const renderLesson=(l:ScaleLesson)=><Lesson row={l.row} color={subjectColor(l.row.subject??undefined)} start={options.starts?l.start:undefined} arrangement={options.arrangement} guidance={options.guidance} timed/>;
+ return <article className={"sc-print-sheet sc-time-paper-sheet sc-time-paper-timed sc-time-paper-true-scale"+(spread?" is-spread-sheet":"")+(probe?" is-scale-probe":"")} style={style}>
+  <div className="sc-time-paper-content">
+   <SchedulePrintHeader name={"Grade "+sample.grade} kind="Timetable" imprint="Alveary · Sample schedule"/>
+   <div className="sc-time-paper-week sc-time-paper-clock-columns"><span/>{week.map(day=><div key={day}><strong>{day}</strong>{options.daily&&<small>{totals(day)}</small>}</div>)}{notes&&<div><strong>Notes</strong></div>}</div>
+   <div className={"sc-time-paper-periods"+(notesSpace?" has-notes-space":"")}>
+    <div className="sc-time-paper-period-list">
+     <div className="sc-time-paper-scale-range"><span>{window?clockLabel(window.start)+" – "+clockLabel(window.end):"8:00 AM – 12:00 PM"}</span><span>{probe?"True scale · 99 / 99":"True scale · "+pageNumber+" / "+pageCount}</span></div>
+     <section className="sc-time-paper-period">
+      {visible.length?visible.map(section=><div className="sc-time-paper-section-heading sc-time-paper-clock-columns" key={section.id}><strong>{section.title}</strong>{section.cells.filter(c=>week.includes(c.day)).map((cell,col)=><span key={cell.day} style={{gridColumn:col+2,gridRow:2}}>{options.sections&&!sectionPreference.excluded.includes(section.id)?format(cell.minutes):""}</span>)}</div>):<div className="sc-time-paper-section-heading sc-time-paper-clock-columns"><strong>Open time</strong></div>}
+      {probe?<div className="sc-time-paper-clock-columns sc-time-paper-scale-probe-grid" data-scale-grid><span/>{timeline.cells.filter(c=>week.includes(c.day)).map(cell=><div className="sc-time-paper-scale-probe-day" key={cell.day}>{cell.lessons.map(l=><div key={l.row.id} className="sc-time-paper-timed-cell" data-scale-key={cell.day+":"+l.row.id} data-scale-minutes={l.end-l.start}>{renderLesson(l)}</div>)}</div>)}</div>:
+       window&&<div className="sc-time-paper-grid sc-time-paper-clock-columns sc-time-paper-fixed-grid" style={{gridTemplateRows:window.ticks.slice(0,-1).map((t,i)=>(window.ticks[i+1]-t)*scale+"px").join(" ")}}>
+        {window.ticks.slice(0,-1).map((t,i)=>{
+         const major=i===0||t%30===0||timeline.sectionStarts.includes(t);
+         return <div key={t} className={"sc-time-paper-rule"+(major?" is-major":"")+(i===0?" is-start":"")} style={{gridRow:i+1,gridColumn:1}}>{major&&<span>{clockLabel(t)}</span>}</div>;
+        })}
+        {window.cells.filter(cell=>week.includes(cell.day)).map((cell,col)=>cell.lessons.map(l=><div key={cell.day+":"+l.row.id} className={"sc-time-paper-timed-cell"+(l.continued?" is-continued":"")+(l.continues?" continues":"")} style={{gridColumn:col+2,gridRow:(window.ticks.indexOf(l.visibleStart)+1)+" / "+(window.ticks.indexOf(l.visibleEnd)+1)}}>{l.showLabel?renderLesson(l):<div className="sc-time-paper-lesson sc-time-paper-continuation" style={{"--paper-lesson-color":subjectColor(l.row.subject??undefined)} as CSSProperties} aria-label={l.row.title+", continued from previous page"}><span>↳</span></div>}</div>))}
+       </div>}
+     </section>
+    </div>{notes&&<div className="sc-time-paper-notes"><NotesRules/></div>}
+   </div>
+   <footer className="sc-time-paper-footer">{(options.arrangement||options.guidance)&&<p className="sc-time-paper-legend">{options.arrangement&&<span>↔ Shared across grades</span>}{options.arrangement&&options.guidance&&" · "}{options.guidance&&<><PrintGuidance guidance="Guided"/> Guided · <PrintGuidance guidance="Partly Guided"/> Partly guided · <PrintGuidance guidance="Independent"/> Independent</>}</p>}<p className="sc-time-paper-disclaimer">* Equal clock intervals on every page. Dashed edges mark continuations.{options.sections?" Section totals cover the full period.":""}</p></footer>
+  </div>
+ </article>;
+}
 type FitChoice={density:number;ok:boolean;alignment?:PaperAlignment;unalignedDensity?:number};
 // Measure all five weekdays together at the exact width of a portrait weekday.
 // This lets the CSS grid solve all lesson-height constraints together rather
@@ -116,6 +159,8 @@ export default function SampleTimePrintPreview(props:Props){
  const {view,onClose}=props;
  const [ink,setInk]=useState(false);
  const [layout,setLayout]=useState<"auto"|"landscape"|"spread">("auto");
+ const [scaleMode,setScaleMode]=useState<"compact"|"true">("compact");
+ const [scaledPlan,setScaledPlan]=useState<ScalePlan|null>(null);
  const [options,setOptions]=useState<PrintOptions>({daily:true,sections:true,starts:view==="Timetable",arrangement:true,guidance:true});
  const [notesChoice,setNotesChoice]=useState<boolean|null>(null);
  const [dailyExcluded,setDailyExcluded]=useState(props.preference.excluded);
@@ -126,21 +171,29 @@ export default function SampleTimePrintPreview(props:Props){
  const [fit,setFit]=useState<PaperFit|null>(null);
  const [rejectedAlignment,setRejectedAlignment]=useState<PaperAlignment|undefined>(undefined);
  const timed=view==="Timetable";
- const split=timed&&layout==="landscape"&&fit!==null&&!fit.land.ok;
+ const trueScale=timed&&scaleMode==="true";
+ const split=timed&&!trueScale&&layout==="landscape"&&fit!==null&&!fit.land.ok;
  const periodSplit=split&&fit!==null&&!fit.split.ok&&!fit.splitNotes.ok&&fit.period.ok&&notesChoice!==true;
  const closeRef=useRef<HTMLButtonElement>(null);
  const measureRef=useRef<HTMLDivElement>(null);
  const sheetsRef=useRef<HTMLDivElement>(null);
- const spread=layout==="spread"||(layout==="auto"&&(timed?fit!==null&&!fit.land.ok:needsSpread===true));
+ const spread=layout==="spread"||(!trueScale&&layout==="auto"&&(timed?fit!==null&&!fit.land.ok:needsSpread===true));
  const canHaveNotes=timed&&(spread||split);
  const plainFit=spread?fit?.portrait:split?fit?.split:fit?.land;
  const notesFit=spread?fit?.portraitNotes:fit?.splitNotes;
- const notes=canHaveNotes&&!periodSplit&&(notesChoice??!!notesFit?.ok);
+ const notes=canHaveNotes&&!periodSplit&&(notesChoice??(trueScale||!!notesFit?.ok));
  const paperOptions={...options,notes};
  const selectedFit=periodSplit?fit?.period:notes?notesFit:plainFit;
- const alignment=timed&&spread&&selectedFit?.alignment!==rejectedAlignment?selectedFit?.alignment:undefined;
+ const alignment=timed&&!trueScale&&spread&&selectedFit?.alignment!==rejectedAlignment?selectedFit?.alignment:undefined;
  const density=timed?(alignment?selectedFit?.density:selectedFit?.unalignedDensity??selectedFit?.density)??1:1;
  const visiblePeriods=props.shown.filter(period=>props.sample.rows.some(row=>row.period===period));
+ const scaleSections=projectSampleTimetable(props.sample.rows,days,props.morning,props.afternoon).filter(s=>props.shown.includes(s.period)) as ScaleSection[];
+ const timeline=makeTimeline(scaleSections);
+ const scaleWeeks=spread?[days.slice(0,3),days.slice(3)]:[days];
+ const scaleKey=JSON.stringify([props.sample.id,props.shown,props.morning,props.afternoon,spread,ink,options,notes,dailyExcluded,sectionExcluded]);
+ const matchingPlan=trueScale&&scaledPlan?.key===scaleKey?scaledPlan:null;
+ const scalePages=matchingPlan?.windows??[];
+ const pageCount=scalePages.length*scaleWeeks.length;
  useEffect(()=>{closeRef.current?.focus({preventScroll:true});},[]);
  useEffect(()=>{const handler=(e:KeyboardEvent)=>{if(e.key==="Escape")onClose();};window.addEventListener("keydown",handler);return ()=>window.removeEventListener("keydown",handler);},[onClose]);
  // Measure actual content at the physical landscape paper width, including loaded fonts.
@@ -158,7 +211,7 @@ export default function SampleTimePrintPreview(props:Props){
   return ()=>{active=false;observer.disconnect();};
  },[timed]);
  useEffect(()=>{
-  if(!timed)return;
+  if(!timed||trueScale)return;
   const root=measureRef.current;if(!root)return;
   let active=true;
   const measure=()=>{if(!active)return;const pick=(kind:string,limit:number):FitChoice=>{
@@ -184,7 +237,47 @@ export default function SampleTimePrintPreview(props:Props){
   const next={land:pick("land",7.25*96),portrait:pick("portrait",9.75*96),portraitNotes:pick("portraitNotes",9.75*96),split:pick("split",7.25*96),splitNotes:pick("splitNotes",7.25*96),period:pick("period",7.25*96)};
   setFit(old=>JSON.stringify(old)===JSON.stringify(next)?old:next);};
   const observer=new ResizeObserver(measure);root.querySelectorAll(".sc-time-paper-content").forEach(el=>observer.observe(el));measure();void document.fonts.ready.then(measure);return()=>{active=false;observer.disconnect();};
- },[timed,ink,options,props.sample,props.shown,props.morning,props.afternoon,dailyExcluded,sectionExcluded]);
+ },[timed,trueScale,ink,options,props.sample,props.shown,props.morning,props.afternoon,dailyExcluded,sectionExcluded]);
+ useEffect(()=>{
+  if(!trueScale)return;
+  const root=measureRef.current;if(!root)return;
+  let active=true;
+  const measure=()=>{
+   if(!active)return;
+   const cards=Array.from(root.querySelectorAll<HTMLElement>("[data-scale-key]"));
+   const heights:Record<string,number>={};
+   let scale=1.5;
+   for(const card of cards){
+    const minutes=Number(card.dataset.scaleMinutes);
+    const key=card.dataset.scaleKey;
+    if(!key||!Number.isFinite(minutes)||minutes<=0)continue;
+    const height=card.getBoundingClientRect().height+3;
+    heights[key]=Math.max(heights[key]??0,height);
+    scale=Math.max(scale,height/minutes);
+   }
+   const contents=Array.from(root.querySelectorAll<HTMLElement>(".sc-time-paper-content"));
+   if(!cards.length||!contents.length){setScaledPlan({key:scaleKey,scale:1.5,windows:null});return;}
+   // One physical scale for every sheet; enough height for the shortest/wrapped card.
+   scale=Math.ceil(scale*4)/4;
+   const overhead=Math.max(...contents.map(content=>content.getBoundingClientRect().height-(content.querySelector<HTMLElement>("[data-scale-grid]")?.getBoundingClientRect().height??0)));
+   const pageLimit=(spread?9.75:7.25)*96;
+   let windows:ScaleWindow[]|null=null;
+   // A little extra scale can allow a safe cut between tightly staggered short lessons.
+   for(let attempt=0;attempt<5;attempt++){
+    const minimums=Object.fromEntries(Object.entries(heights).map(([key,height])=>[key,height/scale]));
+    const capacity=Math.floor((pageLimit-overhead-12)/scale);
+    windows=trueScaleWindows(timeline,capacity,minimums) as ScaleWindow[]|null;
+    if(windows)break;
+    if(attempt<4)scale=Math.ceil(scale*1.2*4)/4;
+   }
+   const next={key:scaleKey,scale,windows};
+   setScaledPlan(old=>JSON.stringify(old)===JSON.stringify(next)?old:next);
+  };
+  const observer=new ResizeObserver(measure);
+  root.querySelectorAll(".sc-time-paper-content,[data-scale-key]").forEach(el=>observer.observe(el));
+  measure();void document.fonts.ready.then(measure);
+  return()=>{active=false;observer.disconnect();};
+ },[trueScale,scaleKey,props.sample]);
  useEffect(()=>{
   const contents=Array.from(sheetsRef.current?.querySelectorAll<HTMLElement>(".sc-time-paper-content")??[]);
   const measure=()=>{
@@ -196,23 +289,24 @@ export default function SampleTimePrintPreview(props:Props){
   const observer=new ResizeObserver(measure);
   contents.forEach(c=>observer.observe(c));measure();
   return ()=>observer.disconnect();
- },[spread,split,periodSplit,density,notes,options,alignment]);
+ },[spread,split,periodSplit,density,notes,options,alignment,trueScale,matchingPlan]);
  return createPortal(<div className={"sc-print-root sc-time-paper-root"+(timed?" is-timetable-print":"")+(ink?" is-ink-saver":"")+(spread?" is-spread":"")} role="dialog" aria-modal="true" aria-label={"Print sample "+view.toLowerCase()} onClick={onClose}>
   <section className="sc-print-preview sc-time-paper-preview" onClick={e=>e.stopPropagation()}>
    <header className="sc-print-toolbar"><h2>Print {view.toLowerCase()}</h2><button ref={closeRef} type="button" aria-label="Close print preview" onClick={onClose}>×</button>
-    <div className="sc-print-options"><label>Color <select value={ink?"mono":"color"} onChange={e=>setInk(e.target.value==="mono")}><option value="color">Color</option><option value="mono">Black &amp; white</option></select></label><label>Layout <select value={layout} onChange={e=>setLayout(e.target.value as typeof layout)}><option value="auto">Automatic</option><option value="landscape">Landscape</option><option value="spread">Portrait spread</option></select></label><span className="sc-print-note">{spread?"Letter · portrait spread":split?(periodSplit?"Letter · two landscape pages (by period)":"Letter · two landscape pages"):"Letter · landscape"}</span><button className="sc-print-action" type="button" disabled={timed?fit===null:needsSpread===null} onClick={()=>window.print()}><Printer size={16} aria-hidden="true"/> Print / Save PDF</button></div>
-    <div className="sc-print-options">{(Object.keys(options) as (keyof PrintOptions)[]).filter(k=>k!=="notes"&&(k!=="starts"||view==="Timetable")).map(k=><label key={k}><input type="checkbox" checked={options[k]} onChange={e=>setOptions(old=>({...old,[k]:e.target.checked}))}/>{{daily:"Daily totals",sections:"Section totals",starts:"Lesson start times",arrangement:"Shared lessons",guidance:"Teacher involvement",notes:"Notes column"}[k]}</label>)}</div>
+    <div className="sc-print-options"><label>Color <select value={ink?"mono":"color"} onChange={e=>setInk(e.target.value==="mono")}><option value="color">Color</option><option value="mono">Black &amp; white</option></select></label><label>Layout <select value={layout} onChange={e=>setLayout(e.target.value as typeof layout)}><option value="auto">Automatic</option><option value="landscape">Landscape</option><option value="spread">Portrait spread</option></select></label><span className="sc-print-note">{trueScale?(spread?"Letter · portrait spread":"Letter · landscape")+(pageCount?" · "+pageCount+" pages":""):spread?"Letter · portrait spread":split?(periodSplit?"Letter · two landscape pages (by period)":"Letter · two landscape pages"):"Letter · landscape"}</span><button className="sc-print-action" type="button" disabled={trueScale?!pageCount||overflow:timed?fit===null:needsSpread===null} onClick={()=>window.print()}><Printer size={16} aria-hidden="true"/> Print / Save PDF</button></div>
+    <div className="sc-print-options">{timed&&<label>Time scale <select value={scaleMode} onChange={e=>setScaleMode(e.target.value as typeof scaleMode)}><option value="compact">Compact (fit pages)</option><option value="true">True scale (more pages)</option></select></label>}{(Object.keys(options) as (keyof PrintOptions)[]).filter(k=>k!=="notes"&&(k!=="starts"||view==="Timetable")).map(k=><label key={k}><input type="checkbox" checked={options[k]} onChange={e=>setOptions(old=>({...old,[k]:e.target.checked}))}/>{{daily:"Daily totals",sections:"Section totals",starts:"Lesson start times",arrangement:"Shared lessons",guidance:"Teacher involvement",notes:"Notes column"}[k]}</label>)}</div>
     {options.daily&&<div className="sc-print-options"><span>Include in daily totals:</span>{sampleBlockDefinitions.map(def=><label key={def.id}><input type="checkbox" checked={!dailyExcluded.includes(def.id)} onChange={e=>setDailyExcluded(old=>e.target.checked?old.filter(id=>id!==def.id):[...old,def.id])}/>{def.title}</label>)}</div>}
     {options.sections&&<div className="sc-print-options"><span>Show section totals:</span>{(view==="Timetable"?[{id:"morning",title:"Morning"},{id:"afternoon",title:"Afternoon Work"}]:sampleBlockDefinitions).map(def=><label key={def.id}><input type="checkbox" checked={!sectionExcluded.includes(def.id)} onChange={e=>setSectionExcluded(old=>e.target.checked?old.filter(id=>id!==def.id):[...old,def.id])}/>{def.title}</label>)}</div>}
-    {canHaveNotes&&<div className="sc-print-options"><label><input type="checkbox" checked={notes} onChange={e=>setNotesChoice(e.target.checked)}/> Notes column</label>{notesFit&&!notesFit.ok&&<span className="sc-print-note">May require extra page space.</span>}</div>}
-    {overflow&&<p className="sc-print-note" role="status">This schedule may need extra page space. Review the page count in print preview.</p>}
+    {canHaveNotes&&<div className="sc-print-options"><label><input type="checkbox" checked={notes} onChange={e=>setNotesChoice(e.target.checked)}/> Notes column</label>{!trueScale&&notesFit&&!notesFit.ok&&<span className="sc-print-note">May require extra page space.</span>}</div>}
+    {trueScale&&matchingPlan&&!pageCount&&<p className="sc-print-note" role="status">This configuration could not find a safe page break at a readable true scale. Try the other paper orientation or Compact.</p>}
+    {overflow&&<p className="sc-print-note" role="status">{trueScale?"A true-scale page exceeds the paper area. Try another orientation or Compact.":"This schedule may need extra page space. Review the page count in print preview."}</p>}
    </header>
-   <div ref={measureRef} className="sc-time-paper-measure" aria-hidden="true">{timed?DENSITIES.flatMap(d=>["land","portrait","portraitNotes","portraitShared","split","splitNotes",...(visiblePeriods.length===2?["period"]:[])].map(kind=>{
+   <div ref={measureRef} className="sc-time-paper-measure" aria-hidden="true">{trueScale?scaleWeeks.map(week=><TrueScaleSheet key={week[0]} {...paperProps} options={paperOptions} week={week} spread={spread} sections={scaleSections} timeline={timeline} probe/>):timed?DENSITIES.flatMap(d=>["land","portrait","portraitNotes","portraitShared","split","splitNotes",...(visiblePeriods.length===2?["period"]:[])].map(kind=>{
     const candidateOptions={...options,notes:kind.endsWith("Notes")};
     return <div key={kind+d} data-fit={kind} data-density={d}>{kind==="land"||kind==="portraitShared"?<Sheet {...paperProps} options={candidateOptions} week={days} density={d} measureShared={kind==="portraitShared"}/>:kind==="period"?visiblePeriods.map(period=><Sheet key={period} {...paperProps} options={candidateOptions} week={days} density={d} periodFilter={period}/>):<>{!kind.endsWith("Notes")&&<Sheet {...paperProps} options={candidateOptions} week={days.slice(0,3)} spread={kind.startsWith("portrait")} split={kind.startsWith("split")} density={d}/>}<Sheet {...paperProps} options={candidateOptions} week={days.slice(3)} spread={kind.startsWith("portrait")} split={kind.startsWith("split")} density={d}/></>}</div>;
    })):<Sheet {...paperProps} options={options} week={days}/>}</div>
    <div ref={sheetsRef} className="sc-print-sheets">
-    {periodSplit?visiblePeriods.map(period=><Sheet key={period} {...paperProps} options={paperOptions} week={days} density={density} periodFilter={period}/>):spread||split?<><Sheet {...paperProps} options={paperOptions} week={days.slice(0,3)} spread={spread} split={split} density={density} alignment={alignment}/><Sheet {...paperProps} options={paperOptions} week={days.slice(3)} spread={spread} split={split} density={density} alignment={alignment}/></>:<Sheet {...paperProps} options={paperOptions} week={days} density={density}/>}
+    {trueScale?scalePages.flatMap((window,i)=>scaleWeeks.map((week,j)=><TrueScaleSheet key={window.start+":"+week[0]} {...paperProps} options={paperOptions} week={week} spread={spread} sections={scaleSections} timeline={timeline} window={window} scale={matchingPlan?.scale} pageNumber={i*scaleWeeks.length+j+1} pageCount={pageCount}/>)):periodSplit?visiblePeriods.map(period=><Sheet key={period} {...paperProps} options={paperOptions} week={days} density={density} periodFilter={period}/>):spread||split?<><Sheet {...paperProps} options={paperOptions} week={days.slice(0,3)} spread={spread} split={split} density={density} alignment={alignment}/><Sheet {...paperProps} options={paperOptions} week={days.slice(3)} spread={spread} split={split} density={density} alignment={alignment}/></>:<Sheet {...paperProps} options={paperOptions} week={days} density={density}/>}
    </div>
   </section>
  </div>,document.body);
