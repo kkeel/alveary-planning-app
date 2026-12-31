@@ -50,3 +50,11 @@ export function writeSchedulePreferences(storage,key,preferences){
  try{storage.setItem(key,JSON.stringify(normalizeSchedulePreferences(preferences)));return true;}
  catch{return false;}
 }
+
+// Section display reads two independent, legacy-compatible lists without altering the schedule.
+export function sectionTimeDisplay(hidden,starts,id,allowBoth=true){
+ return starts.includes(id)?hidden.includes(id)?"start":allowBoth?"both":"totals":hidden.includes(id)?"none":"totals";
+}
+export function sectionTimeDisplayFlags(mode){
+ return {hideTotals:mode==="start"||mode==="none",showStart:mode==="start"||mode==="both"};
+}
