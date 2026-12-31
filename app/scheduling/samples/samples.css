@@ -153,3 +153,16 @@
  .sc-print-root.is-timetable-print .sc-time-paper-sheet:last-child {break-after:auto}
  .sc-print-root.is-timetable-print .sc-time-paper-masthead h2 {break-after:auto}
 }
+
+/* Timetable details: atomic title qualifiers and a consistent guidance mark. */
+.sc-time-paper-timed .sc-time-paper-title-tail {display:inline-block;max-width:100%;vertical-align:baseline}
+.sc-time-paper-timed .sc-time-paper-symbols {display:inline-flex;align-items:center;gap:2px;white-space:nowrap;overflow-wrap:normal;vertical-align:baseline;line-height:1}
+.sc-time-paper-timed .sc-guidance-glyph {--sc-teaching-color:#59615b;width:9px;height:9px;font-size:7px;line-height:1;vertical-align:baseline;flex:none}
+.sc-time-paper-timed .sc-guidance-glyph.is-guided {color:white}
+.sc-time-paper-timed .sc-time-paper-legend .sc-guidance-glyph {vertical-align:middle}
+.sc-time-paper-timed .sc-time-paper-rule.is-major {border-top:.45pt solid var(--paper-rule);margin-inline-end:4px}
+.sc-time-paper-timed .sc-time-paper-end {width:61px;box-sizing:border-box}
+.sc-time-paper-timed .sc-time-paper-notes {align-self:stretch}
+@media print {
+ .sc-print-root.is-timetable-print .sc-time-paper-sheet {box-sizing:border-box;min-height:0}
+}
