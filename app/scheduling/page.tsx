@@ -7,7 +7,7 @@ import {usePlannerAuth} from "../components/PlannerAuthProvider";
 import {getWorkingScheduleStore,workingScheduleEnabled} from "./working-schedule-client";
 import {type ScheduleStore} from "./working-schedule-store.mjs";
 import {emptyWorkingDraft,type WorkingDraft} from "../../supabase/functions/demo-working-schedule/snapshot.mjs";
-import {normalizeSchedulePreferences,scheduleEntryPreferences,consumeScheduleEntryStyle,schedulingPreferenceKey,readSchedulePreferences,writeSchedulePreferences,type ScheduleViewPreferences} from "./view-preferences.mjs";
+import {normalizeSchedulePreferences,scheduleEntryPreferences,consumeScheduleEntryStyle,schedulingPreferenceKey,readSchedulePreferences,writeSchedulePreferences,readDismissedTeacherOverlaps,rememberDismissedTeacherOverlaps,type ScheduleViewPreferences} from "./view-preferences.mjs";
 import {resolveActivities,resolveCustomActivities,schedulingSubjectComparator,type Activity,type CustomActivity} from "./activity-resolver.mjs";
 import {weekdays as defaultWeekdays,allDays,sections,dailyWorkId,studentForKey,dropWeekday,emptySchedule,intentKey,changeIntent,recommendedGuidance,effectiveGuidance,type Guidance,addWeekday,moveWeekday,removeWeekday,reorderWeekday,fitLoopEditor,reconcileColumnLayout,initialActivityLayout,reconcileActivityLayout,projectColumnLayout,moveColumnLayoutItem,resizeLayoutColumn,type ColumnLayout,type ColumnLayoutTarget,addScopedLoop,loopAllows,toggleDailyWork,colorLoop,allocateLoopInstances,remainingLoopInstances,groupLoopInstances,moveLoopInstances,removeLoopEntry,dayRows,loopRows,combinedLoopMembers,addCombinedLoop,combinedLoopSessions,moveCombinedLoopSession,removeCombinedLoopSession,commonLoopOptions,addConnectedLoopSession,type ConnectedCandidate,type WeekdayPlacement,type LoopEntry,type Intent} from "./organization.mjs";
 import {subjectColor,subjectColors} from "../courses/legacy-subject-colors.mjs";
@@ -246,7 +246,12 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
  const conflictsVisible=supportsConflicts&&showConflicts;
  const [crossLaneReview,setCrossLaneReview]=useState<{scope:"main"|"agenda";day:string;section:string;studentId:string}|null>(null);
  useEffect(()=>{setCrossLaneReview(null);},[view,student,showConflicts,periodFilter]);
- const [dismissedTeacherOverlaps,setDismissedTeacherOverlaps]=useState<Set<string>>(()=>new Set());
+ // The builder mounts after account-scoped preferences load; hydrate dismissals before the first review.
+ function overlapPreferenceStorage(){try{return window.localStorage;}catch{return null;}}
+ const [dismissedTeacherOverlaps,setDismissedTeacherOverlaps]=useState<Set<string>>(()=>readDismissedTeacherOverlaps(overlapPreferenceStorage(),preferenceKey));
+ function dismissTeacherOverlaps(keys:string[]){
+  setDismissedTeacherOverlaps(rememberDismissedTeacherOverlaps(overlapPreferenceStorage(),preferenceKey,dismissedTeacherOverlaps,keys));
+ }
  type Card=WeekdayPlacement|LoopEntry;
  type Source={card:Card;activity:Activity;rowId:string};
  const [roster,setRoster]=useState<Source|null>(null);
@@ -1201,7 +1206,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   const isOpen=!!surface&&crossLaneReview?.scope===surface&&crossLaneReview.day===day&&crossLaneReview.section===section&&crossLaneReview.studentId===visibleIds[0];
   return <details className={"sc-teacher-overlap"+(compact?" is-compact":"")} open={surface?isOpen:undefined}>
    <summary onClick={surface?e=>{e.preventDefault();setCrossLaneReview(isOpen?null:{scope:surface,day,section,studentId:visibleIds[0]});}:undefined}><span className="sc-guidance-glyph is-guided" aria-hidden="true">T</span><span>{compact?"Teacher overlap":"Possible teacher-guided overlap"}</span><span className="sc-teacher-overlap-action"><span>Review</span><ChevronDown size={14} aria-hidden="true"/></span></summary>
-   <div className="sc-teacher-overlap-detail"><div className="sc-teacher-overlap-message"><strong>{minutes} min overlap</strong><p>Consider adjusting the outlined lessons if the same teacher is needed.{hiddenNames.length>0&&<> Other students involved: {hiddenNames.join(", ")}.</>}</p></div><button type="button" className="sc-teacher-dismiss" onClick={()=>setDismissedTeacherOverlaps(old=>new Set([...old,...relevant.map(o=>teacherOverlapKey(day,section,o))]))}>Dismiss</button></div>
+   <div className="sc-teacher-overlap-detail"><div className="sc-teacher-overlap-message"><strong>{minutes} min overlap</strong><p>Consider adjusting the outlined lessons if the same teacher is needed.{hiddenNames.length>0&&<> Other students involved: {hiddenNames.join(", ")}.</>}</p></div><button type="button" className="sc-teacher-dismiss" onClick={()=>dismissTeacherOverlaps(relevant.map(o=>teacherOverlapKey(day,section,o)))}>Dismiss</button></div>
   </details>;
  }
  const crossLaneReviewValid=!!crossLaneReview&&conflictsVisible&&weekdays.includes(crossLaneReview.day)&&teacherOverlapsFor(crossLaneReview.day,crossLaneReview.section).some(o=>[...o.first.studentIds,...o.second.studentIds].includes(crossLaneReview.studentId));
