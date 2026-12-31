@@ -1992,3 +1992,9 @@
 /* Section editor field labels share the same typography and baseline. */
 .sc-page .sc-picker.sc-block-plan-editor .sc-block-plan-main label,.sc-page .sc-picker.sc-block-plan-editor .sc-block-plan-details legend {font-family:"DM Sans",sans-serif;font-size:12px;font-weight:400;color:var(--ink);line-height:1.4}
 .sc-page .sc-picker.sc-block-plan-editor .sc-block-plan-details {align-items:flex-start}
+
+/* Weekly single-student Blocks use intrinsic card heights, not shared clock tracks. */
+.sc-week-block-stack {display:flex;flex-direction:column;align-items:stretch;padding:6px 5px 3px;min-width:0}
+.sc-week-block-stack .sc-daily-cell .sc-tile {flex:none}
+.sc-week-block-stack-add {margin:0 3px 3px}
+.sc-week-block-stack .sc-week-block-opening {text-align:left;padding:2px 0}
