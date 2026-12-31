@@ -61,7 +61,7 @@ test("one day frame owns the student headings and horizontal scroll for both per
  assert.match(css,/\.sc-timetable-sticky \{position:sticky;top:calc\(var\(--sc-shell-top/);
  assert.match(builder,/className="sc-timetable-day-trigger" aria-label=\{"Schedule day: "\+day\}/);
  assert.doesNotMatch(builder,/sc-timetable-settings/);
- assert.match(board,/<PeriodStartField section=\{section\} goal=\{startGoal\}/);
+ assert.match(board,/<PeriodStartField section=\{label\?\?section\} goal=\{startGoal\}/);
  assert.match(builder,/onStartChange=\{editStart\}/);assert.match(builder,/saveFamilyBlocks\(\(practice.blocks\?\?\[\]\).map/);
  assert.doesNotMatch(board,/className="sc-timetable-add"|className="sc-timetable-period-add"|onAdd:\(\)=>void/);
  assert.doesNotMatch(builder,/needsBlockTiming|Additional blocks and start targets are not yet reflected/);
@@ -94,7 +94,7 @@ test("day menu uses regular-size options and period start controls save directly
  assert.match(builder,/editing==="timetable-day"&&menu\(<div className="sc-inline-menu sc-timetable-day-menu"/);
  assert.match(css,/\.sc-timetable-day-menu>button \{[^}]*font-size:12px/);
  assert.doesNotMatch(builder,/sc-timetable-day-select/);
- assert.match(board,/<PeriodStartField section=\{section\} goal=\{startGoal\} actual=\{clock\?\.start/);
+ assert.match(board,/<PeriodStartField section=\{label\?\?section\} goal=\{startGoal\} actual=\{clockMinute\(startGoal\)\}/);
  assert.match(board,/<PeriodStartField rail section=\{section\} goal=\{startGoal\} actual=\{clock.start\} onChange=\{onStartChange\}/);
  assert.equal((board.match(/onChange=\{onStartChange\}/g)||[]).length,2);
  assert.match(board,/ticks\.filter\(t=>t-clock\.start>=5\)/);
@@ -137,16 +137,23 @@ test("Timetable and Blocks use the same day projection and shared editing dialog
  assert.match(page,/const \{Morning:morning,Afternoon:afternoon\}=blockDay\(day\)/);
  assert.match(page,/projected=blocksAvailable\?blockDay\(day\):null/);
  assert.match(page,/groups.length\?groups.map\(render\)/);
- assert.match(page,/timetableBlockEditor.open\(e,g.block!/);
+ assert.match(page,/timetableBlockEditor.open\(anchor,g.block!/);
  assert.match(blocks,/useFamilyBlockEditor\(\{day,days,blocks,palette,afternoonGoal,save\}\)/);
  assert.match(page,/dropAtClock\(e,day,section,sid,minute,bid\)/);
  assert.match(page,/openPicker\(section,sid,minute,bid\)/);
 });
 
-test("the named timetable block edit pencil follows the clock range",()=>{
+test("timetable section editing lives in the title menu and totals share its header",()=>{
  const board=readFileSync(new URL("../app/scheduling/TimetableBoard.tsx",import.meta.url),"utf8");
- assert.match(board,/className="sc-timetable-period-label">\{sectionPreference&&sectionId\?<SectionTitle/);
- assert.match(board,/clockLabel\(clock.end\)\}<\/span>\}\{onEditBlock&&<button[^>]+sc-timetable-block-edit[\s\S]*?<Pencil size=\{14\}/);
+ const page=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
+ const control=readFileSync(new URL("../app/scheduling/SectionTitle.tsx",import.meta.url),"utf8");
+ assert.match(board,/sc-timetable-aligned-heading[^\n]+<SectionTitle[^\n]+startControl=/);
+ assert.match(board,/sc-day-section-totals[^\n]+students.map/);
+ assert.doesNotMatch(board,/sc-timetable-block-edit|clockLabel\(clock.end\)/);
+ assert.match(page,/timed\?<div className="sc-timetable-period-heading sc-week-section-heading sc-timetable-aligned-heading"/);
+ assert.match(page,/startControl=\{timed&&/);
+ assert.match(control,/Start time target/);
+ assert.match(control,/Edit section title/);
 });
 
 test("weekly quick looks reuse day layouts and distinguish card menus from the covered day",()=>{
@@ -203,9 +210,9 @@ test("section visibility is independent of daily workload selection and uses sta
  const css=readFileSync(new URL("../app/scheduling/scheduling.css",import.meta.url),"utf8");
  assert.match(page,/preferenceKey\+":section-totals"/);
  assert.match(page,/const showSectionTotals=!sectionPreference.excluded.includes\(sectionId\)/);
- assert.match(page,/timed&&showSectionTotals&&<div/);
+ assert.match(page,/sc-week-lesson-totals[^\n]+showSectionTotals/);
  assert.match(page,/showSectionTotals&&<div className="sc-week-block-duration"/);
- assert.match(board,/!sectionPreference.excluded.includes\(sectionId\)&&<div className="sc-day-section-totals"/);
+ assert.match(board,/sc-day-section-totals[^\n]+!sectionPreference.excluded.includes\(sectionId\)/);
  assert.match(blocks,/!sectionPreference.excluded.includes\(block\?"block:"\+block.id:"period:"\+section\)/);
  assert.match(control,/Show section totals/);
  assert.match(control,/onEdit&&<button/);
@@ -213,4 +220,17 @@ test("section visibility is independent of daily workload selection and uses sta
  assert.match(css,/\.sc-week-block-duration,\.sc-week-lesson-totals,\.sc-block-duration,\.sc-day-section-totals \{[^}]*font-family:"DM Sans"[^}]*font-size:11px;font-weight:400/);
  assert.match(css,/\.sc-page button\.sc-daily-total-trigger,\.sc-quick-look button\.sc-daily-total-trigger \{[^}]*font-family:"DM Sans"[^}]*font-weight:400/);
  assert.match(css,/\.sc-timetable-period-label \.sc-section-title-trigger \{font-size:12px\}/);
+});
+
+test("builder and weekly timetable use the same rail width and separate Quick Look from totals",()=>{
+ const page=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
+ const board=readFileSync(new URL("../app/scheduling/TimetableBoard.tsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../app/scheduling/scheduling.css",import.meta.url),"utf8");
+ assert.match(page,/sc-time-student-look[^\n]+sc-timetable-heading-name[^\n]+<Search/);
+ assert.match(board,/headingAction\?headingAction\(s\):<span[^\n]+headingTotals\(s\)/);
+ assert.match(page,/timed\?"var\(--sc-time-rail-width\) "/);
+ assert.match(board,/clockRail\?"var\(--sc-time-rail-width\)"/);
+ assert.match(css,/--sc-time-rail-width:128px/);
+ assert.match(css,/\.sc-week-quick-look\.is-timetable-quick-look>\.sc-preview \{margin-inline-start:var\(--sc-time-rail-width\)/);
+ assert.match(css,/\.sc-timetable-aligned-heading \.sc-section-title-trigger>span \{[^}]*text-overflow:ellipsis/);
 });
