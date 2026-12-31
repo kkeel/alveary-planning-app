@@ -3,11 +3,10 @@ import {useEffect,useRef,useState,type CSSProperties} from "react";
 import {createPortal} from "react-dom";
 import {Printer} from "lucide-react";
 import SchedulePrintHeader from "../SchedulePrintHeader";
-import {sampleBlockDefinitions} from "../sample-time.mjs";
 import {subjectColor} from "../../courses/legacy-subject-colors.mjs";
 import {days,type Day,type Row,type Sample} from "../sample-catalog-client";
 import {clockLabel} from "../timetable.mjs";
-import {projectSampleTimetable,projectSampleBlocks,sampleBlockId} from "../sample-time.mjs";
+import {projectSampleTimetable,projectSampleBlocks,sampleBlockId,sampleBlockDefinitions} from "../sample-time.mjs";
 import {printClockWindows} from "../time-print.mjs";
 import type {DailyTotalPreference} from "../DailyTotal";
 type Period=Row["period"];
@@ -33,15 +32,14 @@ function Sheet({sample,view,shown,morning,afternoon,preference,sectionPreference
    <div className={"sc-time-paper-week "+(timed?"sc-time-paper-clock-columns":"sc-time-paper-day-columns")}>{timed&&<span/>}{week.map(day=><div key={day}><strong>{day}</strong>{options.daily&&<small>{dailyTotal(day)}</small>}</div>)}</div>
    {timed?sections.map(section=>{
     // One common clock grid per period; content may expand the clock rows on paper.
-    // The precise start of every lesson is also printed so the elastic grid is unambiguous.
-    const selected={...section,cells:section.cells.filter(cell=>week.includes(cell.day))};
-    const window=printClockWindows(selected,1440)[0];
+    // Optional exact lesson start times supplement the elastic clock grid.
+    const window=printClockWindows(section,1440)[0];
     if(!window)return null;
     return <section className="sc-time-paper-period" key={section.id}>
-     <div className="sc-time-paper-section-heading sc-time-paper-clock-columns"><strong>{section.title}</strong>{window.cells.map(cell=><span key={cell.day}>{!options.sections||sectionPreference.excluded.includes(section.id)?"":format(cell.minutes)}</span>)}</div>
+     <div className="sc-time-paper-section-heading sc-time-paper-clock-columns"><strong>{section.title}</strong>{window.cells.filter(cell=>week.includes(cell.day)).map(cell=><span key={cell.day}>{!options.sections||sectionPreference.excluded.includes(section.id)?"":format(cell.minutes)}</span>)}</div>
      <div className="sc-time-paper-grid sc-time-paper-clock-columns" style={{gridTemplateRows:window.ticks.slice(0,-1).map((t,i)=>"minmax("+Math.max(1,(window.ticks[i+1]-t)*.65)+"px, auto)").join(" ")}}>
       {window.ticks.slice(0,-1).map((t,i)=><div key={t} className={"sc-time-paper-rule"+(i===0||t%30===0?" is-major":"")} style={{gridRow:i+1,gridColumn:"1 / -1"}}>{(i===0||t%30===0)&&<span>{clockLabel(t)}</span>}</div>)}
-      {window.cells.map((cell,col)=>cell.lessons.map(lesson=><div className="sc-time-paper-timed-cell" key={cell.day+":"+lesson.row.id} style={{gridColumn:col+2,gridRow:(window.ticks.indexOf(lesson.visibleStart)+1)+" / "+(window.ticks.indexOf(lesson.visibleEnd)+1)}}><Lesson row={lesson.row} color={subjectColor(lesson.row.subject??undefined)} start={options.starts?lesson.start:undefined} arrangement={options.arrangement} guidance={options.guidance}/></div>))}
+      {window.cells.filter(cell=>week.includes(cell.day)).map((cell,col)=>cell.lessons.map(lesson=><div className="sc-time-paper-timed-cell" key={cell.day+":"+lesson.row.id} style={{gridColumn:col+2,gridRow:(window.ticks.indexOf(lesson.visibleStart)+1)+" / "+(window.ticks.indexOf(lesson.visibleEnd)+1)}}><Lesson row={lesson.row} color={subjectColor(lesson.row.subject??undefined)} start={options.starts?lesson.start:undefined} arrangement={options.arrangement} guidance={options.guidance}/></div>))}
      </div><div className="sc-time-paper-end">{clockLabel(window.end)}</div>
     </section>;
    }):blocks.map(section=><section className="sc-time-paper-block" key={section.id} style={{"--paper-block-color":section.color} as CSSProperties}>
@@ -94,7 +92,7 @@ export default function SampleTimePrintPreview(props:Props){
  return createPortal(<div className={"sc-print-root sc-time-paper-root"+(ink?" is-ink-saver":"")+(spread?" is-spread":"")} role="dialog" aria-modal="true" aria-label={"Print sample "+view.toLowerCase()} onClick={onClose}>
   <section className="sc-print-preview sc-time-paper-preview" onClick={e=>e.stopPropagation()}>
    <header className="sc-print-toolbar"><h2>Print {view.toLowerCase()}</h2><button ref={closeRef} type="button" aria-label="Close print preview" onClick={onClose}>×</button>
-    <div className="sc-print-options"><label>Color <select value={ink?"mono":"color"} onChange={e=>setInk(e.target.value==="mono")}><option value="color">Color</option><option value="mono">Black &amp; white</option></select></label><label>Layout <select value={layout} onChange={e=>setLayout(e.target.value as typeof layout)}><option value="auto">Automatic</option><option value="landscape">Landscape</option><option value="spread">Portrait spread</option></select></label><span className="sc-print-note">{spread?"Letter · two portrait pages":"Letter · landscape"}</span><button className="sc-print-action" type="button" disabled={needsSpread===null} onClick={()=>window.print()}><Printer size={16} aria-hidden="true"/> Print / Save PDF</button></div>
+    <div className="sc-print-options"><label>Color <select value={ink?"mono":"color"} onChange={e=>setInk(e.target.value==="mono")}><option value="color">Color</option><option value="mono">Black &amp; white</option></select></label><label>Layout <select value={layout} onChange={e=>setLayout(e.target.value as typeof layout)}><option value="auto">Automatic</option><option value="landscape">Landscape</option><option value="spread">Portrait spread</option></select></label><span className="sc-print-note">{spread?"Letter · portrait spread":"Letter · landscape"}</span><button className="sc-print-action" type="button" disabled={needsSpread===null} onClick={()=>window.print()}><Printer size={16} aria-hidden="true"/> Print / Save PDF</button></div>
     <div className="sc-print-options">{(Object.keys(options) as (keyof PrintOptions)[]).filter(k=>k!=="starts"||view==="Timetable").map(k=><label key={k}><input type="checkbox" checked={options[k]} onChange={e=>setOptions(old=>({...old,[k]:e.target.checked}))}/>{{daily:"Daily totals",sections:"Section totals",starts:"Lesson start times",arrangement:"Shared lessons",guidance:"Teacher involvement"}[k]}</label>)}</div>
     {options.daily&&<div className="sc-print-options"><span>Include in daily totals:</span>{sampleBlockDefinitions.map(def=><label key={def.id}><input type="checkbox" checked={!dailyExcluded.includes(def.id)} onChange={e=>setDailyExcluded(old=>e.target.checked?old.filter(id=>id!==def.id):[...old,def.id])}/>{def.title}</label>)}</div>}
     {options.sections&&<div className="sc-print-options"><span>Show section totals:</span>{(view==="Timetable"?[{id:"morning",title:"Morning"},{id:"afternoon",title:"Afternoon Work"}]:sampleBlockDefinitions).map(def=><label key={def.id}><input type="checkbox" checked={!sectionExcluded.includes(def.id)} onChange={e=>setSectionExcluded(old=>e.target.checked?old.filter(id=>id!==def.id):[...old,def.id])}/>{def.title}</label>)}</div>}
