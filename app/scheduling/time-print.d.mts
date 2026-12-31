@@ -3,3 +3,5 @@ export type PrintClockWindow<T,D extends string>={start:number;end:number;ticks:
 export function printClockWindows<T,D extends string>(section:{start:number;end:number;cells:{day:D;minutes:number;lessons:{row:T;start:number;end:number}[]}[]},limit?:number):PrintClockWindow<T,D>[];
 export type TrueScaleClockWindow<T,D extends string>={start:number;end:number;ticks:number[];cells:{day:D;minutes:number;lessons:(PrintClockLesson<T>&{showLabel:boolean})[]}[]};
 export function trueScaleWindows<T extends {id:string},D extends string>(timeline:{start:number;end:number;sectionStarts:number[];cells:{day:D;minutes:number;lessons:{row:T;start:number;end:number}[]}[]},capacity:number,minimumMinutes:Record<string,number>):TrueScaleClockWindow<T,D>[]|null;
+
+export function omitEmptyScaleWindows<T extends {start:number;end:number;cells:{lessons:unknown[]}[]}>(windows:T[]):(T&{skippedBefore?:{start:number;end:number}})[];

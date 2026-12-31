@@ -193,3 +193,24 @@ test("true-scale print uses clean nearby boundaries and refuses unsafe cuts",()=
  assert.equal(windows[0].end,60);
  assert.equal(trueScaleWindows(timeline,20,{"Monday:long":30}),null);
 });
+
+import {omitEmptyScaleWindows} from "../app/scheduling/time-print.mjs";
+test("true-scale print omits only wholly empty windows, annotating the next occupied page",()=>{
+ const occupied=(start,end)=>({start,end,cells:[{lessons:[{visibleStart:start,visibleEnd:end}]}]});
+ const empty=(start,end)=>({start,end,cells:[{lessons:[]},{lessons:[]}]});
+ const windows=[occupied(510,570),empty(570,630),empty(630,690),occupied(690,750)];
+ const result=omitEmptyScaleWindows(windows);
+ assert.equal(result.length,2);
+ assert.equal(result[0],windows[0]);
+ assert.deepEqual(result[1],{...windows[3],skippedBefore:{start:570,end:690}});
+ assert.equal(result[1].start,690);
+ assert.equal(result[1].end,750);
+ assert.equal(windows.length,4);
+});
+test("weekly sample rhythm exposes print without requiring valid clock start times",()=>{
+ const page=readFileSync(new URL("../app/scheduling/samples/page.tsx",import.meta.url),"utf8");
+ const preview=readFileSync(new URL("../app/scheduling/samples/SampleTimePrintPreview.tsx",import.meta.url),"utf8");
+ assert.match(page,/view==="Weekly"\|\|\(view==="Timetable"&&validTime\)/);
+ assert.match(preview,/rhythm\?"Weekly Rhythm":"Time Blocks"/);
+ assert.match(preview,/const trueScale=timed&&scaleMode==="true"/);
+});
