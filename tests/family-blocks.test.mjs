@@ -387,3 +387,18 @@ test("Both is a Blocks-only option; Timetable shows totals without changing the 
   assert.equal(sectionTimeDisplay(hidden,starts,"another"),"totals");
  }
 });
+
+test("weekly single-student Blocks stack lessons and the add control without family alignment tracks",()=>{
+ const board=readFileSync(new URL("../app/scheduling/FamilyBlocksBoard.tsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../app/scheduling/scheduling.css",import.meta.url),"utf8");
+ const stack=board.slice(board.indexOf("const compactStudent="),board.indexOf("</div>:<DailyBoard groupMode"));
+ assert.match(stack,/contentOnly&&students.length===1/);
+ assert.match(stack,/groupRows.filter\(p=>studentForKey\(p.key\)===compactStudent.id\).map/);
+ assert.match(stack,/drop\(section,compactStudent.id,bid,p.id\)\}\{renderCard\(p,compactStudent.id\)/);
+ assert.match(stack,/drop\(section,compactStudent.id,bid\)\}\{addButtonFor\(compactStudent.id\)/);
+ assert.match(stack,/intentionalGaps/);
+ assert.doesNotMatch(stack,/gridTemplateRows|\.gaps|elapsedMinutes/);
+ assert.match(board,/<DailyBoard groupMode[^\n]+alignmentOverride=\{g.alignment\?\?undefined\}/);
+ assert.match(css,/\.sc-week-block-stack \{display:flex;flex-direction:column/);
+ assert.match(css,/\.sc-week-block-stack \.sc-daily-cell \.sc-tile \{flex:none\}/);
+});
