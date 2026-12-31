@@ -89,9 +89,18 @@ export default function FamilyBlocksBoard({day,dayHeading,embedded=false,content
   const timeDisplay=sectionPreference.display(sectionId);
   const addButtonFor=(sid:string)=><button type="button" className="sc-add-inline sc-block-add-activity" aria-label={"Add activity for "+(students.find(s=>s.id===sid)?.displayName??sid)+" in "+(block?.title??section)} title="Add activity" onClick={()=>add(section,sid,bid)}><Plus size={14} aria-hidden="true"/></button>;
   const fallback=(_section:string,sid:string)=>{const lane=groupRows.filter(p=>studentForKey(p.key)===sid);return <div key={sid} className="sc-day-zone">{lane.map(p=><div key={p.id}>{drop(section,sid,bid,p.id)}{card(p,sid)}</div>)}{drop(section,sid,bid)}{addButtonFor(sid)}</div>;};
-  const body=<DailyBoard groupMode previewSection={section} hideHeadings mode="compact" day={day} students={students} rows={groupRows} batches={[]} alignmentOverride={g.alignment??undefined} forceFallback={!g.alignment}
+  const renderCard=(p:WeekdayPlacement,sid:string,shared?:string[])=>{const node=g.alignment?.nodes.find(n=>n.placementIds.includes(p.id));return card(p,sid,node?.shared?names(node.studentIds):shared);};
+  // A one-student weekly Blocks lane is a list, not a projection of the family grid.
+  // Keep actual placement order and deliberate openings, but discard automatic alignment space.
+  const compactStudent=contentOnly&&students.length===1?students[0]:undefined;
+  const compactLane=compactStudent?g.alignment?.lanes.find(l=>l.studentId===compactStudent.id):undefined;
+  const opening=(beforeId:string|null)=>{const minutes=compactLane?.intentionalGaps.filter(gap=>gap.beforePlacementId===beforeId).reduce((sum,gap)=>sum+gap.minutes,0)??0;return minutes>0?<small className="sc-block-gap-label sc-week-block-opening">{timeLabel(minutes)} open</small>:null;};
+  const body=compactStudent?<div className="sc-week-block-stack">
+   {groupRows.filter(p=>studentForKey(p.key)===compactStudent.id).map(p=><div key={p.id} className="sc-daily-cell">{opening(p.id)}{drop(section,compactStudent.id,bid,p.id)}{renderCard(p,compactStudent.id)}</div>)}
+   <div className="sc-week-block-stack-add">{opening(null)}{drop(section,compactStudent.id,bid)}{addButtonFor(compactStudent.id)}</div>
+  </div>:<DailyBoard groupMode previewSection={section} hideHeadings mode="compact" day={day} students={students} rows={groupRows} batches={[]} alignmentOverride={g.alignment??undefined} forceFallback={!g.alignment}
     duration={duration} timeLabel={timeLabel} tint={tint} heading={()=>null}
-    card={(p,sid,shared)=>{const node=g.alignment?.nodes.find(n=>n.placementIds.includes(p.id));return card(p,sid,node?.shared?names(node.studentIds):shared);}}
+    card={renderCard}
     fallback={fallback} reviewOrder={()=>null} hasHiddenOrderConflict={()=>false}
     add={(_,sid)=>addButtonFor(sid)}
     dropSlot={(_,sid,before)=>drop(section,sid,bid,before)} gapDrop={()=>null} gapControl={g=><small className="sc-block-gap-label">{timeLabel(g.minutes)}</small>} spacingControls={()=>null}/>;
