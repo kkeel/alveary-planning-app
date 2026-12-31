@@ -15,6 +15,7 @@ import {CLOCK_SCALE,clockLabel,clockMinute,clockValue} from "../timetable.mjs";
 import {projectSampleTimetable,projectSampleBlocks,sampleBlockDefinitions,sampleBlockId,sampleDefaultMorningStart,sampleTimetableFits,SAMPLE_MORNING_START,SAMPLE_AFTERNOON_START,type SampleTimeSection} from "../sample-time.mjs";
 import {DailyTotal,useDailyTotalPreference,type DailyTotalPreference} from "../DailyTotal";
 import {SectionTitle,type DisplaySection} from "../SectionTitle";
+import {sampleViewPreferenceKey,readSampleViewPreferences,writeSampleViewPreferences,resolveSampleGrade,type SampleViewPreferences} from "../view-preferences.mjs";
 import SampleTimePrintPreview from "./SampleTimePrintPreview";
 import "../scheduling.css";
 import "./samples.css";
@@ -90,17 +91,35 @@ function SampleBlocksBoard({sample,shown,preference,sectionPreference}:{sample:S
 }
 function Loading(){return <ConnectingScreen title="Loading sample schedules" message="Gathering the grade-level schedules."/>;}
 export default function SampleSchedulesPage(){return <Suspense fallback={<Loading/>}><SampleViewer/></Suspense>;}
+function samplePreferenceStorage(){try{return window.localStorage;}catch{return null;}}
 function SampleViewer(){
+ const {status,userId}=usePlannerAuth();
+ const [loaded,setLoaded]=useState<{owner:string;preferences:SampleViewPreferences}|null>(null);
+ useEffect(()=>{
+  if(status==="checking")return;
+  if(status!=="signed-in"||!userId){clearSampleCatalog();setLoaded(null);return;}
+  setLoaded({owner:userId,preferences:readSampleViewPreferences(samplePreferenceStorage(),sampleViewPreferenceKey(userId))});
+ },[status,userId]);
+ if(status!=="signed-in"||!userId||!loaded||loaded.owner!==userId)return <Loading/>;
+ return <SampleViewerContent key={userId} savedPreferences={loaded.preferences}/>;
+}
+function SampleViewerContent({savedPreferences}:{savedPreferences:SampleViewPreferences}){
  const {status,userId,getAccessToken}=usePlannerAuth(),params=useSearchParams(),router=useRouter();
  const [data,setData]=useState<{owner:string;samples:Sample[]}|null>(null),[error,setError]=useState(false),[attempt,setAttempt]=useState(0);
- const [view,setView]=useState<View>("Weekly"),[lastChecklist,setLastChecklist]=useState<"Weekly Planner"|"Term Agenda">("Weekly Planner"),[filter,setFilter]=useState<SchedulePeriodFilter>("Both"),[showTotals,setShowTotals]=useState(false),[showPrint,setShowPrint]=useState(false);
- const [lastTime,setLastTime]=useState<"Timetable"|"Blocks">("Timetable"),[clockOverrides,setClockOverrides]=useState<Record<string,{morning:number;afternoon:number}>>({}),[clockNotice,setClockNotice]=useState("");
+ const [view,setView]=useState<View>(savedPreferences.view),[lastChecklist,setLastChecklist]=useState<"Weekly Planner"|"Term Agenda">(savedPreferences.lastChecklist),[filter,setFilter]=useState<SchedulePeriodFilter>(savedPreferences.filter),[showTotals,setShowTotals]=useState(false),[showPrint,setShowPrint]=useState(false);
+ const [lastTime,setLastTime]=useState<"Timetable"|"Blocks">(savedPreferences.lastTime),[lastGrade,setLastGrade]=useState(savedPreferences.grade),[clockOverrides,setClockOverrides]=useState<Record<string,{morning:number;afternoon:number}>>({}),[clockNotice,setClockNotice]=useState("");
  const totalPreference=useDailyTotalPreference(userId?"alveary:sample-daily-totals:"+userId:null);
  const sectionPreference=useDailyTotalPreference(userId?"alveary:sample-section-totals:"+userId:null);
  const toolbar=useRef<HTMLDivElement>(null),formatMenuRef=useRef<HTMLDetailsElement>(null);
  useEffect(()=>{if(status==="checking")return;if(status!=="signed-in"||!userId){clearSampleCatalog();return;}let active=true;setError(false);const cached=attempt===0?sampleCatalogCached(userId):null;if(cached)setData({owner:userId,samples:cached.samples});void loadSampleCatalog(userId,getAccessToken,attempt>0).then(result=>{if(active)setData({owner:userId,samples:result.samples});}).catch(()=>{if(active){setData(null);setError(true);}});return()=>{active=false;};},[status,userId,getAccessToken,attempt]);
  const samples=status==="signed-in"&&userId?(data?.owner===userId?data.samples:sampleCatalogCached(userId)?.samples??null):null;
- const sample=samples?.find(s=>s.grade===Number(params.get("grade")))??samples?.[0];
+ const selectedGrade=resolveSampleGrade(samples?.map(s=>s.grade)??[],params.get("grade"),lastGrade);
+ const sample=samples?.find(s=>s.grade===selectedGrade);
+ useEffect(()=>{
+  if(status!=="signed-in"||!userId||selectedGrade===null)return;
+  setLastGrade(selectedGrade);
+  writeSampleViewPreferences(samplePreferenceStorage(),sampleViewPreferenceKey(userId),{grade:selectedGrade,view,lastChecklist,lastTime,filter});
+ },[status,userId,selectedGrade,view,lastChecklist,lastTime,filter]);
  useEffect(()=>{const node=toolbar.current;if(!node)return;let active=true;const measure=()=>{if(active)fitSchedulingToolbar(node);};measure();const resize=new ResizeObserver(measure);resize.observe(node);const mutation=new MutationObserver(measure);mutation.observe(node,{subtree:true,childList:true,characterData:true});document.fonts?.ready.then(measure);return()=>{active=false;resize.disconnect();mutation.disconnect();};},[sample,view]);
  useEffect(()=>{const dismiss=(e:PointerEvent)=>{if(formatMenuRef.current?.open&&!formatMenuRef.current.contains(e.target as Node))formatMenuRef.current.open=false;};const escape=(e:KeyboardEvent)=>{if(e.key==="Escape"&&formatMenuRef.current?.open){formatMenuRef.current.open=false;formatMenuRef.current.querySelector("summary")?.focus();}};document.addEventListener("pointerdown",dismiss);document.addEventListener("keydown",escape);return()=>{document.removeEventListener("pointerdown",dismiss);document.removeEventListener("keydown",escape);};},[]);
  if(!samples)return <ConnectingScreen title={error?"Sample schedules temporarily unavailable":"Loading sample schedules"} message={error?"Your saved schedule is unchanged. Please try again.":"Gathering the grade-level schedules."} onRetry={error?()=>setAttempt(n=>n+1):undefined}/>;

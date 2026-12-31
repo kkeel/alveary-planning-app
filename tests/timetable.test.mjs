@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {intentKey} from "../app/scheduling/organization.mjs";
-import {resolveDailyAlignment} from "../app/scheduling/daily-alignment.mjs";
+import {resolveDailyAlignment,teacherOverlapKey} from "../app/scheduling/daily-alignment.mjs";
 import {clockMinute,clockValue,clockLabel,timetableTrackMinutes,timetableFreeSlots,weeklyClockWindow,timetablePeriods,setTimetableStart,elapsedClock} from "../app/scheduling/timetable.mjs";
-import {normalizeSchedulePreferences,scheduleEntryPreferences} from "../app/scheduling/view-preferences.mjs";
+import {normalizeSchedulePreferences,scheduleEntryPreferences,schedulingPreferenceKey,readDismissedTeacherOverlaps,rememberDismissedTeacherOverlaps} from "../app/scheduling/view-preferences.mjs";
 const row=(id,name,s)=>({id,key:intentKey(JSON.stringify([name,s]),"row"),day:"Monday",section:"Morning"});
 const rows=[row("a1","math","a"),row("b1","read","b"),row("a2","art","a"),row("b2","art","b"),row("a3","poetry","a")];
 const input={rows,studentIds:["a","b"],batches:[{keys:[rows[2].key,rows[3].key]}],day:"Monday",section:"Morning",duration:k=>k===rows[0].key?30:k===rows[1].key?20:k===rows[4].key?5:15,spacing:[]};
@@ -235,4 +235,38 @@ test("builder and weekly timetable use the same rail width and separate Quick Lo
  assert.match(css,/--sc-time-rail-width:128px/);
  assert.match(css,/\.sc-week-quick-look\.is-timetable-quick-look>\.sc-preview \{margin-inline-start:var\(--sc-time-rail-width\)/);
  assert.match(css,/\.sc-timetable-aligned-heading \.sc-section-title-trigger>span \{[^}]*text-overflow:ellipsis/);
+});
+
+test("teacher overlap dismissals persist per member and school year, but new conflicts remain visible",()=>{
+ const data=new Map(),storage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)};
+ const key=schedulingPreferenceKey("member-a"),other=schedulingPreferenceKey("member-b");
+ const first={id:"lesson-a"},second={id:"lesson-b"},third={id:"lesson-c"};
+ const old=teacherOverlapKey("Monday","Morning",{first,second,minutes:20});
+ const reversed=teacherOverlapKey("Monday","Morning",{first:second,second:first,minutes:20});
+ const changed=teacherOverlapKey("Monday","Morning",{first,second,minutes:25});
+ const newPair=teacherOverlapKey("Monday","Morning",{first,second:third,minutes:20});
+ const anotherDay=teacherOverlapKey("Tuesday","Morning",{first,second,minutes:20});
+ const initial=readDismissedTeacherOverlaps(storage,key);
+ assert.deepEqual([...initial],[]);
+ assert.deepEqual([...rememberDismissedTeacherOverlaps(storage,key,initial,[old])],[old]);
+ const refreshed=readDismissedTeacherOverlaps(storage,key);
+ assert.ok(refreshed.has(old));assert.ok(refreshed.has(reversed));
+ assert.ok(!refreshed.has(changed));assert.ok(!refreshed.has(newPair));assert.ok(!refreshed.has(anotherDay));
+ assert.equal(readDismissedTeacherOverlaps(storage,other).size,0);
+ assert.equal(readDismissedTeacherOverlaps(storage,schedulingPreferenceKey("member-a","2028-29")).size,0);
+ // A second tab with stale state must not undo the first tab's dismissal.
+ rememberDismissedTeacherOverlaps(storage,key,initial,[newPair]);
+ assert.deepEqual([...readDismissedTeacherOverlaps(storage,key)],[old,newPair]);
+ assert.equal(readDismissedTeacherOverlaps(storage,null).size,0);
+ data.set(key+":teacher-overlap-dismissals","invalid JSON");
+ assert.equal(readDismissedTeacherOverlaps(storage,key).size,0);
+ const unavailable={getItem(){throw Error("blocked")},setItem(){throw Error("blocked")}};
+ assert.deepEqual([...rememberDismissedTeacherOverlaps(unavailable,key,refreshed,[changed])],[old,changed]);
+});
+test("teacher overlap review hydrates stored dismissals and remembers only dismissed relevant pairs",()=>{
+ const page=readFileSync(new URL("../app/scheduling/page.tsx",import.meta.url),"utf8");
+ assert.match(page,/useState<Set<string>>\(\(\)=>readDismissedTeacherOverlaps\(overlapPreferenceStorage\(\),preferenceKey\)\)/);
+ assert.match(page,/rememberDismissedTeacherOverlaps\(overlapPreferenceStorage\(\),preferenceKey,dismissedTeacherOverlaps,keys\)/);
+ assert.match(page,/!dismissedTeacherOverlaps.has\(teacherOverlapKey\(day,section,o\)\)/);
+ assert.match(page,/dismissTeacherOverlaps\(relevant.map\(o=>teacherOverlapKey\(day,section,o\)\)\)/);
 });

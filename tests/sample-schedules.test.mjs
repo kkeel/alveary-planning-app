@@ -20,7 +20,8 @@ test("route is member-only and samples never mount editable builder or write mem
  const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
  const shell=read("app/components/AppShell.tsx"),dashboard=read("app/scheduling/dashboard/page.tsx"),page=read("app/scheduling/samples/page.tsx"),api=read("supabase/functions/demo-sample-schedules/index.ts");
  assert.match(shell,/memberOnlyPaths[^\n]+\/scheduling\/samples/);assert.match(dashboard,/href:"\/scheduling\/samples"/);
- assert.doesNotMatch(page,/working-schedule|useDemoPlan|localStorage|sessionStorage|SchedulingBuilder/);
+ assert.doesNotMatch(page,/working-schedule|useDemoPlan|sessionStorage|SchedulingBuilder|\.setItem\(/);
+ assert.equal((page.match(/localStorage/g)||[]).length,1); // Only the scoped sample view preference adapter.
  assert.match(api,/admin.auth.getUser/);assert.match(api,/memberstack-plan-access/);assert.match(api,/grant\?\.access!=="demo"\|\|grant.schoolYear!==YEAR/);
  assert.match(api,/\.eq\("lifecycle","draft"\)/);assert.doesNotMatch(api,/\.insert\(|\.update\(|\.upsert\(|\.delete\(|plan_working_schedules/);
  assert.match(page,/sc-tracking-row/);assert.match(page,/Read-only sample/);
@@ -126,4 +127,32 @@ test("sample section editor only exposes display and allowed example start contr
  assert.match(page,/startControl:<PeriodStartField/);
  assert.match(title,/<SectionsDialog displayOnly/);
  assert.doesNotMatch(page,/<SectionTitle[^>]*onEdit=/);
+});
+
+import {normalizeSampleViewPreferences,sampleViewPreferenceKey,readSampleViewPreferences,writeSampleViewPreferences,resolveSampleGrade,schedulingPreferenceKey} from "../app/scheduling/view-preferences.mjs";
+test("sample browsing remembers grade, format, variant and period without changing the builder",()=>{
+ const data=new Map(),storage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)};
+ const key=sampleViewPreferenceKey("member-a"),other=sampleViewPreferenceKey("member-b");
+ const selected={grade:8,view:"Blocks",lastChecklist:"Term Agenda",lastTime:"Blocks",filter:"Afternoon"};
+ assert.equal(writeSampleViewPreferences(storage,key,selected),true);
+ assert.deepEqual(readSampleViewPreferences(storage,key),selected);
+ assert.notEqual(key,schedulingPreferenceKey("member-a"));
+ assert.equal(data.has(schedulingPreferenceKey("member-a")),false);
+ assert.equal(readSampleViewPreferences(storage,other).grade,null);
+ assert.equal(readSampleViewPreferences(storage,sampleViewPreferenceKey("member-a","2028-29")).view,"Weekly");
+ assert.equal(resolveSampleGrade([1,7,8,9],null,selected.grade),8);
+ assert.equal(resolveSampleGrade([1,7,8,9],"7",selected.grade),7);
+ assert.equal(resolveSampleGrade([1,7,8,9],"12",selected.grade),8);
+ assert.equal(resolveSampleGrade([1,7,9],null,selected.grade),1);
+ assert.equal(resolveSampleGrade([],null,selected.grade),null);
+ assert.deepEqual(normalizeSampleViewPreferences({grade:99,view:"Loop",filter:"Bad"}),normalizeSampleViewPreferences(null));
+ assert.equal(writeSampleViewPreferences(storage,null,selected),false);
+});
+test("sample viewer hydrates before rendering and persists the rendered grade and display mode",()=>{
+ const page=readFileSync(new URL("../app/scheduling/samples/page.tsx",import.meta.url),"utf8");
+ assert.match(page,/loaded.owner!==userId\)return <Loading\/>/);
+ assert.match(page,/SampleViewerContent key=\{userId\} savedPreferences=\{loaded.preferences\}/);
+ assert.match(page,/useState<View>\(savedPreferences.view\)/);
+ assert.match(page,/resolveSampleGrade\(samples\?\.map\(s=>s.grade\)\?\?\[\],params.get\("grade"\),lastGrade\)/);
+ assert.match(page,/writeSampleViewPreferences\(samplePreferenceStorage\(\),sampleViewPreferenceKey\(userId\),\{grade:selectedGrade,view,lastChecklist,lastTime,filter\}\)/);
 });
