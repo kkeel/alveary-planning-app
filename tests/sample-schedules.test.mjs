@@ -432,15 +432,16 @@ test("sample loops retain every session, distinguish afternoon-only work, and fo
  assert.equal(daily.activities.find(a=>a.row.title==="Composition/Written Narration").entries.length,8);
  assert.deepEqual(daily.activities.filter(a=>a.row.title==="Physics Lessons & Labs").map(a=>a.row.minutes),[45,60]);
  assert.equal(groupFor("Dictation").activities.find(a=>a.row.title==="Dictation").entries.length,2);
- assert.ok(groupFor("Math Games").id.startsWith("afternoon-"));
- assert.ok(groupFor("Outdoor Work — Notebook").id.startsWith("afternoon-"));
+ assert.ok(groupFor("Math Games").id==="afternoon");
+ assert.ok(groupFor("Outdoor Work — Notebook").id==="afternoon");
  assert.equal(groupFor("Outdoor Work — Walks/Scouting").id,groupFor("Outdoor Work — Notebook").id);
  assert.equal(groupFor("Free Play").id,"movement");
- assert.ok(groupFor("Art").id.startsWith("afternoon-"));
+ assert.ok(groupFor("Art").id==="afternoon");
  assert.equal(groupFor("Art").activities.find(a=>a.row.title==="Art").row.note,"Use longer lesson");
  assert.equal(groupFor("Art").activities.find(a=>a.row.title==="Art").row.minutesPlus,true);
  assert.equal(groupFor("Architecture").id,"citizenship");assert.equal(groupFor("World History").id,"history");
- assert.equal(groupFor("Community Read Alouds").id,"afternoon-reading");
+ assert.equal(groupFor("Community Read Alouds").id,"afternoon");
+ assert.equal(groups.filter(g=>g.id==="afternoon").length,1);
  assert.ok(groups.filter(g=>g.id!=="daily"&&!g.id.includes("other")).every(g=>new Set(g.activities.map(a=>a.row.title)).size>=2));
  const all=groups.flatMap(g=>g.activities.flatMap(a=>a.entries));
  assert.deepEqual(all.map(r=>r.id).sort(),rows.map(r=>r.id).sort());
@@ -449,7 +450,7 @@ test("sample loops retain every session, distinguish afternoon-only work, and fo
  assert.equal(afternoon.find(g=>g.id==="daily").activities[0].row.minutes,60);
  assert.ok(afternoon.find(g=>g.id==="movement").activities.some(a=>a.row.title==="Free Play"));
  assert.deepEqual(afternoon.flatMap(g=>g.activities.flatMap(a=>a.entries.map(r=>r.id))).sort(),rows.filter(r=>r.period==="Afternoon").map(r=>r.id).sort());
- const rotations=groups.filter(g=>g.id!=="daily"&&!g.id.startsWith("afternoon-")),columns=planSampleLoopColumns(rotations);
+ const rotations=groups.filter(g=>g.id!=="daily"&&g.id!=="afternoon"),columns=planSampleLoopColumns(rotations);
  assert.equal(columns.length,2);assert.equal(columns.flat().length,rotations.length);
  assert.ok(planSampleLoopActivities(daily.activities,true).some(col=>col.filter(a=>a.row.title==="Physics Lessons & Labs").length===2));
 });
@@ -457,8 +458,9 @@ test("early years combine small related rotations, and never make a single lesso
  let i=0;const row=(title,subject)=>({id:String(++i),title,subject,day:"Monday",period:"Morning",recommendationPeriod:"Morning",minutes:15,position:i});
  const rows=[row("History","History"),row("Geography","Geography"),row("Nature","Science"),row("General Science","Science"),row("Fairy Tales","Literature"),row("French","Modern Language"),row("French Songs","Modern Language"),row("Keyboarding","Life Skills")];
  const groups=projectSampleLoops(rows,["Morning","Afternoon"],1);
- assert.equal(groups.find(g=>g.id==="history").title,"History, Geography & Science");
- assert.equal(groups.find(g=>g.id==="language-arts").title,"Literature & Languages");
+ assert.equal(groups.find(g=>g.id==="history").title,"History & Geography");
+ assert.equal(groups.find(g=>g.id==="science").activities.length,2);
+ assert.equal(groups.find(g=>g.id==="language-arts").title,"Literature & Modern Language");
  assert.equal(groups.find(g=>g.id==="other").title,"Additional Work");
  const variations=[{...row("Recitation","English"),guidance:"Guided"},{...row("Recitation","English"),note:"Review"},{...row("Recitation","English"),shared:true}];
  assert.equal(projectSampleLoops(variations)[0].activities.length,3);
@@ -472,4 +474,44 @@ test("sample loops expose a single read-only format with shared alignment and no
  assert.match(page,/row.guidance==="Guided"\|\|row.guidance==="Partly Guided"/);
  assert.match(page,/planSampleLoopColumns\(groups\)/);
  assert.doesNotMatch(page,/allowLoops=\{false\}/);
+});
+
+test("science rotates through grade eight, and afternoon work is one related, balanced panel",()=>{
+ const days=["Monday","Tuesday","Wednesday","Thursday","Friday"];let i=0;
+ const row=(title,subject,day,minutes,period="Morning",extra={})=>({id:String(++i),title,subject,day,minutes,period,recommendationPeriod:period,position:i,...extra});
+ const rows=[
+  ...days.map(day=>row("General Science & Labs","Science",day,30)),
+  row("General Science & Labs","Science","Friday",45,"Afternoon",{recommendationPeriod:"Either"}),
+  row("Natural History","Science","Monday",15),
+  row("Dictation","English","Monday",15),row("Grammar","English","Tuesday",15),row("Grammar","English","Thursday",15),row("Dictation","English","Friday",15),
+  row("General Lit.","Literature","Tuesday",20),row("Shakespeare","Literature","Friday",20),
+  row("Latin","Latin","Monday",30),row("Latin","Latin","Wednesday",30),
+  row("Story of Arithmetic","Math","Tuesday",15,"Morning",{recommendationPeriod:"Either"}),
+  row("Math Games","Math","Monday",15,"Afternoon"),
+  row("Outdoor Work — Notebook","Science","Tuesday",15,"Afternoon"),
+  row("Outdoor Work — Walks/Scouting","Science","Wednesday",30,"Afternoon"),
+  row("Handicrafts","Life Skills","Monday",30,"Afternoon"),row("Keyboarding","Life Skills","Tuesday",30,"Afternoon"),
+  row("Art","Art","Wednesday",30,"Afternoon"),row("Community Read Alouds","Literature","Thursday",20,"Afternoon"),
+  row("Afternoon Listening","Music","Friday",10,"Afternoon"),
+ ];
+ for(let grade=1;grade<=8;grade++){
+  const groups=projectSampleLoops(rows,["Morning","Afternoon"],grade),science=groups.find(g=>g.id==="science"),afternoon=groups.find(g=>g.id==="afternoon");
+  assert.equal(science.activities.find(a=>a.row.title==="Natural History").entries.length,1);
+  assert.equal(science.activities.filter(a=>a.row.title==="General Science & Labs").flatMap(a=>a.entries).length,6);
+  assert.ok(afternoon.activities.some(a=>a.row.title==="Story of Arithmetic"));
+  assert.equal(groups.filter(g=>g.id.startsWith("afternoon")).length,1);
+  assert.deepEqual(groups.flatMap(g=>g.activities.flatMap(a=>a.entries.map(r=>r.id))).sort(),rows.map(r=>r.id).sort());
+ }
+ const grade9=projectSampleLoops(rows,["Morning","Afternoon"],9);
+ assert.equal(grade9.find(g=>g.id==="daily").activities.filter(a=>a.row.title==="General Science & Labs").flatMap(a=>a.entries).length,6);
+ assert.ok(grade9.some(g=>g.title==="English & Latin"||g.title==="Literature & Latin"));
+ const afternoon=grade9.find(g=>g.id==="afternoon");
+ const columns=planSampleLoopActivities(afternoon.activities,true,"afternoon");
+ assert.equal(columns.length,2);
+ assert.deepEqual(columns.flat().map(a=>a.id).sort(),afternoon.activities.map(a=>a.id).sort());
+ assert.ok(columns.some(c=>["Math Games","Story of Arithmetic","Outdoor Work — Notebook","Outdoor Work — Walks/Scouting"].every(t=>c.some(a=>a.row.title===t))));
+ assert.ok(columns.some(c=>["Art","Handicrafts","Keyboarding"].every(t=>c.some(a=>a.row.title===t))));
+ const modern=projectSampleLoops([row("French Picture Study","Modern Language","Monday",20),row("French Literature","Modern Language","Tuesday",20),row("Sewing","Life Skills","Wednesday",20),row("Sloyd","Life Skills","Thursday",20)],["Morning","Afternoon"],4);
+ assert.equal(modern.find(g=>g.id==="languages").title,"Modern Language");
+ assert.equal(modern.find(g=>g.id==="life-skills").title,"Life Skills");
 });
