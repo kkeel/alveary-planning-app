@@ -2,12 +2,12 @@
 export const days=["Monday","Tuesday","Wednesday","Thursday","Friday"] as const;
 export const periods=["Morning","Afternoon"] as const;
 export type Day=typeof days[number];type Period=typeof periods[number];
-export type Row={id:string;day:Day;period:Period;position:number;title:string;shared?:boolean;minutes:number;minutesPlus:boolean;guidance:"Guided"|"Partly Guided"|"Independent"|null;subject:string|null;note:string|null};
+export type Row={id:string;day:Day;period:Period;recommendationPeriod?:Period|"Either"|null;position:number;title:string;shared?:boolean;minutes:number;minutesPlus:boolean;guidance:"Guided"|"Partly Guided"|"Independent"|null;subject:string|null;note:string|null};
 export type Sample={id:string;grade:number;rotation:string;notes:string|null;rows:Row[]};
 export function valid(data:unknown):data is {year:string;revision:number;samples:Sample[]} {
  if(!data||typeof data!=="object")return false;
  const v=data as {year?:unknown;revision?:unknown;samples?:Sample[]};
- return v.year==="2027-28"&&Number.isSafeInteger(v.revision)&&Array.isArray(v.samples)&&v.samples.every(s=>s&&typeof s.id==="string"&&Number.isInteger(s.grade)&&s.grade>=1&&s.grade<=12&&typeof s.rotation==="string"&&Array.isArray(s.rows)&&s.rows.length>0&&s.rows.every(r=>r&&typeof r.id==="string"&&days.includes(r.day)&&periods.includes(r.period)&&Number.isInteger(r.position)&&typeof r.title==="string"&&(r.shared===undefined||typeof r.shared==="boolean")&&Number.isFinite(r.minutes)&&r.minutes>0&&typeof r.minutesPlus==="boolean"&&[null,"Guided","Partly Guided","Independent"].includes(r.guidance)));
+ return v.year==="2027-28"&&Number.isSafeInteger(v.revision)&&Array.isArray(v.samples)&&v.samples.every(s=>s&&typeof s.id==="string"&&Number.isInteger(s.grade)&&s.grade>=1&&s.grade<=12&&typeof s.rotation==="string"&&Array.isArray(s.rows)&&s.rows.length>0&&s.rows.every(r=>r&&typeof r.id==="string"&&days.includes(r.day)&&periods.includes(r.period)&&(r.recommendationPeriod===undefined||[null,"Morning","Afternoon","Either"].includes(r.recommendationPeriod))&&Number.isInteger(r.position)&&typeof r.title==="string"&&(r.shared===undefined||typeof r.shared==="boolean")&&Number.isFinite(r.minutes)&&r.minutes>0&&typeof r.minutesPlus==="boolean"&&[null,"Guided","Partly Guided","Independent"].includes(r.guidance)));
 }
 
 type Catalog={year:string;revision:number;samples:Sample[]};

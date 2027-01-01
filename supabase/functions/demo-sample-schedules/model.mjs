@@ -4,6 +4,7 @@ export const RELEASE="2f0d2641-be1c-4f60-833a-4f09b10accf6";
 export const DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday"];
 const dayNames={M:"Monday",T:"Tuesday",W:"Wednesday",TH:"Thursday",F:"Friday"};
 const periodNames={"*":"Morning","_":"Afternoon"};
+const recommendationPeriods={"*":"Morning","_":"Afternoon","*or_":"Either"};
 const index=(rows,key)=>new Map(rows.map(r=>[r[key],r]));
 const uniqueLink=(v)=>Array.isArray(v)&&v.length===1?v[0]:null;
 export function guidance(value){return value==="🅃"?"Guided":value==="⬔"?"Partly Guided":value==="☐"?"Independent":null;}
@@ -26,7 +27,9 @@ export function projectSamples({samples,placements,editions,recommendations,grad
    if(!p.ready_for_import||!edition?.catalog_active||!parent?.catalog_active||!rec||!day||!period||!Number.isInteger(p.position)||!Number.isFinite(rec.minutes_per_session)||rec.minutes_per_session<=0||typeof edition.edition_display_title!=="string"){valid=false;break;}
    const subjectLink=planSubjects.find(r=>r.source_plan_id===parent.source_plan_id);
    const subject=subjectById.get(subjectLink?.source_subject_id)?.title??null;
-   rows.push({id:p.source_placement_id,day,period,position:p.position,title:edition.edition_display_title.replace(/^↔\s*/,""),shared:/^↔/.test(edition.edition_display_title),minutes:rec.minutes_per_session,minutesPlus:rec.minutes_plus===true,guidance:guidance(rec.teacher_attention),subject,note:p.notes??null});
+   const qualifier=typeof rec.extra_note==="string"?rec.extra_note.trim():"";
+   const baseTitle=edition.edition_display_title.replace(/^↔\s*/,"");
+   rows.push({id:p.source_placement_id,day,period,position:p.position,title:baseTitle+(qualifier?" — "+qualifier:""),recommendationPeriod:recommendationPeriods[rec.lesson_period]??null,shared:/^↔/.test(edition.edition_display_title),minutes:rec.minutes_per_session,minutesPlus:rec.minutes_plus===true,guidance:guidance(rec.teacher_attention),subject,note:p.notes??null});
   }
   if(!valid)continue;
   rows.sort((a,b)=>DAYS.indexOf(a.day)-DAYS.indexOf(b.day)||a.period.localeCompare(b.period)*-1||a.position-b.position||a.id.localeCompare(b.id));
