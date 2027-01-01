@@ -7,7 +7,7 @@ import {subjectColor} from "../../courses/legacy-subject-colors.mjs";
 import {days,type Day,type Row,type Sample} from "../sample-catalog-client";
 import {clockLabel} from "../timetable.mjs";
 import {projectSampleTimetable,projectSampleBlocks,sampleBlockId,sampleBlockDefinitions} from "../sample-time.mjs";
-import {printClockWindows,trueScaleWindows,omitEmptyScaleWindows,planRhythmPages,exposedEndRanges,type RhythmPageSlice} from "../time-print.mjs";
+import {printClockWindows,trueScaleWindows,omitEmptyScaleWindows,planRhythmPages,planBlockPages,exposedEndRanges,type RhythmPageSlice} from "../time-print.mjs";
 import type {DailyTotalPreference} from "../DailyTotal";
 type Period=Row["period"];
 type Props={sample:Sample;view:"Timetable"|"Blocks"|"Weekly";shown:readonly Period[];morning:number;afternoon:number;preference:DailyTotalPreference;sectionPreference:DailyTotalPreference;onClose:()=>void};
@@ -82,7 +82,7 @@ function Sheet({sample,view,shown,morning,afternoon,preference,sectionPreference
 }
 type RhythmKind="land"|"portrait"|"planner";
 type RhythmPage={slices:RhythmPageSlice<string>[];bottomNotes:number;sideNotes:number};
-type RhythmPlan={kind:RhythmKind;density:number;slotHeight:number;slotHeights:Record<string,number>;pages:RhythmPage[]};
+type RhythmPlan={kind:RhythmKind;density:number;slotHeight:number;slotHeights:Record<string,number>;rowHeights?:Record<string,number[]>;pages:RhythmPage[]};
 type RhythmPlans={key:string;plans:Record<RhythmKind,RhythmPlan|null>};
 const RHYTHM_GAP=6;
 const RHYTHM_MIN_NOTES=64;
@@ -92,7 +92,7 @@ function gridPrintSections(sample:Sample,shown:readonly Period[],blocks:boolean)
  if(blocks)return projectSampleBlocks(sample.rows,days).filter(s=>shown.includes(s.period)).map(s=>({id:s.id,title:s.title,preferenceId:s.id,color:s.color,cells:s.cells.map(c=>({day:c.day,rows:c.lessons,minutes:c.minutes}))}));
  return shown.filter(period=>sample.rows.some(row=>row.period===period)).map(period=>({id:period,title:period==="Morning"?"Morning":"Afternoon Work",preferenceId:period==="Morning"?"morning":"afternoon",cells:days.map(day=>{const rows=sample.rows.filter(row=>row.day===day&&row.period===period);return {day,rows,minutes:rows.reduce((n,row)=>n+row.minutes,0)};})}));
 }
-function RhythmSheet({sample,week,kind,page,options,sectionPreference,preference,sections,blocks=false,density=1,slotHeight,slotHeights,probe=false,notes=false}:{sample:Sample;week:readonly Day[];kind:RhythmKind;page:RhythmPage;options:PrintOptions;sectionPreference:DailyTotalPreference;preference:DailyTotalPreference;sections:GridPrintSection[];blocks?:boolean;density?:number;slotHeight?:number;slotHeights?:Record<string,number>;probe?:boolean;notes?:boolean}){
+function RhythmSheet({sample,week,kind,page,options,sectionPreference,preference,sections,blocks=false,density=1,slotHeight,slotHeights,rowHeights,probe=false,notes=false}:{sample:Sample;week:readonly Day[];kind:RhythmKind;page:RhythmPage;options:PrintOptions;sectionPreference:DailyTotalPreference;preference:DailyTotalPreference;sections:GridPrintSection[];blocks?:boolean;density?:number;slotHeight?:number;slotHeights?:Record<string,number>;rowHeights?:Record<string,number[]>;probe?:boolean;notes?:boolean}){
  const planner=kind==="planner",side=planner&&week.length===2;
  const sideNotes=side&&notes;
  const joinedNotes=sideNotes&&page.bottomNotes>=RHYTHM_MIN_NOTES;
@@ -110,10 +110,11 @@ function RhythmSheet({sample,week,kind,page,options,sectionPreference,preference
       const cells=section.cells.filter(cell=>week.includes(cell.day));
       const showTotals=options.sections&&!sectionPreference.excluded.includes(section.preferenceId);
       const height=slotHeights?.[period]??slotHeight;
+      const tracks=blocks?rowHeights?.[period]?.slice(start,end):undefined;
       return <section className="sc-time-paper-period" key={period+":"+start} data-rhythm-period={period}>
        <div className={"sc-time-paper-section-heading sc-time-paper-day-columns"+(blocks?" sc-block-print-heading":"")} style={blocks?{"--paper-block-color":section.color} as CSSProperties:undefined}><strong>{section.title}{start>0?" (continued)":""}</strong>{(!blocks||showTotals)&&cells.map((cell,col)=><span key={cell.day} style={{gridColumn:col+1,gridRow:2}}>{showTotals?format(cell.minutes):""}</span>)}</div>
-       <div className="sc-time-paper-day-columns sc-rhythm-grid" data-rhythm-grid style={{gridTemplateRows:"repeat("+Math.max(1,end-start)+", "+(height?height+"px":"auto")+")"}}>
-        {cells.flatMap((cell,col)=>cell.rows.slice(start,end).map((row,i)=><div className={"sc-rhythm-slot"+(!cells[col+1]?.rows[start+i]?" has-exposed-end":"")} key={cell.day+":"+row.id} style={{gridColumn:col+1,gridRow:i+1}}><Lesson row={row} color={section.color??subjectColor(row.subject??undefined)} arrangement={options.arrangement} guidance={options.guidance} timed/></div>))}
+       <div className="sc-time-paper-day-columns sc-rhythm-grid" data-rhythm-grid style={{gridTemplateRows:tracks?.length?tracks.map(h=>h+"px").join(" "):"repeat("+Math.max(1,end-start)+", "+(height?height+"px":"auto")+")"}}>
+        {cells.flatMap((cell,col)=>cell.rows.slice(start,end).map((row,i)=><div className={"sc-rhythm-slot"+(!cells[col+1]?.rows[start+i]?" has-exposed-end":"")} key={cell.day+":"+row.id} data-rhythm-row={start+i} style={{gridColumn:col+1,gridRow:i+1}}><Lesson row={row} color={section.color??subjectColor(row.subject??undefined)} arrangement={options.arrangement} guidance={options.guidance} timed/></div>))}
        </div>
       </section>;
      })}
@@ -327,17 +328,30 @@ export default function SampleTimePrintPreview(props:Props){
       const period=section.id;
       const matches=Array.from(candidate.querySelectorAll<HTMLElement>(`[data-rhythm-period="${period}"]`));
       const heading=Math.ceil(Math.max(0,...matches.map(section=>section.getBoundingClientRect().height-(section.querySelector<HTMLElement>("[data-rhythm-grid]")?.getBoundingClientRect().height??0))))+1;
-      const sectionCards=matches.flatMap(match=>Array.from(match.querySelectorAll<HTMLElement>(".sc-time-paper-lesson")));
-      const height=blocks&&sectionCards.length?Math.ceil(Math.max(...sectionCards.map(card=>card.getBoundingClientRect().height))+1):slotHeight;
-      return {period,rows:gridRows(section),heading,slotHeight:height};
+      const rows=gridRows(section);
+      // Both halves of a planner spread use the same row tracks, but each
+      // row is only as tall as its own tallest lesson, not the entire block.
+      const rowHeights=Array.from({length:rows},()=>0);
+      if(blocks)for(const match of matches){
+       for(const slot of Array.from(match.querySelectorAll<HTMLElement>("[data-rhythm-row]"))){
+        const index=Number(slot.dataset.rhythmRow);
+        const card=slot.querySelector<HTMLElement>(".sc-time-paper-lesson");
+        if(card&&index>=0&&index<rows)rowHeights[index]=Math.max(rowHeights[index],Math.ceil(card.getBoundingClientRect().height+1));
+       }
+      }
+      return {period,rows,heading,slotHeight,rowHeights:rowHeights.map(h=>h||slotHeight)};
      });
-     const slices=planRhythmPages(sections,slotHeight,capacity,RHYTHM_GAP);
+     const slices=blocks?planBlockPages(sections,capacity,RHYTHM_GAP):planRhythmPages(sections,slotHeight,capacity,RHYTHM_GAP);
      if(!slices?.length)continue;
      const pages=slices.map(slice=>{
-      const used=slice.reduce((sum,p,i)=>sum+(i?RHYTHM_GAP:0)+(sections.find(section=>section.period===p.period)?.heading??0)+(p.end-p.start)*(sections.find(section=>section.period===p.period)?.slotHeight??slotHeight),0);
+      const used=slice.reduce((sum,p,i)=>{
+       const section=sections.find(s=>s.period===p.period)!;
+       const height=blocks?section.rowHeights.slice(p.start,p.end).reduce((n,h)=>n+h,0):(p.end-p.start)*slotHeight;
+       return sum+(i?RHYTHM_GAP:0)+section.heading+height;
+      },0);
       return {slices:slice,bottomNotes:Math.max(0,Math.floor(capacity-used-12)),sideNotes:Math.max(0,Math.floor(capacity-4))};
      });
-     const plan={kind,density:Number(candidate.dataset.density),slotHeight,slotHeights:Object.fromEntries(sections.map(s=>[s.period,s.slotHeight])),pages};
+     const plan={kind,density:Number(candidate.dataset.density),slotHeight,slotHeights:Object.fromEntries(sections.map(s=>[s.period,s.slotHeight])),rowHeights:blocks?Object.fromEntries(sections.map(s=>[s.period,s.rowHeights])):undefined,pages};
      if(!plans[kind]||pages.length<plans[kind]!.pages.length)plans[kind]=plan;
     }
    }
@@ -426,7 +440,7 @@ export default function SampleTimePrintPreview(props:Props){
     return <div key={kind+d} data-fit={kind} data-density={d}>{kind==="land"||kind==="portraitShared"?<Sheet {...paperProps} options={candidateOptions} week={days} density={d} measureShared={kind==="portraitShared"}/>:kind==="period"?visiblePeriods.map(period=><Sheet key={period} {...paperProps} options={candidateOptions} week={days} density={d} periodFilter={period}/>):<>{!kind.endsWith("Notes")&&<Sheet {...paperProps} options={candidateOptions} week={days.slice(0,3)} spread={kind.startsWith("portrait")} split={kind.startsWith("split")} density={d}/>}<Sheet {...paperProps} options={candidateOptions} week={days.slice(3)} spread={kind.startsWith("portrait")} split={kind.startsWith("split")} density={d}/></>}</div>;
    })):<Sheet {...paperProps} options={options} week={days}/>}</div>
    <div ref={sheetsRef} className="sc-print-sheets">
-    {gridPrint?rhythmPlan?.pages.flatMap((page,i)=>(rhythmKind==="planner"?[days.slice(0,3),days.slice(3)]:[days]).map(week=><RhythmSheet key={i+":"+week[0]} {...paperProps} kind={rhythmKind} week={week} page={page} options={paperOptions} sections={printSections} blocks={blocks} density={rhythmPlan.density} slotHeight={rhythmPlan.slotHeight} slotHeights={rhythmPlan.slotHeights} notes={notes}/>)):trueScale?scalePages.flatMap((window,i)=>scaleWeeks.map((week,j)=><TrueScaleSheet key={window.start+":"+week[0]} {...paperProps} options={paperOptions} week={week} spread={spread} sections={scaleSections} timeline={timeline} window={window} scale={matchingPlan?.scale} pageNumber={i*scaleWeeks.length+j+1} pageCount={pageCount}/>)):periodSplit?visiblePeriods.map(period=><Sheet key={period} {...paperProps} options={paperOptions} week={days} density={density} periodFilter={period}/>):spread||split?<><Sheet {...paperProps} options={paperOptions} week={days.slice(0,3)} spread={spread} split={split} density={density} alignment={alignment}/><Sheet {...paperProps} options={paperOptions} week={days.slice(3)} spread={spread} split={split} density={density} alignment={alignment}/></>:<Sheet {...paperProps} options={paperOptions} week={days} density={density}/>}
+    {gridPrint?rhythmPlan?.pages.flatMap((page,i)=>(rhythmKind==="planner"?[days.slice(0,3),days.slice(3)]:[days]).map(week=><RhythmSheet key={i+":"+week[0]} {...paperProps} kind={rhythmKind} week={week} page={page} options={paperOptions} sections={printSections} blocks={blocks} density={rhythmPlan.density} slotHeight={rhythmPlan.slotHeight} slotHeights={rhythmPlan.slotHeights} rowHeights={rhythmPlan.rowHeights} notes={notes}/>)):trueScale?scalePages.flatMap((window,i)=>scaleWeeks.map((week,j)=><TrueScaleSheet key={window.start+":"+week[0]} {...paperProps} options={paperOptions} week={week} spread={spread} sections={scaleSections} timeline={timeline} window={window} scale={matchingPlan?.scale} pageNumber={i*scaleWeeks.length+j+1} pageCount={pageCount}/>)):periodSplit?visiblePeriods.map(period=><Sheet key={period} {...paperProps} options={paperOptions} week={days} density={density} periodFilter={period}/>):spread||split?<><Sheet {...paperProps} options={paperOptions} week={days.slice(0,3)} spread={spread} split={split} density={density} alignment={alignment}/><Sheet {...paperProps} options={paperOptions} week={days.slice(3)} spread={spread} split={split} density={density} alignment={alignment}/></>:<Sheet {...paperProps} options={paperOptions} week={days} density={density}/>}
    </div>
   </section>
  </div>,document.body);
