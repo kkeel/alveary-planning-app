@@ -1995,13 +1995,20 @@
 .sc-week-block-stack-add {margin:0 3px 3px}
 .sc-week-block-stack .sc-week-block-opening {text-align:left;padding:2px 0}
 
-/* Term tracking: a single week key per student/sample, plus coordinated
-   weekday tints. Preserve the measured digital lesson/symbol alignment. */
+/* Term tracking: repeat one darker weekday title and one light tint across
+   both section headings and weeks 5–8. Lesson content remains neutral. */
 .sc-agenda-weeks-caption {min-width:490px;text-align:right;padding:0 8px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
-.sc-agenda-layout .sc-agenda-day {--sc-agenda-symbol-color:color-mix(in srgb,var(--sc-agenda-day-color,var(--sage)) 55%,#343e34)}
-.sc-agenda-layout .sc-agenda-day>header.sc-agenda-day-heading {background:color-mix(in srgb,var(--sc-agenda-day-color,var(--sage)) 42%,var(--surface))}
-.sc-agenda-day .sc-agenda-afternoon-heading {background:color-mix(in srgb,var(--sc-agenda-day-color,var(--sage)) 19%,var(--surface));color:var(--sc-agenda-symbol-color)}
-.sc-agenda-day .is-afternoon .sc-agenda-afternoon-heading {background:color-mix(in srgb,var(--sc-agenda-day-color,var(--sage)) 11%,var(--surface))}
-.sc-agenda-day .sc-tracking-row .sc-agenda-week-group:nth-child(2) {background:color-mix(in srgb,var(--sc-agenda-day-color,var(--sage)) 8%,var(--surface))}
-.sc-agenda-day .sc-activity-details :is(.sc-inline-pref,.sc-guidance-glyph:not(.is-guided),.sc-compact-combined,button) {color:var(--sc-agenda-symbol-color)}
-.sc-agenda-day .sc-activity-details .sc-guidance-glyph.is-guided {background:var(--sc-agenda-symbol-color);border-color:var(--sc-agenda-symbol-color);color:#fbfbf9}
+.sc-agenda-layout .sc-agenda-day {--sc-agenda-day-heading:color-mix(in srgb,var(--sc-agenda-day-color,var(--sage)) 68%,var(--surface));--sc-agenda-day-light:color-mix(in srgb,var(--sc-agenda-day-color,var(--sage)) 15%,var(--surface));--sc-agenda-symbol-color:#505050}
+.sc-agenda-layout .sc-agenda-day>header.sc-agenda-day-heading {background:var(--sc-agenda-day-heading)}
+.sc-agenda-day .sc-agenda-afternoon-heading {background:var(--sc-agenda-day-light);color:#383838}
+.sc-agenda-day .sc-tracking-row .sc-agenda-week-group:nth-child(2) {background:var(--sc-agenda-day-light)}
+.sc-agenda-day .sc-agenda-day-title h4,
+.sc-agenda-layout .sc-planner-row .sc-activity-list-row strong {color:#292929}
+.sc-agenda-day .sc-agenda-period-meta,
+.sc-page .sc-agenda-day .sc-activity-list-row .sc-loop-minutes,
+.sc-sample-page .sc-agenda-day .sc-activity-list-row .sc-loop-minutes {color:#505050}
+.sc-agenda-day .sc-activity-details :is(.sc-inline-pref,.sc-guidance-glyph:not(.is-guided),.sc-compact-combined,button),
+.sc-page .sc-agenda-day .sc-activity-details :is(button.sc-inline-pref,button.planning-icon-control),
+.sc-sample-page .sc-agenda-day .sc-tile .sc-activity-details .sc-inline-pref {color:var(--sc-agenda-symbol-color)}
+.sc-agenda-day .sc-activity-details .sc-guidance-glyph.is-guided {background:var(--sc-agenda-symbol-color);border-color:var(--sc-agenda-symbol-color);color:#fff}
+.sc-agenda-day .sc-print-check {border-color:#737373}
