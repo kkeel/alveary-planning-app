@@ -675,3 +675,16 @@ test("full-width sample loops support three columns without splitting session se
  assert.match(page,/wrapInsteadOfStack=\{wide\}/);
  assert.match(css,/\.sc-sample-loop-grid \.sc-sample-loop-panel\.sc-loop-header-color \{background:#fff/);
 });
+
+test("weekly checklist samples retain the print column split and wrap long titles",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const page=read("app/scheduling/samples/page.tsx"),css=read("app/scheduling/samples/samples.css"),print=read("app/scheduling/samples/SampleChecklistPrintPreview.tsx");
+ const weekly=page.slice(page.indexOf("function ChecklistPeriod("),page.indexOf("function Checklist("));
+ assert.match(weekly,/columns=period==="Morning"\?2:1,cut=Math.ceil\(rows.length\/columns\)/);
+ assert.match(weekly,/rows.slice\(i\*cut,\(i\+1\)\*cut\)/);
+ assert.doesNotMatch(weekly,/ResponsiveActivityRow/);
+ assert.match(print,/columns=!term&&section.period==="Morning"\?2:1/);
+ assert.match(css,/\.sc-sample-weekly-lesson-columns \{display:grid;grid-template-columns:repeat\(var\(--sample-weekly-columns\),minmax\(0,1fr\)\)/);
+ assert.match(css,/\.sc-sample-weekly-lesson-title \{[^}]*overflow-wrap:anywhere/);
+ assert.match(css,/@container checklist-days \(max-width:420px\)/);
+});
