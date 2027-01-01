@@ -484,7 +484,12 @@
 .sc-sample-page .sc-sample-paper-canvas {width:100%;max-width:960px;box-sizing:border-box;margin-inline:auto;background:#fff;border:1px solid var(--line);border-radius:5px;padding:clamp(16px,1.8vw,26px);container:sc-sample-paper / inline-size}
 .sc-sample-page .sc-sample-paper-canvas.is-landscape {max-width:1242px}
 .sc-sample-page .sc-sample-paper-canvas.sc-checklist-sheet {container-name:checklist-sheet sc-sample-paper}
-.sc-sample-paper-canvas .sc-sample-heading {margin-bottom:12px}
+.sc-sample-paper-canvas .sc-sample-heading {margin-bottom:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.sc-sample-paper-orientation {display:flex;align-items:center;gap:2px;margin-inline-start:auto;padding:2px;border:1px solid var(--line);border-radius:4px;flex:none}
+.sc-sample-paper-orientation button {display:grid;place-items:center;width:30px;height:28px;padding:0;border:0;border-radius:3px;background:transparent;color:#657068;cursor:pointer}
+.sc-sample-paper-orientation button:hover {background:#f1f2ee}
+.sc-sample-paper-orientation button[aria-pressed="true"] {background:#e6eae5;color:#405448}
+.sc-sample-paper-orientation button:focus-visible {outline:2px solid #596e5e;outline-offset:1px}
 @container sc-sample-paper (min-width:620px) {
  .sc-sample-paper-canvas .sc-sample-heading h3 {font-size:30px}
  .sc-sample-loop-grid,.sc-sample-paper-canvas .sc-weekly-sidebar-layout {--sc-loop-body-size:13px}
@@ -506,7 +511,7 @@
  .sc-sample-loop-columns.is-balanced > .sc-sample-loop-column > .sc-sample-loop-panel {flex:1 0 auto}
 }
 .sc-sample-loop-grid .sc-sample-loop-panel.sc-loop-daily {background:#fbfbf9;border-color:#babbac}
-.sc-sample-loop-grid .sc-sample-loop-panel.sc-loop-header-color {border-color:color-mix(in srgb,var(--sc-loop-color) 48%,var(--line))}
+.sc-sample-loop-grid .sc-sample-loop-panel.sc-loop-header-color {background:#fff;border-color:color-mix(in srgb,var(--sc-loop-color) 48%,var(--line))}
 .sc-sample-loop-grid .sc-sample-loop-panel.sc-loop-header-color>.sc-view-heading {background:var(--sc-checklist-day-heading);border-bottom-color:color-mix(in srgb,var(--sc-loop-color) 48%,var(--line))}
 .sc-sample-loop-grid .sc-sample-loop-panel {margin:0;padding:9px;min-height:0;min-width:0}
 .sc-sample-loop-panel .sc-loop-line .sc-activity-title {white-space:normal;overflow:visible;overflow-wrap:anywhere;font-weight:500;color:#292929}
@@ -553,6 +558,8 @@
 .sc-loop-paper-row {display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:start;padding:2px 0;min-width:0;break-inside:avoid}
 .sc-loop-paper-row .sc-time-paper-duration {font-size:7.5pt;padding-top:1px}
 .sc-loop-paper-title {min-width:0;overflow-wrap:anywhere;font-weight:500;padding-inline-end:6px}
+/* Landscape has fewer vertical inches; reclaim only whitespace, not type or boxes. */
+.sc-loop-paper:not(.is-spread-sheet) .sc-loop-paper-row {padding-block:1px}
 .sc-loop-paper-title small {display:block;font-size:7pt;font-weight:400;color:var(--paper-muted);margin-top:1px}
 .sc-loop-paper-symbol {display:flex;justify-content:center;align-items:center;min-width:0;height:12px;font-size:8pt;color:#565d57}
 .sc-loop-paper-checks {display:flex;flex-wrap:wrap;align-content:start;gap:3px;padding-top:1px}
