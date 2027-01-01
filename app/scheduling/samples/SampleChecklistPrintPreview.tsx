@@ -12,8 +12,11 @@ import {planChecklistPages,type ChecklistPart,type ChecklistPage,type ChecklistD
 import {planPaperWritingSpace} from "./paper-writing.mjs";
 import SamplePaperWritingSpace from "./SamplePaperWritingSpace";
 
+import type {SamplePaperOrientation} from "../view-preferences.mjs";
+
 type Period=Row["period"];
-type Props={sample:Sample;view:"Weekly Planner"|"Term Agenda";shown:readonly Period[];preference:DailyTotalPreference;sectionPreference:DailyTotalPreference;onClose:()=>void};
+
+type Props={initialOrientation?:SamplePaperOrientation;onOrientationChange?:(value:SamplePaperOrientation)=>void;sample:Sample;view:"Weekly Planner"|"Term Agenda";shown:readonly Period[];preference:DailyTotalPreference;sectionPreference:DailyTotalPreference;onClose:()=>void};
 type Options={daily:boolean;sections:boolean;arrangement:boolean;guidance:boolean;notes:boolean;planning:boolean};
 type DayData={day:Day;sections:{period:Period;rows:Row[]}[]};
 type PaperProps={sample:Sample;term:boolean;termLabel:string;portrait:boolean;data:DayData[];options:Options;dailyExcluded:string[];sectionExcluded:string[]};
@@ -71,9 +74,9 @@ function Sheet({paper,page,probe=false,capacity=0}:{paper:PaperProps;page:Checkl
  </article>;
 }
 type Plan={key:string;portrait:boolean;pages:ChecklistPage[];capacity:number};
-export default function SampleChecklistPrintPreview({sample,view,shown,preference,sectionPreference,onClose}:Props){
+export default function SampleChecklistPrintPreview({sample,view,shown,preference,sectionPreference,initialOrientation,onOrientationChange,onClose}:Props){
  const term=view==="Term Agenda",kind=term?"Term Checklist":"Weekly Checklist";
- const [orientation,setOrientation]=useState("auto"),[ink,setInk]=useState(false),[termLabel,setTermLabel]=useState("1");
+ const [orientation,setOrientation]=useState<"auto"|SamplePaperOrientation>(initialOrientation??"auto"),[ink,setInk]=useState(false),[termLabel,setTermLabel]=useState("1");
  const [options,setOptions]=useState<Options>({daily:false,sections:true,arrangement:true,guidance:true,notes:true,planning:true});
  const [dailyExcluded,setDailyExcluded]=useState(preference.excluded),[sectionExcluded,setSectionExcluded]=useState(sectionPreference.excluded);
  const [plan,setPlan]=useState<Plan|null>(null),[overflow,setOverflow]=useState(false),[measuredKey,setMeasuredKey]=useState("");
@@ -136,7 +139,7 @@ export default function SampleChecklistPrintPreview({sample,view,shown,preferenc
    <header className="sc-print-toolbar sc-time-editor">
     <div className="sc-time-editor-heading"><div><h2>Print {kind}</h2><p>Grade {sample.grade} · Sample schedule</p></div><button ref={closeRef} type="button" aria-label="Close print preview" onClick={onClose}>×</button></div>
     <div className="sc-time-editor-settings">
-     <fieldset><legend>Paper</legend><label className="sc-time-editor-select">Orientation<select value={orientation} onChange={e=>setOrientation(e.target.value)}><option value="auto">Automatic</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
+     <fieldset><legend>Paper</legend><label className="sc-time-editor-select">Orientation<select value={orientation} onChange={e=>{const value=e.target.value as "auto"|SamplePaperOrientation;setOrientation(value);if(value!=="auto")onOrientationChange?.(value);}}><option value="auto">Automatic</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
       <label className="sc-time-editor-select">Appearance<select value={ink?"mono":"color"} onChange={e=>setInk(e.target.value==="mono")}><option value="color">Color</option><option value="mono">Black &amp; white</option></select></label>
       {term&&<label className="sc-time-editor-select">Term<select value={termLabel} onChange={e=>setTermLabel(e.target.value)}><option value="">Blank</option>{[1,2,3].map(t=><option key={t} value={t}>Term {t}</option>)}</select></label>}
      </fieldset>
