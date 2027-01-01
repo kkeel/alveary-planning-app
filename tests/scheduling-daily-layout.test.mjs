@@ -647,3 +647,8 @@ assert.match(pageSource,/sc-agenda-weeks-caption">Weeks 1–12/);
 assert.match(cssSource,/--sc-agenda-symbol-color:#505050/);
 assert.match(cssSource,/\.sc-agenda-day \.sc-agenda-afternoon-heading \{background:var\(--sc-agenda-day-light\);color:#383838\}/);
 assert.match(cssSource,/\.sc-agenda-week-group:nth-child\(2\) \{background:var\(--sc-agenda-day-light\)\}/);
+
+assert.match(pageSource,/checklistDayTones\(checklistColorFor\(d\)\)/);
+assert.match(agendaPrintSource,/checklistDayTones\(colorForDay\(d\)\)/);
+assert.match(cssSource,/--sc-agenda-day-light:var\(--sc-checklist-day-light\)/);
+assert.match(cssSource,/\.sc-activity-title \{font-weight:500;color:#292929\}/);
