@@ -86,7 +86,9 @@ export function normalizeSampleViewPreferences(raw){
   view:sampleViews.includes(v.view)?v.view:"Weekly",
   lastChecklist:v.lastChecklist==="Term Agenda"||v.lastChecklist===undefined&&v.view==="Term Agenda"?"Term Agenda":"Weekly Planner",
   lastTime:v.lastTime==="Blocks"||v.lastTime===undefined&&v.view==="Blocks"?"Blocks":"Timetable",
-  filter:v.filter==="Morning"||v.filter==="Afternoon"?v.filter:"Both"
+  filter:v.filter==="Morning"||v.filter==="Afternoon"?v.filter:"Both",
+  loopPaperOrientation:v.loopPaperOrientation==="landscape"?"landscape":"portrait",
+  weeklyPaperOrientation:v.weeklyPaperOrientation==="landscape"?"landscape":"portrait"
  };
 }
 export function sampleViewPreferenceKey(userId,year="2027-28"){

@@ -5,7 +5,7 @@ const days=["Monday","Tuesday","Wednesday","Thursday","Friday"];
 // Official samples use the Alveary brand palette, not curriculum subject colors.
 // Keep each loop identity stable across grades and period filters.
 const defs=[
- ["daily","Daily Work","#f4eed9"],
+ ["daily","Daily Work","#fbfbf9"],
  ["bible","Bible","#babbac"],
  ["language-arts","English & Literature","#bdc5bf"],
  ["english","English","#bdc5bf"],
@@ -153,17 +153,19 @@ export function projectSampleLoops(rows,shown=["Morning","Afternoon"],grade=0){
   return {id,title,color,colorMode:id==="daily"?"full":"header",activities:[...activities.values()].sort((a,b)=>seriesOrder(a.row,id)-seriesOrder(b.row,id)||a.row.title.localeCompare(b.row.title)||a.row.minutes-b.row.minutes||inReadingOrder(a.row,b.row))};
  }).filter(g=>g.activities.length);
 }
-// Choose a balanced two-column partition without breaking a loop or changing
-// its internal order. Keep the first two subject groups at the column tops.
-export function planSampleLoopColumns(groups){
- if(groups.length<2)return [groups];
+// Choose a balanced two- or three-column partition without breaking a loop or
+// changing its internal order. Keep the initial subject groups at column tops.
+export function planSampleLoopColumns(groups,columnCount=2){
+ const count=Math.min(groups.length,columnCount===3?3:2);
+ if(count<2)return [groups];
  const weight=g=>3+g.activities.reduce((n,a)=>n+1+(a.row.title.length>48?0.6:0)+(a.row.note?1:0)+(a.entries.length>6?0.5:0),0);
  let best=null;
- for(let mask=0;mask<2**(groups.length-2);mask++){
-  const cols=[[groups[0]],[groups[1]]];
-  groups.slice(2).forEach((g,i)=>cols[(mask>>i)&1].push(g));
+ for(let mask=0;mask<count**(groups.length-count);mask++){
+  const cols=groups.slice(0,count).map(g=>[g]);
+  let assignment=mask;
+  groups.slice(count).forEach(g=>{cols[assignment%count].push(g);assignment=Math.floor(assignment/count);});
   const heights=cols.map(col=>col.reduce((n,g)=>n+weight(g),0));
-  const score=Math.abs(heights[0]-heights[1]);
+  const score=Math.max(...heights)-Math.min(...heights);
   if(!best||score<best.score)best={cols,score};
  }
  return best.cols;
