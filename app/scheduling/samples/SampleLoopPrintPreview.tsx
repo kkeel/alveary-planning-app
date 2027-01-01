@@ -3,6 +3,7 @@ import {useEffect,useRef,useState,type CSSProperties} from "react";
 import {createPortal} from "react-dom";
 import {Printer} from "lucide-react";
 import SchedulePrintHeader from "../SchedulePrintHeader";
+import {checklistDayTones} from "../SchedulePresentation";
 import type {Sample} from "../sample-catalog-client";
 import {planSampleLoopActivities,type SampleLoopActivity,type SampleLoopGroup} from "../sample-loops.mjs";
 import {PaperTitle,PrintGuidance} from "./SampleTimePrintPreview";
@@ -32,7 +33,7 @@ function Panel({group,options}:{group:SampleLoopGroup;options:Options}){
  const colorMode=loopPaperColorMode(group,options.colorTreatment);
  const wide=isWide(group.id),columns=planSampleLoopActivities(group.activities,wide,group.id);
  const rows=group.activities.flatMap(a=>a.entries),weekly=rows.reduce((sum,row)=>sum+row.minutes,0);
- return <section className={"sc-loop-paper-card"+(colorMode==="full"?" is-full-color":" is-header-color")+(wide?" is-wide":"")+(group.id==="daily"?" is-daily":"")+(group.id==="afternoon"?" is-afternoon":"")} data-loop-card={group.id} style={{"--loop-paper-color":group.color} as CSSProperties}>
+ return <section className={"sc-loop-paper-card"+(colorMode==="full"?" is-full-color":" is-header-color")+(wide?" is-wide":"")+(group.id==="daily"?" is-daily":"")+(group.id==="afternoon"?" is-afternoon":"")} data-loop-card={group.id} style={{"--loop-paper-color":group.color,...checklistDayTones(group.color)} as CSSProperties}>
   <header className="sc-loop-paper-card-heading"><h3>{group.title}</h3>{options.totals&&<span>{format(weekly)}{rows.some(r=>r.minutesPlus)?"+":""}</span>}</header>
   <div className="sc-loop-paper-activities" style={{"--loop-activity-columns":columns.length} as CSSProperties}>
    {columns.map((column,i)=><div className="sc-loop-paper-activity-column" key={i} style={{"--loop-check-width":Math.min(5,Math.max(1,...column.map(a=>a.entries.length)))*15-3+"px","--loop-guidance-width":options.guidance?"12px":"0px","--loop-shared-width":options.arrangement?"12px":"0px"} as CSSProperties}>{column.map(activity=><Lesson activity={activity} options={options} key={activity.id}/>)}</div>)}
