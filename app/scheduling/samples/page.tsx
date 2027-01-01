@@ -1,7 +1,7 @@
 "use client";
 import {Suspense,useEffect,useRef,useState,type CSSProperties,type ReactNode} from "react";
 import Link from "next/link";
-import {useRouter,useSearchParams} from "next/navigation";
+import {useSearchParams} from "next/navigation";
 import {ArrowLeft,ChevronDown,Sun,Sunset,ChartNoAxesColumn,Printer} from "lucide-react";
 import {usePlannerAuth} from "../../components/PlannerAuthProvider";
 import {ConnectingScreen} from "../../components/ConnectingScreen";
@@ -130,7 +130,7 @@ function SampleViewer(){
  return <SampleViewerContent key={userId} savedPreferences={loaded.preferences}/>;
 }
 function SampleViewerContent({savedPreferences}:{savedPreferences:SampleViewPreferences}){
- const {status,userId,getAccessToken}=usePlannerAuth(),params=useSearchParams(),router=useRouter();
+ const {status,userId,getAccessToken}=usePlannerAuth(),params=useSearchParams();
  const [data,setData]=useState<{owner:string;samples:Sample[]}|null>(null),[error,setError]=useState(false),[attempt,setAttempt]=useState(0);
  const [view,setView]=useState<View>(savedPreferences.view),[lastChecklist,setLastChecklist]=useState<"Weekly Planner"|"Term Agenda">(savedPreferences.lastChecklist),[filter,setFilter]=useState<SchedulePeriodFilter>(savedPreferences.filter),[showTotals,setShowTotals]=useState(false),[showPrint,setShowPrint]=useState(false);
  const [lastTime,setLastTime]=useState<"Timetable"|"Blocks">(savedPreferences.lastTime),[lastGrade,setLastGrade]=useState(savedPreferences.grade),[clockOverrides,setClockOverrides]=useState<Record<string,{morning:number;afternoon:number}>>({}),[clockNotice,setClockNotice]=useState("");
@@ -161,7 +161,9 @@ function SampleViewerContent({savedPreferences}:{savedPreferences:SampleViewPref
   if(!sampleTimetableFits(sample.rows,days,m,a)){setClockNotice("Choose start times that fit every day’s lessons before Afternoon Work and before midnight.");return;}
   setClockNotice("");setClockOverrides(current=>({...current,[sample.id]:{morning:m,afternoon:a}}));
  };
- const chooseGrade=(grade:string)=>{setClockNotice("");router.replace("/scheduling/samples?grade="+grade,{scroll:false});};
+ // All grades are already in the member-scoped catalog. Changing the
+ // query is a display preference, not a server route navigation.
+ const chooseGrade=(grade:string)=>{setClockNotice("");const url=new URL(window.location.href);url.searchParams.set("grade",grade);window.history.replaceState(null,"",url.pathname+url.search+url.hash);};
  return <div className="sc-page sc-compact sc-sample-page">
  <div className="sc-sample-page-heading"><h1>Sample Schedules</h1><div className="sc-sample-heading-controls">{view==="Timetable"&&<div className="sc-sample-starts"><span>Example start times:</span><span>Morning <PeriodStartField section="Morning" goal={clockValue(morning)} actual={morning} onChange={value=>changeClock("Morning",value)}/></span><span>Afternoon <PeriodStartField section="Afternoon" goal={clockValue(afternoon)} actual={afternoon} onChange={value=>changeClock("Afternoon",value)}/></span></div>}<span className="sc-sample-readonly">Read-only sample</span></div></div>
  <p className="lead">Explore suggested weekly rhythms for each grade.</p>
