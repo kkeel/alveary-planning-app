@@ -44,7 +44,7 @@ test("sample toolbar shares neutral control styling and preserves grade and read
  assert.match(css,/appearance:none[^}]+padding-inline-end:30px/);
  assert.match(css,/inset-inline-end:9px[^}]+pointer-events:none/);
  assert.match(shared,/\.sc-toolbar-neutral,\s*\.sc-page \.sc-toolbar \.sc-toolbar-right > button \{/);
- assert.equal((page.match(/<SampleHeading grade=\{sample.grade\}/g)||[]).length,4);
+ assert.equal((page.match(/<SampleHeading grade=\{sample.grade\}/g)||[]).length,5);
  assert.match(page,/function SampleHeading[\s\S]*?<h3>Grade \{grade\}/);
  assert.match(page,/sc-sample-page-heading"><h1>Sample Schedules<\/h1><div className="sc-sample-heading-controls">/);
  assert.match(page,/sc-sample-readonly">Read-only sample/);
@@ -148,7 +148,7 @@ test("sample browsing remembers grade, format, variant and period without changi
  assert.equal(resolveSampleGrade([1,7,8,9],"12",selected.grade),8);
  assert.equal(resolveSampleGrade([1,7,9],null,selected.grade),1);
  assert.equal(resolveSampleGrade([],null,selected.grade),null);
- assert.deepEqual(normalizeSampleViewPreferences({grade:99,view:"Loop",filter:"Bad"}),normalizeSampleViewPreferences(null));
+ assert.deepEqual(normalizeSampleViewPreferences({grade:99,view:"Daily",filter:"Bad"}),normalizeSampleViewPreferences(null));
  assert.equal(writeSampleViewPreferences(storage,null,selected),false);
 });
 test("sample viewer hydrates before rendering and persists the rendered grade and display mode",()=>{
@@ -388,4 +388,44 @@ test("checklist palette restores the original weekday colors and only prints com
  assert.match(preview,/Array.from\(\{length:writingRows\}/);
  assert.doesNotMatch(preview,/Array.from\(\{length:42\}/);
  assert.match(css,/\.sc-checklist-paper-planning \.sc-time-paper-notes-rules \{inset:3px 5px 3px 5px\}/);
+});
+
+import {projectSampleLoops} from "../app/scheduling/sample-loops.mjs";
+test("sample loops retain every source session, including extra daily writing and labs",()=>{
+ const dayNames=["Monday","Tuesday","Wednesday","Thursday","Friday"];
+ let id=0;
+ const lesson=(title,subject,day,minutes,period="Morning",extra={})=>({id:String(++id),title,subject,day,period,minutes,minutesPlus:false,position:id,shared:false,guidance:null,note:null,...extra});
+ const writing=dayNames.map(day=>lesson("Written Narration","English",day,15));
+ writing.push(...dayNames.slice(0,3).map(day=>lesson("Written Narration","English",day,15)));
+ const science=dayNames.slice(0,3).map(day=>lesson("General Science & Labs","Science",day,30));
+ science.push(lesson("General Science & Labs","Science","Thursday",45,"Afternoon"));
+ const bible=[lesson("Old Testament","Bible","Monday",30),lesson("Old Testament","Bible","Wednesday",30)];
+ const art=[lesson("Picture Study","Art","Tuesday",20),lesson("Art","Art","Friday",45,"Afternoon",{minutesPlus:true,note:"Use the longer lesson."})];
+ const unknown=[lesson("Custom lesson",null,"Monday",10)];
+ const rows=[...writing,...science,...bible,...art,...unknown];
+ const groups=projectSampleLoops(rows);
+ const daily=groups.find(g=>g.id==="daily");
+ assert.equal(daily.activities.find(a=>a.row.title==="Written Narration").entries.length,8);
+ assert.deepEqual(daily.activities.filter(a=>a.row.title==="General Science & Labs").map(a=>[a.row.minutes,a.entries.length]),[[30,3],[45,1]]);
+ assert.equal(groups.find(g=>g.id==="bible").activities[0].entries.length,2);
+ assert.equal(groups.find(g=>g.id==="afternoon").activities[0].row.minutesPlus,true);
+ assert.equal(groups.find(g=>g.id==="afternoon").activities[0].row.note,"Use the longer lesson.");
+ assert.equal(groups.find(g=>g.id==="other").activities[0].row.id,unknown[0].id);
+ const projected=groups.flatMap(g=>g.activities.flatMap(a=>a.entries));
+ assert.deepEqual(projected.map(r=>r.id).sort(),rows.map(r=>r.id).sort());
+ assert.equal(totalMinutes(projected),totalMinutes(rows));
+ const pm=projectSampleLoops(rows,["Afternoon"]);
+ assert.equal(pm.find(g=>g.id==="daily").activities[0].row.minutes,45);
+ assert.deepEqual(pm.flatMap(g=>g.activities.flatMap(a=>a.entries)).map(r=>r.id).sort(),rows.filter(r=>r.period==="Afternoon").map(r=>r.id).sort());
+ const different=[lesson("Recitation","English","Monday",10),lesson("Recitation","English","Tuesday",10,"Morning",{guidance:"Guided"}),lesson("Recitation","English","Wednesday",10,"Morning",{note:"Review"}),lesson("Recitation","English","Thursday",10,"Morning",{shared:true})];
+ assert.equal(projectSampleLoops(different)[0].activities.length,4);
+ assert.equal(normalizeSampleViewPreferences({grade:8,view:"Loop"}).view,"Loop");
+});
+test("sample loops expose a single read-only format without member controls or premature print",()=>{
+ const page=readFileSync(new URL("../app/scheduling/samples/page.tsx",import.meta.url),"utf8");
+ assert.match(page,/next==="Loops"\?"Loop"/);
+ assert.match(page,/view==="Loop"\?<SampleLoops/);
+ assert.match(page,/view==="Loop"\?projectSampleLoops\(sample.rows,shown\)/);
+ assert.match(page,/entries.map\(entry=><span key=\{entry.id\} className="sc-print-check"/);
+ assert.doesNotMatch(page,/allowLoops=\{false\}/);
 });
