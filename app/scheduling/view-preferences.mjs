@@ -88,7 +88,7 @@ export function normalizeSampleViewPreferences(raw){
   lastTime:v.lastTime==="Blocks"||v.lastTime===undefined&&v.view==="Blocks"?"Blocks":"Timetable",
   filter:v.filter==="Morning"||v.filter==="Afternoon"?v.filter:"Both",
   loopPaperOrientation:v.loopPaperOrientation==="landscape"?"landscape":"portrait",
-  weeklyPaperOrientation:v.weeklyPaperOrientation==="portrait"?"portrait":"landscape"
+  weeklyPaperOrientation:v.weeklyPaperOrientation==="landscape"?"landscape":"portrait"
  };
 }
 export function sampleViewPreferenceKey(userId,year="2027-28"){
