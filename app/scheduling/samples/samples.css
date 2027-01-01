@@ -363,9 +363,9 @@
 .sc-checklist-paper-week.is-group-start {border-inline-start:.65pt solid #b4bdb1}
 .sc-checklist-paper-day-head .sc-checklist-paper-week {background:transparent;color:var(--paper-ink);border-color:transparent}
 .sc-checklist-paper.is-term-checklist .sc-checklist-paper-check {width:12px;height:12px}
-.sc-checklist-paper-notes {display:flex;flex-direction:column;gap:4px;box-sizing:border-box;margin-top:8px;overflow:hidden}
-.sc-checklist-paper-notes strong {font:400 10pt/1.1 var(--paper-serif);color:var(--paper-muted)}
-.sc-checklist-paper-notes>div {flex:1;position:relative;border:.45pt solid var(--paper-rule)}
+.sc-paper-writing-panel {display:flex;flex-direction:column;gap:4px;box-sizing:border-box;margin-top:8px;overflow:hidden}
+.sc-paper-writing-panel strong {font:400 10pt/1.1 var(--paper-serif);color:var(--paper-muted)}
+.sc-paper-writing-panel>div {flex:1;position:relative;border:.45pt solid var(--paper-rule)}
 .sc-checklist-print-root.is-ink-saver .sc-checklist-paper-day-head {background:#e9e9e9}
 .sc-checklist-print-root.is-ink-saver .sc-checklist-paper-period {background:#f3f3f3;color:#303030}
 .sc-checklist-print-root.is-ink-saver .sc-checklist-paper-week.is-middle {background:#f3f3f3}
@@ -454,11 +454,11 @@
 .sc-checklist-paper.is-weekly-checklist:not(.is-spread-sheet) .sc-weekly-paper-period {padding-block:1px 2px}
 .sc-checklist-paper.is-weekly-checklist:not(.is-spread-sheet) .sc-checklist-paper-check-slot,
 .sc-checklist-paper.is-weekly-checklist:not(.is-spread-sheet) .sc-checklist-paper-symbol-track {padding-top:1px}
-.sc-checklist-paper-planning {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px;min-width:0}
-.sc-checklist-paper-planning.has-planning-panels {grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr)}
-.sc-checklist-paper-planning>.sc-checklist-paper-notes {margin-top:0;min-height:0;min-width:0}
-.sc-checklist-paper-task-rules>span {display:flex;align-items:center;gap:5px;border:0}
-.sc-checklist-paper-task-rules>span::after {content:"";flex:1;align-self:stretch;border-bottom:.45pt solid #d9ddd6}
+.sc-paper-writing {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px;min-width:0}
+.sc-paper-writing.has-planning-panels {grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr)}
+.sc-paper-writing>.sc-paper-writing-panel {margin-top:0;min-height:0;min-width:0}
+.sc-paper-writing-task-rules>span {display:flex;align-items:center;gap:5px;border:0}
+.sc-paper-writing-task-rules>span::after {content:"";flex:1;align-self:stretch;border-bottom:.45pt solid #d9ddd6}
 
 /* Print hierarchy: lesson first, duration and metadata second. Keep the
    existing font metrics/padding and let the measured paginator handle wraps. */
@@ -471,8 +471,11 @@
 
 /* Checklist writing boxes share a measured count of full 24px rows.
    Give the first and last printed checkbox breathing room inside the frame. */
-.sc-checklist-paper-planning .sc-checklist-paper-notes>div {min-height:0}
-.sc-checklist-paper-planning .sc-time-paper-notes-rules {inset:3px 5px 3px 5px}
+.sc-paper-writing .sc-paper-writing-panel>div {min-height:0}
+.sc-paper-writing .sc-time-paper-notes-rules {inset:3px 5px 3px 5px}
+.sc-paper-writing-check {display:block;box-sizing:border-box;flex:0 0 11px;width:11px;height:11px;border:.65pt solid #68736a}
+.sc-time-paper-root.is-ink-saver .sc-paper-writing-check {border-color:#777}
+.sc-time-paper-root.is-ink-saver .sc-paper-writing-task-rules>span::after {border-bottom-color:#c9ccc7}
 
 /* Read-only loop samples use the builder's compact loop cards and two-column
    panel aesthetic, without controls, drag state, or completion persistence. */
@@ -488,9 +491,9 @@
  .sc-sample-loop-columns.is-balanced {align-items:stretch}
  .sc-sample-loop-columns.is-balanced > .sc-sample-loop-column > .sc-sample-loop-panel {flex:1 0 auto}
 }
-.sc-sample-loop-grid .sc-sample-loop-panel.sc-loop-daily {background:color-mix(in srgb,#718a75 17%,var(--surface))}
-.sc-sample-loop-grid .sc-sample-loop-panel.sc-loop-header-color {border-color:color-mix(in srgb,var(--sc-loop-color) 65%,var(--line))}
-.sc-sample-loop-grid .sc-sample-loop-panel.sc-loop-header-color>.sc-view-heading {background:color-mix(in srgb,var(--sc-loop-color) 23%,var(--surface));border-bottom-color:color-mix(in srgb,var(--sc-loop-color) 65%,var(--line))}
+.sc-sample-loop-grid .sc-sample-loop-panel.sc-loop-daily {background:color-mix(in srgb,var(--sc-loop-color) 16%,var(--surface));border-color:var(--sc-loop-color)}
+.sc-sample-loop-grid .sc-sample-loop-panel.sc-loop-header-color {border-color:color-mix(in srgb,var(--sc-loop-color) 48%,var(--line))}
+.sc-sample-loop-grid .sc-sample-loop-panel.sc-loop-header-color>.sc-view-heading {background:color-mix(in srgb,var(--sc-loop-color) 20%,var(--surface));border-bottom-color:color-mix(in srgb,var(--sc-loop-color) 48%,var(--line))}
 .sc-sample-loop-grid .sc-sample-loop-panel {margin:0;padding:9px;min-height:0;min-width:0}
 .sc-sample-loop-panel .sc-loop-line .sc-activity-title {white-space:normal;overflow:visible;overflow-wrap:anywhere;font-weight:500;color:#292929}
 .sc-sample-loop-panel .sc-loop-line.sc-loop-line-measuring .sc-activity-title {white-space:nowrap;overflow-wrap:normal}
@@ -513,14 +516,16 @@
 .sc-loop-paper-probe-body>.is-wide {grid-column:1/-1}
 .sc-loop-paper-stacks.is-balanced {align-items:stretch}
 .sc-loop-paper-stacks.is-balanced>.sc-loop-paper-stack>.sc-loop-paper-card {flex:1 0 auto}
-.sc-loop-paper-card {min-width:0;border:.6pt solid color-mix(in srgb,var(--loop-paper-color) 55%,#a9afa7);border-radius:3px;background:white;overflow:hidden}
-.sc-loop-paper-card-heading {display:flex;align-items:baseline;justify-content:space-between;gap:5px;padding:5px 7px 4px;background:color-mix(in srgb,var(--loop-paper-color) 22%,white);border-bottom:.5pt solid color-mix(in srgb,var(--loop-paper-color) 55%,#d0d4ce)}
+.sc-loop-paper-card {min-width:0;border:.6pt solid color-mix(in srgb,var(--loop-paper-color) 43%,#b9b9b3);border-radius:3px;background:white;overflow:hidden}
+.sc-loop-paper-card-heading {display:flex;align-items:baseline;justify-content:space-between;gap:5px;padding:5px 7px 4px;background:color-mix(in srgb,var(--loop-paper-color) 20%,white);border-bottom:.5pt solid color-mix(in srgb,var(--loop-paper-color) 43%,#d0d4ce)}
 .sc-loop-paper-card-heading h3 {font:400 13pt/1.13 var(--paper-serif);color:var(--paper-ink);margin:0;min-width:0;overflow-wrap:break-word}
 .sc-loop-paper-card-heading>span {font-size:7pt;color:var(--paper-muted);white-space:nowrap}
 .sc-loop-paper-card.is-full-color {background:color-mix(in srgb,var(--loop-paper-color) 14%,white)}
 .sc-loop-paper-card.is-full-color:not(.is-daily) .sc-loop-paper-card-heading {background:transparent;border-color:color-mix(in srgb,var(--loop-paper-color) 38%,white)}
-.sc-loop-paper-card.is-daily {background:color-mix(in srgb,var(--loop-paper-color) 7%,white)}
-.sc-loop-paper-card.is-daily .sc-loop-paper-card-heading,.sc-loop-paper-card.is-afternoon .sc-loop-paper-card-heading {background:color-mix(in srgb,var(--loop-paper-color) 30%,white)}
+.sc-loop-paper-card.is-daily {background:color-mix(in srgb,var(--loop-paper-color) 18%,white);border-color:color-mix(in srgb,var(--loop-paper-color) 75%,#b7b0a1)}
+.sc-loop-paper-card.is-daily .sc-loop-paper-card-heading {background:transparent;border-color:transparent}
+.sc-loop-paper-card.is-afternoon {border-color:color-mix(in srgb,var(--loop-paper-color) 75%,#b7b0a1)}
+.sc-loop-paper-card.is-afternoon .sc-loop-paper-card-heading {background:color-mix(in srgb,var(--loop-paper-color) 28%,white)}
 .sc-loop-paper-activities {display:grid;grid-template-columns:repeat(var(--loop-activity-columns),minmax(0,1fr));gap:10px;padding:5px 7px 6px;align-items:start}
 .sc-loop-paper-activity-column {min-width:0}
 .sc-loop-paper-row {display:grid;grid-template-columns:25px minmax(0,1fr) var(--loop-guidance-width) var(--loop-shared-width) var(--loop-check-width);align-items:start;column-gap:3px;padding:2px 0;min-width:0;break-inside:avoid}
@@ -530,18 +535,10 @@
 .sc-loop-paper-symbol {display:flex;justify-content:center;align-items:center;min-width:0;height:12px;font-size:8pt;color:#565d57}
 .sc-loop-paper-checks {display:flex;flex-wrap:wrap;align-content:start;gap:3px;padding-top:1px}
 .sc-loop-paper-check {box-sizing:border-box;display:block;flex:0 0 12px;height:12px;border:.65pt solid #757c74;border-radius:1px;background:white}
-.sc-loop-paper-writing {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px;box-sizing:border-box}
-.sc-loop-paper-writing.has-planning-panels {grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr)}
-.sc-loop-paper-notes {position:relative;box-sizing:border-box;border:.5pt solid var(--paper-rule);border-radius:3px;padding:7px;overflow:hidden;min-width:0}
-.sc-loop-paper-notes>strong {font:400 12pt/1.2 var(--paper-serif);color:var(--paper-muted)}
-.sc-loop-paper-notes .sc-time-paper-notes-rules {inset:27px 7px 5px}
-.sc-loop-paper-notes .sc-time-paper-notes-rules>span {height:24px}
-.sc-loop-paper-task-rules>span {position:relative;margin-left:17px}
-.sc-loop-paper-task-rules>span>i {position:absolute;left:-17px;bottom:4px}
 .sc-loop-print-root.is-ink-saver .sc-loop-paper-card {background:white;border-color:#aaa}
 .sc-loop-print-root.is-ink-saver .sc-loop-paper-card-heading {background:#ededeb!important;border-color:#bbb}
 .sc-loop-print-root.is-ink-saver .sc-loop-paper-card.is-full-color {background:#f3f3f2}
-.sc-loop-print-root.is-ink-saver .sc-loop-paper-card.is-full-color:not(.is-daily) .sc-loop-paper-card-heading {background:transparent!important}
+.sc-loop-print-root.is-ink-saver .sc-loop-paper-card.is-full-color .sc-loop-paper-card-heading {background:transparent!important}
 @media print {
  .sc-print-root.sc-loop-print-root .sc-loop-paper {break-inside:avoid;break-after:page}
  .sc-print-root.sc-loop-print-root .sc-loop-paper:last-child {break-after:auto}
