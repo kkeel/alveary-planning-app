@@ -569,3 +569,44 @@ test("sample loop print preview uses the current projection, one box per session
  assert.match(preview,/kind="Loop Schedule"/);
  assert.match(css,/\.sc-loop-paper-card \{break-inside:avoid\}/);
 });
+
+test("sample loops use familiar subject colors without changing anchor blocks or filtered colors",()=>{
+ let i=0;
+ const row=(title,subject,period="Morning",recommendationPeriod=period,day="Monday")=>({id:String(++i),title,subject,period,recommendationPeriod,day,minutes:15,position:i});
+ const rows=[
+  ...["Monday","Tuesday","Wednesday","Thursday","Friday"].map(day=>row("Math Lessons","Math","Morning","Morning",day)),
+  row("Old Testament","Bible"),row("New Testament","Bible"),
+  row("Grammar","English"),row("Dictation","English"),row("Latin","Latin"),row("Latin","Latin","Afternoon","Either"),
+  row("History","History"),row("Ancient History","History"),row("Geography","Geography"),
+  row("Art","Art"),row("Picture Study","Art"),row("Composer Study","Music"),row("Folk Songs","Music"),
+  row("Outdoor Work — Notebook","Science","Afternoon"),row("Afternoon Listening","Music","Afternoon")
+ ];
+ const groups=projectSampleLoops(rows,["Morning","Afternoon"],7);
+ const get=id=>groups.find(g=>g.id===id);
+ assert.equal(get("daily").color,"#596e5e");assert.equal(get("daily").colorMode,"full");
+ assert.equal(get("afternoon").color,"#7b8b7f");assert.equal(get("afternoon").colorMode,"header");
+ assert.equal(get("bible").color,"#964945");
+ assert.equal(get("history").color,"#6b6bbf");
+ assert.equal(get("fine-arts").color,"#babbac"); // tie: Art and Music
+ assert.ok(groups.filter(g=>g.id!=="daily").every(g=>g.colorMode==="header"));
+ const morning=projectSampleLoops(rows,["Morning"],7);
+ assert.ok(morning.every(g=>g.color===get(g.id).color));
+});
+
+test("loop print color modes and writing panels respect selected appearance and safe spare space",async()=>{
+ const {loopPaperColorMode,planLoopWritingSpace}=await import("../app/scheduling/samples/loop-print.mjs");
+ assert.equal(loopPaperColorMode({id:"daily",colorMode:"full"},"header"),"full");
+ assert.equal(loopPaperColorMode({id:"afternoon",colorMode:"header"},"full"),"header");
+ assert.equal(loopPaperColorMode({id:"science",colorMode:"full"}),"full");
+ assert.equal(loopPaperColorMode({id:"science",colorMode:"header"},"full"),"full");
+ assert.equal(loopPaperColorMode({id:"science",colorMode:"full"},"header"),"header");
+ assert.equal(planLoopWritingSpace(600,530,true,true),null);
+ assert.deepEqual(planLoopWritingSpace(600,508,true,true),{height:80,lines:2,sections:["Notes"]});
+ assert.deepEqual(planLoopWritingSpace(600,484,true,true),{height:104,lines:3,sections:["Priorities","Goals","Notes"]});
+ assert.deepEqual(planLoopWritingSpace(600,484,true,false),{height:104,lines:3,sections:["Notes"]});
+ assert.equal(planLoopWritingSpace(600,300,false,true),null);
+ const preview=readFileSync(new URL("../app/scheduling/samples/SampleLoopPrintPreview.tsx",import.meta.url),"utf8");
+ assert.match(preview,/loopPaperColorMode\(group,options.colorTreatment\)/);
+ assert.match(preview,/planLoopWritingSpace\(capacity,page.used,options.notes,options.planning\)/);
+ assert.match(preview,/value="full">Full block/);
+});
