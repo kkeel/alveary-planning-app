@@ -570,7 +570,7 @@ test("sample loop print preview uses the current projection, one box per session
  assert.match(css,/\.sc-loop-paper-card \{break-inside:avoid\}/);
 });
 
-test("sample loops use familiar subject colors without changing anchor blocks or filtered colors",()=>{
+test("official sample loops use stable Alveary brand colors across grades and filters",()=>{
  let i=0;
  const row=(title,subject,period="Morning",recommendationPeriod=period,day="Monday")=>({id:String(++i),title,subject,period,recommendationPeriod,day,minutes:15,position:i});
  const rows=[
@@ -583,12 +583,14 @@ test("sample loops use familiar subject colors without changing anchor blocks or
  ];
  const groups=projectSampleLoops(rows,["Morning","Afternoon"],7);
  const get=id=>groups.find(g=>g.id===id);
- assert.equal(get("daily").color,"#cfc4ab");assert.equal(get("daily").colorMode,"full");
- assert.equal(get("afternoon").color,"#b8ad98");assert.equal(get("afternoon").colorMode,"header");
- assert.equal(get("bible").color,"#964945");
- assert.equal(get("history").color,"#6b6bbf");
- assert.equal(get("fine-arts").color,"#9e6bac");
- for(let grade=1;grade<=12;grade++)assert.equal(projectSampleLoops([...rows,row("Art 2","Art"),row("Art 3","Art")],["Morning","Afternoon"],grade).find(g=>g.id==="fine-arts").color,"#9e6bac");
+ assert.equal(get("daily").color,"#f4eed9");assert.equal(get("daily").colorMode,"full");
+ assert.equal(get("afternoon").color,"#7b8b7f");assert.equal(get("afternoon").colorMode,"header");
+ assert.equal(get("bible").color,"#babbac");
+ assert.equal(get("history").color,"#adb58f");
+ assert.equal(get("fine-arts").color,"#babbac");
+ for(let grade=1;grade<=12;grade++)assert.equal(projectSampleLoops([...rows,row("Art 2","Art"),row("Art 3","Art")],["Morning","Afternoon"],grade).find(g=>g.id==="fine-arts").color,"#babbac");
+ const brandColors=new Set(["#f4eed9","#babbac","#bdc5bf","#adb58f","#dee1d2","#cecfbd","#7b8b7f"]);
+ assert.ok(groups.every(g=>brandColors.has(g.color)));
  assert.ok(groups.filter(g=>g.id!=="daily").every(g=>g.colorMode==="header"));
  const morning=projectSampleLoops(rows,["Morning"],7);
  assert.ok(morning.every(g=>g.color===get(g.id).color));
@@ -609,6 +611,8 @@ test("loop print color modes and writing panels respect selected appearance and 
  assert.equal(planPaperWritingSpace(600,300,false,true),null);
  const preview=readFileSync(new URL("../app/scheduling/samples/SampleLoopPrintPreview.tsx",import.meta.url),"utf8");
  assert.match(preview,/loopPaperColorMode\(group,options.colorTreatment\)/);
+ assert.match(preview,/checklistDayTones\(group.color\)/);
+ assert.match(readFileSync(new URL("../app/scheduling/samples/page.tsx",import.meta.url),"utf8"),/checklistDayTones\(group.color\)/);
  assert.match(preview,/planPaperWritingSpace\(capacity,page.used,options.notes,options.planning\)/);
  assert.match(preview,/value="full">Full block/);
  assert.match(preview,/<SamplePaperWritingSpace plan=\{writing\}/);
