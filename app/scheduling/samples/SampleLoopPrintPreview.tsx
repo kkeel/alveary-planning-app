@@ -5,6 +5,7 @@ import {Printer} from "lucide-react";
 import SchedulePrintHeader from "../SchedulePrintHeader";
 import {checklistDayTones} from "../SchedulePresentation";
 import type {Sample} from "../sample-catalog-client";
+import type {SamplePaperOrientation} from "../view-preferences.mjs";
 import {planSampleLoopActivities,type SampleLoopActivity,type SampleLoopGroup} from "../sample-loops.mjs";
 import {PaperTitle,PrintGuidance} from "./SampleTimePrintPreview";
 import {planLoopPrintPages,loopPaperColorMode,type LoopColorOverride,type LoopPrintPage} from "./loop-print.mjs";
@@ -57,9 +58,9 @@ function Sheet({paper,page,probe=false,capacity=0}:{paper:Paper;page?:LoopPrintP
  </div></article>;
 }
 
-export default function SampleLoopPrintPreview({sample,groups,onClose}:{sample:Sample;groups:SampleLoopGroup[];onClose:()=>void}){
+export default function SampleLoopPrintPreview({sample,groups,initialOrientation="portrait",onOrientationChange,onClose}:{sample:Sample;groups:SampleLoopGroup[];initialOrientation?:SamplePaperOrientation;onOrientationChange?:(value:SamplePaperOrientation)=>void;onClose:()=>void}){
  const ordered=[...groups.filter(g=>g.id==="daily"),...groups.filter(g=>!isWide(g.id)),...groups.filter(g=>g.id==="afternoon")];
- const [orientation,setOrientation]=useState("auto"),[ink,setInk]=useState(false),[options,setOptions]=useState<Options>({guidance:true,arrangement:true,totals:false,notes:true,planning:true,colorTreatment:"as-shown"});
+ const [orientation,setOrientation]=useState<"auto"|SamplePaperOrientation>(initialOrientation),[ink,setInk]=useState(false),[options,setOptions]=useState<Options>({guidance:true,arrangement:true,totals:false,notes:true,planning:true,colorTreatment:"as-shown"});
  const [plan,setPlan]=useState<Plan|null>(null),[measuredKey,setMeasuredKey]=useState(""),[overflow,setOverflow]=useState(false);
  const probeRef=useRef<HTMLDivElement>(null),sheetsRef=useRef<HTMLDivElement>(null),closeRef=useRef<HTMLButtonElement>(null);
  const key=JSON.stringify([sample.id,groups.map(g=>[g.id,g.color,g.colorMode,g.activities.map(a=>a.entries.map(r=>r.id))]),orientation,ink,options]);
@@ -79,7 +80,7 @@ export default function SampleLoopPrintPreview({sample,groups,onClose}:{sample:S
     if(!content||!body)continue;
     const capacity=Math.floor(paperHeight(portrait)-(content.getBoundingClientRect().height-body.getBoundingClientRect().height)-8);
     const measured=Array.from(body.querySelectorAll<HTMLElement>("[data-loop-card]")).map(card=>({id:card.dataset.loopCard!,height:Math.ceil(card.getBoundingClientRect().height)}));
-    const pages=planLoopPrintPages(measured,capacity,GAP);
+    const pages=planLoopPrintPages(measured,capacity,GAP,portrait?2:3);
     if(pages?.length)candidates.push({key,portrait,pages,capacity});
    }
    candidates.sort((a,b)=>a.pages.length-b.pages.length||Number(b.portrait)-Number(a.portrait));
@@ -100,7 +101,7 @@ export default function SampleLoopPrintPreview({sample,groups,onClose}:{sample:S
    <header className="sc-print-toolbar sc-time-editor">
     <div className="sc-time-editor-heading"><div><h2>Print Loop Schedule</h2><p>Grade {sample.grade} · Sample schedule</p></div><button ref={closeRef} type="button" aria-label="Close print preview" onClick={onClose}>×</button></div>
     <div className="sc-time-editor-settings">
-     <fieldset><legend>Paper</legend><label className="sc-time-editor-select">Orientation<select value={orientation} onChange={e=>setOrientation(e.target.value)}><option value="auto">Automatic</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label><label className="sc-time-editor-select">Appearance<select value={ink?"mono":"color"} onChange={e=>setInk(e.target.value==="mono")}><option value="color">Color</option><option value="mono">Black &amp; white</option></select></label><label className="sc-time-editor-select">Loop color treatment<select value={options.colorTreatment} onChange={e=>setOptions(old=>({...old,colorTreatment:e.target.value as LoopColorOverride}))}><option value="as-shown">As shown</option><option value="header">Title only</option><option value="full">Full block</option></select></label></fieldset>
+     <fieldset><legend>Paper</legend><label className="sc-time-editor-select">Orientation<select value={orientation} onChange={e=>{const value=e.target.value as "auto"|SamplePaperOrientation;setOrientation(value);if(value!=="auto")onOrientationChange?.(value);}}><option value="auto">Automatic</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label><label className="sc-time-editor-select">Appearance<select value={ink?"mono":"color"} onChange={e=>setInk(e.target.value==="mono")}><option value="color">Color</option><option value="mono">Black &amp; white</option></select></label><label className="sc-time-editor-select">Loop color treatment<select value={options.colorTreatment} onChange={e=>setOptions(old=>({...old,colorTreatment:e.target.value as LoopColorOverride}))}><option value="as-shown">As shown</option><option value="header">Title only</option><option value="full">Full block</option></select></label></fieldset>
      <fieldset><legend>Lesson details</legend><label><input type="checkbox" checked={options.arrangement} onChange={e=>toggle("arrangement",e.target.checked)}/>Shared lessons</label><label><input type="checkbox" checked={options.guidance} onChange={e=>toggle("guidance",e.target.checked)}/>Teacher involvement</label><label><input type="checkbox" checked={options.totals} onChange={e=>toggle("totals",e.target.checked)}/>Loop time totals</label><label><input type="checkbox" checked={options.notes} onChange={e=>toggle("notes",e.target.checked)}/>Notes space when it fits</label>{options.notes&&<label><input type="checkbox" checked={options.planning} onChange={e=>toggle("planning",e.target.checked)}/>Include priorities and goals when spacious</label>}</fieldset>
     </div>
     <div className="sc-time-editor-bottom"><p className="sc-time-editor-estimate" role="status">{matching?"Letter · "+(matching.portrait?"portrait":"landscape")+" · "+matching.pages.length+(matching.pages.length===1?" page":" pages")+" estimated":measuredKey===key?"No safe page fit. Try another orientation.":"Measuring loop schedule…"}</p>{overflow&&<p className="sc-print-note" role="status">A sheet exceeds the paper area. Try the other orientation.</p>}<button className="sc-print-action" type="button" disabled={!matching||overflow} onClick={()=>window.print()}><Printer size={16} aria-hidden="true"/> Print / Save PDF</button></div>
