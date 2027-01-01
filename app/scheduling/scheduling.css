@@ -1998,7 +1998,7 @@
 /* Term tracking: repeat one darker weekday title and one light tint across
    both section headings and weeks 5–8. Lesson content remains neutral. */
 .sc-agenda-weeks-caption {min-width:490px;text-align:right;padding:0 8px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
-.sc-agenda-layout .sc-agenda-day {--sc-agenda-day-heading:color-mix(in srgb,var(--sc-agenda-day-color,var(--sage)) 68%,var(--surface));--sc-agenda-day-light:color-mix(in srgb,var(--sc-agenda-day-color,var(--sage)) 15%,var(--surface));--sc-agenda-symbol-color:#505050}
+.sc-agenda-layout .sc-agenda-day {--sc-agenda-day-heading:var(--sc-checklist-day-heading);--sc-agenda-day-light:var(--sc-checklist-day-light);--sc-agenda-symbol-color:#505050}
 .sc-agenda-layout .sc-agenda-day>header.sc-agenda-day-heading {background:var(--sc-agenda-day-heading)}
 .sc-agenda-day .sc-agenda-afternoon-heading {background:var(--sc-agenda-day-light);color:#383838}
 .sc-agenda-day .sc-tracking-row .sc-agenda-week-group:nth-child(2) {background:var(--sc-agenda-day-light)}
@@ -2012,3 +2012,25 @@
 .sc-sample-page .sc-agenda-day .sc-tile .sc-activity-details .sc-inline-pref {color:var(--sc-agenda-symbol-color)}
 .sc-agenda-day .sc-activity-details .sc-guidance-glyph.is-guided {background:var(--sc-agenda-symbol-color);border-color:var(--sc-agenda-symbol-color);color:#fff}
 .sc-agenda-day .sc-print-check {border-color:#737373}
+
+/* Same compact hierarchy in both digital checklist modes, including the
+   builder's editable duration and guidance controls. */
+:is(.sc-checklist-sheet,.sc-agenda-sheet) .sc-activity-list-row .sc-loop-line .sc-activity-title {font-weight:500;color:#292929}
+.sc-page :is(.sc-checklist-sheet,.sc-agenda-sheet) .sc-activity-list-row .sc-loop-line .sc-loop-minutes,
+.sc-sample-page :is(.sc-checklist-sheet,.sc-agenda-sheet) .sc-activity-list-row .sc-loop-line .sc-loop-minutes {font-size:calc(var(--sc-loop-body-size) - 1px);font-weight:400;color:#646464}
+:is(.sc-checklist-sheet,.sc-agenda-sheet) .sc-activity-details :is(.sc-inline-pref,.sc-guidance-glyph:not(.is-guided),.sc-compact-combined,button),
+.sc-page :is(.sc-checklist-sheet,.sc-agenda-sheet) .sc-activity-details :is(button.sc-inline-pref,button.planning-icon-control),
+.sc-sample-page :is(.sc-checklist-sheet,.sc-agenda-sheet) .sc-tile .sc-activity-details .sc-inline-pref {color:#505050}
+:is(.sc-checklist-sheet,.sc-agenda-sheet) .sc-activity-details .sc-guidance-glyph.is-guided {background:transparent;border-color:#505050;color:#505050;font-weight:500}
+.sc-agenda-day .sc-tracking-row {border-bottom-color:#dedfdb}
+/* Keep the builder's existing term-print projection synchronized with the
+   shared weekday colors and type hierarchy without changing its page sizing. */
+.sc-agenda-paper-day {--sc-agenda-paper-band:var(--sc-checklist-day-light);--sc-agenda-paper-week-wash:var(--sc-checklist-day-light)}
+.sc-agenda-paper-table .sc-agenda-paper-day-header th {background:var(--sc-checklist-day-heading);color:#292929}
+.sc-agenda-paper-table .sc-agenda-paper-afternoon th {color:#383838}
+.sc-agenda-paper-table .sc-agenda-paper-title {font-weight:500;color:#292929}
+.sc-agenda-paper-table .sc-agenda-paper-minutes {color:#646464}
+.sc-agenda-paper-table .sc-agenda-paper-symbols,
+.sc-agenda-paper-table .sc-agenda-paper-guidance.is-partly {color:#505050}
+.sc-agenda-paper-table .sc-agenda-paper-guidance {border-color:#505050}
+.sc-agenda-paper-table .sc-agenda-paper-guidance.is-guided {background:transparent;color:#505050}
