@@ -378,3 +378,14 @@ test("checklist polish keeps aligned compact lesson tracks and optional planning
  assert.match(css,/is-ink-saver .*is-term-checklist/);
  assert.equal((page.match(/sc-agenda-weeks-caption/g)||[]).length,1);
 });
+
+test("checklist palette restores the original weekday colors and only prints complete planning rows",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const preview=read("app/scheduling/samples/SampleChecklistPrintPreview.tsx"),presentation=read("app/scheduling/SchedulePresentation.tsx"),css=read("app/scheduling/samples/samples.css");
+ assert.match(presentation,/checklistDayPalette=\["#596e5e","#bdc5bf","#adb58f","#dee1d2","#babbac"/);
+ assert.match(presentation,/\["#e9e9e1","#f0f0eb"\],\s*\["#d0d0c5","#e9e9e1"\]/);
+ assert.match(preview,/writingRows=Math.max\(0,Math.floor\(\(notesHeight-30\)\/24\)\)/);
+ assert.match(preview,/Array.from\(\{length:writingRows\}/);
+ assert.doesNotMatch(preview,/Array.from\(\{length:42\}/);
+ assert.match(css,/\.sc-checklist-paper-planning \.sc-time-paper-notes-rules \{inset:3px 5px 3px 5px\}/);
+});
