@@ -544,16 +544,16 @@ assert.doesNotMatch(pageSource,/Show printable week columns|Blank checkboxes for
 assert.match(cssSource,/\.sc-agenda-week-group:nth-child\(2\)/);
 assert.match(cssSource,/\.sc-agenda-layout \.sc-planner-row \.sc-activity-list-row \{display:block;background:transparent;border:0/);
 
-// Keep a compact portrait-oriented Agenda, with diagonal week labels and full-width row guides.
-assert.match(pageSource,/className="sc-agenda-week-label" key=\{i\}><span>Week \{group\*4\+i\+1\}/);
+// Match the printed Term Checklist: straight week numbers and shared row guides.
+assert.match(pageSource,/className="sc-agenda-week-label" key=\{i\} title=\{"Week "\+\(group\*4\+i\+1\)\}><span>\{group\*4\+i\+1\}/);
 assert.match(cssSource,/\.sc-agenda-sheet \{width:100%;max-width:960px;margin-inline:auto;[^}]*container:sc-agenda-sheet/);
-assert.match(cssSource,/\.sc-agenda-week-label>span \{[^}]*transform:rotate\(-50deg\)/);
+assert.match(cssSource,/\.sc-agenda-week-label \{display:grid;place-items:center/);
 assert.match(cssSource,/\.sc-agenda-day \.sc-tracking-row \{[^}]*border-bottom:/);
 assert.match(cssSource,/\.sc-agenda-day \.sc-tracking-row:is\(:hover,:focus-within\)/);
 
-// Diagonal week labels have a tick at their column center; week cells carry row-specific tooltips.
+// Straight week labels and boxes occupy the same tracks; cells retain row-specific tooltips.
 assert.match(pageSource,/className="sc-agenda-week-cell" key=\{i\} title=\{\(lessonTitle\?lessonTitle\+" · ":""\)\+"Week "\+\(group\*4\+i\+1\)\}/);
-assert.match(cssSource,/\.sc-agenda-week-label::after \{[^}]*left:50%;[^}]*border-left:/);
+assert.doesNotMatch(cssSource,/\.sc-agenda-week-label::after/);
 assert.match(cssSource,/\.sc-agenda-week-cell \{[^}]*box-shadow:inset -1px 0/);
 
 // Agenda print is a dedicated, read-only portrait projection, independent of the interactive desk.

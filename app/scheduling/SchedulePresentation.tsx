@@ -148,7 +148,7 @@ export function FormatIcon({value}:{value:ScheduleStyle}){
 export function guidanceGlyph(value:Guidance|null){return <span className={"sc-guidance-glyph"+(value==="Guided"?" is-guided":value==="Partly Guided"?" is-partly":value==="Independent"?"":" is-unspecified")}>{value==="Guided"?"T":value===null?"·":""}</span>;}
 
 export function agendaWeekGroups(labels=false,lessonTitle=""){
-  return <div className="sc-agenda-week-groups" aria-hidden="true">{Array.from({length:3},(_,group)=><div className="sc-agenda-week-group" key={group}>{Array.from({length:4},(_,i)=>labels?<span className="sc-agenda-week-label" key={i}><span>Week {group*4+i+1}</span></span>:<span className="sc-agenda-week-cell" key={i} title={(lessonTitle?lessonTitle+" · ":"")+"Week "+(group*4+i+1)}><span className="sc-print-check"/></span>)}</div>)}</div>;
+  return <div className="sc-agenda-week-groups" aria-hidden="true">{Array.from({length:3},(_,group)=><div className="sc-agenda-week-group" key={group}>{Array.from({length:4},(_,i)=>labels?<span className="sc-agenda-week-label" key={i} title={"Week "+(group*4+i+1)}><span>{group*4+i+1}</span></span>:<span className="sc-agenda-week-cell" key={i} title={(lessonTitle?lessonTitle+" · ":"")+"Week "+(group*4+i+1)}><span className="sc-print-check"/></span>)}</div>)}</div>;
  }
 
 export function PeriodFilterControls({value:periodFilter,onChange}:{value:SchedulePeriodFilter;onChange:(value:SchedulePeriodFilter)=>void}){
