@@ -1994,3 +1994,14 @@
 .sc-week-block-stack .sc-daily-cell .sc-tile {flex:none}
 .sc-week-block-stack-add {margin:0 3px 3px}
 .sc-week-block-stack .sc-week-block-opening {text-align:left;padding:2px 0}
+
+/* Term tracking: a single week key per student/sample, plus coordinated
+   weekday tints. Preserve the measured digital lesson/symbol alignment. */
+.sc-agenda-weeks-caption {min-width:490px;text-align:right;padding:0 8px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sc-agenda-layout .sc-agenda-day {--sc-agenda-symbol-color:color-mix(in srgb,var(--sc-agenda-day-color,var(--sage)) 55%,#343e34)}
+.sc-agenda-layout .sc-agenda-day>header.sc-agenda-day-heading {background:color-mix(in srgb,var(--sc-agenda-day-color,var(--sage)) 42%,var(--surface))}
+.sc-agenda-day .sc-agenda-afternoon-heading {background:color-mix(in srgb,var(--sc-agenda-day-color,var(--sage)) 19%,var(--surface));color:var(--sc-agenda-symbol-color)}
+.sc-agenda-day .is-afternoon .sc-agenda-afternoon-heading {background:color-mix(in srgb,var(--sc-agenda-day-color,var(--sage)) 11%,var(--surface))}
+.sc-agenda-day .sc-tracking-row .sc-agenda-week-group:nth-child(2) {background:color-mix(in srgb,var(--sc-agenda-day-color,var(--sage)) 8%,var(--surface))}
+.sc-agenda-day .sc-activity-details :is(.sc-inline-pref,.sc-guidance-glyph:not(.is-guided),.sc-compact-combined,button) {color:var(--sc-agenda-symbol-color)}
+.sc-agenda-day .sc-activity-details .sc-guidance-glyph.is-guided {background:var(--sc-agenda-symbol-color);border-color:var(--sc-agenda-symbol-color);color:#fbfbf9}

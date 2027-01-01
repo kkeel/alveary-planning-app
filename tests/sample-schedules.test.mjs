@@ -357,3 +357,16 @@ test("weekly print preserves horizontal weekday bands and balanced morning colum
  assert.match(preview,/sc-checklist-paper-symbol-track sc-time-paper-symbols/);
  assert.match(page,/sc-agenda-day-color/);
 });
+
+test("checklist polish keeps aligned compact lesson tracks and optional planning space",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const preview=read("app/scheduling/samples/SampleChecklistPrintPreview.tsx"),css=read("app/scheduling/samples/samples.css"),page=read("app/scheduling/samples/page.tsx");
+ assert.match(preview,/if\(!term&&pages\?\.length===2/);
+ assert.match(preview,/options\.planning&&notesHeight>=140/);
+ assert.match(preview,/\["Priorities","Goals","Notes"\]/);
+ assert.match(css,/grid-template-columns:subgrid/);
+ assert.match(css,/--check-week:34px/);
+ assert.match(css,/--check-day-symbol:color-mix/);
+ assert.match(css,/is-ink-saver .*is-term-checklist/);
+ assert.equal((page.match(/sc-agenda-weeks-caption/g)||[]).length,1);
+});

@@ -642,3 +642,6 @@ assert.match(pageSource,/aria-label="Time Summary" title="Time Summary"/);
 assert.match(pageSource,/aria-label=\{value\} title=\{value==="Both"/);
 assert.match(cssSource,/\.sc-toolbar\[data-fit="compact"\] \.sc-toolbar-detail-label \{display:none\}/);
 assert.match(cssSource,/\.sc-toolbar > \.sc-toolbar-right \{flex-wrap:nowrap\}/);
+
+assert.match(pageSource,/sc-agenda-weeks-caption">Weeks 1–12/);
+assert.match(cssSource,/--sc-agenda-symbol-color:color-mix/);
