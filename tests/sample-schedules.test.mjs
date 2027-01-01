@@ -563,7 +563,7 @@ test("sample loop print preview uses the current projection, one box per session
  assert.match(page,/showPrint&&view==="Loop"&&<SampleLoopPrintPreview sample=\{sample\} groups=\{loopGroups\}/);
  assert.match(preview,/entries.map\(entry=><span className="sc-loop-paper-check"/);
  assert.match(preview,/row.guidance==="Guided"\|\|row.guidance==="Partly Guided"/);
- assert.match(preview,/planSampleLoopActivities\(group.activities,wide,group.id\)/);
+ assert.match(preview,/planSampleLoopActivities\(group.activities,wide,group.id,/);
  assert.match(preview,/planLoopPrintPages\(measured,capacity,GAP,portrait\?2:3\)/);
  assert.match(preview,/disabled=\{!matching\|\|overflow\}/);
  assert.match(preview,/kind="Loop Schedule"/);
@@ -649,4 +649,29 @@ test("paper-like sample views remember orientation and share it with the print p
  assert.match(css,/\.sc-sample-loop-columns\.is-three \{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}/);
  assert.match(css,/\.sc-loop-paper:not\(\.is-spread-sheet\) :is\(\.sc-loop-paper-stacks,\.sc-loop-paper-probe-body\) \{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}/);
  assert.match(css,/\.sc-loop-paper-card\.is-daily \{background:#fbfbf9/);
+});
+
+test("full-width sample loops support three columns without splitting session series",()=>{
+ const activities=["Math Games","Story of Geometry","Outdoor Work — Notebook","Outdoor Work — Walks/Scouting","Art","Handicrafts","Keyboarding","Community Read Alouds","Afternoon Listening"].map((title,i)=>({id:String(i),row:{title,subject:i<2?"Math":i<4?"Science":i===4?"Art":i<7?"Life Skills":i===7?"Literature":"Music"},entries:[{id:String(i)}]}));
+ const columns=planSampleLoopActivities(activities,true,"afternoon",3);
+ assert.equal(columns.length,3);
+ assert.deepEqual(columns.flat(),activities);
+ assert.ok(columns.every(col=>col.length>0));
+ const lab={id:"lab",row:{title:"Science Labs",subject:"Science"},entries:[{id:"lab"}]};
+ const variant={...lab,id:"long-lab",entries:[{id:"long-lab"}]};
+ const daily=[activities[0],lab,variant,activities[7],activities[8]];
+ const compact=planSampleLoopActivities(daily,true,"daily",3);
+ assert.deepEqual(compact.flat(),daily);
+ assert.ok(compact.some(col=>col.includes(lab)&&col.includes(variant)));
+ assert.equal(planSampleLoopActivities([lab,variant],true,"daily",3).length,1);
+ assert.equal(planSampleLoopActivities(activities,false,"afternoon",3).length,1);
+ assert.equal(planSampleLoopActivities(activities,true,"afternoon").length,2);
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const page=read("app/scheduling/samples/page.tsx"),preview=read("app/scheduling/samples/SampleLoopPrintPreview.tsx"),css=read("app/scheduling/samples/samples.css");
+ assert.match(preview,/anchorVariants:AnchorColumns\[\]=\[\{daily:2,afternoon:2\},\{daily:3,afternoon:2\},\{daily:2,afternoon:3\},\{daily:3,afternoon:3\}\]/);
+ assert.match(preview,/a.pages.length-b.pages.length/);
+ assert.match(preview,/anchorColumns:matching.anchorColumns/);
+ assert.match(page,/function SampleHeading[^\n]+aria-label="Paper orientation"/);
+ assert.match(page,/wrapInsteadOfStack=\{wide\}/);
+ assert.match(css,/\.sc-sample-loop-grid \.sc-sample-loop-panel\.sc-loop-header-color \{background:#fff/);
 });
