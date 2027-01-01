@@ -306,9 +306,30 @@
 .sc-time-paper-root.is-ink-saver .sc-time-paper-timed .sc-block-print-heading {background:#fafafa;border-color:#c5c5c5}
 .sc-time-paper-root.is-ink-saver .sc-block-print-heading strong {background:#efefef;border-color:#b7bbb5}
 .sc-time-paper-root.is-ink-saver .sc-block-print-heading span {background:#fafafa;border-color:#c5c5c5}
-.sc-time-paper-root.is-ink-saver .sc-block-print .sc-rhythm-slot>.sc-time-paper-lesson {border-inline-start:.5pt solid #a8ada6}
+.sc-time-paper-root.is-ink-saver .sc-block-print .sc-rhythm-slot>.sc-time-paper-lesson {border-inline-start:.5pt solid #b7bbb5}
 
 /* Block colors identify the heading only; identical lesson rules keep the
    grid lightweight. A small minimum gutter still expands for long durations. */
 .sc-block-print .sc-rhythm-slot>.sc-time-paper-lesson {border-inline-start:.5pt solid var(--paper-rule)}
 .sc-block-print .sc-time-paper-line {grid-template-columns:minmax(2.15em,max-content) minmax(0,1fr);gap:3px}
+
+/* Shared paper boundaries: transfer the one-pixel cell gutter into the
+   lesson's horizontal padding. Text width and line wrapping stay identical,
+   but the horizontal rules reach the same edge as the neighboring start rule. */
+.sc-time-paper-timed .sc-time-paper-timed-cell,.sc-time-paper-timed .sc-rhythm-slot {padding-inline:0}
+.sc-time-paper-timed .sc-time-paper-lesson:not(.sc-time-paper-continuation) {padding-inline:4px}
+.sc-time-paper-timed .sc-clock-end-rule {margin-inline-end:0;border-inline-end-width:.5pt;transform:translateX(.5pt)}
+.sc-time-paper-timed .sc-clock-end-rule.is-outer-end {transform:none}
+.sc-rhythm-slot.has-exposed-end::after {inset-inline-end:0;border-inline-end-width:.5pt;transform:translateX(.5pt)}
+.sc-rhythm-slot.has-exposed-end.is-outer-end::after {transform:none}
+/* A single shared neutral rule for monochrome; keep the rhythm's prior text
+   inset even though its colored stripe is replaced by a fine gray rule. */
+.sc-time-paper-root.is-ink-saver .sc-time-paper-timed-cell .sc-time-paper-lesson {border-inline-start-color:#b7bbb5}
+.sc-time-paper-root.is-ink-saver .sc-time-paper-rhythm:not(.sc-block-print) .sc-rhythm-slot>.sc-time-paper-lesson {border-inline-start:.5pt solid #b7bbb5;padding-inline-start:calc(4px + 1pt)}
+/* Frame the block heading and total band without consuming layout space. */
+.sc-time-paper-timed .sc-block-print-heading {position:relative}
+.sc-time-paper-timed .sc-block-print-heading::after {content:"";position:absolute;inset:0;border-inline:.5pt solid var(--paper-rule);pointer-events:none}
+.sc-time-paper-root.is-ink-saver .sc-block-print-heading::after {border-color:#b7bbb5}
+/* Move just a fraction of the existing bottom padding above block titles;
+   keep the exact same combined padding budget at every measured density. */
+.sc-block-print .sc-rhythm-slot>.sc-time-paper-lesson {padding-block-start:calc(2.75px * var(--paper-density,1) + min(.35px,.75px * var(--paper-density,1)));padding-block-end:calc(1.25px * var(--paper-density,1) - min(.35px,.75px * var(--paper-density,1)))}
