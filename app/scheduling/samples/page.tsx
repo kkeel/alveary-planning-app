@@ -9,7 +9,7 @@ import {subjectColor} from "../../courses/legacy-subject-colors.mjs";
 import {days,periods,loadSampleCatalog,sampleCatalogCached,clearSampleCatalog,type Row,type Sample} from "../sample-catalog-client";
 import {fitSchedulingToolbar,ResponsiveActivityRow,LoopActivityLine,checklistDayPalette,checklistDayInk,checklistDayTones,agendaWeekGroups,guidanceGlyph,PeriodFilterControls,ScheduleFormatSelector,GridLessonBody,CompactLessonBody,styleForView,styleViews,type View} from "../SchedulePresentation";
 import {initialActivityLayout} from "../organization.mjs";
-import {projectSampleLoops,type SampleLoopActivity,type SampleLoopGroup} from "../sample-loops.mjs";
+import {projectSampleLoops,planSampleLoopColumns,planSampleLoopActivities,type SampleLoopActivity,type SampleLoopGroup} from "../sample-loops.mjs";
 import type {SchedulePeriodFilter} from "../DailyBoard";
 import {PeriodStartField,WeeklyTimeRail} from "../TimetableBoard";
 import {CLOCK_SCALE,clockLabel,clockMinute,clockValue} from "../timetable.mjs";
@@ -37,13 +37,15 @@ function SampleLoopRow({activity}:{activity:SampleLoopActivity}){
  const {row,entries}=activity;
  return <article className="sc-tile sc-activity-list-row sc-loop-completion-activity"><LoopActivityLine><div className="sc-loop-lesson-info"><strong><span className="sc-inline-pref sc-loop-minutes">{row.minutes}m{row.minutesPlus?"+":""}</span><span className="sc-activity-title" title={row.title}>{row.title}</span></strong><div className="sc-activity-details"><div className="sc-activity-guidance">{(row.guidance==="Guided"||row.guidance==="Partly Guided")&&<Guidance row={row}/>}</div><div className="sc-activity-combined"><Shared row={row}/></div></div></div><div className="sc-loop-checks" role="img" aria-label={entries.length+" recommended weekly "+(entries.length===1?"session":"sessions")} title={entries.length+" recommended weekly "+(entries.length===1?"session":"sessions")}>{entries.map(entry=><span key={entry.id} className="sc-print-check" aria-hidden="true"/>)}</div></LoopActivityLine><Note row={row}/></article>;
 }
-function SampleLoopPanel({group}:{group:SampleLoopGroup}){
- const daily=group.id==="daily",wide=daily||group.id==="afternoon";
- const layout=initialActivityLayout(group.activities.map(a=>a.id),wide?2:1);
- return <section className={"sc-list-section sc-loop-zone sc-sample-loop-panel"+(daily?" sc-loop-daily sc-loop-full-color":" sc-loop-header-color")+(wide?" is-wide":"")} style={{"--sc-loop-color":group.color} as CSSProperties}><div className="sc-view-heading"><div className="sc-loop-heading-main"><h3>{group.title}</h3></div></div><div className={"sc-layout-board sc-layout-activities sc-layout-activities-"+(wide?"two":"one")}><div className="sc-layout-rows">{layout.map((columns,i)=><div className="sc-layout-row-wrap" key={i}><ResponsiveActivityRow enabled className="sc-layout-row">{columns.map((col,j)=><div className="sc-layout-column" key={j} style={{"--sc-layout-span":col.width} as CSSProperties}>{col.ids.map(id=><SampleLoopRow activity={group.activities.find(a=>a.id===id)!} key={id}/>)}</div>)}</ResponsiveActivityRow></div>)}</div></div></section>;
+function SampleLoopPanel({group,wide=false}:{group:SampleLoopGroup;wide?:boolean}){
+ const daily=group.id==="daily";
+ const columns=planSampleLoopActivities(group.activities,wide);
+ return <section className={"sc-list-section sc-loop-zone sc-sample-loop-panel"+(daily?" sc-loop-daily sc-loop-full-color":" sc-loop-header-color")+(wide?" is-wide":"")} style={{"--sc-loop-color":group.color} as CSSProperties}><div className="sc-view-heading"><div className="sc-loop-heading-main"><h3>{group.title}</h3></div></div><div className={"sc-layout-board sc-layout-activities sc-layout-activities-"+(columns.length===2?"two":"one")}><div className="sc-layout-rows"><div className="sc-layout-row-wrap"><ResponsiveActivityRow enabled className="sc-layout-row">{columns.map((col,j)=><div className="sc-layout-column" key={j} style={{"--sc-layout-span":6/columns.length} as CSSProperties}>{col.map(activity=><SampleLoopRow activity={activity} key={activity.id}/>)}</div>)}</ResponsiveActivityRow></div></div></div></section>;
 }
 function SampleLoops({sample,groups}:{sample:Sample;groups:SampleLoopGroup[]}){
- return <section className="sc-student-week sc-sample-loops"><SampleHeading grade={sample.grade}/><p className="sc-sample-loop-key">Each box represents a recommended session in the sample week. Rotate through the loops without fixed weekdays.</p><div className="sc-sample-loop-grid">{groups.map(group=><SampleLoopPanel group={group} key={group.id}/>)}</div>{!groups.length&&<p>No lessons in this period.</p>}</section>;
+ const daily=groups.find(g=>g.id==="daily"),afternoon=groups.find(g=>g.id==="afternoon"),rotations=groups.filter(g=>g.id!=="daily"&&g.id!=="afternoon");
+ const columns=planSampleLoopColumns(rotations);
+ return <section className="sc-student-week sc-sample-loops"><SampleHeading grade={sample.grade}/><p className="sc-sample-loop-key">Each box represents a recommended session in the sample week. Rotate through the loops without fixed weekdays.</p><div className="sc-sample-loop-grid">{daily&&<SampleLoopPanel group={daily} wide/>}{rotations.length>0&&<div className={"sc-sample-loop-columns"+(columns.length===1?" is-single":"")}>{columns.map((column,i)=><div className="sc-sample-loop-column" key={i}>{column.map(group=><SampleLoopPanel group={group} key={group.id} wide={columns.length===1}/>)}</div>)}</div>}{afternoon&&<SampleLoopPanel group={afternoon} wide/>}</div>{!groups.length&&<p>No lessons in this period.</p>}</section>;
 }
 function SampleLoopTimeSummary({grade,groups,shown}:{grade:number;groups:SampleLoopGroup[];shown:readonly Period[]}){
  const groupRows=(group:SampleLoopGroup)=>group.activities.flatMap(a=>a.entries);
