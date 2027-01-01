@@ -32,3 +32,19 @@ export function planLoopPrintPages(groups,capacity,gap=8){
  }
  return fit(0)?.pages??null;
 }
+
+// The two anchor blocks keep their established appearance. Custom loop
+// cards can supply their own colorMode; preview overrides apply to subjects.
+export function loopPaperColorMode(group,override="as-shown"){
+ if(group.id==="daily")return "full";
+ if(group.id==="afternoon")return "header";
+ return override==="full"||override==="header"?override:group.colorMode==="full"?"full":"header";
+}
+// Never add a page for writing space. Reserve the card gap, heading, and
+// bottom inset before selecting complete writing lines.
+export function planLoopWritingSpace(capacity,used,notes,planning){
+ if(!notes||!Number.isFinite(capacity)||!Number.isFinite(used))return null;
+ const height=Math.floor(capacity-used-12),lines=Math.floor((height-32)/24);
+ if(lines<2)return null;
+ return {height,lines,sections:planning&&lines>=3?["Priorities","Goals","Notes"]:["Notes"]};
+}
