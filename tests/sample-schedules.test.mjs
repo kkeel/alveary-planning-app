@@ -136,7 +136,7 @@ import {normalizeSampleViewPreferences,sampleViewPreferenceKey,readSampleViewPre
 test("sample browsing remembers grade, format, variant and period without changing the builder",()=>{
  const data=new Map(),storage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)};
  const key=sampleViewPreferenceKey("member-a"),other=sampleViewPreferenceKey("member-b");
- const selected={grade:8,view:"Blocks",lastChecklist:"Term Agenda",lastTime:"Blocks",filter:"Afternoon"};
+ const selected={grade:8,view:"Blocks",lastChecklist:"Term Agenda",lastTime:"Blocks",filter:"Afternoon",loopPaperOrientation:"landscape",weeklyPaperOrientation:"portrait"};
  assert.equal(writeSampleViewPreferences(storage,key,selected),true);
  assert.deepEqual(readSampleViewPreferences(storage,key),selected);
  assert.notEqual(key,schedulingPreferenceKey("member-a"));
@@ -167,7 +167,7 @@ test("sample viewer hydrates before rendering and persists the rendered grade an
  assert.match(page,/SampleViewerContent key=\{userId\} savedPreferences=\{loaded.preferences\}/);
  assert.match(page,/useState<View>\(savedPreferences.view\)/);
  assert.match(page,/resolveSampleGrade\(samples\?\.map\(s=>s.grade\)\?\?\[\],params.get\("grade"\),lastGrade\)/);
- assert.match(page,/writeSampleViewPreferences\(samplePreferenceStorage\(\),sampleViewPreferenceKey\(userId\),\{grade:selectedGrade,view,lastChecklist,lastTime,filter\}\)/);
+ assert.match(page,/writeSampleViewPreferences\(samplePreferenceStorage\(\),sampleViewPreferenceKey\(userId\),\{grade:selectedGrade,view,lastChecklist,lastTime,filter,loopPaperOrientation,weeklyPaperOrientation\}\)/);
 });
 
 import {trueScaleWindows} from "../app/scheduling/time-print.mjs";
@@ -492,7 +492,7 @@ test("sample loops expose a single read-only format with shared alignment and pr
  assert.match(page,/view==="Loop"\?projectSampleLoops\(sample.rows,shown,sample.grade\)/);
  assert.match(page,/entries.map\(entry=><span key=\{entry.id\} className="sc-print-check"/);
  assert.match(page,/row.guidance==="Guided"\|\|row.guidance==="Partly Guided"/);
- assert.match(page,/planSampleLoopColumns\(groups\)/);
+ assert.match(page,/planSampleLoopColumns\(groups,orientation==="landscape"\?3:2\)/);
  assert.match(page,/fill=\{!!afternoon\}/);
  const css=readFileSync(new URL("../app/scheduling/samples/samples.css",import.meta.url),"utf8");
  assert.match(css,/@media screen and \(min-width:851px\)\s*\{\s*\.sc-sample-loop-columns\.is-balanced\s*\{align-items:stretch\}/);
@@ -564,7 +564,7 @@ test("sample loop print preview uses the current projection, one box per session
  assert.match(preview,/entries.map\(entry=><span className="sc-loop-paper-check"/);
  assert.match(preview,/row.guidance==="Guided"\|\|row.guidance==="Partly Guided"/);
  assert.match(preview,/planSampleLoopActivities\(group.activities,wide,group.id\)/);
- assert.match(preview,/planLoopPrintPages\(measured,capacity,GAP\)/);
+ assert.match(preview,/planLoopPrintPages\(measured,capacity,GAP,portrait\?2:3\)/);
  assert.match(preview,/disabled=\{!matching\|\|overflow\}/);
  assert.match(preview,/kind="Loop Schedule"/);
  assert.match(css,/\.sc-loop-paper-card \{break-inside:avoid\}/);
@@ -589,13 +589,13 @@ test("official sample loops use stable Alveary brand colors across grades and fi
  ];
  const groups=projectSampleLoops(rows,["Morning","Afternoon"],7);
  const get=id=>groups.find(g=>g.id===id);
- assert.equal(get("daily").color,"#f4eed9");assert.equal(get("daily").colorMode,"full");
+ assert.equal(get("daily").color,"#fbfbf9");assert.equal(get("daily").colorMode,"full");
  assert.equal(get("afternoon").color,"#7b8b7f");assert.equal(get("afternoon").colorMode,"header");
  assert.equal(get("bible").color,"#babbac");
  assert.equal(get("history").color,"#adb58f");
  assert.equal(get("fine-arts").color,"#babbac");
  for(let grade=1;grade<=12;grade++)assert.equal(projectSampleLoops([...rows,row("Art 2","Art"),row("Art 3","Art")],["Morning","Afternoon"],grade).find(g=>g.id==="fine-arts").color,"#babbac");
- const brandColors=new Set(["#f4eed9","#babbac","#bdc5bf","#adb58f","#dee1d2","#cecfbd","#7b8b7f"]);
+ const brandColors=new Set(["#fbfbf9","#babbac","#bdc5bf","#adb58f","#dee1d2","#cecfbd","#7b8b7f"]);
  assert.ok(groups.every(g=>brandColors.has(g.color)));
  assert.ok(groups.filter(g=>g.id!=="daily").every(g=>g.colorMode==="header"));
  const morning=projectSampleLoops(rows,["Morning"],7);
@@ -624,4 +624,28 @@ test("loop print color modes and writing panels respect selected appearance and 
  assert.match(preview,/<SamplePaperWritingSpace plan=\{writing\}/);
  const css=readFileSync(new URL("../app/scheduling/samples/samples.css",import.meta.url),"utf8");
  assert.match(css,/\.sc-paper-writing-check \{[^}]*width:11px;height:11px/);
+});
+
+test("paper-like sample views remember orientation and share it with the print planner",async()=>{
+ const {planLoopPrintPages}=await import("../app/scheduling/samples/loop-print.mjs");
+ const groups=[{id:"daily",height:100},...Array.from({length:8},(_,i)=>({id:"loop-"+i,height:100})),{id:"afternoon",height:100}];
+ const landscape=planLoopPrintPages(groups,550,8,3);
+ assert.equal(landscape.length,1);
+ assert.equal(landscape[0].columns.length,3);
+ assert.equal(landscape[0].top,"daily");assert.equal(landscape[0].bottom,"afternoon");
+ assert.deepEqual(landscape[0].columns.flat().sort(),groups.slice(1,-1).map(g=>g.id).sort());
+ assert.ok(landscape[0].used<=550);
+ const digital=planSampleLoopColumns(groups.slice(1,-1).map(g=>({...g,activities:[]})),3);
+ assert.equal(digital.length,3);
+ assert.deepEqual(digital.flat().map(g=>g.id).sort(),groups.slice(1,-1).map(g=>g.id).sort());
+ const defaults=normalizeSampleViewPreferences(null);
+ assert.equal(defaults.loopPaperOrientation,"portrait");assert.equal(defaults.weeklyPaperOrientation,"landscape");
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const page=read("app/scheduling/samples/page.tsx"),css=read("app/scheduling/samples/samples.css");
+ assert.match(page,/initialOrientation=\{loopPaperOrientation\}/);
+ assert.match(page,/initialOrientation=\{view==="Weekly Planner"\?weeklyPaperOrientation:undefined\}/);
+ assert.match(css,/\.sc-sample-paper-canvas\.is-landscape \{max-width:1242px\}/);
+ assert.match(css,/\.sc-sample-loop-columns\.is-three \{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}/);
+ assert.match(css,/\.sc-loop-paper:not\(\.is-spread-sheet\) :is\(\.sc-loop-paper-stacks,\.sc-loop-paper-probe-body\) \{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}/);
+ assert.match(css,/\.sc-loop-paper-card\.is-daily \{background:#fbfbf9/);
 });
