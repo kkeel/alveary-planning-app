@@ -212,9 +212,12 @@ test("section visibility is independent of daily workload selection and uses sta
  assert.match(page,/const timeDisplay=sectionPreference.display\(sectionId,!timed\)/);
  assert.match(page,/const showSectionTotals=timeDisplay==="totals"\|\|timeDisplay==="both"/);
  assert.match(page,/showSectionStart\?<span className="sc-section-target-time"/);
- assert.match(page,/sc-week-lesson-totals[^\n]+showSectionTotals/);
+ assert.match(page,/showSectionTotals&&weekdays\.map[^\n]+sc-week-lesson-totals/);
  assert.match(page,/showSectionTotals&&<div className="sc-week-block-duration"/);
- assert.match(board,/sc-day-section-totals[^\n]+display\(sectionId,false\)==="start"[^\n]+display\(sectionId,false\)==="totals"/);
+ assert.match(board,/const timeDisplay=sectionPreference&&sectionId\?sectionPreference\.display\(sectionId,false\)/);
+ assert.match(board,/const showSectionStart=!readOnlyStart&&timeDisplay==="start"/);
+ assert.match(board,/const showSectionTotals=!!sectionTotals&&timeDisplay==="totals"/);
+ assert.match(board,/\(showSectionStart\|\|showSectionTotals\)&&<div className="sc-day-section-totals"/);
  assert.match(blocks,/\(timeDisplay==="totals"\|\|timeDisplay==="both"\)&&<div className="sc-block-student-totals"/);
  assert.match(control,/Show section totals/);
  assert.match(control,/<SectionsDialog displayOnly/);
@@ -232,9 +235,13 @@ test("builder and weekly timetable use the same rail width and separate Quick Lo
  assert.match(board,/headingAction\?headingAction\(s\):<span[^\n]+headingTotals\(s\)/);
  assert.match(page,/timed\?"var\(--sc-time-rail-width\) "/);
  assert.match(board,/clockRail\?"var\(--sc-time-rail-width\)"/);
- assert.match(css,/--sc-time-rail-width:128px/);
+ assert.match(css,/--sc-time-rail-width:76px/);
  assert.match(css,/\.sc-week-quick-look\.is-timetable-quick-look>\.sc-preview \{margin-inline-start:var\(--sc-time-rail-width\)/);
- assert.match(css,/\.sc-timetable-aligned-heading \.sc-section-title-trigger>span \{[^}]*text-overflow:ellipsis/);
+ assert.match(css,/\.sc-timetable-aligned-heading \.sc-timetable-period-label \{[^}]*grid-column:1\/-1;grid-row:1/);
+ assert.match(css,/\.sc-timetable-aligned-heading \.sc-section-title-trigger>span \{[^}]*white-space:normal/);
+ assert.match(css,/\.sc-timetable-aligned-heading \.sc-day-section-totals \{grid-column:2;grid-row:2/);
+ assert.match(page,/sc-week-lesson-totals[^\n]+gridColumn:i\+2,gridRow:2/);
+ assert.match(page,/sc-section-target-time" style=\{\{gridColumn:"2 \/ -1",gridRow:2\}\}/);
 });
 
 test("teacher overlap dismissals persist per member and school year, but new conflicts remain visible",()=>{

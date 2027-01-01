@@ -58,6 +58,9 @@ export default function TimetableBoard({weeklyLane=false,weeklyWindow,label,allS
  const byId=new Map(rows.map(p=>[p.id,p]));
  const visible=alignment.nodes.filter(n=>n.studentIds.some(id=>ids.includes(id)));
  const style={gridTemplateColumns:columns};
+ const timeDisplay=sectionPreference&&sectionId?sectionPreference.display(sectionId,false):"none";
+ const showSectionStart=!readOnlyStart&&timeDisplay==="start"&&clockMinute(startGoal)!==null;
+ const showSectionTotals=!!sectionTotals&&timeDisplay==="totals";
  const height=weeklyWindow?.height??(clock?(compactTrack?Math.min(1440-clock.start,Math.max(10,Math.ceil(clock.elapsed/10)*10+(dragging?40:10))):timetableTrackMinutes(clock,dragging)):0);
  const origin=weeklyWindow?.start??clock?.start??0;
  const offset=(clock?.start??origin)-origin;
@@ -74,7 +77,7 @@ export default function TimetableBoard({weeklyLane=false,weeklyWindow,label,allS
  const position=(start:number,end:number,first:number,last:number):CSSProperties=>({gridColumn:(first+1)+" / "+(last+1),gridRow:1,alignSelf:"start",marginTop:(start+offset)*CLOCK_SCALE,height:(end-start)*CLOCK_SCALE});
  return <section className={"sc-timetable-period"+(weeklyLane?" sc-timetable-week-lane":"")} aria-label={day+" "+(label??section)}>
  {!weeklyLane&&<><div className="sc-timetable-period-heading sc-timetable-aligned-heading"><div className="sc-timetable-period-label">{sectionPreference&&sectionId?<SectionTitle title={label??(section==="Morning"?"Morning":"Afternoon Work")} sectionId={sectionId} preference={sectionPreference} onEdit={onEditTitle} startControl={!readOnlyStart?<PeriodStartField section={label??section} goal={startGoal} actual={clockMinute(startGoal)} onChange={onStartChange}/>:undefined}/>:<span>{label??(section==="Morning"?"Morning":"Afternoon Work")}</span>}</div>
- <div className="sc-day-section-totals" style={style}>{sectionPreference&&sectionId&&!readOnlyStart&&sectionPreference.display(sectionId,false)==="start"&&clockMinute(startGoal)!==null?<span className="sc-section-target-time" style={{gridColumn:"1 / -1"}}>{clockLabel(clockMinute(startGoal)!)}</span>:sectionTotals&&sectionPreference&&sectionId&&sectionPreference.display(sectionId,false)==="totals"&&students.map((s,i)=><span key={s.id} title={s.displayName+" section total"}>{sectionTotals[i]}</span>)}</div></div>
+ {(showSectionStart||showSectionTotals)&&<div className="sc-day-section-totals" style={style}>{showSectionStart?<span className="sc-section-target-time" style={{gridColumn:"1 / -1"}}>{clockLabel(clockMinute(startGoal)!)}</span>:students.map((s,i)=><span key={s.id} title={s.displayName+" section total"}>{sectionTotals?.[i]}</span>)}</div>}</div>
  {review}</>}
 
  {!clock?<><p className="sc-daily-layout-note">Clock times are unavailable until lesson order, durations and the day’s time range are resolved.</p><div className="sc-timetable-fallback" style={style}>{students.map(s=><div key={s.id}>{fallback(s.id)}</div>)}</div></>:<div className="sc-timetable-body">
