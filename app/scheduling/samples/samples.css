@@ -127,7 +127,9 @@
 .sc-time-paper-timed .sc-time-paper-clock-columns {grid-template-columns:65px repeat(var(--paper-days),minmax(0,1fr))}
 .sc-time-paper-timed .sc-time-paper-line {grid-template-columns:2.8em minmax(0,1fr);align-items:start}
 .sc-time-paper-timed .sc-time-paper-start {display:block;padding:0;font-size:7pt;line-height:1.1;color:var(--paper-muted)}
-.sc-time-paper-timed .sc-time-paper-lesson {padding:calc(2px * var(--paper-density,1)) 3px;font-size:8.5pt;line-height:1.12}
+/* Move a small share of the existing bottom padding to the top. Keep the
+   combined 4px × density budget exactly the same for paper measurement. */
+.sc-time-paper-timed .sc-time-paper-lesson {padding:calc(2.75px * var(--paper-density,1)) 3px calc(1.25px * var(--paper-density,1));font-size:8.5pt;line-height:1.12}
 .sc-time-paper-timed .sc-time-paper-timed-cell {padding-bottom:calc(1px * var(--paper-density,1))}
 .sc-time-paper-timed .sc-time-paper-section-heading strong {font-size:10pt}
 .sc-time-paper-timed .sc-time-paper-period {margin-top:calc(6px * var(--paper-density,1))}
@@ -212,7 +214,7 @@
 .sc-time-paper-rhythm .sc-time-paper-rhythm-grid {align-items:start}
 .sc-time-paper-rhythm .sc-time-paper-rhythm-column {min-width:0;padding:0 1px}
 .sc-time-paper-rhythm .sc-time-paper-section-heading {row-gap:1px}
-.sc-time-paper-rhythm .sc-time-paper-lesson {padding:calc(2px * var(--paper-density,1)) 3px}
+/* Rhythm inherits the identical density-scaled lesson padding above. */
 .sc-time-paper-rhythm .sc-time-paper-period {padding-bottom:0}
 .sc-time-paper-skipped:not(:empty) {font:italic 7pt/1.15 var(--paper-body);color:var(--paper-muted);padding-top:4px}
 @media print {
