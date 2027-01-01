@@ -80,10 +80,15 @@ function mergeGroups(groups,grade){
   const source=get(from),target=get(to);if(!sessions(source)||!sessions(target))return false;
   target.rows.push(...source.rows);target.title=title;groups.delete(from);return true;
  };
+ if(grade>=1&&grade<=3){
+  // Together, the short history, geography, and science rotations make
+  // a natural five-session early-years loop.
+  merge("science","history","World Studies");
+ }
  if(grade<=3){
   // Three language sessions plus two or three literature sessions make a
   // useful early-years rotation, without touching their foundational daily work.
-  if(sessions(get("languages"))+sessions(get("language-arts"))<=6&&get("languages")?.rows.every(r=>r.subject==="Modern Language"))merge("languages","language-arts","Literature & Modern Language");
+  if(sessions(get("languages"))+sessions(get("language-arts"))<=6&&get("languages")?.rows.every(r=>r.subject==="Modern Language"))merge("languages","language-arts","Literature & Mod. Lang.");
  }
  if(grade>=9){
   if(get("history"))get("history").title="History";
