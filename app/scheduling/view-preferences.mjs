@@ -78,7 +78,7 @@ export function rememberDismissedTeacherOverlaps(storage,key,previous,added){
 }
 
 // Sample browsing is separate from the member's editable schedule preferences.
-const sampleViews=["Weekly","Weekly Planner","Term Agenda","Timetable","Blocks"];
+const sampleViews=["Weekly","Weekly Planner","Term Agenda","Timetable","Blocks","Loop"];
 export function normalizeSampleViewPreferences(raw){
  const v=raw&&typeof raw==="object"?raw:{};
  return {
