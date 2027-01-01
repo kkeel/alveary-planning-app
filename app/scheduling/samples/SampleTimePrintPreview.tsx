@@ -34,7 +34,7 @@ function Lesson({row,color,start,arrangement=true,guidance=true,timed=false}:{ro
 type PrintOptions={daily:boolean;sections:boolean;starts:boolean;arrangement:boolean;guidance:boolean;notes?:boolean};
 type PaperAlignment={weekHeight:number;sections:Record<string,{headingHeight:number;rows:number[]}>};
 function ClockEndRules({cells,ticks}:{cells:readonly {day:Day;lessons:readonly {visibleStart:number;visibleEnd:number}[]}[];ticks:readonly number[]}){
- return <>{cells.flatMap((cell,col)=>cell.lessons.flatMap((lesson,i)=>exposedEndRanges(lesson.visibleStart,lesson.visibleEnd,cells[col+1]?.lessons??[]).map(([start,end])=><span aria-hidden="true" className={"sc-clock-end-rule"+(end===lesson.visibleEnd?" is-lesson-end":"")} key={cell.day+":"+i+":"+start} style={{gridColumn:col+2,gridRow:(ticks.indexOf(start)+1)+" / "+(ticks.indexOf(end)+1)}}/>)))}</>;
+ return <>{cells.flatMap((cell,col)=>cell.lessons.flatMap((lesson,i)=>exposedEndRanges(lesson.visibleStart,lesson.visibleEnd,cells[col+1]?.lessons??[]).map(([start,end])=><span aria-hidden="true" className={"sc-clock-end-rule"+(end===lesson.visibleEnd?" is-lesson-end":"")+(col===cells.length-1?" is-outer-end":"")} key={cell.day+":"+i+":"+start} style={{gridColumn:col+2,gridRow:(ticks.indexOf(start)+1)+" / "+(ticks.indexOf(end)+1)}}/>)))}</>;
 }
 function NotesRules(){
  return <div className="sc-time-paper-notes-rules" aria-hidden="true">{Array.from({length:42},(_,i)=><span key={i}/>)}</div>;
@@ -114,7 +114,7 @@ function RhythmSheet({sample,week,kind,page,options,sectionPreference,preference
       return <section className="sc-time-paper-period" key={period+":"+start} data-rhythm-period={period}>
        <div className={"sc-time-paper-section-heading sc-time-paper-day-columns"+(blocks?" sc-block-print-heading":"")} style={blocks?{"--paper-block-color":section.color} as CSSProperties:undefined}><strong>{section.title}{start>0?" (continued)":""}</strong>{(!blocks||showTotals)&&cells.map((cell,col)=><span key={cell.day} style={{gridColumn:col+1,gridRow:2}}>{showTotals?format(cell.minutes):""}</span>)}</div>
        <div className="sc-time-paper-day-columns sc-rhythm-grid" data-rhythm-grid style={{gridTemplateRows:tracks?.length?tracks.map(h=>h+"px").join(" "):"repeat("+Math.max(1,end-start)+", "+(height?height+"px":"auto")+")"}}>
-        {cells.flatMap((cell,col)=>cell.rows.slice(start,end).map((row,i)=><div className={"sc-rhythm-slot"+(!cells[col+1]?.rows[start+i]?" has-exposed-end":"")} key={cell.day+":"+row.id} data-rhythm-row={start+i} style={{gridColumn:col+1,gridRow:i+1}}><Lesson row={row} color={section.color??subjectColor(row.subject??undefined)} arrangement={options.arrangement} guidance={options.guidance} timed/></div>))}
+        {cells.flatMap((cell,col)=>cell.rows.slice(start,end).map((row,i)=><div className={"sc-rhythm-slot"+(!cells[col+1]?.rows[start+i]?" has-exposed-end":"")+(col===cells.length-1?" is-outer-end":"")} key={cell.day+":"+row.id} data-rhythm-row={start+i} style={{gridColumn:col+1,gridRow:i+1}}><Lesson row={row} color={section.color??subjectColor(row.subject??undefined)} arrangement={options.arrangement} guidance={options.guidance} timed/></div>))}
        </div>
       </section>;
      })}

@@ -302,3 +302,14 @@ test("only blocks use per-row measured tracks and the compact duration gutter",(
  assert.match(preview,/blocks\?rowHeights\?\.\[period\]\?\.slice\(start,end\)/);
  assert.match(css,/\.sc-block-print \.sc-time-paper-line \{grid-template-columns:minmax\(2\.15em,max-content\)/);
 });
+
+test("sample paper boundaries join exposed edges to the shared column without changing title width",()=>{
+ const preview=readFileSync(new URL("../app/scheduling/samples/SampleTimePrintPreview.tsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../app/scheduling/samples/samples.css",import.meta.url),"utf8");
+ assert.equal((preview.match(/col===cells.length-1\?" is-outer-end"/g)||[]).length,2);
+ assert.match(css,/\.sc-time-paper-timed \.sc-rhythm-slot \{padding-inline:0\}/);
+ assert.match(css,/\.sc-time-paper-lesson:not\(\.sc-time-paper-continuation\) \{padding-inline:4px\}/);
+ assert.match(css,/\.sc-clock-end-rule.is-outer-end \{transform:none\}/);
+ assert.match(css,/\.sc-rhythm-slot.has-exposed-end.is-outer-end::after \{transform:none\}/);
+ assert.match(css,/\.sc-block-print-heading::after \{[^}]*border-inline:\.5pt solid var\(--paper-rule\)/);
+});
