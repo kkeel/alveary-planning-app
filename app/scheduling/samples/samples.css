@@ -510,7 +510,8 @@
 
 /* Loop print: editorial heading bands and quiet, aligned writable sessions.
    Probe cards use exactly the same widths, type, and padding as final sheets. */
-.sc-loop-paper {font-size:9pt;line-height:1.18}
+.sc-loop-paper {font-size:9pt;line-height:1.18;--loop-check-limit:117px}
+.sc-loop-paper.is-spread-sheet {--loop-check-limit:87px}
 .sc-loop-paper-body,.sc-loop-paper-stack {display:flex;flex-direction:column;gap:8px;min-width:0}
 .sc-loop-paper-stacks,.sc-loop-paper-probe-body {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
 .sc-loop-paper-probe-body>.is-wide {grid-column:1/-1}
@@ -527,10 +528,13 @@
 .sc-loop-paper-card.is-afternoon {border-color:color-mix(in srgb,var(--loop-paper-color) 75%,#babbac)}
 .sc-loop-paper-card.is-afternoon .sc-loop-paper-card-heading {background:var(--sc-checklist-day-heading)}
 .sc-loop-paper-activities {display:grid;grid-template-columns:repeat(var(--loop-activity-columns),minmax(0,1fr));gap:10px;padding:5px 7px 6px;align-items:start}
-.sc-loop-paper-activity-column {min-width:0}
-.sc-loop-paper-row {display:grid;grid-template-columns:25px minmax(0,1fr) var(--loop-guidance-width) var(--loop-shared-width) var(--loop-check-width);align-items:start;column-gap:3px;padding:2px 0;min-width:0;break-inside:avoid}
+/* Let each column's longest lesson set the title track, not the card width.
+   Shared subgrid tracks keep minutes, symbols and the first box aligned;
+   spare width stays after the checkboxes, especially on landscape sheets. */
+.sc-loop-paper-activity-column {display:grid;min-width:0;align-content:start;column-gap:4px;grid-template-columns:max-content minmax(0,max-content) var(--loop-guidance-width) var(--loop-shared-width) min(var(--loop-check-width),var(--loop-check-limit))}
+.sc-loop-paper-row {display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:start;padding:2px 0;min-width:0;break-inside:avoid}
 .sc-loop-paper-row .sc-time-paper-duration {font-size:7.5pt;padding-top:1px}
-.sc-loop-paper-title {min-width:0;overflow-wrap:break-word;font-weight:500}
+.sc-loop-paper-title {min-width:0;overflow-wrap:anywhere;font-weight:500;padding-inline-end:6px}
 .sc-loop-paper-title small {display:block;font-size:7pt;font-weight:400;color:var(--paper-muted);margin-top:1px}
 .sc-loop-paper-symbol {display:flex;justify-content:center;align-items:center;min-width:0;height:12px;font-size:8pt;color:#565d57}
 .sc-loop-paper-checks {display:flex;flex-wrap:wrap;align-content:start;gap:3px;padding-top:1px}

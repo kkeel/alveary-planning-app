@@ -568,6 +568,12 @@ test("sample loop print preview uses the current projection, one box per session
  assert.match(preview,/disabled=\{!matching\|\|overflow\}/);
  assert.match(preview,/kind="Loop Schedule"/);
  assert.match(css,/\.sc-loop-paper-card \{break-inside:avoid\}/);
+ assert.match(css,/\.sc-loop-paper-activity-column \{[^}]*grid-template-columns:max-content minmax\(0,max-content\)/);
+ assert.match(css,/\.sc-loop-paper-row \{[^}]*grid-column:1\/-1;grid-template-columns:subgrid/);
+ assert.match(css,/min\(var\(--loop-check-width\),var\(--loop-check-limit\)\)/);
+ assert.match(css,/\.sc-loop-paper\.is-spread-sheet \{--loop-check-limit:87px\}/);
+ assert.match(preview,/Math.max\(1,\.\.\.column.map\(a=>a.entries.length\)\)\*15-3/);
+ assert.doesNotMatch(preview,/Math.min\(5,Math.max\(1,\.\.\.column.map/);
 });
 
 test("official sample loops use stable Alveary brand colors across grades and filters",()=>{
