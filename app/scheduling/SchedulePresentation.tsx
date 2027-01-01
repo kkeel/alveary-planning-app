@@ -115,15 +115,16 @@ export function ResponsiveActivityRow({children,className,enabled}:{children:Rea
  return <div ref={ref} className={className+(enabled&&stacked?" sc-layout-content-stacked":"")}>{children}</div>;
 }
 
-export const checklistDayPalette=["#596e5e","#bdc5bf","#adb58f","#d1c4af","#babbac","#7b8b7f","#cecfbd"];
+export const checklistDayPalette=["#596e5e","#bdc5bf","#adb58f","#dee1d2","#babbac","#7b8b7f","#cecfbd"];
 // Deliberately chosen weekday pairs, rather than a fixed white dilution.
-// Thursday is warm linen; the light tracks still have visible contrast on paper.
+// Keep the original weekly palette. The term header for Thursday is exactly
+// Friday's light tint; lighter washes remain muted yet distinguish the grid.
 const checklistDayTintPairs=[
  ["#8e9c91","#e5eae6"],
- ["#bdc8c2","#e7ece9"],
- ["#bdc5a6","#e8ebde"],
- ["#d1c4af","#eee8de"],
- ["#c3c4b7","#e9e9e1"],
+ ["#d2d8d3","#edf0ee"],
+ ["#c7cdb3","#eef0e7"],
+ ["#e9e9e1","#f0f0eb"],
+ ["#d0d0c5","#e9e9e1"],
  ["#a5afa6","#e5e9e5"],
  ["#c8c6b4","#eeece3"],
 ] as const;
