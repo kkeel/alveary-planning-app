@@ -4,4 +4,3 @@ export function planLoopPrintPages(groups:readonly LoopPrintMeasure[],capacity:n
 export type LoopColorMode="full"|"header";
 export type LoopColorOverride=LoopColorMode|"as-shown";
 export function loopPaperColorMode(group:{id:string;colorMode?:LoopColorMode},override?:LoopColorOverride):LoopColorMode;
-export function planLoopWritingSpace(capacity:number,used:number,notes:boolean,planning:boolean):{height:number;lines:number;sections:string[]}|null;
