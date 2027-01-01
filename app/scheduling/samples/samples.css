@@ -428,7 +428,7 @@
 .sc-checklist-paper.is-term-checklist.has-checklist-symbols .sc-checklist-paper-row {grid-template-columns:subgrid}
 /* Term: two coordinated weekday tints, with entirely neutral lesson details. */
 .sc-checklist-paper.is-term-checklist {--paper-ink:#292929;--paper-muted:#606060}
-.sc-checklist-paper.is-term-checklist .sc-checklist-paper-day {--check-day-heading:color-mix(in srgb,var(--check-day-color) 68%,white);--check-day-light:color-mix(in srgb,var(--check-day-color) 15%,white)}
+.sc-checklist-paper.is-term-checklist .sc-checklist-paper-day {--check-day-heading:var(--sc-checklist-day-heading);--check-day-light:var(--sc-checklist-day-light)}
 .sc-checklist-paper.is-term-checklist .sc-checklist-paper-day-head {background:var(--check-day-heading)}
 .sc-checklist-paper.is-term-checklist .sc-checklist-paper-period {background:var(--check-day-light);color:#383838}
 .sc-checklist-paper.is-term-checklist .sc-checklist-paper-week.is-middle {background:var(--check-day-light)}
@@ -459,3 +459,12 @@
 .sc-checklist-paper-planning>.sc-checklist-paper-notes {margin-top:0;min-height:0;min-width:0}
 .sc-checklist-paper-task-rules>span {display:flex;align-items:center;gap:5px;border:0}
 .sc-checklist-paper-task-rules>span::after {content:"";flex:1;align-self:stretch;border-bottom:.45pt solid #d9ddd6}
+
+/* Print hierarchy: lesson first, duration and metadata second. Keep the
+   existing font metrics/padding and let the measured paginator handle wraps. */
+.sc-checklist-paper .sc-checklist-paper-lesson-title {font-weight:500;color:#292929}
+.sc-checklist-paper .sc-checklist-paper-row>.sc-time-paper-duration {font-weight:400;color:#646464}
+.sc-checklist-paper .sc-checklist-paper-symbol-track,
+.sc-checklist-paper .sc-checklist-paper-symbol-track .sc-guidance-glyph.is-guided {color:#505050}
+.sc-checklist-paper.is-term-checklist .sc-checklist-paper-row {border-bottom-color:#dedfdb}
+.sc-checklist-paper .sc-time-paper-legend {color:#666}

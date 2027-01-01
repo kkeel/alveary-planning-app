@@ -3,7 +3,7 @@ import {useEffect,useRef,useState,type CSSProperties} from "react";
 import {createPortal} from "react-dom";
 import {Printer,Sun,Sunset} from "lucide-react";
 import SchedulePrintHeader from "../SchedulePrintHeader";
-import {checklistDayPalette,checklistDayInk} from "../SchedulePresentation";
+import {checklistDayPalette,checklistDayInk,checklistDayTones} from "../SchedulePresentation";
 import {days,type Day,type Row,type Sample} from "../sample-catalog-client";
 import {sampleBlockDefinitions,sampleBlockId} from "../sample-time.mjs";
 import type {DailyTotalPreference} from "../DailyTotal";
@@ -28,7 +28,7 @@ function LessonRow({row,term,options}:{row:Row;term:boolean;options:Options}){
   {!term&&<span className="sc-checklist-paper-check-slot"><span className="sc-checklist-paper-check" aria-hidden="true"/></span>}
   <span className="sc-time-paper-duration">{row.minutes}m{row.minutesPlus?"+":""}</span>
   <div className="sc-checklist-paper-lesson-title"><PaperTitle title={row.title}/>{row.note&&<small>{row.note}</small>}</div>
-  {(options.guidance||options.arrangement)&&<span className="sc-checklist-paper-symbol-track sc-time-paper-symbols">{options.guidance&&<span className="sc-checklist-paper-symbol-slot"><PrintGuidance guidance={row.guidance}/></span>}{options.arrangement&&<span className="sc-checklist-paper-symbol-slot">{row.shared&&<span aria-label="Shared across grades">↔</span>}</span>}</span>}
+  {(options.guidance||options.arrangement)&&<span className="sc-checklist-paper-symbol-track sc-time-paper-symbols">{options.guidance&&<span className="sc-checklist-paper-symbol-slot">{(row.guidance==="Guided"||row.guidance==="Partly Guided")&&<PrintGuidance guidance={row.guidance}/>}</span>}{options.arrangement&&<span className="sc-checklist-paper-symbol-slot">{row.shared&&<span aria-label="Shared across grades">↔</span>}</span>}</span>}
   {term&&weeks.map(week=><span key={week} className={weekClass(week)}><span className="sc-checklist-paper-check" aria-label={"Week "+week}/></span>)}
  </div>;
 }
@@ -46,7 +46,7 @@ function DayPanel({data,part,term,options,dailyExcluded,sectionExcluded}:{data:D
     {term?rows.map(row=><LessonRow key={row.id} row={row} term={term} options={options}/>):<div className="sc-weekly-paper-lesson-columns" style={{"--weekly-lesson-columns":columns} as CSSProperties}>{Array.from({length:columns},(_,i)=><div className="sc-weekly-paper-lesson-column" key={i}>{rows.slice(i*cut,(i+1)*cut).map(row=><LessonRow key={row.id} row={row} term={term} options={options}/>)}</div>)}</div>}
    </div>;
  };
- return <section className={"sc-checklist-paper-day"+(!term&&part.slices.length===1?" is-single-period":"")} data-checklist-day={part.day} style={{"--check-day-color":color,"--check-day-ink":checklistDayInk(color)} as CSSProperties}>
+ return <section className={"sc-checklist-paper-day"+(!term&&part.slices.length===1?" is-single-period":"")} data-checklist-day={part.day} style={{"--check-day-color":color,"--check-day-ink":checklistDayInk(color),...checklistDayTones(color)} as CSSProperties}>
   <header className="sc-checklist-paper-day-head"><div className="sc-checklist-paper-day-label"><strong>{data.day}{continued&&" (cont.)"}</strong>{!term&&options.daily&&<small>{format(daily)}</small>}</div>{term&&weeks.map(week=><span key={week} className={weekClass(week)}>{week}</span>)}</header>
   {term?part.slices.map(periodPanel):<div className="sc-weekly-paper-day-sections">{part.slices.map(periodPanel)}</div>}
  </section>;
@@ -64,7 +64,7 @@ function Sheet({paper,page,probe=false,capacity=0}:{paper:PaperProps;page:Checkl
     {page.columns.map((parts,i)=><div className="sc-checklist-paper-column" key={i}>{parts.map((part,j)=><DayPanel key={part.day+":"+j} {...paper} data={data[part.day]} part={part}/>)}</div>)}
    </div>
    {!!notesHeight&&<div className={"sc-checklist-paper-planning"+(options.planning&&notesHeight>=140?" has-planning-panels":"")} style={{height:notesHeight}}>{(options.planning&&notesHeight>=140?["Priorities","Goals","Notes"]:["Notes"]).map(label=><div className="sc-checklist-paper-notes" key={label}><strong>{label}</strong><div><div className={"sc-time-paper-notes-rules"+(label!=="Notes"?" sc-checklist-paper-task-rules":"")} aria-hidden="true">{Array.from({length:42},(_,i)=><span key={i}>{label!=="Notes"&&<i className="sc-checklist-paper-check"/>}</span>)}</div></div></div>)}</div>}
-   {(options.arrangement||options.guidance)&&<footer className="sc-time-paper-footer"><p className="sc-time-paper-legend">{options.arrangement&&"↔ Shared across grades"}{options.arrangement&&options.guidance&&" · "}{options.guidance&&<><PrintGuidance guidance="Guided"/> Guided · <PrintGuidance guidance="Partly Guided"/> Partly guided · <PrintGuidance guidance="Independent"/> Independent</>}</p></footer>}
+   {(options.arrangement||options.guidance)&&<footer className="sc-time-paper-footer"><p className="sc-time-paper-legend">{options.arrangement&&"↔ Shared across grades"}{options.arrangement&&options.guidance&&" · "}{options.guidance&&<><PrintGuidance guidance="Guided"/> Guided · <PrintGuidance guidance="Partly Guided"/> Partly guided</>}</p></footer>}
   </div>
  </article>;
 }

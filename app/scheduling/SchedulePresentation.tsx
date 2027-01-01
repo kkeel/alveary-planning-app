@@ -115,7 +115,22 @@ export function ResponsiveActivityRow({children,className,enabled}:{children:Rea
  return <div ref={ref} className={className+(enabled&&stacked?" sc-layout-content-stacked":"")}>{children}</div>;
 }
 
-export const checklistDayPalette=["#596e5e","#bdc5bf","#adb58f","#dee1d2","#babbac","#7b8b7f","#cecfbd"];
+export const checklistDayPalette=["#596e5e","#bdc5bf","#adb58f","#d1c4af","#babbac","#7b8b7f","#cecfbd"];
+// Deliberately chosen weekday pairs, rather than a fixed white dilution.
+// Thursday is warm linen; the light tracks still have visible contrast on paper.
+const checklistDayTintPairs=[
+ ["#8e9c91","#e5eae6"],
+ ["#bdc8c2","#e7ece9"],
+ ["#bdc5a6","#e8ebde"],
+ ["#d1c4af","#eee8de"],
+ ["#c3c4b7","#e9e9e1"],
+ ["#a5afa6","#e5e9e5"],
+ ["#c8c6b4","#eeece3"],
+] as const;
+export function checklistDayTones(color:string){
+ const pair=checklistDayTintPairs[checklistDayPalette.indexOf(color.toLowerCase())];
+ return {"--sc-checklist-day-heading":pair?.[0]??"color-mix(in srgb,"+color+" 68%,#efeee9)","--sc-checklist-day-light":pair?.[1]??"color-mix(in srgb,"+color+" 16%,#efeee9)"};
+}
 export function checklistDayInk(color:string){
  const luminance=(hex:string)=>{
   const channels=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);
