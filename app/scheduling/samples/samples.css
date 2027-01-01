@@ -495,4 +495,3 @@
 .sc-sample-loop-panel .sc-loop-completion-activity:last-child {border-bottom:0}
 @media(max-width:850px) {.sc-sample-loop-columns {grid-template-columns:minmax(0,1fr)}}
 
-.sc-sample-loop-period-heading {margin:2px 0 -5px;padding:0 0 5px;border-bottom:1px solid var(--line);font-size:1.15rem;color:var(--ink)}
