@@ -627,7 +627,7 @@ assert.match(cssSource,/\.sc-agenda-paper-planning h3 \{font-family:var\(--sc-ag
 assert.match(cssSource,/--sc-agenda-paper-period-heading:var\(--font-circular\),"DM Sans",Arial,sans-serif/);
 
 // Match digital and printed weekday fonts while retaining the quieter shaded afternoon divider.
-assert.match(cssSource,/\.sc-agenda-layout \.sc-agenda-day-title h4 \{font-family:var\(--font-circular\),"DM Sans",Arial,sans-serif;[^}]*font-weight:500/);
+assert.match(cssSource,/\.sc-agenda-layout \.sc-agenda-day-title h4 \{font-family:var\(--font-plantin\),Georgia,serif;[^}]*font-weight:400/);
 assert.match(cssSource,/\.sc-agenda-afternoon-heading \{[^}]*font-family:"DM Sans",Arial,sans-serif;[^}]*font-size:12px;font-weight:500/);
 assert.match(cssSource,/\.sc-agenda-paper-day\+\.sc-agenda-paper-day \.sc-agenda-paper-day-header th \{height:66px\}/);
 
