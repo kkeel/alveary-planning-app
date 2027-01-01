@@ -297,3 +297,13 @@
 .sc-rhythm-summary .has-joined-notes>.sc-rhythm-side-notes {grid-column:2;grid-row:1;border-bottom:0}
 .sc-rhythm-summary .has-joined-notes>.sc-rhythm-joined-notes {grid-column:1/-1;grid-row:2;margin:0;border-top:0}
 .sc-rhythm-summary .sc-rhythm-joined-notes::before {content:"";position:absolute;inset-block-start:0;inset-inline-start:0;width:calc(66.666667% + 4px);border-top:.45pt solid var(--paper-rule)}
+
+/* Time Blocks: a quiet tinted heading and a nearly white totals band.
+   The hairline remains visible even in monochrome and when background printing is disabled. */
+.sc-time-paper-timed .sc-block-print-heading {background:#fafaf8;padding:0;row-gap:0;border-bottom:.5pt solid var(--paper-rule)}
+.sc-time-paper-timed .sc-block-print-heading strong {background:color-mix(in srgb,var(--paper-block-color) 17%,white);padding-block:calc(3px * var(--paper-density,1));border-top:.5pt solid var(--paper-block-color)}
+.sc-time-paper-timed .sc-block-print-heading span {background:#fafaf8;border-top:.4pt solid var(--paper-rule);padding-block:calc(2px * var(--paper-density,1));font-weight:400}
+.sc-time-paper-root.is-ink-saver .sc-time-paper-timed .sc-block-print-heading {background:#fafafa;border-color:#c5c5c5}
+.sc-time-paper-root.is-ink-saver .sc-block-print-heading strong {background:#efefef;border-color:#b7bbb5}
+.sc-time-paper-root.is-ink-saver .sc-block-print-heading span {background:#fafafa;border-color:#c5c5c5}
+.sc-time-paper-root.is-ink-saver .sc-block-print .sc-rhythm-slot>.sc-time-paper-lesson {border-inline-start:.5pt solid #a8ada6}

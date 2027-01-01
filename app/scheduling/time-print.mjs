@@ -84,14 +84,16 @@ export function planRhythmPages(sections,slotHeight,capacity,gap=6){
  for(const section of sections){
   let start=0;
   if(!section.rows)continue;
-  const full=section.heading+section.rows*slotHeight;
+  const height=section.slotHeight??slotHeight;
+  if(!Number.isFinite(height)||height<=0)return null;
+  const full=section.heading+section.rows*height;
   if(full<=capacity&&page.length&&used+gap+full>capacity)finish();
   while(start<section.rows){
    const cost=(page.length?gap:0)+section.heading;
-   const count=Math.min(section.rows-start,Math.floor((capacity-used-cost+1e-6)/slotHeight));
+   const count=Math.min(section.rows-start,Math.floor((capacity-used-cost+1e-6)/height));
    if(count<=0){if(!page.length)return null;finish();continue;}
    page.push({period:section.period,start,end:start+count});
-   used+=cost+count*slotHeight;start+=count;
+   used+=cost+count*height;start+=count;
    if(start<section.rows)finish();
   }
  }
