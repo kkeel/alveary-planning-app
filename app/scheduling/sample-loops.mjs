@@ -1,6 +1,8 @@
 // Read-only sample projection. A rotation is a weekly sequence of sessions,
 // not an assignment to fixed weekdays. Aim for about five sessions where
 // subjects naturally fit; never invent, drop, or re-time a placement.
+import {subjectColors} from "../courses/legacy-subject-colors.mjs";
+
 const days=["Monday","Tuesday","Wednesday","Thursday","Friday"];
 const defs=[
  ["daily","Daily Work","#596e5e"],
@@ -18,6 +20,20 @@ const defs=[
  ["other","Additional Work","#dee1d2"],
  ["afternoon","Afternoon Work","#7b8b7f"],
 ];
+// Count actual recommended sessions before applying period filters. A unique
+// leading subject supplies the familiar curriculum tint; ties keep the
+// existing quiet neutral rather than giving any one subject precedence.
+function loopColor(id,neutral,rows){
+ if(id==="daily"||id==="afternoon")return neutral;
+ const counts=new Map();
+ for(const row of rows){
+  const subject=row.subject==="Old Latin Courses"?"Latin":row.subject==="Old Architecture Courses"?"Architecture":row.subject;
+  const color=subjectColors[subject];if(!color)continue;
+  counts.set(color,(counts.get(color)??0)+1);
+ }
+ const ranked=[...counts].sort((a,b)=>b[1]-a[1]);
+ return ranked.length&&(!ranked[1]||ranked[0][1]>ranked[1][1])?ranked[0][0]:neutral;
+}
 const subjectKey=r=>JSON.stringify([r.subject??null,r.title]);
 const activityKey=r=>JSON.stringify([r.subject??null,r.title,r.minutes,r.minutesPlus===true,r.guidance??null,r.shared===true,r.note??null]);
 const inReadingOrder=(a,b)=>(a.period==="Morning"?0:1)-(b.period==="Morning"?0:1)||days.indexOf(a.day)-days.indexOf(b.day)||a.position-b.position||a.id.localeCompare(b.id);
@@ -148,7 +164,7 @@ export function projectSampleLoops(rows,shown=["Morning","Afternoon"],grade=0){
    if(!activities.has(key))activities.set(key,{id:row.id,row,entries:[]});
    activities.get(key).entries.push(row);
   }
-  return {id,title,color,activities:[...activities.values()].sort((a,b)=>seriesOrder(a.row,id)-seriesOrder(b.row,id)||a.row.title.localeCompare(b.row.title)||a.row.minutes-b.row.minutes||inReadingOrder(a.row,b.row))};
+  return {id,title,color:loopColor(id,color,groupRows),colorMode:id==="daily"?"full":"header",activities:[...activities.values()].sort((a,b)=>seriesOrder(a.row,id)-seriesOrder(b.row,id)||a.row.title.localeCompare(b.row.title)||a.row.minutes-b.row.minutes||inReadingOrder(a.row,b.row))};
  }).filter(g=>g.activities.length);
 }
 // Choose a balanced two-column partition without breaking a loop or changing
