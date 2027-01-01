@@ -7,6 +7,6 @@ export function trueScaleWindows<T extends {id:string},D extends string>(timelin
 export function omitEmptyScaleWindows<T extends {start:number;end:number;cells:{lessons:unknown[]}[]}>(windows:T[]):(T&{skippedBefore?:{start:number;end:number}})[];
 
 export type RhythmPageSlice<P extends string>={period:P;start:number;end:number};
-export function planRhythmPages<P extends string>(sections:{period:P;rows:number;heading:number}[],slotHeight:number,capacity:number,gap?:number):RhythmPageSlice<P>[][]|null;
+export function planRhythmPages<P extends string>(sections:{period:P;rows:number;heading:number;slotHeight?:number}[],slotHeight:number,capacity:number,gap?:number):RhythmPageSlice<P>[][]|null;
 
 export function exposedEndRanges(start:number,end:number,neighbors:readonly {visibleStart:number;visibleEnd:number}[]):[number,number][];

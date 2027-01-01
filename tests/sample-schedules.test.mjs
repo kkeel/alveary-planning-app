@@ -211,7 +211,7 @@ test("weekly sample rhythm exposes print without requiring valid clock start tim
  const page=readFileSync(new URL("../app/scheduling/samples/page.tsx",import.meta.url),"utf8");
  const preview=readFileSync(new URL("../app/scheduling/samples/SampleTimePrintPreview.tsx",import.meta.url),"utf8");
  assert.match(page,/view==="Weekly"\|\|\(view==="Timetable"&&validTime\)/);
- assert.match(preview,/kind="Weekly Rhythm"/);
+ assert.match(preview,/kind=\{blocks\?"Time Blocks":"Weekly Rhythm"\}/);
  assert.match(preview,/const trueScale=timed&&scaleMode==="true"/);
 });
 
@@ -235,7 +235,7 @@ test("dense rhythm sections break only at complete lesson rows and never skip ro
 test("rhythm uses measured uniform slots, full-week summary and optional portrait planner",()=>{
  const preview=readFileSync(new URL("../app/scheduling/samples/SampleTimePrintPreview.tsx",import.meta.url),"utf8");
  assert.match(preview,/useState<"summary"\|"planner">\("summary"\)/);
- assert.match(preview,/slotHeight\+"px"/);
+ assert.match(preview,/height\+"px"/);
  assert.match(preview,/daily:view!=="Weekly"/);
  assert.match(preview,/kind==="planner"\?\[days.slice\(0,3\),days.slice\(3\)\]:\[days\]/);
 });
@@ -255,4 +255,17 @@ test("sample paper uses exposed ends for both timetables and rhythm and joins pl
  assert.match(preview,/!cells\[col\+1\]\?\.rows\[start\+i\]/);
  assert.match(preview,/joinedNotes=sideNotes&&page\.bottomNotes>=RHYTHM_MIN_NOTES/);
  assert.match(preview,/<wbr\/>/);
+});
+
+ test("block pagination measures each block independently and keeps whole blocks together",()=>{
+ const sections=[{period:"together",rows:3,heading:30,slotHeight:30},{period:"guided",rows:5,heading:30,slotHeight:20},{period:"afternoon",rows:3,heading:30,slotHeight:18}];
+ assert.deepEqual(planRhythmPages(sections,40,260),[[{period:"together",start:0,end:3},{period:"guided",start:0,end:5}],[{period:"afternoon",start:0,end:3}]]);
+ assert.equal(planRhythmPages([{...sections[0],slotHeight:0}],40,260),null);
+});
+ test("block paper uses suggested arrangement, daily inclusion choices and quiet block headings",()=>{
+ const preview=readFileSync(new URL("../app/scheduling/samples/SampleTimePrintPreview.tsx",import.meta.url),"utf8");
+ assert.match(preview,/if\(blocks\)return projectSampleBlocks/);
+ assert.match(preview,/blocks&&options.daily/);
+ assert.match(preview,/sections.filter\(s=>!preference.excluded.includes\(s.id\)\)/);
+ assert.match(preview,/sc-block-print-heading/);
 });
