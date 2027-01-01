@@ -151,6 +151,16 @@ test("sample browsing remembers grade, format, variant and period without changi
  assert.deepEqual(normalizeSampleViewPreferences({grade:99,view:"Daily",filter:"Bad"}),normalizeSampleViewPreferences(null));
  assert.equal(writeSampleViewPreferences(storage,null,selected),false);
 });
+test("changing sample grades updates the URL without a route navigation or catalog reload",()=>{
+ const page=readFileSync(new URL("../app/scheduling/samples/page.tsx",import.meta.url),"utf8");
+ const choose=page.match(/const chooseGrade=\(grade:string\)=>\{([^\n]+)\};/)?.[1];
+ assert.ok(choose);
+ assert.match(choose,/url.searchParams.set\("grade",grade\)/);
+ assert.match(choose,/window.history.replaceState\(null,"",url.pathname\+url.search\+url.hash\)/);
+ assert.doesNotMatch(choose,/router\.|loadSampleCatalog|setAttempt|location\.assign|location\.replace/);
+ assert.doesNotMatch(page,/useRouter\(/);
+ assert.match(page,/\[status,userId,getAccessToken,attempt\]/);
+});
 test("sample viewer hydrates before rendering and persists the rendered grade and display mode",()=>{
  const page=readFileSync(new URL("../app/scheduling/samples/page.tsx",import.meta.url),"utf8");
  assert.match(page,/loaded.owner!==userId\)return <Loading\/>/);
