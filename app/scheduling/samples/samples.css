@@ -26,7 +26,8 @@
 .sc-sample-starts,.sc-sample-starts>span {display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .sc-sample-heading-controls .sc-timetable-start {color:var(--sage)}
 .sc-sample-clock-notice {font-size:12px;color:var(--muted);margin:4px 0}
-.sc-sample-time-board .sc-week-quick-grid {--sc-week-day-min:220px;--sc-sample-rail:108px;min-width:calc(var(--sc-sample-rail) + 5 * var(--sc-week-day-min))}
+.sc-sample-time-board {--sc-sample-rail:76px}
+.sc-sample-time-board .sc-week-quick-grid {--sc-week-day-min:220px;min-width:calc(var(--sc-sample-rail) + 5 * var(--sc-week-day-min))}
 .sc-sample-time-board .sc-sample-week-grid {display:grid;grid-template-columns:var(--sc-sample-rail) repeat(5,minmax(var(--sc-week-day-min),1fr));gap:0}
 .sc-sample-time-board .sc-week-quick-grid.is-blocks {min-width:calc(5 * var(--sc-week-day-min))}
 .sc-sample-time-board .is-blocks .sc-sample-week-grid {grid-template-columns:repeat(5,minmax(var(--sc-week-day-min),1fr))}
@@ -40,17 +41,17 @@
 .sc-sample-time-board .sc-week-block-duration {text-align:left;padding:5px 8px 0;font-variant-numeric:tabular-nums}
 .sc-sample-block-cards {display:flex;flex-direction:column;gap:6px;padding:6px 7px 9px}
 .sc-sample-block-cards .sc-tile {flex:none}
-/* The header spans the full grid: only the title stays pinned during horizontal scrolling. */
+/* The title spans the first row and remains pinned during horizontal scrolling. Totals use the existing weekday tracks below. */
 .sc-sample-time-board .sc-week-section-heading {position:relative;width:100%;max-width:none;left:auto;padding:0;align-items:stretch}
-.sc-sample-time-board .sc-sample-section-title {display:flex;align-items:center;padding:6px 5px;position:sticky;left:0;z-index:14;background:var(--sc-inactive-switch-bg);border-radius:4px 0 0 4px;min-width:0}
-.sc-sample-time-board .sc-sample-section-total {display:flex;align-items:center;justify-content:flex-start;text-align:left;padding:6px 9px;font-family:"DM Sans",Arial,sans-serif;font-size:11px;font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc-sample-time-board .sc-sample-section-title {display:flex;align-items:center;grid-column:1/-1;grid-row:1;justify-self:start;max-width:min(100%,100cqw);box-sizing:border-box;padding:4px 5px;position:sticky;left:0;z-index:14;background:var(--sc-inactive-switch-bg);border-radius:4px 0 0 4px;min-width:0}
+.sc-sample-time-board .sc-sample-section-total {display:flex;align-items:center;justify-content:flex-start;text-align:left;padding:0 9px 4px;font-family:"DM Sans",Arial,sans-serif;font-size:11px;font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sc-sample-time-board .sc-week-time-rail {position:sticky;left:0;z-index:10;background:var(--paper)}
 
-.sc-sample-time-title {padding-inline-start:108px}
+.sc-sample-time-title {padding-inline-start:var(--sc-sample-rail)}
 .sc-sample-time-board .sc-sample-heading {margin-bottom:8px}
 .sc-sample-time-board .sc-week-quick-day-heading.sc-timetable-total-heading {justify-content:flex-start;gap:8px}
 
-.sc-sample-time-board .sc-sample-section-title button.sc-section-title-trigger {font-size:11px;gap:2px;white-space:nowrap}
+.sc-sample-time-board .sc-sample-section-title button.sc-section-title-trigger {font-size:12px;gap:2px;white-space:normal}
 .sc-sample-time-board .sc-sample-section-title .sc-section-title-trigger>svg {width:10px;height:10px}
 
 /* Editorial paper layout, independent of the interactive board. */

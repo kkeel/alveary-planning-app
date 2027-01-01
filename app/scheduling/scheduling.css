@@ -1929,9 +1929,9 @@
 /* Circular Pro is supplied only in Medium. Keep labels in Circular, and use genuine regular DM Sans for workload numbers. */
 .sc-page .sc-timetable-period-label .sc-section-title-trigger,.sc-quick-look .sc-timetable-period-label .sc-section-title-trigger {font-size:12px}
 
-/* Builder and student-week timetable share the sample's single aligned header row.
-   Keep the rail wide enough for ordinary titles, without imposing data limits. */
-.sc-timetable-day-frame:not(.sc-timetable-no-rail),.sc-week-quick-look.is-timetable-quick-look {--sc-time-rail-width:128px}
+/* Builder and student-week timetable share the sample’s stacked header.
+   The rail only needs room for clock labels, not section names. */
+.sc-timetable-day-frame:not(.sc-timetable-no-rail),.sc-week-quick-look.is-timetable-quick-look {--sc-time-rail-width:76px}
 .sc-timetable-day-frame:not(.sc-timetable-no-rail) .sc-block-day-bar>h3 {margin-inline-start:var(--sc-time-rail-width)}
 .sc-timetable-day-frame:not(.sc-timetable-no-rail) .sc-timetable-headers,
 .sc-timetable-day-frame:not(.sc-timetable-no-rail) .sc-timetable-end-controls,
@@ -1939,12 +1939,11 @@
 .sc-timetable-day-frame:not(.sc-timetable-no-rail) .sc-timetable-heading-scroll::after {width:var(--sc-time-rail-width)}
 .sc-timetable-day-frame:not(.sc-timetable-no-rail) .sc-timetable-body {grid-template-columns:var(--sc-time-rail-width) minmax(0,1fr)}
 .sc-timetable-period-heading.sc-timetable-aligned-heading {display:grid;grid-template-columns:var(--sc-time-rail-width) minmax(0,1fr);gap:0;align-items:stretch;position:relative;left:auto;width:100%;max-width:none;padding:0;background:transparent}
-.sc-timetable-aligned-heading .sc-timetable-period-label {min-width:0;padding:5px 7px 5px 4px;position:sticky;left:0;z-index:1;background:var(--paper)}
-.sc-timetable-aligned-heading .sc-section-title-trigger>span {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sc-timetable-aligned-heading .sc-day-section-totals {margin:0;padding:0;align-items:center;background:var(--sc-inactive-switch-bg);min-height:28px;border-radius:3px;color:var(--muted)}
-.sc-timetable-aligned-heading .sc-week-lesson-totals {display:flex;align-items:center;min-width:0;min-height:28px;box-sizing:border-box;padding:3px 9px;color:var(--muted)}
-.sc-timetable-aligned-heading .sc-week-lesson-totals:last-child {border-radius:0 3px 3px 0}
-.sc-timetable-aligned-heading .sc-week-lesson-totals:nth-child(2) {border-radius:3px 0 0 3px}
+.sc-timetable-aligned-heading .sc-timetable-period-label {min-width:0;grid-column:1/-1;grid-row:1;justify-self:start;max-width:min(100%,100cqw);box-sizing:border-box;padding:4px 7px 4px 5px;position:sticky;left:0;z-index:1;background:var(--paper)}
+.sc-timetable-aligned-heading .sc-section-title-trigger>span {display:block;white-space:normal;overflow-wrap:anywhere}
+.sc-timetable-aligned-heading .sc-day-section-totals {grid-column:2;grid-row:2;margin:0;padding:0 0 4px;align-items:center;background:var(--sc-inactive-switch-bg);border-radius:3px;color:var(--muted)}
+.sc-timetable-aligned-heading .sc-week-lesson-totals {display:flex;align-items:center;min-width:0;box-sizing:border-box;padding:0 9px 4px;color:var(--muted)}
+.sc-timetable-aligned-heading>.sc-section-target-time {padding-block-end:4px}
 .sc-week-quick-look.is-timetable-quick-look>.sc-view-heading>h2,
 .sc-week-quick-look.is-timetable-quick-look>.sc-preview {margin-inline-start:var(--sc-time-rail-width)}
 .sc-week-quick-look.is-timetable-quick-look .sc-timetable-aligned-heading .sc-timetable-period-label,

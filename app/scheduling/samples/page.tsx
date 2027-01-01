@@ -60,7 +60,7 @@ function SampleWeekFrame({sample,view,shown,preference,children}:{sample:Sample;
 function SampleSectionHeading({title,cells,sectionId,sectionPreference,options,notice}:{title:string;cells:readonly {day:Day;minutes:number}[];sectionId:string;sectionPreference:DailyTotalPreference;options:readonly DisplaySection[];notice:string}){
  return <div className="sc-timetable-period-heading sc-week-section-heading sc-sample-week-grid">
   <span className="sc-sample-section-title sc-timetable-period-label"><SectionTitle title={title} sectionId={sectionId} preference={sectionPreference} options={options} notice={notice}/></span>
-  {!sectionPreference.excluded.includes(sectionId)&&cells.map(cell=><span key={cell.day} className="sc-sample-section-total" title={cell.day+" "+title+" total"}><span className="sr-only">{cell.day} {title}: </span>{time(cell.minutes)}</span>)}
+  {!sectionPreference.excluded.includes(sectionId)&&cells.map((cell,i)=><span key={cell.day} className="sc-sample-section-total" style={{gridColumn:i+2,gridRow:2}} title={cell.day+" "+title+" total"}><span className="sr-only">{cell.day} {title}: </span>{time(cell.minutes)}</span>)}
  </div>;
 }
 function SampleTimetableBoard({sample,shown,morning,afternoon,preference,sectionPreference,onClockChange,clockNotice}:{sample:Sample;shown:readonly Period[];morning:number;afternoon:number;preference:DailyTotalPreference;sectionPreference:DailyTotalPreference;onClockChange:(period:Period,value:string)=>void;clockNotice:string}){
