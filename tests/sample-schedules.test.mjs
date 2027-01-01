@@ -366,7 +366,11 @@ test("checklist polish keeps aligned compact lesson tracks and optional planning
  assert.match(preview,/\["Priorities","Goals","Notes"\]/);
  assert.match(css,/grid-template-columns:subgrid/);
  assert.match(css,/--check-week:34px/);
- assert.match(css,/--check-day-symbol:color-mix/);
+ assert.match(css,/--check-day-heading:color-mix/);
+ assert.match(css,/--check-day-light:color-mix/);
+ assert.match(css,/\.sc-checklist-paper-period \{background:var\(--check-day-light\);color:#383838\}/);
+ assert.match(css,/\.sc-checklist-paper-week\.is-middle \{background:var\(--check-day-light\)\}/);
+ assert.match(preview,/\[termLabel,setTermLabel\]=useState\("1"\)/);
  assert.match(css,/is-ink-saver .*is-term-checklist/);
  assert.equal((page.match(/sc-agenda-weeks-caption/g)||[]).length,1);
 });
