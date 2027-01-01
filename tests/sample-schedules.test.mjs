@@ -457,11 +457,21 @@ test("sample loops retain every session, distinguish afternoon-only work, and fo
 test("early years combine small related rotations, and never make a single lesson into a loop",()=>{
  let i=0;const row=(title,subject)=>({id:String(++i),title,subject,day:"Monday",period:"Morning",recommendationPeriod:"Morning",minutes:15,position:i});
  const rows=[row("History","History"),row("Geography","Geography"),row("Nature","Science"),row("General Science","Science"),row("Fairy Tales","Literature"),row("French","Modern Language"),row("French Songs","Modern Language"),row("Keyboarding","Life Skills")];
- const groups=projectSampleLoops(rows,["Morning","Afternoon"],1);
- assert.equal(groups.find(g=>g.id==="history").title,"History & Geography");
- assert.equal(groups.find(g=>g.id==="science").activities.length,2);
- assert.equal(groups.find(g=>g.id==="language-arts").title,"Literature & Modern Language");
- assert.equal(groups.find(g=>g.id==="other").title,"Additional Work");
+ const fiveSessionRows=[...rows,{...rows[1],id:String(++i),day:"Wednesday"}];
+ for(let grade=1;grade<=3;grade++){
+  const groups=projectSampleLoops(fiveSessionRows,["Morning","Afternoon"],grade);
+  const world=groups.find(g=>g.id==="history");
+  assert.equal(world.title,"World Studies");
+  assert.deepEqual(world.activities.map(a=>a.row.subject),["History","Geography","Science","Science"]);
+  assert.equal(world.activities.flatMap(a=>a.entries).length,5);
+  assert.ok(!groups.some(g=>g.id==="science"));
+  assert.equal(groups.find(g=>g.id==="language-arts").title,"Literature & Mod. Lang.");
+  assert.equal(groups.find(g=>g.id==="other").title,"Additional Work");
+  assert.deepEqual(groups.flatMap(g=>g.activities.flatMap(a=>a.entries.map(r=>r.id))).sort(),fiveSessionRows.map(r=>r.id).sort());
+ }
+ const grade4=projectSampleLoops(fiveSessionRows,["Morning","Afternoon"],4);
+ assert.equal(grade4.find(g=>g.id==="science").activities.length,2);
+ assert.equal(grade4.find(g=>g.id==="history").title,"History, Geography & Citizenship");
  const variations=[{...row("Recitation","English"),guidance:"Guided"},{...row("Recitation","English"),note:"Review"},{...row("Recitation","English"),shared:true}];
  assert.equal(projectSampleLoops(variations)[0].activities.length,3);
 });
@@ -473,6 +483,10 @@ test("sample loops expose a single read-only format with shared alignment and no
  assert.match(page,/entries.map\(entry=><span key=\{entry.id\} className="sc-print-check"/);
  assert.match(page,/row.guidance==="Guided"\|\|row.guidance==="Partly Guided"/);
  assert.match(page,/planSampleLoopColumns\(groups\)/);
+ assert.match(page,/fill=\{!!afternoon\}/);
+ const css=readFileSync(new URL("../app/scheduling/samples/samples.css",import.meta.url),"utf8");
+ assert.match(css,/@media screen and \(min-width:851px\)\s*\{\s*\.sc-sample-loop-columns\.is-balanced\s*\{align-items:stretch\}/);
+ assert.match(css,/\.sc-sample-loop-columns\.is-balanced > \.sc-sample-loop-column > \.sc-sample-loop-panel \{flex:1 0 auto\}/);
  assert.doesNotMatch(page,/allowLoops=\{false\}/);
 });
 

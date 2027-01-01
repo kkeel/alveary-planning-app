@@ -482,6 +482,12 @@
 .sc-sample-loop-columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
 .sc-sample-loop-columns.is-single {grid-template-columns:minmax(0,1fr)}
 .sc-sample-loop-column {display:flex;flex-direction:column;gap:14px;min-width:0}
+/* Share any spare height across the shorter stack before a full-width panel.
+   Keep the row spacing and the normal single-column/print flow intact. */
+@media screen and (min-width:851px) {
+ .sc-sample-loop-columns.is-balanced {align-items:stretch}
+ .sc-sample-loop-columns.is-balanced > .sc-sample-loop-column > .sc-sample-loop-panel {flex:1 0 auto}
+}
 .sc-sample-loop-grid .sc-sample-loop-panel.sc-loop-daily {background:color-mix(in srgb,#718a75 17%,var(--surface))}
 .sc-sample-loop-grid .sc-sample-loop-panel {margin:0;padding:9px;min-height:0;min-width:0}
 .sc-sample-loop-panel .sc-loop-line .sc-activity-title {white-space:normal;overflow:visible;overflow-wrap:anywhere;font-weight:500;color:#292929}
