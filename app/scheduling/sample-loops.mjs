@@ -5,7 +5,7 @@ import {subjectColors} from "../courses/legacy-subject-colors.mjs";
 
 const days=["Monday","Tuesday","Wednesday","Thursday","Friday"];
 const defs=[
- ["daily","Daily Work","#596e5e"],
+ ["daily","Daily Work","#cfc4ab"],
  ["bible","Bible","#babbac"],
  ["language-arts","English & Literature","#bdc5bf"],
  ["english","English","#bdc5bf"],
@@ -18,13 +18,15 @@ const defs=[
  ["movement","Movement","#adb58f"],
  ["life-skills","Life Skills","#cecfbd"],
  ["other","Additional Work","#dee1d2"],
- ["afternoon","Afternoon Work","#7b8b7f"],
+ ["afternoon","Afternoon Work","#b8ad98"],
 ];
 // Count actual recommended sessions before applying period filters. A unique
 // leading subject supplies the familiar curriculum tint; ties keep the
 // existing quiet neutral rather than giving any one subject precedence.
 function loopColor(id,neutral,rows){
  if(id==="daily"||id==="afternoon")return neutral;
+ // Fine Arts is a cross-grade loop; Music is its stable visual identity.
+ if(id==="fine-arts")return subjectColors.Music;
  const counts=new Map();
  for(const row of rows){
   const subject=row.subject==="Old Latin Courses"?"Latin":row.subject==="Old Architecture Courses"?"Architecture":row.subject;

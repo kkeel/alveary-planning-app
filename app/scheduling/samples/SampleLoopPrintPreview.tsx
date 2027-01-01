@@ -6,7 +6,9 @@ import SchedulePrintHeader from "../SchedulePrintHeader";
 import type {Sample} from "../sample-catalog-client";
 import {planSampleLoopActivities,type SampleLoopActivity,type SampleLoopGroup} from "../sample-loops.mjs";
 import {PaperTitle,PrintGuidance} from "./SampleTimePrintPreview";
-import {planLoopPrintPages,planLoopWritingSpace,loopPaperColorMode,type LoopColorOverride,type LoopPrintPage} from "./loop-print.mjs";
+import {planLoopPrintPages,loopPaperColorMode,type LoopColorOverride,type LoopPrintPage} from "./loop-print.mjs";
+import {planPaperWritingSpace} from "./paper-writing.mjs";
+import SamplePaperWritingSpace from "./SamplePaperWritingSpace";
 
 type Options={guidance:boolean;arrangement:boolean;totals:boolean;notes:boolean;planning:boolean;colorTreatment:LoopColorOverride};
 type Plan={key:string;portrait:boolean;pages:LoopPrintPage[];capacity:number};
@@ -41,7 +43,7 @@ function Sheet({paper,page,probe=false,capacity=0}:{paper:Paper;page?:LoopPrintP
  const {sample,groups,options,portrait}=paper;
  const get=(id:string)=>groups.find(g=>g.id===id)!;
  const card=(id:string)=><Panel group={get(id)} options={options} key={id}/>;
- const writing=!probe&&page?planLoopWritingSpace(capacity,page.used,options.notes,options.planning):null;
+ const writing=!probe&&page?planPaperWritingSpace(capacity,page.used,options.notes,options.planning):null;
  return <article className={"sc-print-sheet sc-time-paper-sheet sc-time-paper-timed sc-loop-paper"+(portrait?" is-spread-sheet":"")}><div className="sc-time-paper-content">
   <SchedulePrintHeader name={"Grade "+sample.grade} kind="Loop Schedule" imprint="Alveary · Sample schedule"/>
   {probe?<div className="sc-loop-paper-probe-body" data-loop-body>{groups.map(g=>card(g.id))}</div>:page&&<div className="sc-loop-paper-body" data-loop-body>
@@ -49,7 +51,7 @@ function Sheet({paper,page,probe=false,capacity=0}:{paper:Paper;page?:LoopPrintP
    {page.columns.some(c=>c.length>0)&&<div className={"sc-loop-paper-stacks"+(page.bottom&&page.columns.every(c=>c.length>0)?" is-balanced":"")}>{page.columns.map((col,i)=><div className="sc-loop-paper-stack" key={i}>{col.map(card)}</div>)}</div>}
    {page.bottom&&card(page.bottom)}
   </div>}
-  {writing&&<div className={"sc-loop-paper-writing"+(writing.sections.length>1?" has-planning-panels":"")} style={{height:writing.height}}>{writing.sections.map(label=><div className="sc-loop-paper-notes" key={label}><strong>{label}</strong><div className={"sc-time-paper-notes-rules"+(label!=="Notes"?" sc-loop-paper-task-rules":"")} aria-hidden="true">{Array.from({length:writing.lines},(_,i)=><span key={i}>{label!=="Notes"&&<i className="sc-loop-paper-check"/>}</span>)}</div></div>)}</div>}
+  <SamplePaperWritingSpace plan={writing}/>
   {(options.arrangement||options.guidance)&&<footer className="sc-time-paper-footer"><p className="sc-time-paper-legend">{options.arrangement&&"↔ Shared across grades"}{options.arrangement&&options.guidance&&" · "}{options.guidance&&<><PrintGuidance guidance="Guided"/> Guided · <PrintGuidance guidance="Partly Guided"/> Partly guided</>}</p></footer>}
  </div></article>;
 }

@@ -9,6 +9,8 @@ import {sampleBlockDefinitions,sampleBlockId} from "../sample-time.mjs";
 import type {DailyTotalPreference} from "../DailyTotal";
 import {PaperTitle,PrintGuidance} from "./SampleTimePrintPreview";
 import {planChecklistPages,type ChecklistPart,type ChecklistPage,type ChecklistDayMeasure} from "./checklist-print.mjs";
+import {planPaperWritingSpace} from "./paper-writing.mjs";
+import SamplePaperWritingSpace from "./SamplePaperWritingSpace";
 
 type Period=Row["period"];
 type Props={sample:Sample;view:"Weekly Planner"|"Term Agenda";shown:readonly Period[];preference:DailyTotalPreference;sectionPreference:DailyTotalPreference;onClose:()=>void};
@@ -55,10 +57,7 @@ function Sheet({paper,page,probe=false,capacity=0}:{paper:PaperProps;page:Checkl
  const {sample,term,termLabel,portrait,data,options}=paper;
  const columns=1;
  const symbolCount=Number(options.guidance)+Number(options.arrangement);
- const notesHeight=options.notes&&!probe&&capacity-page.used>=108?Math.floor(capacity-page.used-12):0;
- // Each writing row is 24px. Reserve the label, gap, borders, inner
- // padding and rounding before calculating how many complete rows fit.
- const writingRows=Math.max(0,Math.floor((notesHeight-30)/24));
+ const writing=!probe?planPaperWritingSpace(capacity,page.used,options.notes,options.planning):null;
  return <article className={"sc-print-sheet sc-time-paper-sheet sc-time-paper-timed sc-checklist-paper"+(term?" is-term-checklist":" is-weekly-checklist")+(symbolCount?" has-checklist-symbols":"")+(portrait?" is-spread-sheet":"")} style={{"--check-columns":columns,"--check-symbol-width":symbolCount*13+"px"} as CSSProperties}>
   <div className="sc-time-paper-content">
    <SchedulePrintHeader name={"Grade "+sample.grade} kind={term?"Term Checklist":"Weekly Checklist"} imprint="Alveary · Sample schedule"/>
@@ -66,7 +65,7 @@ function Sheet({paper,page,probe=false,capacity=0}:{paper:PaperProps;page:Checkl
    <div className="sc-checklist-paper-body" data-checklist-body>
     {page.columns.map((parts,i)=><div className="sc-checklist-paper-column" key={i}>{parts.map((part,j)=><DayPanel key={part.day+":"+j} {...paper} data={data[part.day]} part={part}/>)}</div>)}
    </div>
-   {!!notesHeight&&<div className={"sc-checklist-paper-planning"+(options.planning&&notesHeight>=140?" has-planning-panels":"")} style={{height:notesHeight}}>{(options.planning&&notesHeight>=140?["Priorities","Goals","Notes"]:["Notes"]).map(label=><div className="sc-checklist-paper-notes" key={label}><strong>{label}</strong><div><div className={"sc-time-paper-notes-rules"+(label!=="Notes"?" sc-checklist-paper-task-rules":"")} aria-hidden="true">{Array.from({length:writingRows},(_,i)=><span key={i}>{label!=="Notes"&&<i className="sc-checklist-paper-check"/>}</span>)}</div></div></div>)}</div>}
+   <SamplePaperWritingSpace plan={writing}/>
    {(options.arrangement||options.guidance)&&<footer className="sc-time-paper-footer"><p className="sc-time-paper-legend">{options.arrangement&&"↔ Shared across grades"}{options.arrangement&&options.guidance&&" · "}{options.guidance&&<><PrintGuidance guidance="Guided"/> Guided · <PrintGuidance guidance="Partly Guided"/> Partly guided</>}</p></footer>}
   </div>
  </article>;

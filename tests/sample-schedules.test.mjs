@@ -372,8 +372,8 @@ test("checklist polish keeps aligned compact lesson tracks and optional planning
  const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
  const preview=read("app/scheduling/samples/SampleChecklistPrintPreview.tsx"),css=read("app/scheduling/samples/samples.css"),page=read("app/scheduling/samples/page.tsx");
  assert.match(preview,/if\(!term&&pages\?\.length===2/);
- assert.match(preview,/options\.planning&&notesHeight>=140/);
- assert.match(preview,/\["Priorities","Goals","Notes"\]/);
+ assert.match(preview,/planPaperWritingSpace\(capacity,page.used,options.notes,options.planning\)/);
+ assert.match(preview,/<SamplePaperWritingSpace plan=\{writing\}/);
  assert.match(css,/grid-template-columns:subgrid/);
  assert.match(css,/--check-week:34px/);
  assert.match(css,/--check-day-heading:var\(--sc-checklist-day-heading\)/);
@@ -394,10 +394,10 @@ test("checklist palette restores the original weekday colors and only prints com
  const preview=read("app/scheduling/samples/SampleChecklistPrintPreview.tsx"),presentation=read("app/scheduling/SchedulePresentation.tsx"),css=read("app/scheduling/samples/samples.css");
  assert.match(presentation,/checklistDayPalette=\["#596e5e","#bdc5bf","#adb58f","#dee1d2","#babbac"/);
  assert.match(presentation,/\["#e9e9e1","#f0f0eb"\],\s*\["#d0d0c5","#e9e9e1"\]/);
- assert.match(preview,/writingRows=Math.max\(0,Math.floor\(\(notesHeight-30\)\/24\)\)/);
- assert.match(preview,/Array.from\(\{length:writingRows\}/);
+ assert.match(readFileSync(new URL("../app/scheduling/samples/paper-writing.mjs",import.meta.url),"utf8"),/Math.floor\(\(height-32\)\/24\)/);
+ assert.match(readFileSync(new URL("../app/scheduling/samples/SamplePaperWritingSpace.tsx",import.meta.url),"utf8"),/Array.from\(\{length:plan.lines\}/);
  assert.doesNotMatch(preview,/Array.from\(\{length:42\}/);
- assert.match(css,/\.sc-checklist-paper-planning \.sc-time-paper-notes-rules \{inset:3px 5px 3px 5px\}/);
+ assert.match(css,/\.sc-paper-writing \.sc-time-paper-notes-rules \{inset:3px 5px 3px 5px\}/);
 });
 
 import {projectSampleLoops,planSampleLoopColumns,planSampleLoopActivities} from "../app/scheduling/sample-loops.mjs";
@@ -583,30 +583,35 @@ test("sample loops use familiar subject colors without changing anchor blocks or
  ];
  const groups=projectSampleLoops(rows,["Morning","Afternoon"],7);
  const get=id=>groups.find(g=>g.id===id);
- assert.equal(get("daily").color,"#596e5e");assert.equal(get("daily").colorMode,"full");
- assert.equal(get("afternoon").color,"#7b8b7f");assert.equal(get("afternoon").colorMode,"header");
+ assert.equal(get("daily").color,"#cfc4ab");assert.equal(get("daily").colorMode,"full");
+ assert.equal(get("afternoon").color,"#b8ad98");assert.equal(get("afternoon").colorMode,"header");
  assert.equal(get("bible").color,"#964945");
  assert.equal(get("history").color,"#6b6bbf");
- assert.equal(get("fine-arts").color,"#babbac"); // tie: Art and Music
+ assert.equal(get("fine-arts").color,"#9e6bac");
+ for(let grade=1;grade<=12;grade++)assert.equal(projectSampleLoops([...rows,row("Art 2","Art"),row("Art 3","Art")],["Morning","Afternoon"],grade).find(g=>g.id==="fine-arts").color,"#9e6bac");
  assert.ok(groups.filter(g=>g.id!=="daily").every(g=>g.colorMode==="header"));
  const morning=projectSampleLoops(rows,["Morning"],7);
  assert.ok(morning.every(g=>g.color===get(g.id).color));
 });
 
 test("loop print color modes and writing panels respect selected appearance and safe spare space",async()=>{
- const {loopPaperColorMode,planLoopWritingSpace}=await import("../app/scheduling/samples/loop-print.mjs");
+ const {loopPaperColorMode}=await import("../app/scheduling/samples/loop-print.mjs");
+ const {planPaperWritingSpace}=await import("../app/scheduling/samples/paper-writing.mjs");
  assert.equal(loopPaperColorMode({id:"daily",colorMode:"full"},"header"),"full");
  assert.equal(loopPaperColorMode({id:"afternoon",colorMode:"header"},"full"),"header");
  assert.equal(loopPaperColorMode({id:"science",colorMode:"full"}),"full");
  assert.equal(loopPaperColorMode({id:"science",colorMode:"header"},"full"),"full");
  assert.equal(loopPaperColorMode({id:"science",colorMode:"full"},"header"),"header");
- assert.equal(planLoopWritingSpace(600,530,true,true),null);
- assert.deepEqual(planLoopWritingSpace(600,508,true,true),{height:80,lines:2,sections:["Notes"]});
- assert.deepEqual(planLoopWritingSpace(600,484,true,true),{height:104,lines:3,sections:["Priorities","Goals","Notes"]});
- assert.deepEqual(planLoopWritingSpace(600,484,true,false),{height:104,lines:3,sections:["Notes"]});
- assert.equal(planLoopWritingSpace(600,300,false,true),null);
+ assert.equal(planPaperWritingSpace(600,530,true,true),null);
+ assert.deepEqual(planPaperWritingSpace(600,508,true,true),{height:80,lines:2,sections:["Notes"]});
+ assert.deepEqual(planPaperWritingSpace(600,484,true,true),{height:104,lines:3,sections:["Priorities","Goals","Notes"]});
+ assert.deepEqual(planPaperWritingSpace(600,484,true,false),{height:104,lines:3,sections:["Notes"]});
+ assert.equal(planPaperWritingSpace(600,300,false,true),null);
  const preview=readFileSync(new URL("../app/scheduling/samples/SampleLoopPrintPreview.tsx",import.meta.url),"utf8");
  assert.match(preview,/loopPaperColorMode\(group,options.colorTreatment\)/);
- assert.match(preview,/planLoopWritingSpace\(capacity,page.used,options.notes,options.planning\)/);
+ assert.match(preview,/planPaperWritingSpace\(capacity,page.used,options.notes,options.planning\)/);
  assert.match(preview,/value="full">Full block/);
+ assert.match(preview,/<SamplePaperWritingSpace plan=\{writing\}/);
+ const css=readFileSync(new URL("../app/scheduling/samples/samples.css",import.meta.url),"utf8");
+ assert.match(css,/\.sc-paper-writing-check \{[^}]*width:11px;height:11px/);
 });
