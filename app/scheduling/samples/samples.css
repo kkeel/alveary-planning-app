@@ -426,20 +426,25 @@
 .sc-checklist-paper.is-term-checklist .sc-checklist-paper-period {grid-column:1/-1}
 .sc-checklist-paper.is-term-checklist .sc-checklist-paper-row>.sc-checklist-paper-week:nth-last-child(12) {grid-column:-13}
 .sc-checklist-paper.is-term-checklist.has-checklist-symbols .sc-checklist-paper-row {grid-template-columns:subgrid}
-/* Every weekday gets a related palette, with quieter period and week tints. */
-.sc-checklist-paper.is-term-checklist .sc-checklist-paper-day {--check-day-symbol:color-mix(in srgb,var(--check-day-color) 56%,#343e34)}
-.sc-checklist-paper.is-term-checklist .sc-checklist-paper-day-head {background:color-mix(in srgb,var(--check-day-color) 42%,white)}
-.sc-checklist-paper.is-term-checklist .sc-checklist-paper-period {background:color-mix(in srgb,var(--check-day-color) 19%,white);color:var(--check-day-symbol)}
-.sc-checklist-paper.is-term-checklist .is-afternoon .sc-checklist-paper-period {background:color-mix(in srgb,var(--check-day-color) 11%,white)}
-.sc-checklist-paper.is-term-checklist .sc-checklist-paper-week.is-middle {background:color-mix(in srgb,var(--check-day-color) 8%,white)}
+/* Term: two coordinated weekday tints, with entirely neutral lesson details. */
+.sc-checklist-paper.is-term-checklist {--paper-ink:#292929;--paper-muted:#606060}
+.sc-checklist-paper.is-term-checklist .sc-checklist-paper-day {--check-day-heading:color-mix(in srgb,var(--check-day-color) 68%,white);--check-day-light:color-mix(in srgb,var(--check-day-color) 15%,white)}
+.sc-checklist-paper.is-term-checklist .sc-checklist-paper-day-head {background:var(--check-day-heading)}
+.sc-checklist-paper.is-term-checklist .sc-checklist-paper-period {background:var(--check-day-light);color:#383838}
+.sc-checklist-paper.is-term-checklist .sc-checklist-paper-week.is-middle {background:var(--check-day-light)}
 .sc-checklist-paper.is-term-checklist .sc-checklist-paper-day-head .sc-checklist-paper-week {background:transparent}
-.sc-checklist-paper.is-term-checklist .sc-checklist-paper-symbol-track {color:var(--check-day-symbol)}
-.sc-checklist-paper.is-term-checklist .sc-checklist-paper-symbol-track .sc-guidance-glyph.is-guided {color:var(--check-day-symbol)}
-.sc-checklist-print-root.is-ink-saver .sc-checklist-paper.is-term-checklist .sc-checklist-paper-day {--check-day-symbol:#555}
-.sc-checklist-print-root.is-ink-saver .sc-checklist-paper.is-term-checklist .sc-checklist-paper-day-head {background:#e5e5e5}
-.sc-checklist-print-root.is-ink-saver .sc-checklist-paper.is-term-checklist .sc-checklist-paper-period {background:#ededed;color:#333}
-.sc-checklist-print-root.is-ink-saver .sc-checklist-paper.is-term-checklist .is-afternoon .sc-checklist-paper-period {background:#f5f5f5}
-.sc-checklist-print-root.is-ink-saver .sc-checklist-paper.is-term-checklist .sc-checklist-paper-week.is-middle {background:#f3f3f3}
+.sc-checklist-paper.is-term-checklist .sc-checklist-paper-lesson-title {color:var(--paper-ink)}
+.sc-checklist-paper.is-term-checklist .sc-time-paper-duration,
+.sc-checklist-paper.is-term-checklist .sc-checklist-paper-symbol-track,
+.sc-checklist-paper.is-term-checklist .sc-guidance-glyph,
+.sc-checklist-paper.is-term-checklist .sc-guidance-glyph.is-guided,
+.sc-checklist-paper.is-term-checklist .sc-time-paper-legend {color:#505050}
+.sc-checklist-paper.is-term-checklist .sc-guidance-glyph.is-guided {background:transparent;border-color:currentColor}
+.sc-checklist-paper.is-term-checklist .sc-checklist-paper-check {border-color:#737373}
+.sc-checklist-print-root.is-ink-saver .sc-checklist-paper.is-term-checklist .sc-checklist-paper-day {--check-day-heading:#dcdcdc;--check-day-light:#f0f0f0}
+.sc-checklist-print-root.is-ink-saver .sc-checklist-paper.is-term-checklist .sc-checklist-paper-day-head {background:var(--check-day-heading)}
+.sc-checklist-print-root.is-ink-saver .sc-checklist-paper.is-term-checklist .sc-checklist-paper-period,
+.sc-checklist-print-root.is-ink-saver .sc-checklist-paper.is-term-checklist .sc-checklist-paper-week.is-middle {background:var(--check-day-light)}
 .sc-checklist-print-root.is-ink-saver .sc-checklist-paper.is-term-checklist .sc-checklist-paper-day-head .sc-checklist-paper-week {background:transparent}
 /* Reclaim vertical padding only in landscape weekly prints; no font reduction. */
 .sc-checklist-paper.is-weekly-checklist:not(.is-spread-sheet) .sc-weekly-paper-day-sections>.sc-checklist-paper-section {padding-block:1px 2px}

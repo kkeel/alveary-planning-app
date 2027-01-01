@@ -644,4 +644,6 @@ assert.match(cssSource,/\.sc-toolbar\[data-fit="compact"\] \.sc-toolbar-detail-l
 assert.match(cssSource,/\.sc-toolbar > \.sc-toolbar-right \{flex-wrap:nowrap\}/);
 
 assert.match(pageSource,/sc-agenda-weeks-caption">Weeks 1–12/);
-assert.match(cssSource,/--sc-agenda-symbol-color:color-mix/);
+assert.match(cssSource,/--sc-agenda-symbol-color:#505050/);
+assert.match(cssSource,/\.sc-agenda-day \.sc-agenda-afternoon-heading \{background:var\(--sc-agenda-day-light\);color:#383838\}/);
+assert.match(cssSource,/\.sc-agenda-week-group:nth-child\(2\) \{background:var\(--sc-agenda-day-light\)\}/);
