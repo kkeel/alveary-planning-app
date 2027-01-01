@@ -101,6 +101,48 @@ export function planRhythmPages(sections,slotHeight,capacity,gap=6){
  return pages;
 }
 
+
+// Time Blocks uses independently measured lesson-index rows. Minimize physical
+// pages first, then section splits, then uneven use of space. This can split a
+// whole block at a safe row boundary rather than strand it on an extra sheet.
+export function planBlockPages(sections,capacity,gap=6){
+ if(!Number.isFinite(capacity)||capacity<=0||!Number.isFinite(gap)||gap<0)return null;
+ const flat=[];
+ for(const section of sections){
+  if(!Number.isFinite(section.heading)||section.heading<0)return null;
+  for(let i=0;i<section.rowHeights.length;i++){
+   const height=section.rowHeights[i];
+   if(!Number.isFinite(height)||height<=0)return null;
+   flat.push({period:section.period,index:i,height,heading:section.heading});
+  }
+ }
+ const best=Array(flat.length+1).fill(null);
+ best[flat.length]={pages:[],splits:0,waste:0};
+ for(let start=flat.length-1;start>=0;start--){
+  let used=0;
+  const slices=[];
+  for(let end=start;end<flat.length;end++){
+   const item=flat[end];
+   if(end===start||item.index===0){
+    used+=item.heading+(end===start?0:gap);
+    slices.push({period:item.period,start:item.index,end:item.index+1});
+   }else slices[slices.length-1].end=item.index+1;
+   used+=item.height;
+   if(used>capacity+1e-6)break;
+   const tail=best[end+1];
+   if(!tail)continue;
+   const splits=tail.splits+(end+1<flat.length&&flat[end+1].index!==0?1:0);
+   const waste=tail.waste+(capacity-used)**2;
+   const count=tail.pages.length+1;
+   const prev=best[start];
+   if(!prev||count<prev.pages.length||count===prev.pages.length&&(splits<prev.splits||splits===prev.splits&&waste<prev.waste)){
+    best[start]={pages:[slices.map(slice=>({...slice})),...tail.pages],splits,waste};
+   }
+  }
+ }
+ return best[0]?.pages??null;
+}
+
 // The neighbor's colored start edge already visually closes a lesson.
 // Return only the clock intervals where that neighbor has no lesson.
 export function exposedEndRanges(start,end,neighbors){
