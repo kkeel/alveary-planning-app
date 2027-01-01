@@ -316,3 +316,30 @@ test("sample paper boundaries join exposed edges to the shared column without ch
  assert.match(css,/\.sc-rhythm-slot.has-exposed-end.is-outer-end::after \{transform:none\}/);
  assert.match(css,/\.sc-block-print-heading::after \{[^}]*border-inline:\.5pt solid var\(--paper-rule\)/);
 });
+
+test("sample checklists expose a print editor and preserve durations, optional details, and twelve term weeks",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const page=read("app/scheduling/samples/page.tsx"),preview=read("app/scheduling/samples/SampleChecklistPrintPreview.tsx"),css=read("app/scheduling/samples/samples.css");
+ assert.match(page,/showPrint&&\(view==="Weekly Planner"\|\|view==="Term Agenda"\)&&<SampleChecklistPrintPreview/);
+ assert.match(preview,/Array.from\(\{length:12\}/);
+ assert.match(preview,/row.minutes\}m\{row.minutesPlus/);
+ assert.match(preview,/PaperTitle title=\{row.title\}/);
+ assert.match(preview,/planChecklistPages\(measured,capacity/);
+ assert.match(preview,/sampleBlockId\(row,"suggested"\)/);
+ assert.match(css,/repeat\(12,var\(--check-week\)\)/);
+ assert.match(css,/sc-checklist-paper-day,.sc-checklist-paper-row \{break-inside:avoid\}/);
+});
+
+test("checklist packing preserves all rows in order, keeps normal days together and repeats oversized headers",async()=>{
+ const {planChecklistPages}=await import("../app/scheduling/samples/checklist-print.mjs");
+ const day=(day,rows)=>({day,height:15+rows*12,heading:7,sections:[{height:8+rows*12,heading:8,rows:Array(rows).fill(12)}]});
+ const regular=planChecklistPages([day(0,3),day(1,3),day(2,3)],115,2);
+ assert.equal(regular.length,1);
+ assert.deepEqual(regular[0].columns.map(c=>c.map(p=>p.day)),[[0,1],[2]]);
+ const oversized=planChecklistPages([day(0,17),day(1,2)],110,1);
+ assert.ok(oversized.length>1);
+ const all=oversized.flatMap(p=>p.columns.flat()).filter(p=>p.day===0).flatMap(p=>p.slices.flatMap(s=>Array.from({length:s.end-s.start},(_,i)=>i+s.start)));
+ assert.deepEqual(all,Array.from({length:17},(_,i)=>i));
+ assert.ok(oversized.every(p=>p.used<=110));
+ assert.equal(planChecklistPages([day(0,2)],10,1),null);
+});

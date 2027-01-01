@@ -1,0 +1,138 @@
+"use client";
+import {useEffect,useRef,useState,type CSSProperties} from "react";
+import {createPortal} from "react-dom";
+import {Printer} from "lucide-react";
+import SchedulePrintHeader from "../SchedulePrintHeader";
+import {checklistDayPalette} from "../SchedulePresentation";
+import {days,type Day,type Row,type Sample} from "../sample-catalog-client";
+import {sampleBlockDefinitions,sampleBlockId} from "../sample-time.mjs";
+import type {DailyTotalPreference} from "../DailyTotal";
+import {PaperTitle,PrintGuidance} from "./SampleTimePrintPreview";
+import {planChecklistPages,type ChecklistPart,type ChecklistPage,type ChecklistDayMeasure} from "./checklist-print.mjs";
+
+type Period=Row["period"];
+type Props={sample:Sample;view:"Weekly Planner"|"Term Agenda";shown:readonly Period[];preference:DailyTotalPreference;sectionPreference:DailyTotalPreference;onClose:()=>void};
+type Options={daily:boolean;sections:boolean;arrangement:boolean;guidance:boolean;notes:boolean};
+type DayData={day:Day;sections:{period:Period;rows:Row[]}[]};
+type PaperProps={sample:Sample;term:boolean;termLabel:string;portrait:boolean;data:DayData[];options:Options;dailyExcluded:string[];sectionExcluded:string[]};
+const weeks=Array.from({length:12},(_,i)=>i+1);
+const format=(n:number)=>Math.floor(n/60)?Math.floor(n/60)+"h"+(n%60?" "+n%60+"m":""):n+"m";
+const minutes=(rows:Row[])=>rows.reduce((n,r)=>n+r.minutes,0);
+const sectionId=(p:Period)=>p==="Morning"?"morning":"afternoon";
+const sectionTitle=(p:Period)=>p==="Morning"?"Morning":"Afternoon Work";
+const GAP=8;
+const weekClass=(w:number)=>"sc-checklist-paper-week"+(w>=5&&w<=8?" is-middle":"")+(w===5||w===9?" is-group-start":"");
+
+function LessonRow({row,term,options}:{row:Row;term:boolean;options:Options}){
+ return <div className="sc-checklist-paper-row" data-checklist-row>
+  {!term&&<span className="sc-checklist-paper-check-slot"><span className="sc-checklist-paper-check" aria-hidden="true"/></span>}
+  <span className="sc-time-paper-duration">{row.minutes}m{row.minutesPlus?"+":""}</span>
+  <div className="sc-checklist-paper-lesson-title"><PaperTitle title={row.title}/>{(options.arrangement&&row.shared||options.guidance&&row.guidance)&&<>{" "}<span className="sc-time-paper-symbols">{options.arrangement&&row.shared&&<span aria-label="Shared across grades">↔</span>}{options.guidance&&<PrintGuidance guidance={row.guidance}/>}</span></>}{row.note&&<small>{row.note}</small>}</div>
+  {term&&weeks.map(week=><span key={week} className={weekClass(week)}><span className="sc-checklist-paper-check" aria-label={"Week "+week}/></span>)}
+ </div>;
+}
+function DayPanel({data,part,term,options,dailyExcluded,sectionExcluded}:{data:DayData;part:ChecklistPart;term:boolean;options:Options;dailyExcluded:string[];sectionExcluded:string[]}){
+ const continued=part.slices[0]?.section!==0||part.slices[0]?.start!==0;
+ const daily=minutes(data.sections.flatMap(s=>s.rows).filter(row=>!dailyExcluded.includes(sampleBlockId(row,"suggested"))));
+ return <section className="sc-checklist-paper-day" data-checklist-day={part.day} style={{"--check-day-color":checklistDayPalette[days.indexOf(data.day)]} as CSSProperties}>
+  <header className="sc-checklist-paper-day-head"><div className="sc-checklist-paper-day-label"><strong>{data.day}{continued&&" (cont.)"}</strong>{options.daily&&<small>{format(daily)}</small>}</div>{term&&weeks.map(week=><span key={week} className={weekClass(week)}>{week}</span>)}</header>
+  {part.slices.map(slice=>{
+   const section=data.sections[slice.section];
+   return <div className="sc-checklist-paper-section" data-checklist-section key={slice.section}>
+    <div className="sc-checklist-paper-period"><strong>{sectionTitle(section.period)}{slice.start>0?" (cont.)":""}</strong>{options.sections&&!sectionExcluded.includes(sectionId(section.period))&&<span>{format(minutes(section.rows))}</span>}</div>
+    {section.rows.slice(slice.start,slice.end).map(row=><LessonRow key={row.id} row={row} term={term} options={options}/>)}
+   </div>;
+  })}
+ </section>;
+}
+function Sheet({paper,page,probe=false,capacity=0}:{paper:PaperProps;page:ChecklistPage;probe?:boolean;capacity?:number}){
+ const {sample,term,termLabel,portrait,data,options}=paper;
+ const columns=term?1:portrait?2:3;
+ const notesHeight=options.notes&&!probe&&capacity-page.used>=76?Math.floor(capacity-page.used-12):0;
+ return <article className={"sc-print-sheet sc-time-paper-sheet sc-time-paper-timed sc-checklist-paper"+(term?" is-term-checklist":"")+(portrait?" is-spread-sheet":"")} style={{"--check-columns":columns} as CSSProperties}>
+  <div className="sc-time-paper-content">
+   <SchedulePrintHeader name={"Grade "+sample.grade} kind={term?"Term Checklist":"Weekly Checklist"} imprint="Alveary · Sample schedule"/>
+   {term&&<div className="sc-checklist-paper-term">{termLabel?"Term "+termLabel:"Term __________"}<span>Weeks 1–12</span></div>}
+   <div className="sc-checklist-paper-body" data-checklist-body>
+    {page.columns.map((parts,i)=><div className="sc-checklist-paper-column" key={i}>{parts.map((part,j)=><DayPanel key={part.day+":"+j} {...paper} data={data[part.day]} part={part}/>)}</div>)}
+   </div>
+   {!!notesHeight&&<div className="sc-checklist-paper-notes" style={{height:notesHeight}}><strong>Notes</strong><div><div className="sc-time-paper-notes-rules" aria-hidden="true">{Array.from({length:42},(_,i)=><span key={i}/>)}</div></div></div>}
+   {(options.arrangement||options.guidance)&&<footer className="sc-time-paper-footer"><p className="sc-time-paper-legend">{options.arrangement&&"↔ Shared across grades"}{options.arrangement&&options.guidance&&" · "}{options.guidance&&<><PrintGuidance guidance="Guided"/> Guided · <PrintGuidance guidance="Partly Guided"/> Partly guided · <PrintGuidance guidance="Independent"/> Independent</>}</p></footer>}
+  </div>
+ </article>;
+}
+type Plan={key:string;portrait:boolean;pages:ChecklistPage[];capacity:number};
+export default function SampleChecklistPrintPreview({sample,view,shown,preference,sectionPreference,onClose}:Props){
+ const term=view==="Term Agenda",kind=term?"Term Checklist":"Weekly Checklist";
+ const [orientation,setOrientation]=useState("auto"),[ink,setInk]=useState(false),[termLabel,setTermLabel]=useState("");
+ const [options,setOptions]=useState<Options>({daily:true,sections:true,arrangement:true,guidance:true,notes:true});
+ const [dailyExcluded,setDailyExcluded]=useState(preference.excluded),[sectionExcluded,setSectionExcluded]=useState(sectionPreference.excluded);
+ const [plan,setPlan]=useState<Plan|null>(null),[overflow,setOverflow]=useState(false),[measuredKey,setMeasuredKey]=useState("");
+ const measureRef=useRef<HTMLDivElement>(null),sheetsRef=useRef<HTMLDivElement>(null),closeRef=useRef<HTMLButtonElement>(null);
+ const data=days.map(day=>({day,sections:shown.map(period=>({period,rows:sample.rows.filter(r=>r.day===day&&r.period===period)}))}));
+ const paper={sample,term,termLabel,portrait:false,data,options,dailyExcluded,sectionExcluded};
+ const key=JSON.stringify([sample.id,view,shown,orientation,ink,termLabel,options,dailyExcluded,sectionExcluded]);
+ const matching=plan?.key===key?plan:null;
+ const fullParts=data.map((day,i)=>({day:i,slices:day.sections.map((s,section)=>({section,start:0,end:s.rows.length}))}));
+ useEffect(()=>{closeRef.current?.focus({preventScroll:true});},[]);
+ useEffect(()=>{const handler=(e:KeyboardEvent)=>{if(e.key==="Escape")onClose();};window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler);},[onClose]);
+ useEffect(()=>{
+  const root=measureRef.current;if(!root)return;let active=true;
+  const measure=()=>{
+   if(!active)return;
+   const candidates:Plan[]=[];
+   for(const item of Array.from(root.querySelectorAll<HTMLElement>("[data-checklist-probe]"))){
+    const portrait=item.dataset.checklistProbe==="portrait";
+    const content=item.querySelector<HTMLElement>(".sc-time-paper-content"),body=item.querySelector<HTMLElement>("[data-checklist-body]");
+    if(!content||!body)continue;
+    const capacity=Math.floor((portrait?9.75:7.25)*96-(content.getBoundingClientRect().height-body.getBoundingClientRect().height)-8);
+    const measured:ChecklistDayMeasure[]=Array.from(body.querySelectorAll<HTMLElement>("[data-checklist-day]")).map(day=>{
+     const sections=Array.from(day.querySelectorAll<HTMLElement>("[data-checklist-section]")).map(section=>{
+      const rows=Array.from(section.querySelectorAll<HTMLElement>("[data-checklist-row]")).map(row=>row.getBoundingClientRect().height);
+      return {height:section.getBoundingClientRect().height,heading:section.getBoundingClientRect().height-rows.reduce((a,b)=>a+b,0),rows};
+     });
+     const height=day.getBoundingClientRect().height;
+     return {day:Number(day.dataset.checklistDay),height,heading:Math.max(0,height-sections.reduce((sum,s)=>sum+s.height,0)),sections};
+    });
+    const pages=planChecklistPages(measured,capacity,term?1:portrait?2:3,GAP);
+    if(pages)candidates.push({key,portrait,pages,capacity});
+   }
+   const eligible=candidates.filter(c=>orientation==="auto"||c.portrait===(orientation==="portrait"));
+   // Prefer fewer sheets; portrait wins a tie for planner-friendly filing.
+   eligible.sort((a,b)=>a.pages.length-b.pages.length||Number(b.portrait)-Number(a.portrait));
+   const next=eligible[0]??null;
+   setPlan(old=>JSON.stringify(old)===JSON.stringify(next)?old:next);setMeasuredKey(key);
+  };
+  const observer=new ResizeObserver(measure);root.querySelectorAll(".sc-time-paper-content,[data-checklist-day]").forEach(el=>observer.observe(el));measure();void document.fonts.ready.then(measure);return()=>{active=false;observer.disconnect();};
+ },[key,sample,orientation,term]);
+ useEffect(()=>{
+  if(!matching){setOverflow(false);return;}
+  const contents=Array.from(sheetsRef.current?.querySelectorAll<HTMLElement>(".sc-time-paper-content")??[]);
+  const measure=()=>setOverflow(contents.some(c=>c.getBoundingClientRect().height>(matching.portrait?9.75:7.25)*96));
+  const observer=new ResizeObserver(measure);contents.forEach(c=>observer.observe(c));measure();return()=>observer.disconnect();
+ },[matching]);
+ const toggle=(field:keyof Options,value:boolean)=>setOptions(old=>({...old,[field]:value}));
+ const choose=(values:string[],set:(v:string[])=>void,id:string,checked:boolean)=>set(checked?values.filter(v=>v!==id):[...values,id]);
+ return createPortal(<div className={"sc-print-root sc-time-paper-root is-timetable-print sc-checklist-print-root"+(ink?" is-ink-saver":"")+(matching?.portrait?" is-spread":"")} role="dialog" aria-modal="true" aria-label={"Print sample "+kind} onClick={onClose}>
+  <section className="sc-print-preview sc-time-paper-preview" onClick={e=>e.stopPropagation()}>
+   <header className="sc-print-toolbar sc-time-editor">
+    <div className="sc-time-editor-heading"><div><h2>Print {kind}</h2><p>Grade {sample.grade} · Sample schedule</p></div><button ref={closeRef} type="button" aria-label="Close print preview" onClick={onClose}>×</button></div>
+    <div className="sc-time-editor-settings">
+     <fieldset><legend>Paper</legend><label className="sc-time-editor-select">Orientation<select value={orientation} onChange={e=>setOrientation(e.target.value)}><option value="auto">Automatic</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
+      <label className="sc-time-editor-select">Appearance<select value={ink?"mono":"color"} onChange={e=>setInk(e.target.value==="mono")}><option value="color">Color</option><option value="mono">Black &amp; white</option></select></label>
+      {term&&<label className="sc-time-editor-select">Term<select value={termLabel} onChange={e=>setTermLabel(e.target.value)}><option value="">Blank</option>{[1,2,3].map(t=><option key={t} value={t}>Term {t}</option>)}</select></label>}
+     </fieldset>
+     <fieldset><legend>Lesson details</legend><label><input type="checkbox" checked={options.arrangement} onChange={e=>toggle("arrangement",e.target.checked)}/>Shared lessons</label><label><input type="checkbox" checked={options.guidance} onChange={e=>toggle("guidance",e.target.checked)}/>Teacher involvement</label><label><input type="checkbox" checked={options.notes} onChange={e=>toggle("notes",e.target.checked)}/>Notes space when it fits</label></fieldset>
+     <fieldset><legend>Time totals</legend><label><input type="checkbox" checked={options.daily} onChange={e=>toggle("daily",e.target.checked)}/>Daily totals</label>
+      {options.daily&&<details className="sc-time-editor-detail"><summary>Include in daily totals</summary>{sampleBlockDefinitions.filter(def=>shown.includes(def.period)).map(def=><label key={def.id}><input type="checkbox" checked={!dailyExcluded.includes(def.id)} onChange={e=>choose(dailyExcluded,setDailyExcluded,def.id,e.target.checked)}/>{def.title}</label>)}</details>}
+      <label><input type="checkbox" checked={options.sections} onChange={e=>toggle("sections",e.target.checked)}/>Section totals</label>
+      {options.sections&&<details className="sc-time-editor-detail"><summary>Show section totals for</summary>{shown.map(p=><label key={p}><input type="checkbox" checked={!sectionExcluded.includes(sectionId(p))} onChange={e=>choose(sectionExcluded,setSectionExcluded,sectionId(p),e.target.checked)}/>{sectionTitle(p)}</label>)}</details>}
+     </fieldset>
+    </div>
+    <div className="sc-time-editor-bottom"><p className="sc-time-editor-estimate" role="status">{matching?"Letter · "+(matching.portrait?"portrait":"landscape")+" · "+matching.pages.length+(matching.pages.length===1?" page":" pages")+" estimated":measuredKey===key?"No safe page fit. Try another orientation.":"Measuring checklist…"}</p>{overflow&&<p className="sc-print-note" role="status">A sheet exceeds the paper area. Try the other orientation.</p>}<button className="sc-print-action" type="button" disabled={!matching||overflow} onClick={()=>window.print()}><Printer size={16} aria-hidden="true"/> Print / Save PDF</button></div>
+   </header>
+   <div ref={measureRef} className="sc-time-paper-measure" aria-hidden="true">{[true,false].map(portrait=><div key={String(portrait)} data-checklist-probe={portrait?"portrait":"landscape"}><Sheet paper={{...paper,portrait}} page={{columns:[fullParts],used:0}} probe/></div>)}</div>
+   <div ref={sheetsRef} className="sc-print-sheets">{matching?.pages.map((page,i)=><Sheet key={i} paper={{...paper,portrait:matching.portrait}} page={page} capacity={matching.capacity}/>)}</div>
+  </section>
+ </div>,document.body);
+}

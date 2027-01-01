@@ -12,7 +12,7 @@ import type {DailyTotalPreference} from "../DailyTotal";
 type Period=Row["period"];
 type Props={sample:Sample;view:"Timetable"|"Blocks"|"Weekly";shown:readonly Period[];morning:number;afternoon:number;preference:DailyTotalPreference;sectionPreference:DailyTotalPreference;onClose:()=>void};
 const format=(n:number)=>Math.floor(n/60)?Math.floor(n/60)+"h"+(n%60?" "+n%60+"m":""):n+"m";
-function PrintGuidance({guidance}:{guidance:Row["guidance"]}){
+export function PrintGuidance({guidance}:{guidance:Row["guidance"]}){
  if(guidance==="Guided")return <span className="sc-guidance-glyph is-guided" aria-label="Guided">T</span>;
  if(guidance==="Partly Guided")return <svg className="sc-time-paper-partly-glyph" viewBox="0 0 10 10" role="img" aria-label="Partly guided"><path d="M1 1H9V9Z" fill="currentColor"/><rect x=".65" y=".65" width="8.7" height="8.7" rx=".45" fill="none" stroke="currentColor" strokeWidth="1.1"/></svg>;
  if(guidance==="Independent")return <span className="sc-guidance-glyph" aria-label="Independent"/>;
@@ -20,7 +20,7 @@ function PrintGuidance({guidance}:{guidance:Row["guidance"]}){
 }
 // Prefer breaks at the existing slash without adding or changing printed text.
 function PaperWords({text}:{text:string}){return <>{text.split(/(\/)/).map((part,i)=>part==="/"?<Fragment key={i}>/<wbr/></Fragment>:part)}</>;}
-function PaperTitle({title}:{title:string}){
+export function PaperTitle({title}:{title:string}){
  const colon=title.indexOf(":");
  if(colon<0||!title.slice(colon+1).trim())return <PaperWords text={title}/>;
  return <><PaperWords text={title.slice(0,colon+1)}/>{" "}<span className="sc-time-paper-title-tail"><PaperWords text={title.slice(colon+1).trim().replace(/\b(Grades?)\s+(?=\d)/gi,"$1\u00a0")}/></span></>;
