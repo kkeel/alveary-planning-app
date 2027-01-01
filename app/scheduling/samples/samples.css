@@ -302,8 +302,13 @@
    The hairline remains visible even in monochrome and when background printing is disabled. */
 .sc-time-paper-timed .sc-block-print-heading {background:#fafaf8;padding:0;row-gap:0;border-bottom:.5pt solid var(--paper-rule)}
 .sc-time-paper-timed .sc-block-print-heading strong {background:color-mix(in srgb,var(--paper-block-color) 17%,white);padding-block:calc(3px * var(--paper-density,1));border-top:.5pt solid var(--paper-block-color)}
-.sc-time-paper-timed .sc-block-print-heading span {background:#fafaf8;border-top:.4pt solid var(--paper-rule);padding-block:calc(2px * var(--paper-density,1));font-weight:400}
+.sc-time-paper-timed .sc-block-print-heading span {background:color-mix(in srgb,var(--paper-block-color) 5%,white);border-top:.4pt solid var(--paper-rule);padding-block:calc(2px * var(--paper-density,1));font-weight:400}
 .sc-time-paper-root.is-ink-saver .sc-time-paper-timed .sc-block-print-heading {background:#fafafa;border-color:#c5c5c5}
 .sc-time-paper-root.is-ink-saver .sc-block-print-heading strong {background:#efefef;border-color:#b7bbb5}
 .sc-time-paper-root.is-ink-saver .sc-block-print-heading span {background:#fafafa;border-color:#c5c5c5}
 .sc-time-paper-root.is-ink-saver .sc-block-print .sc-rhythm-slot>.sc-time-paper-lesson {border-inline-start:.5pt solid #a8ada6}
+
+/* Block colors identify the heading only; identical lesson rules keep the
+   grid lightweight. A small minimum gutter still expands for long durations. */
+.sc-block-print .sc-rhythm-slot>.sc-time-paper-lesson {border-inline-start:.5pt solid var(--paper-rule)}
+.sc-block-print .sc-time-paper-line {grid-template-columns:minmax(2.15em,max-content) minmax(0,1fr);gap:3px}
