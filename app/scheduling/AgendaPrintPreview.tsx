@@ -5,6 +5,7 @@ import {Printer} from "lucide-react";
 import {ArrangementSymbol} from "../components/StudentArrangementControl";
 import {dayRows,type ScheduleState,type WeekdayPlacement} from "./organization.mjs";
 import type {SchedulePeriodFilter} from "./DailyBoard";
+import {checklistDayTones} from "./SchedulePresentation";
 
 type PrintPlanningSection={id:string;title:string;kind:"notes"|"checklist"|"bullets";color:string;notes:string;items:{id:string;text:string;done:boolean}[]};
 type PrintPlanningRow={width:number;sections:PrintPlanningSection[]}[];
@@ -19,12 +20,12 @@ type Props={
  days:string[];students:{id:string;displayName:string}[];schedule:ScheduleState;
  initialPeriod:SchedulePeriodFilter;duration:(key:string)=>number;titleFor:(key:string)=>string;
  timeLabel:(minutes:number)=>string;guidanceFor:(key:string)=>string|null;
- combinedFor:(p:WeekdayPlacement)=>boolean;planningFor:(studentId:string,day?:string)=>PrintPlanningRow[];onClose:()=>void;
+ combinedFor:(p:WeekdayPlacement)=>boolean;colorForDay:(day:string)=>string;planningFor:(studentId:string,day?:string)=>PrintPlanningRow[];onClose:()=>void;
 };
 
 const weeks=Array.from({length:12},(_,i)=>i+1);
 function weekClass(week:number){return "sc-agenda-paper-week"+(week>=5&&week<=8?" sc-agenda-paper-middle":"")+(week===5||week===9?" sc-agenda-paper-group-start":"");}
-export default function AgendaPrintPreview({days,students,schedule,initialPeriod,duration,titleFor,timeLabel,guidanceFor,combinedFor,planningFor,onClose}:Props){
+export default function AgendaPrintPreview({days,students,schedule,initialPeriod,duration,titleFor,timeLabel,guidanceFor,combinedFor,planningFor,colorForDay,onClose}:Props){
  const [student,setStudent]=useState("all"),[day,setDay]=useState("all"),[period,setPeriod]=useState<SchedulePeriodFilter>(initialPeriod);
  const [term,setTerm]=useState("1");
  const [includePlanning,setIncludePlanning]=useState(true);
@@ -53,7 +54,7 @@ export default function AgendaPrintPreview({days,students,schedule,initialPeriod
     {selectedDays.map(d=>{
      const morning=periods[0]==="Morning",firstRows=dayRows(schedule,d,periods[0],s.id);
      const total=(rows:WeekdayPlacement[])=>timeLabel(rows.reduce((sum,p)=>sum+duration(p.key),0));
-     return <tbody className="sc-agenda-paper-day" key={d}>
+     return <tbody className="sc-agenda-paper-day" key={d} style={checklistDayTones(colorForDay(d)) as CSSProperties}>
        <tr className="sc-agenda-paper-day-header"><th scope="rowgroup" colSpan={2} className="sc-agenda-paper-day-heading"><span>{d}</span>{!morning&&<small>Afternoon Work</small>}<small>{total(firstRows)}</small></th>{weeks.map(week=><th scope="col" key={week} className={weekClass(week)}><span className="sc-agenda-paper-week-label">Week {week}</span></th>)}</tr>
        {periods.map((section,index)=>{
         const rows=dayRows(schedule,d,section,s.id);
