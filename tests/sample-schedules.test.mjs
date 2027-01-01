@@ -269,3 +269,36 @@ test("sample paper uses exposed ends for both timetables and rhythm and joins pl
  assert.match(preview,/sections.filter\(s=>!preference.excluded.includes\(s.id\)\)/);
  assert.match(preview,/sc-block-print-heading/);
 });
+
+import {planBlockPages} from "../app/scheduling/time-print.mjs";
+test("block pages preserve varied row tracks and split only to avoid an extra page",()=>{
+ const sections=[
+  {period:"together",heading:10,rowHeights:[17,18]},
+  {period:"guided",heading:10,rowHeights:[20,20,20]},
+  {period:"afternoon",heading:10,rowHeights:[17,18]}
+ ];
+ const pages=planBlockPages(sections,105);
+ assert.equal(pages.length,2);
+ assert.equal(pages.flat().filter(s=>s.period==="guided").length,2);
+ for(const section of sections){
+  const rows=pages.flat().filter(s=>s.period===section.period).flatMap(s=>Array.from({length:s.end-s.start},(_,i)=>s.start+i));
+  assert.deepEqual(rows,section.rowHeights.map((_,i)=>i));
+ }
+ for(const page of pages){
+  const used=page.reduce((n,s,i)=>{const section=sections.find(b=>b.period===s.period);return n+(i?6:0)+section.heading+section.rowHeights.slice(s.start,s.end).reduce((a,h)=>a+h,0);},0);
+  assert.ok(used<=105);
+ }
+ const whole=planBlockPages(sections,130);
+ assert.equal(whole.length,2);
+ assert.equal(whole.flat().length,3);
+ assert.equal(planBlockPages([{period:"guided",heading:10,rowHeights:[100]}],100),null);
+ assert.deepEqual(planBlockPages(sections,200),[[{period:"together",start:0,end:2},{period:"guided",start:0,end:3},{period:"afternoon",start:0,end:2}]]);
+});
+test("only blocks use per-row measured tracks and the compact duration gutter",()=>{
+ const preview=readFileSync(new URL("../app/scheduling/samples/SampleTimePrintPreview.tsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../app/scheduling/samples/samples.css",import.meta.url),"utf8");
+ assert.match(preview,/blocks\?planBlockPages\(sections,capacity,RHYTHM_GAP\):planRhythmPages/);
+ assert.match(preview,/data-rhythm-row=\{start\+i\}/);
+ assert.match(preview,/blocks\?rowHeights\?\.\[period\]\?\.slice\(start,end\)/);
+ assert.match(css,/\.sc-block-print \.sc-time-paper-line \{grid-template-columns:minmax\(2\.15em,max-content\)/);
+});
