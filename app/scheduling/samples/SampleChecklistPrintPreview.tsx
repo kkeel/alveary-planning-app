@@ -71,7 +71,7 @@ function Sheet({paper,page,probe=false,capacity=0}:{paper:PaperProps;page:Checkl
 type Plan={key:string;portrait:boolean;pages:ChecklistPage[];capacity:number};
 export default function SampleChecklistPrintPreview({sample,view,shown,preference,sectionPreference,onClose}:Props){
  const term=view==="Term Agenda",kind=term?"Term Checklist":"Weekly Checklist";
- const [orientation,setOrientation]=useState("auto"),[ink,setInk]=useState(false),[termLabel,setTermLabel]=useState("");
+ const [orientation,setOrientation]=useState("auto"),[ink,setInk]=useState(false),[termLabel,setTermLabel]=useState("1");
  const [options,setOptions]=useState<Options>({daily:false,sections:true,arrangement:true,guidance:true,notes:true,planning:true});
  const [dailyExcluded,setDailyExcluded]=useState(preference.excluded),[sectionExcluded,setSectionExcluded]=useState(sectionPreference.excluded);
  const [plan,setPlan]=useState<Plan|null>(null),[overflow,setOverflow]=useState(false),[measuredKey,setMeasuredKey]=useState("");
