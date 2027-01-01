@@ -493,7 +493,8 @@ assert.match(presentationSource,/Flexible shared time blocks/);
 
 // A collapsed row uses one content measurement and one set of metadata slots; expansion remeasures independently.
 assert.match(pageSource,/row.dataset.activityAlignment="column";\s*const columnNeeds=columns.map\(measureColumn\)/);
-assert.match(pageSource,/const needsStack=columns.length>1&&\(forcedStack\|\|columnNeeds.some\(result=>result.needsStack\)\)/);
+assert.match(presentationSource,/wrapInsteadOfStack=false/);
+assert.match(pageSource,/const needsStack=columns.length>1&&\(forcedStack\|\|\(!wrapInsteadOfStack&&columnNeeds.some\(result=>result.needsStack\)\)\)/);
 assert.match(pageSource,/row.dataset.activityAlignment=needsStack\?"stack":"column"/);
 assert.match(pageSource,/const widest=needsStack\?sharedWidth:columnNeeds\[index\].widest/);
 assert.match(cssSource,/data-activity-alignment="stack"\]:has\(>\.sc-layout-column \.sc-activity-guidance:not\(:empty\)\)/);
