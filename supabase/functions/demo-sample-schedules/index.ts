@@ -44,7 +44,7 @@ Deno.serve(async(req:Request)=>{
    rows("catalog_sample_schedules","source_sample_id,source_grade_id,rotation,publication_status,notes,catalog_active",["source_sample_id"],true),
    rows("catalog_sample_placements","source_placement_id,source_sample_id,source_edition_ids,course_context_ids,source_schedule_ids,day,lesson_period,position,notes,ready_for_import,catalog_active",["source_placement_id"],true),
    rows("catalog_editions","source_edition_id,source_plan_id,edition_display_title,catalog_active",["source_edition_id"],true),
-   rows("catalog_edition_schedule_recommendations","source_edition_id,source_schedule_id,minutes_per_session,minutes_plus,teacher_attention",["source_edition_id","source_schedule_id"]),
+   rows("catalog_edition_schedule_recommendations","source_edition_id,source_schedule_id,minutes_per_session,minutes_plus,teacher_attention,lesson_period,extra_note",["source_edition_id","source_schedule_id"]),
    rows("catalog_grades","source_grade_id,grade",["source_grade_id"],true),
    rows("catalog_subjects","source_subject_id,title",["source_subject_id"],true),
    rows("catalog_plan_subjects","source_plan_id,source_subject_id",["source_plan_id","source_subject_id"])
