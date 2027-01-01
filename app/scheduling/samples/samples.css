@@ -468,3 +468,8 @@
 .sc-checklist-paper .sc-checklist-paper-symbol-track .sc-guidance-glyph.is-guided {color:#505050}
 .sc-checklist-paper.is-term-checklist .sc-checklist-paper-row {border-bottom-color:#dedfdb}
 .sc-checklist-paper .sc-time-paper-legend {color:#666}
+
+/* Checklist writing boxes share a measured count of full 24px rows.
+   Give the first and last printed checkbox breathing room inside the frame. */
+.sc-checklist-paper-planning .sc-checklist-paper-notes>div {min-height:0}
+.sc-checklist-paper-planning .sc-time-paper-notes-rules {inset:3px 5px 3px 5px}
