@@ -136,7 +136,7 @@ import {normalizeSampleViewPreferences,sampleViewPreferenceKey,readSampleViewPre
 test("sample browsing remembers grade, format, variant and period without changing the builder",()=>{
  const data=new Map(),storage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)};
  const key=sampleViewPreferenceKey("member-a"),other=sampleViewPreferenceKey("member-b");
- const selected={grade:8,view:"Blocks",lastChecklist:"Term Agenda",lastTime:"Blocks",filter:"Afternoon",loopPaperOrientation:"landscape",weeklyPaperOrientation:"portrait"};
+ const selected={grade:8,view:"Blocks",lastChecklist:"Term Agenda",lastTime:"Blocks",filter:"Afternoon",loopPaperOrientation:"landscape",weeklyPaperOrientation:"landscape"};
  assert.equal(writeSampleViewPreferences(storage,key,selected),true);
  assert.deepEqual(readSampleViewPreferences(storage,key),selected);
  assert.notEqual(key,schedulingPreferenceKey("member-a"));
@@ -639,7 +639,8 @@ test("paper-like sample views remember orientation and share it with the print p
  assert.equal(digital.length,3);
  assert.deepEqual(digital.flat().map(g=>g.id).sort(),groups.slice(1,-1).map(g=>g.id).sort());
  const defaults=normalizeSampleViewPreferences(null);
- assert.equal(defaults.loopPaperOrientation,"portrait");assert.equal(defaults.weeklyPaperOrientation,"landscape");
+ assert.equal(defaults.loopPaperOrientation,"portrait");assert.equal(defaults.weeklyPaperOrientation,"portrait");
+ assert.equal(normalizeSampleViewPreferences({weeklyPaperOrientation:"landscape"}).weeklyPaperOrientation,"landscape");
  const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
  const page=read("app/scheduling/samples/page.tsx"),css=read("app/scheduling/samples/samples.css");
  assert.match(page,/initialOrientation=\{loopPaperOrientation\}/);
