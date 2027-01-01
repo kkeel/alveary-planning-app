@@ -12,7 +12,7 @@ import {planChecklistPages,type ChecklistPart,type ChecklistPage,type ChecklistD
 
 type Period=Row["period"];
 type Props={sample:Sample;view:"Weekly Planner"|"Term Agenda";shown:readonly Period[];preference:DailyTotalPreference;sectionPreference:DailyTotalPreference;onClose:()=>void};
-type Options={daily:boolean;sections:boolean;arrangement:boolean;guidance:boolean;notes:boolean};
+type Options={daily:boolean;sections:boolean;arrangement:boolean;guidance:boolean;notes:boolean;planning:boolean};
 type DayData={day:Day;sections:{period:Period;rows:Row[]}[]};
 type PaperProps={sample:Sample;term:boolean;termLabel:string;portrait:boolean;data:DayData[];options:Options;dailyExcluded:string[];sectionExcluded:string[]};
 const weeks=Array.from({length:12},(_,i)=>i+1);
@@ -55,7 +55,7 @@ function Sheet({paper,page,probe=false,capacity=0}:{paper:PaperProps;page:Checkl
  const {sample,term,termLabel,portrait,data,options}=paper;
  const columns=1;
  const symbolCount=Number(options.guidance)+Number(options.arrangement);
- const notesHeight=options.notes&&!probe&&capacity-page.used>=76?Math.floor(capacity-page.used-12):0;
+ const notesHeight=options.notes&&!probe&&capacity-page.used>=108?Math.floor(capacity-page.used-12):0;
  return <article className={"sc-print-sheet sc-time-paper-sheet sc-time-paper-timed sc-checklist-paper"+(term?" is-term-checklist":" is-weekly-checklist")+(symbolCount?" has-checklist-symbols":"")+(portrait?" is-spread-sheet":"")} style={{"--check-columns":columns,"--check-symbol-width":symbolCount*13+"px"} as CSSProperties}>
   <div className="sc-time-paper-content">
    <SchedulePrintHeader name={"Grade "+sample.grade} kind={term?"Term Checklist":"Weekly Checklist"} imprint="Alveary · Sample schedule"/>
@@ -63,7 +63,7 @@ function Sheet({paper,page,probe=false,capacity=0}:{paper:PaperProps;page:Checkl
    <div className="sc-checklist-paper-body" data-checklist-body>
     {page.columns.map((parts,i)=><div className="sc-checklist-paper-column" key={i}>{parts.map((part,j)=><DayPanel key={part.day+":"+j} {...paper} data={data[part.day]} part={part}/>)}</div>)}
    </div>
-   {!!notesHeight&&<div className="sc-checklist-paper-notes" style={{height:notesHeight}}><strong>Notes</strong><div><div className="sc-time-paper-notes-rules" aria-hidden="true">{Array.from({length:42},(_,i)=><span key={i}/>)}</div></div></div>}
+   {!!notesHeight&&<div className={"sc-checklist-paper-planning"+(options.planning&&notesHeight>=140?" has-planning-panels":"")} style={{height:notesHeight}}>{(options.planning&&notesHeight>=140?["Priorities","Goals","Notes"]:["Notes"]).map(label=><div className="sc-checklist-paper-notes" key={label}><strong>{label}</strong><div><div className={"sc-time-paper-notes-rules"+(label!=="Notes"?" sc-checklist-paper-task-rules":"")} aria-hidden="true">{Array.from({length:42},(_,i)=><span key={i}>{label!=="Notes"&&<i className="sc-checklist-paper-check"/>}</span>)}</div></div></div>)}</div>}
    {(options.arrangement||options.guidance)&&<footer className="sc-time-paper-footer"><p className="sc-time-paper-legend">{options.arrangement&&"↔ Shared across grades"}{options.arrangement&&options.guidance&&" · "}{options.guidance&&<><PrintGuidance guidance="Guided"/> Guided · <PrintGuidance guidance="Partly Guided"/> Partly guided · <PrintGuidance guidance="Independent"/> Independent</>}</p></footer>}
   </div>
  </article>;
@@ -72,7 +72,7 @@ type Plan={key:string;portrait:boolean;pages:ChecklistPage[];capacity:number};
 export default function SampleChecklistPrintPreview({sample,view,shown,preference,sectionPreference,onClose}:Props){
  const term=view==="Term Agenda",kind=term?"Term Checklist":"Weekly Checklist";
  const [orientation,setOrientation]=useState("auto"),[ink,setInk]=useState(false),[termLabel,setTermLabel]=useState("");
- const [options,setOptions]=useState<Options>({daily:false,sections:true,arrangement:true,guidance:true,notes:true});
+ const [options,setOptions]=useState<Options>({daily:false,sections:true,arrangement:true,guidance:true,notes:true,planning:true});
  const [dailyExcluded,setDailyExcluded]=useState(preference.excluded),[sectionExcluded,setSectionExcluded]=useState(sectionPreference.excluded);
  const [plan,setPlan]=useState<Plan|null>(null),[overflow,setOverflow]=useState(false),[measuredKey,setMeasuredKey]=useState("");
  const measureRef=useRef<HTMLDivElement>(null),sheetsRef=useRef<HTMLDivElement>(null),closeRef=useRef<HTMLButtonElement>(null);
@@ -101,7 +101,16 @@ export default function SampleChecklistPrintPreview({sample,view,shown,preferenc
      const height=day.getBoundingClientRect().height;
      return {day:Number(day.dataset.checklistDay),height,heading:Math.max(0,height-sections.reduce((sum,s)=>sum+s.height,0)),sections};
     });
-    const pages=planChecklistPages(measured,capacity,1,GAP);
+    let pages=planChecklistPages(measured,capacity,1,GAP);
+    // For a two-sheet weekly schedule, avoid a single orphan weekday when
+    // whole-day 3/2 or 2/3 spreads fit. Never add sheets just for writing space.
+    if(!term&&pages?.length===2&&measured.length>=4&&pages.some(p=>p.columns[0].length===1)){
+     const balanced=[Math.ceil(measured.length/2),Math.floor(measured.length/2)].map(cut=>{
+      const left=planChecklistPages(measured.slice(0,cut),capacity,1,GAP),right=planChecklistPages(measured.slice(cut),capacity,1,GAP);
+      return left?.length===1&&right?.length===1?[...left,...right]:null;
+     }).find(candidate=>candidate!==null);
+     if(balanced)pages=balanced;
+    }
     if(pages)candidates.push({key,portrait,pages,capacity});
    }
    const eligible=candidates.filter(c=>orientation==="auto"||c.portrait===(orientation==="portrait"));
@@ -129,7 +138,7 @@ export default function SampleChecklistPrintPreview({sample,view,shown,preferenc
       <label className="sc-time-editor-select">Appearance<select value={ink?"mono":"color"} onChange={e=>setInk(e.target.value==="mono")}><option value="color">Color</option><option value="mono">Black &amp; white</option></select></label>
       {term&&<label className="sc-time-editor-select">Term<select value={termLabel} onChange={e=>setTermLabel(e.target.value)}><option value="">Blank</option>{[1,2,3].map(t=><option key={t} value={t}>Term {t}</option>)}</select></label>}
      </fieldset>
-     <fieldset><legend>Lesson details</legend><label><input type="checkbox" checked={options.arrangement} onChange={e=>toggle("arrangement",e.target.checked)}/>Shared lessons</label><label><input type="checkbox" checked={options.guidance} onChange={e=>toggle("guidance",e.target.checked)}/>Teacher involvement</label><label><input type="checkbox" checked={options.notes} onChange={e=>toggle("notes",e.target.checked)}/>Notes space when it fits</label></fieldset>
+     <fieldset><legend>Lesson details</legend><label><input type="checkbox" checked={options.arrangement} onChange={e=>toggle("arrangement",e.target.checked)}/>Shared lessons</label><label><input type="checkbox" checked={options.guidance} onChange={e=>toggle("guidance",e.target.checked)}/>Teacher involvement</label><label><input type="checkbox" checked={options.notes} onChange={e=>toggle("notes",e.target.checked)}/>Notes space when it fits</label>{options.notes&&<label><input type="checkbox" checked={options.planning} onChange={e=>toggle("planning",e.target.checked)}/>Include priorities and goals when spacious</label>}</fieldset>
      <fieldset><legend>Time totals</legend>{!term&&<><label><input type="checkbox" checked={options.daily} onChange={e=>toggle("daily",e.target.checked)}/>Daily totals</label>
       {options.daily&&<details className="sc-time-editor-detail"><summary>Include in daily totals</summary>{sampleBlockDefinitions.filter(def=>shown.includes(def.period)).map(def=><label key={def.id}><input type="checkbox" checked={!dailyExcluded.includes(def.id)} onChange={e=>choose(dailyExcluded,setDailyExcluded,def.id,e.target.checked)}/>{def.title}</label>)}</details>}</>}
       <label><input type="checkbox" checked={options.sections} onChange={e=>toggle("sections",e.target.checked)}/>Section totals</label>
