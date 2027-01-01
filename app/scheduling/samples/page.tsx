@@ -49,7 +49,7 @@ function SampleLoopColumns({groups,fill=false}:{groups:SampleLoopGroup[];fill?:b
 }
 function SampleLoops({sample,groups}:{sample:Sample;groups:SampleLoopGroup[]}){
  const daily=groups.find(g=>g.id==="daily"),afternoon=groups.find(g=>g.id==="afternoon"),rotations=groups.filter(g=>g.id!=="daily"&&g.id!=="afternoon");
- return <section className="sc-student-week sc-sample-loops"><SampleHeading grade={sample.grade}/><p className="sc-sample-loop-key">Each box represents a recommended session in the sample week. Work through each loop in order, picking up where you left off.</p><div className="sc-sample-loop-grid">{daily&&<SampleLoopPanel group={daily} wide/>}<SampleLoopColumns groups={rotations} fill={!!afternoon}/>{afternoon&&<SampleLoopPanel group={afternoon} wide/>}</div>{!groups.length&&<p>No lessons in this period.</p>}</section>;
+ return <section className="sc-student-week sc-sample-loops"><SampleHeading grade={sample.grade}/><div className="sc-sample-loop-grid">{daily&&<SampleLoopPanel group={daily} wide/>}<SampleLoopColumns groups={rotations} fill={!!afternoon}/>{afternoon&&<SampleLoopPanel group={afternoon} wide/>}</div>{!groups.length&&<p>No lessons in this period.</p>}</section>;
 }
 function SampleLoopTimeSummary({grade,groups,shown}:{grade:number;groups:SampleLoopGroup[];shown:readonly Period[]}){
  const groupRows=(group:SampleLoopGroup)=>group.activities.flatMap(a=>a.entries);
