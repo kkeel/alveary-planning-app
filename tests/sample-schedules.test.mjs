@@ -485,7 +485,7 @@ test("early years combine small related rotations, and never make a single lesso
  const variations=[{...row("Recitation","English"),guidance:"Guided"},{...row("Recitation","English"),note:"Review"},{...row("Recitation","English"),shared:true}];
  assert.equal(projectSampleLoops(variations)[0].activities.length,3);
 });
-test("sample loops expose a single read-only format with shared alignment and no premature print",()=>{
+test("sample loops expose a single read-only format with shared alignment and print preview",()=>{
  const page=readFileSync(new URL("../app/scheduling/samples/page.tsx",import.meta.url),"utf8");
  assert.match(page,/next==="Loops"\?"Loop"/);
  assert.match(page,/view==="Loop"\?<SampleLoops/);
@@ -538,4 +538,34 @@ test("science rotates through grade eight, and afternoon work is one related, ba
  const modern=projectSampleLoops([row("French Picture Study","Modern Language","Monday",20),row("French Literature","Modern Language","Tuesday",20),row("Sewing","Life Skills","Wednesday",20),row("Sloyd","Life Skills","Thursday",20)],["Morning","Afternoon"],4);
  assert.equal(modern.find(g=>g.id==="languages").title,"Modern Language");
  assert.equal(modern.find(g=>g.id==="life-skills").title,"Life Skills");
+});
+
+test("loop printing fits measured whole cards, balances columns and never loses a loop",async()=>{
+ const {planLoopPrintPages}=await import("../app/scheduling/samples/loop-print.mjs");
+ const groups=[{id:"daily",height:90},...Array.from({length:7},(_,i)=>({id:"loop"+i,height:65+i*9})),{id:"afternoon",height:120}];
+ const ids=pages=>pages.flatMap(p=>[p.top,...p.columns.flat(),p.bottom].filter(Boolean));
+ const one=planLoopPrintPages(groups,700,8);
+ assert.equal(one.length,1);
+ assert.equal(one[0].top,"daily");assert.equal(one[0].bottom,"afternoon");
+ assert.deepEqual(ids(one).sort(),groups.map(g=>g.id).sort());
+ assert.ok(one[0].used<=700);
+ const split=planLoopPrintPages(groups,350,8);
+ assert.ok(split.length>1);
+ assert.equal(split[0].top,"daily");assert.equal(split.at(-1).bottom,"afternoon");
+ assert.deepEqual(ids(split).sort(),groups.map(g=>g.id).sort());
+ assert.ok(split.every(p=>p.used<=350));
+ assert.equal(planLoopPrintPages(groups,80,8),null);
+ assert.deepEqual(planLoopPrintPages([{id:"afternoon",height:90}],120,8),[{top:null,columns:[[],[]],bottom:"afternoon",used:90}]);
+});
+test("sample loop print preview uses the current projection, one box per session and optional guidance without independent symbols",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const page=read("app/scheduling/samples/page.tsx"),preview=read("app/scheduling/samples/SampleLoopPrintPreview.tsx"),css=read("app/scheduling/samples/samples.css");
+ assert.match(page,/showPrint&&view==="Loop"&&<SampleLoopPrintPreview sample=\{sample\} groups=\{loopGroups\}/);
+ assert.match(preview,/entries.map\(entry=><span className="sc-loop-paper-check"/);
+ assert.match(preview,/row.guidance==="Guided"\|\|row.guidance==="Partly Guided"/);
+ assert.match(preview,/planSampleLoopActivities\(group.activities,wide,group.id\)/);
+ assert.match(preview,/planLoopPrintPages\(measured,capacity,GAP\)/);
+ assert.match(preview,/disabled=\{!matching\|\|overflow\}/);
+ assert.match(preview,/kind="Loop Schedule"/);
+ assert.match(css,/\.sc-loop-paper-card \{break-inside:avoid\}/);
 });
