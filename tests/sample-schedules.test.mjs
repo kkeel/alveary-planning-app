@@ -102,7 +102,7 @@ test("sample time views have independent arrangements, a visible duration and we
  assert.match(page,/WeeklyTimeRail window=\{\{start:section.start,height:section.height\}\}/);
  assert.match(page,/className=\{timed\?"sc-sample-time-title":undefined\}><SampleHeading grade=\{sample.grade\}/);
  assert.match(page,/<DailyTotal label=\{day\} minutes=/);
- assert.match(css,/\.sc-sample-time-title \{padding-inline-start:108px\}/);
+ assert.match(css,/\.sc-sample-time-title \{padding-inline-start:var\(--sc-sample-rail\)\}/);
  assert.match(page,/function SampleSectionHeading[\s\S]*?sc-sample-section-total[^\n]+time\(cell.minutes\)/);
  assert.match(page,/<SampleSectionHeading title=\{section.title\} cells=\{section.cells\} sectionId=\{section.id\} sectionPreference=\{sectionPreference\} options=\{options\} notice=\{clockNotice\}\/>/);
  assert.match(page,/!sectionPreference.excluded.includes\(sectionId\)&&cells.map/);
