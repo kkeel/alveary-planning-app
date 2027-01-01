@@ -343,3 +343,17 @@ test("checklist packing preserves all rows in order, keeps normal days together 
  assert.ok(oversized.every(p=>p.used<=110));
  assert.equal(planChecklistPages([day(0,2)],10,1),null);
 });
+
+test("weekly print preserves horizontal weekday bands and balanced morning columns; term retains aligned symbol tracks",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const preview=read("app/scheduling/samples/SampleChecklistPrintPreview.tsx"),css=read("app/scheduling/samples/samples.css"),page=read("app/scheduling/samples/page.tsx");
+ assert.match(preview,/const columns=!term&&section.period==="Morning"\?2:1/);
+ assert.match(preview,/const cut=Math.ceil\(rows.length\/columns\)/);
+ assert.match(preview,/planChecklistPages\(measured,capacity,1,GAP\)/);
+ assert.match(css,/\.sc-weekly-paper-day-sections \{display:grid;grid-template-columns:minmax\(0,2fr\) minmax\(0,1fr\)/);
+ assert.match(css,/\.sc-checklist-paper\.is-weekly-checklist \.sc-checklist-paper-day-label \{writing-mode:vertical-rl;transform:rotate\(180deg\)/);
+ assert.match(preview,/!term&&options.daily/);
+ assert.match(css,/\.sc-checklist-paper\.is-term-checklist \.sc-checklist-paper-period \{justify-content:flex-start/);
+ assert.match(preview,/sc-checklist-paper-symbol-track sc-time-paper-symbols/);
+ assert.match(page,/sc-agenda-day-color/);
+});
