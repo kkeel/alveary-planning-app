@@ -424,8 +424,8 @@ test("Scheduling dashboard is the member-only Schedule entry; primary planning a
  assert.match(dashboard,/<article className="sd-style" key=\{title\}>\{content\}<span className="sd-coming-soon">Coming soon<\/span>/);
  for(const style of ["grid","checklist","loops"]) assert.ok(dashboard.includes('href:"/scheduling?style='+style+'"'));
  assert.match(dashboard,/<Link className="sd-style sd-style-link" key=\{title\} href=\{href\}/);
- assert.match(builder,/useSearchParams\(\).get\("style"\)/);
- assert.match(builder,/scheduleEntryPreferences\(requestedStyle,savedPreferences\)/);
+ assert.match(builder,/entryParams=useSearchParams\(\),requestedStyle=entryParams.get\("style"\),requestedView=entryParams.get\("view"\)/);
+ assert.match(builder,/scheduleEntryPreferences\(requestedStyle,savedPreferences,requestedView\)/);
  assert.match(builder,/useState<View>\(initialPreferences.view==="Blocks"&&!blocksAvailable\?"Timetable":initialPreferences.view\)/);
  assert.match(builder,/loaded.key!==key\)return <ScheduleLoading\/>/);
  assert.match(builder,/writeSchedulePreferences\(window.localStorage,preferenceKey/);
@@ -447,6 +447,8 @@ test("Scheduling display preferences resume exact variants; explicit dashboard s
  assert.equal(scheduleEntryPreferences("checklist",stored).view,"Term Agenda");
  assert.equal(scheduleEntryPreferences("loops",stored).loopOrientation,"Loop");
  assert.equal(scheduleEntryPreferences("time",stored).view,"Blocks");
+ assert.equal(scheduleEntryPreferences("time",stored,"timetable").view,"Timetable");
+ assert.equal(scheduleEntryPreferences("grid",stored,"weekly-checklist").lastChecklistView,"Weekly Planner");
  assert.equal(stored.view,"Term Agenda");
  assert.equal(stored.loopOrientation,"Loop");
  assert.equal(scheduleEntryPreferences("grid",stored).desk,false);
@@ -455,6 +457,8 @@ test("Scheduling display preferences resume exact variants; explicit dashboard s
 test("Schedule style entry is consumed without removing other URL parameters or the fragment",()=>{
  assert.equal(consumeScheduleEntryStyle("https://example.com/scheduling?style=time&year=2027#day"),"/scheduling?year=2027#day");
  assert.equal(consumeScheduleEntryStyle("https://example.com/scheduling?style=grid"),"/scheduling");
+ assert.equal(consumeScheduleEntryStyle("https://example.com/scheduling?view=term-checklist&year=2027#day"),"/scheduling?year=2027#day");
+ assert.equal(consumeScheduleEntryStyle("https://example.com/scheduling?style=grid&view=loops&year=2027"),"/scheduling?year=2027");
  assert.equal(consumeScheduleEntryStyle("https://example.com/scheduling?style=unknown"),null);
  assert.equal(consumeScheduleEntryStyle("https://example.com/scheduling"),null);
  assert.equal(normalizeSchedulePreferences({view:"Blocks"}).lastTimeView,"Blocks");
