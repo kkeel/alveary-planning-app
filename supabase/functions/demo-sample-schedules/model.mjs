@@ -29,7 +29,7 @@ export function projectSamples({samples,placements,editions,recommendations,grad
    const subject=subjectById.get(subjectLink?.source_subject_id)?.title??null;
    const qualifier=typeof rec.extra_note==="string"?rec.extra_note.trim():"";
    const baseTitle=edition.edition_display_title.replace(/^↔\s*/,"");
-   rows.push({id:p.source_placement_id,day,period,position:p.position,title:baseTitle+(qualifier?" — "+qualifier:""),recommendationPeriod:recommendationPeriods[rec.lesson_period]??null,shared:/^↔/.test(edition.edition_display_title),minutes:rec.minutes_per_session,minutesPlus:rec.minutes_plus===true,guidance:guidance(rec.teacher_attention),subject,note:p.notes??null});
+   rows.push({editionId:edition.source_edition_id,recommendationId:rec.source_schedule_id,courseContextId:parent.source_edition_id,id:p.source_placement_id,day,period,position:p.position,title:baseTitle+(qualifier?" — "+qualifier:""),recommendationPeriod:recommendationPeriods[rec.lesson_period]??null,shared:/^↔/.test(edition.edition_display_title),minutes:rec.minutes_per_session,minutesPlus:rec.minutes_plus===true,guidance:guidance(rec.teacher_attention),subject,note:p.notes??null});
   }
   if(!valid)continue;
   rows.sort((a,b)=>DAYS.indexOf(a.day)-DAYS.indexOf(b.day)||a.period.localeCompare(b.period)*-1||a.position-b.position||a.id.localeCompare(b.id));
