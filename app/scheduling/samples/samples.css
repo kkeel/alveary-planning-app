@@ -37,8 +37,6 @@
  .sc-sample-weekly-lesson-columns {grid-template-columns:minmax(0,1fr);gap:0}
 }
 
-@container sc-agenda-sheet (min-width:620px) {.sc-sample-page .sc-agenda-layout .sc-loop-minutes {font-size:13px}}
-@container sc-agenda-sheet (min-width:790px) {.sc-sample-page .sc-agenda-layout .sc-loop-minutes {font-size:15px}}
 
 .sc-sample-page-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 18px;margin-bottom:8px}
 .sc-sample-page-heading h1 {margin:0}
@@ -483,6 +481,7 @@
 /* Print hierarchy: lesson first, duration and metadata second. Keep the
    existing font metrics/padding and let the measured paginator handle wraps. */
 .sc-checklist-paper .sc-checklist-paper-lesson-title {font-weight:500;color:#292929}
+.sc-checklist-paper.has-checklist-symbols .sc-checklist-paper-lesson-title {padding-inline-end:8px}
 .sc-checklist-paper .sc-checklist-paper-row>.sc-time-paper-duration {font-weight:400;color:#646464}
 .sc-checklist-paper .sc-checklist-paper-symbol-track,
 .sc-checklist-paper .sc-checklist-paper-symbol-track .sc-guidance-glyph.is-guided {color:#505050}
@@ -574,12 +573,13 @@
    spare width stays after the checkboxes, especially on landscape sheets. */
 .sc-loop-paper-activity-column {display:grid;min-width:0;align-content:start;column-gap:4px;grid-template-columns:max-content minmax(0,max-content) var(--loop-guidance-width) var(--loop-shared-width) min(var(--loop-check-width),var(--loop-check-limit))}
 .sc-loop-paper-row {display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:start;padding:2px 0;min-width:0;break-inside:avoid}
-.sc-loop-paper-row .sc-time-paper-duration {font-size:7.5pt;padding-top:1px}
-.sc-loop-paper-title {min-width:0;overflow-wrap:anywhere;font-weight:500;padding-inline-end:6px}
+.sc-loop-paper-row .sc-time-paper-duration {font-size:7.5pt;padding-top:1px;color:#646464}
+.sc-loop-paper-title {min-width:0;overflow-wrap:anywhere;font-weight:500;padding-inline-end:6px;color:#292929}
 /* Landscape has fewer vertical inches; reclaim only whitespace, not type or boxes. */
 .sc-loop-paper:not(.is-spread-sheet) .sc-loop-paper-row {padding-block:1px}
 .sc-loop-paper-title small {display:block;font-size:7pt;font-weight:400;color:var(--paper-muted);margin-top:1px}
-.sc-loop-paper-symbol {display:flex;justify-content:center;align-items:center;min-width:0;height:12px;font-size:8pt;color:#565d57}
+.sc-loop-paper-symbol {display:flex;justify-content:center;align-items:center;min-width:0;height:12px;font-size:8pt;color:#505050}
+.sc-loop-paper .sc-loop-paper-symbol .sc-guidance-glyph {color:#505050}
 .sc-loop-paper-checks {display:flex;flex-wrap:wrap;align-content:start;gap:3px;padding-top:1px}
 .sc-loop-paper-check {box-sizing:border-box;display:block;flex:0 0 12px;height:12px;border:.65pt solid #757c74;border-radius:1px;background:white}
 .sc-loop-print-root.is-ink-saver .sc-loop-paper-card {background:white;border-color:#aaa}
