@@ -135,10 +135,11 @@ export function resolveSampleGrade(available,requested,saved){
 }
 
 // One account/year display preference shared by sample and personal subject-colored views.
-// Print is intentionally independent: opening a print preview starts at Accent Only.
-export const scheduleAppearances=["full","quiet","accent","mono"];
-export function normalizeScheduleAppearance(value,fallback="full"){
- return scheduleAppearances.includes(value)?value:fallback;
+// Print is intentionally independent: opening a print preview starts at Color Accent.
+export const scheduleAppearances=["full","accent","mono"];
+export function normalizeScheduleAppearance(value){
+ // Preserve the intent of earlier quiet/monochrome digital selections without exposing them.
+ return value==="accent"||value==="quiet"||value==="mono"?"accent":"full";
 }
 export function readScheduleAppearance(storage,key){
  try{return normalizeScheduleAppearance(key&&storage?storage.getItem(key+":appearance"):null);}catch{return "full";}
