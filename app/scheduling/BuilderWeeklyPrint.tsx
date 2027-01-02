@@ -12,7 +12,7 @@ import type {SampleLoopGroup} from "./sample-loops.mjs";
 type Props={
  view:"Weekly"|"Weekly Planner"|"Timetable"|"Blocks"|"Loop";loopAppearance?:(id:string,sid:string)=>{title?:string;color?:string;style?:"full"|"header"};clockFor?:(p:WeekdayPlacement)=>{clockStart?:number;clockEnd?:number};students:{id:string;displayName:string}[];days:Day[];schedule:ScheduleState;period:SchedulePeriodFilter;
  duration:(key:string)=>number;titleFor:(key:string)=>string;subjectFor:(key:string)=>string|null;minutesPlusFor:(key:string)=>boolean;
- guidanceFor:(key:string)=>Guidance|null;sharedFor:(p:WeekdayPlacement)=>boolean;groupFor:(p:WeekdayPlacement)=>string;totalGroups:{id:string;title:string}[];dayColor:(day:string)=>string;
+ guidanceFor:(key:string)=>Guidance|null;sharedFor:(p:WeekdayPlacement)=>boolean;groupFor:(p:WeekdayPlacement)=>string;totalGroups:{id:string;title:string;color?:string}[];dayColor:(day:string)=>string;
  preference:DailyTotalPreference;sectionPreference:DailyTotalPreference;details:{guidance:boolean;arrangement:boolean};onClose:()=>void;
 };
 // A read-only paper projection of the actual builder lanes. Never use sample
