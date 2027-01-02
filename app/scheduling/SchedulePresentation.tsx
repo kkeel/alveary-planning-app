@@ -3,13 +3,26 @@
 import {useEffect,useRef,useState,type ReactNode,type RefObject,type MouseEventHandler} from "react";
 import {Sun,Sunset,ArrowLeftRight} from "lucide-react";
 import Link from "next/link";
-import {scheduleCounterpartHref} from "./view-preferences.mjs";
+import {scheduleCounterpartHref,scheduleAppearances,readScheduleAppearance,writeScheduleAppearance,type ScheduleAppearance} from "./view-preferences.mjs";
 import type {Guidance} from "./organization.mjs";
 import type {SchedulePeriodFilter} from "./DailyBoard";
 /** Link the matching read-only and editable views without transferring schedule data. */
 export function ScheduleCounterpartLink({view,destination,beforeNavigate}:{view:View;destination:"samples"|"builder";beforeNavigate?:()=>boolean}){
  const label=destination==="samples"?"View Samples":"Schedule Builder";
  return <Link className="sc-counterpart-link" href={scheduleCounterpartHref(view,destination)} onClick={e=>{if(beforeNavigate&&!beforeNavigate())e.preventDefault();}}><ArrowLeftRight size={15} aria-hidden="true"/>{label}</Link>;
+}
+const appearanceLabels:Record<ScheduleAppearance,string>={full:"Full Color",quiet:"Quiet Color",accent:"Accent Only",mono:"Black & White"};
+export function ScheduleAppearanceSelect({value,onChange}:{value:ScheduleAppearance;onChange:(value:ScheduleAppearance)=>void}){
+ return <select className="sc-appearance-select" aria-label="Schedule appearance" title="Schedule appearance" value={value} onChange={e=>onChange(e.target.value as ScheduleAppearance)}>{scheduleAppearances.map(mode=><option key={mode} value={mode}>{appearanceLabels[mode]}</option>)}</select>;
+}
+function appearanceStorage(){try{return window.localStorage;}catch{return null;}}
+/** A display-only preference shared across navigation; no changes to the working draft. */
+export function useScheduleAppearance(key:string|null){
+ const [saved,setSaved]=useState<{key:string|null;value:ScheduleAppearance}>({key,value:"full"});
+ useEffect(()=>{setSaved({key,value:readScheduleAppearance(appearanceStorage(),key)});},[key]);
+ const value=saved.key===key?saved.value:"full";
+ const setValue=(next:ScheduleAppearance)=>{setSaved({key,value:next});writeScheduleAppearance(appearanceStorage(),key,next);};
+ return [value,setValue] as const;
 }
 /** Try the largest readable toolbar first, then compact only as much as its actual width requires. */
 export function fitSchedulingToolbar(toolbar:HTMLDivElement){

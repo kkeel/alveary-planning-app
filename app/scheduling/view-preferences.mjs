@@ -133,3 +133,17 @@ export function resolveSampleGrade(available,requested,saved){
  const grade=Number(requested);
  return requested&&available.includes(grade)?grade:available.includes(saved)?saved:available.includes(1)?1:available[0]??null;
 }
+
+// One account/year display preference shared by sample and personal subject-colored views.
+// Print is intentionally independent: opening a print preview starts at Accent Only.
+export const scheduleAppearances=["full","quiet","accent","mono"];
+export function normalizeScheduleAppearance(value,fallback="full"){
+ return scheduleAppearances.includes(value)?value:fallback;
+}
+export function readScheduleAppearance(storage,key){
+ try{return normalizeScheduleAppearance(key&&storage?storage.getItem(key+":appearance"):null);}catch{return "full";}
+}
+export function writeScheduleAppearance(storage,key,appearance){
+ if(!storage||!key)return false;
+ try{storage.setItem(key+":appearance",normalizeScheduleAppearance(appearance));return true;}catch{return false;}
+}

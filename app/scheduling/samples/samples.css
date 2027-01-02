@@ -591,3 +591,10 @@
  .sc-print-root.sc-loop-print-root .sc-loop-paper:last-child {break-after:auto}
  .sc-loop-paper-card {break-inside:avoid}
 }
+
+/* Color only: both measurement and actual sheets retain identical print geometry.
+   Accent Only preserves the original white paper and unblended subject stripe. */
+.sc-time-paper-root[data-schedule-appearance]:not(.is-ink-saver) .sc-time-paper-sheet:not(.sc-block-print) .sc-time-paper-lesson {
+ background:color-mix(in srgb,var(--paper-lesson-color,#596e5e) var(--sc-color-fill,0%),white);
+ border-inline-start-color:color-mix(in srgb,var(--paper-lesson-color,#596e5e) var(--sc-color-accent,100%),white);
+}
