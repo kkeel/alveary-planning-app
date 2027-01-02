@@ -24,8 +24,23 @@ export function normalizeSchedulePreferences(raw){
   checklistDayColors:Object.fromEntries(days.filter(day=>typeof colors[day]==="string"&&/^#[0-9a-f]{6}$/i.test(colors[day])).map(day=>[day,colors[day]])),
  };
 }
-/** @param {string|null} style @param {ScheduleViewPreferences} saved @returns {ScheduleViewPreferences} */
-export function scheduleEntryPreferences(style,saved){
+// Exact cross-page destinations are distinct from dashboard style shortcuts.
+const viewQuery=Object.freeze({"Weekly":"rhythm","Daily":"daily-rhythm","Weekly Planner":"weekly-checklist","Term Agenda":"term-checklist","Timetable":"timetable","Blocks":"blocks","Loop":"loops"});
+export function resolveScheduleEntryView(requested){
+ return views.find(view=>viewQuery[view]===requested)??null;
+}
+export function scheduleCounterpartHref(view,destination){
+ const target=destination==="samples"&&view==="Daily"?"Weekly":view;
+ return (destination==="samples"?"/scheduling/samples":"/scheduling")+"?view="+viewQuery[target];
+}
+/** @param {string|null} style @param {ScheduleViewPreferences} saved @param {string|null} [requestedView] @returns {ScheduleViewPreferences} */
+export function scheduleEntryPreferences(style,saved,requestedView=null){
+ const explicit=resolveScheduleEntryView(requestedView);
+ if(explicit)return normalizeSchedulePreferences({...saved,view:explicit,
+  lastGridView:explicit==="Weekly"||explicit==="Daily"?explicit:saved.lastGridView,
+  lastChecklistView:explicit==="Weekly Planner"||explicit==="Term Agenda"?explicit:saved.lastChecklistView,
+  lastTimeView:explicit==="Timetable"||explicit==="Blocks"?explicit:saved.lastTimeView});
+
  if(style==="grid")return {...saved,view:saved.lastGridView};
  if(style==="checklist")return {...saved,view:saved.lastChecklistView};
  if(style==="time")return {...saved,view:saved.lastTimeView};
@@ -35,8 +50,11 @@ export function scheduleEntryPreferences(style,saved){
 /** Explicit dashboard style links are one-shot entry requests, not sticky modes. */
 export function consumeScheduleEntryStyle(href){
  const url=new URL(href);
- if(!["grid","checklist","time","loops"].includes(url.searchParams.get("style")))return null;
- url.searchParams.delete("style");
+ const hasStyle=["grid","checklist","time","loops"].includes(url.searchParams.get("style"));
+ const hasView=resolveScheduleEntryView(url.searchParams.get("view"))!==null;
+ if(!hasStyle&&!hasView)return null;
+ if(hasStyle)url.searchParams.delete("style");
+ if(hasView)url.searchParams.delete("view");
  return url.pathname+url.search+url.hash;
 }
 /** No global or anonymous key; never share preferences between accounts or years. */
@@ -91,6 +109,14 @@ export function normalizeSampleViewPreferences(raw){
   weeklyPaperOrientation:v.weeklyPaperOrientation==="landscape"?"landscape":"portrait"
  };
 }
+export function sampleEntryPreferences(requested,saved){
+ const exact=resolveScheduleEntryView(requested);
+ if(!exact)return saved;
+ const view=exact==="Daily"?"Weekly":exact;
+ return normalizeSampleViewPreferences({...saved,view,
+  lastChecklist:view==="Weekly Planner"||view==="Term Agenda"?view:saved.lastChecklist,
+  lastTime:view==="Timetable"||view==="Blocks"?view:saved.lastTime});
+}
 export function sampleViewPreferenceKey(userId,year="2027-28"){
  const key=schedulingPreferenceKey(userId,year);
  return key?key+":sample-view":null;
@@ -105,5 +131,5 @@ export function writeSampleViewPreferences(storage,key,preferences){
 }
 export function resolveSampleGrade(available,requested,saved){
  const grade=Number(requested);
- return requested&&available.includes(grade)?grade:available.includes(saved)?saved:available[0]??null;
+ return requested&&available.includes(grade)?grade:available.includes(saved)?saved:available.includes(1)?1:available[0]??null;
 }

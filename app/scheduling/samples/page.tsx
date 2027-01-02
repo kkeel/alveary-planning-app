@@ -7,7 +7,7 @@ import {usePlannerAuth} from "../../components/PlannerAuthProvider";
 import {ConnectingScreen} from "../../components/ConnectingScreen";
 import {subjectColor} from "../../courses/legacy-subject-colors.mjs";
 import {days,periods,loadSampleCatalog,sampleCatalogCached,clearSampleCatalog,type Row,type Sample} from "../sample-catalog-client";
-import {fitSchedulingToolbar,ResponsiveActivityRow,LoopActivityLine,checklistDayPalette,checklistDayInk,checklistDayTones,agendaWeekGroups,guidanceGlyph,PeriodFilterControls,ScheduleFormatSelector,GridLessonBody,CompactLessonBody,styleForView,styleViews,type View} from "../SchedulePresentation";
+import {fitSchedulingToolbar,ResponsiveActivityRow,LoopActivityLine,checklistDayPalette,checklistDayInk,checklistDayTones,agendaWeekGroups,guidanceGlyph,PeriodFilterControls,ScheduleFormatSelector,ScheduleCounterpartLink,GridLessonBody,CompactLessonBody,styleForView,styleViews,type View} from "../SchedulePresentation";
 import {projectSampleLoops,planSampleLoopColumns,planSampleLoopActivities,type SampleLoopActivity,type SampleLoopGroup} from "../sample-loops.mjs";
 import type {SchedulePeriodFilter} from "../DailyBoard";
 import {PeriodStartField,WeeklyTimeRail} from "../TimetableBoard";
@@ -15,7 +15,7 @@ import {CLOCK_SCALE,clockLabel,clockMinute,clockValue} from "../timetable.mjs";
 import {projectSampleTimetable,projectSampleBlocks,sampleBlockDefinitions,sampleBlockId,sampleDefaultMorningStart,sampleTimetableFits,SAMPLE_MORNING_START,SAMPLE_AFTERNOON_START,type SampleTimeSection} from "../sample-time.mjs";
 import {DailyTotal,useDailyTotalPreference,type DailyTotalPreference} from "../DailyTotal";
 import {SectionTitle,type DisplaySection} from "../SectionTitle";
-import {sampleViewPreferenceKey,readSampleViewPreferences,writeSampleViewPreferences,resolveSampleGrade,type SampleViewPreferences,type SamplePaperOrientation} from "../view-preferences.mjs";
+import {sampleViewPreferenceKey,readSampleViewPreferences,writeSampleViewPreferences,resolveSampleGrade,sampleEntryPreferences,consumeScheduleEntryStyle,type SampleViewPreferences,type SamplePaperOrientation} from "../view-preferences.mjs";
 import SampleTimePrintPreview from "./SampleTimePrintPreview";
 import SampleChecklistPrintPreview from "./SampleChecklistPrintPreview";
 import SampleLoopPrintPreview from "./SampleLoopPrintPreview";
@@ -143,15 +143,31 @@ function SampleViewer(){
 }
 function SampleViewerContent({savedPreferences}:{savedPreferences:SampleViewPreferences}){
  const {status,userId,getAccessToken}=usePlannerAuth(),params=useSearchParams();
+ const requestedView=params.get("view");
+ const initialPreferences=useRef(sampleEntryPreferences(requestedView,savedPreferences)).current;
+ const previousViewRequest=useRef(requestedView);
  const [data,setData]=useState<{owner:string;samples:Sample[]}|null>(null),[error,setError]=useState(false),[attempt,setAttempt]=useState(0);
- const [view,setView]=useState<View>(savedPreferences.view),[lastChecklist,setLastChecklist]=useState<"Weekly Planner"|"Term Agenda">(savedPreferences.lastChecklist),[filter,setFilter]=useState<SchedulePeriodFilter>(savedPreferences.filter),[showTotals,setShowTotals]=useState(false),[showPrint,setShowPrint]=useState(false);
- const [loopPaperOrientation,setLoopPaperOrientation]=useState<SamplePaperOrientation>(savedPreferences.loopPaperOrientation),[weeklyPaperOrientation,setWeeklyPaperOrientation]=useState<SamplePaperOrientation>(savedPreferences.weeklyPaperOrientation);
- const [lastTime,setLastTime]=useState<"Timetable"|"Blocks">(savedPreferences.lastTime),[lastGrade,setLastGrade]=useState(savedPreferences.grade),[clockOverrides,setClockOverrides]=useState<Record<string,{morning:number;afternoon:number}>>({}),[clockNotice,setClockNotice]=useState("");
+ const [view,setView]=useState<View>(initialPreferences.view),[lastChecklist,setLastChecklist]=useState<"Weekly Planner"|"Term Agenda">(initialPreferences.lastChecklist),[filter,setFilter]=useState<SchedulePeriodFilter>(initialPreferences.filter),[showTotals,setShowTotals]=useState(false),[showPrint,setShowPrint]=useState(false);
+ const [loopPaperOrientation,setLoopPaperOrientation]=useState<SamplePaperOrientation>(initialPreferences.loopPaperOrientation),[weeklyPaperOrientation,setWeeklyPaperOrientation]=useState<SamplePaperOrientation>(initialPreferences.weeklyPaperOrientation);
+ const [lastTime,setLastTime]=useState<"Timetable"|"Blocks">(initialPreferences.lastTime),[lastGrade,setLastGrade]=useState(initialPreferences.grade),[clockOverrides,setClockOverrides]=useState<Record<string,{morning:number;afternoon:number}>>({}),[clockNotice,setClockNotice]=useState("");
  const totalPreference=useDailyTotalPreference(userId?"alveary:sample-daily-totals:"+userId:null);
  const sectionPreference=useDailyTotalPreference(userId?"alveary:sample-section-totals:"+userId:null);
  const toolbar=useRef<HTMLDivElement>(null),formatMenuRef=useRef<HTMLDetailsElement>(null);
  useEffect(()=>{if(status==="checking")return;if(status!=="signed-in"||!userId){clearSampleCatalog();return;}let active=true;setError(false);const cached=attempt===0?sampleCatalogCached(userId):null;if(cached)setData({owner:userId,samples:cached.samples});void loadSampleCatalog(userId,getAccessToken,attempt>0).then(result=>{if(active)setData({owner:userId,samples:result.samples});}).catch(()=>{if(active){setData(null);setError(true);}});return()=>{active=false;};},[status,userId,getAccessToken,attempt]);
  const samples=status==="signed-in"&&userId?(data?.owner===userId?data.samples:sampleCatalogCached(userId)?.samples??null):null;
+ // Exact links choose the matching sample before rendering; grade browsing remains local.
+ useEffect(()=>{
+  if(previousViewRequest.current!==requestedView){
+   previousViewRequest.current=requestedView;
+   if(requestedView){
+    const next=sampleEntryPreferences(requestedView,{...initialPreferences,view:view==="Daily"?"Weekly":view,lastChecklist,lastTime});
+    setView(next.view);setLastChecklist(next.lastChecklist);setLastTime(next.lastTime);
+   }
+  }
+  if(!requestedView||!samples)return;
+  const cleaned=consumeScheduleEntryStyle(window.location.href);
+  if(cleaned!==null)window.history.replaceState(null,"",cleaned);
+ },[requestedView,samples]);
  const selectedGrade=resolveSampleGrade(samples?.map(s=>s.grade)??[],params.get("grade"),lastGrade);
  const sample=samples?.find(s=>s.grade===selectedGrade);
  useEffect(()=>{
@@ -178,7 +194,7 @@ function SampleViewerContent({savedPreferences}:{savedPreferences:SampleViewPref
  // query is a display preference, not a server route navigation.
  const chooseGrade=(grade:string)=>{setClockNotice("");const url=new URL(window.location.href);url.searchParams.set("grade",grade);window.history.replaceState(null,"",url.pathname+url.search+url.hash);};
  return <div className="sc-page sc-compact sc-sample-page">
- <div className="sc-sample-page-heading"><h1>Sample Schedules</h1><div className="sc-sample-heading-controls">{view==="Timetable"&&<div className="sc-sample-starts"><span>Example start times:</span><span>Morning <PeriodStartField section="Morning" goal={clockValue(morning)} actual={morning} onChange={value=>changeClock("Morning",value)}/></span><span>Afternoon <PeriodStartField section="Afternoon" goal={clockValue(afternoon)} actual={afternoon} onChange={value=>changeClock("Afternoon",value)}/></span></div>}<span className="sc-sample-readonly">Read-only sample</span></div></div>
+ <div className="sc-sample-page-heading"><h1>Sample Schedules</h1><div className="sc-sample-heading-controls">{view==="Timetable"&&<div className="sc-sample-starts"><span>Example start times:</span><span>Morning <PeriodStartField section="Morning" goal={clockValue(morning)} actual={morning} onChange={value=>changeClock("Morning",value)}/></span><span>Afternoon <PeriodStartField section="Afternoon" goal={clockValue(afternoon)} actual={afternoon} onChange={value=>changeClock("Afternoon",value)}/></span></div>}<span className="sc-sample-readonly">Read-only sample</span><ScheduleCounterpartLink view={view} destination="builder"/></div></div>
  <p className="lead">Explore suggested weekly rhythms for each grade.</p>
  {view==="Timetable"&&(clockNotice?<p className="sc-sample-clock-notice" role="status">{clockNotice}</p>:morning===defaultMorning&&defaultMorning<SAMPLE_MORNING_START?<p className="sc-sample-clock-notice">Earlier morning start to fit all lessons before Afternoon Work.</p>:null)}
  <div ref={toolbar} className="sc-toolbar"><Link href="/scheduling/dashboard" className="sc-toolbar-neutral sc-sample-back"><ArrowLeft size={15} aria-hidden="true"/><span>Scheduling</span></Link><div className="sc-sample-grade"><select className="sc-toolbar-neutral" aria-label="Sample grade" value={sample.grade} onChange={e=>chooseGrade(e.target.value)}>{samples.map(s=><option key={s.id} value={s.grade}>Grade {s.grade}</option>)}</select><ChevronDown size={14} aria-hidden="true"/></div>

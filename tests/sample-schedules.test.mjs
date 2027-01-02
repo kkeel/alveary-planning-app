@@ -132,7 +132,7 @@ test("sample section editor only exposes display and allowed example start contr
  assert.doesNotMatch(page,/<SectionTitle[^>]*onEdit=/);
 });
 
-import {normalizeSampleViewPreferences,sampleViewPreferenceKey,readSampleViewPreferences,writeSampleViewPreferences,resolveSampleGrade,schedulingPreferenceKey} from "../app/scheduling/view-preferences.mjs";
+import {normalizeSampleViewPreferences,sampleViewPreferenceKey,readSampleViewPreferences,writeSampleViewPreferences,resolveSampleGrade,schedulingPreferenceKey,normalizeSchedulePreferences,scheduleEntryPreferences,sampleEntryPreferences,scheduleCounterpartHref,consumeScheduleEntryStyle} from "../app/scheduling/view-preferences.mjs";
 test("sample browsing remembers grade, format, variant and period without changing the builder",()=>{
  const data=new Map(),storage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)};
  const key=sampleViewPreferenceKey("member-a"),other=sampleViewPreferenceKey("member-b");
@@ -165,7 +165,8 @@ test("sample viewer hydrates before rendering and persists the rendered grade an
  const page=readFileSync(new URL("../app/scheduling/samples/page.tsx",import.meta.url),"utf8");
  assert.match(page,/loaded.owner!==userId\)return <Loading\/>/);
  assert.match(page,/SampleViewerContent key=\{userId\} savedPreferences=\{loaded.preferences\}/);
- assert.match(page,/useState<View>\(savedPreferences.view\)/);
+ assert.match(page,/sampleEntryPreferences\(requestedView,savedPreferences\)/);
+ assert.match(page,/useState<View>\(initialPreferences.view\)/);
  assert.match(page,/resolveSampleGrade\(samples\?\.map\(s=>s.grade\)\?\?\[\],params.get\("grade"\),lastGrade\)/);
  assert.match(page,/writeSampleViewPreferences\(samplePreferenceStorage\(\),sampleViewPreferenceKey\(userId\),\{grade:selectedGrade,view,lastChecklist,lastTime,filter,loopPaperOrientation,weeklyPaperOrientation\}\)/);
 });
@@ -707,4 +708,30 @@ test("paper-style digital schedule symbols use soft charcoal outlines and aligne
  assert.match(shared,/\.sc-guidance-glyph\.is-guided\{background:var\(--sc-teaching-color,#596e5e\)/);
  assert.match(sample,/\.sc-time-paper-timed \.sc-guidance-glyph\.is-guided \{background:transparent/);
  assert.match(shared,/\.sc-agenda-paper-table \.sc-agenda-paper-guidance\.is-guided \{background:transparent/);
+});
+
+
+test("counterpart navigation matches exact views without changing grade or unrelated preferences",()=>{
+ const saved=normalizeSchedulePreferences({view:"Daily",lastGridView:"Daily",lastTimeView:"Blocks",lastChecklistView:"Term Agenda",desk:false});
+ const sample=normalizeSampleViewPreferences({grade:8,view:"Blocks",filter:"Afternoon",weeklyPaperOrientation:"landscape"});
+ for(const view of ["Weekly","Weekly Planner","Term Agenda","Timetable","Blocks","Loop"]){
+  const toSample=new URL(scheduleCounterpartHref(view,"samples"),"https://example.com");
+  const toBuilder=new URL(scheduleCounterpartHref(view,"builder"),"https://example.com");
+  assert.equal(toSample.pathname,"/scheduling/samples");assert.equal(toBuilder.pathname,"/scheduling");
+  const enteredSample=sampleEntryPreferences(toSample.searchParams.get("view"),sample);
+  assert.equal(enteredSample.view,view);assert.equal(enteredSample.grade,8);assert.equal(enteredSample.filter,"Afternoon");assert.equal(enteredSample.weeklyPaperOrientation,"landscape");
+  const enteredBuilder=scheduleEntryPreferences("time",saved,toBuilder.searchParams.get("view"));
+  assert.equal(enteredBuilder.view,view);assert.equal(enteredBuilder.desk,false);
+  assert.equal(consumeScheduleEntryStyle(toSample.href+"&grade=8#section"),"/scheduling/samples?grade=8#section");
+ }
+ assert.equal(scheduleCounterpartHref("Daily","samples"),scheduleCounterpartHref("Weekly","samples"));
+ assert.equal(scheduleEntryPreferences("grid",saved).view,"Daily");
+ assert.equal(scheduleEntryPreferences("checklist",saved,"invalid").view,"Term Agenda");
+ assert.equal(sampleEntryPreferences("invalid",sample),sample);
+ assert.equal(resolveSampleGrade([8,1,2],null,null),1);
+ assert.equal(resolveSampleGrade([1,8],null,8),8);
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ assert.match(read("app/scheduling/page.tsx"),/ScheduleCounterpartLink view=\{view\} destination="samples"/);
+ assert.match(read("app/scheduling/samples/page.tsx"),/ScheduleCounterpartLink view=\{view\} destination="builder"/);
+ assert.match(read("app/scheduling/SchedulePresentation.tsx"),/href=\{scheduleCounterpartHref\(view,destination\)\}/);
 });

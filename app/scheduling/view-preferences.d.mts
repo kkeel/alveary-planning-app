@@ -5,7 +5,9 @@ export type ScheduleViewPreferences={
  showConflicts:boolean;showCompleted:boolean;checklistDayColors:Record<string,string>;clockMorning:string;clockAfternoon:string;
 };
 export function normalizeSchedulePreferences(raw:unknown):ScheduleViewPreferences;
-export function scheduleEntryPreferences(style:string|null,saved:ScheduleViewPreferences):ScheduleViewPreferences;
+export function resolveScheduleEntryView(requested:string|null):ScheduleView|null;
+export function scheduleCounterpartHref(view:ScheduleView,destination:"samples"|"builder"):string;
+export function scheduleEntryPreferences(style:string|null,saved:ScheduleViewPreferences,requestedView?:string|null):ScheduleViewPreferences;
 export function consumeScheduleEntryStyle(href:string):string|null;
 export function schedulingPreferenceKey(userId:string|null,year?:string):string|null;
 export function readSchedulePreferences(storage:Pick<Storage,"getItem">,key:string|null):ScheduleViewPreferences;
@@ -18,6 +20,7 @@ export function rememberDismissedTeacherOverlaps(storage:Pick<Storage,"getItem"|
 export type SamplePaperOrientation="portrait"|"landscape";
 export type SampleViewPreferences={grade:number|null;view:"Weekly"|"Weekly Planner"|"Term Agenda"|"Timetable"|"Blocks"|"Loop";lastChecklist:"Weekly Planner"|"Term Agenda";lastTime:"Timetable"|"Blocks";filter:"Both"|"Morning"|"Afternoon";loopPaperOrientation:SamplePaperOrientation;weeklyPaperOrientation:SamplePaperOrientation};
 export function normalizeSampleViewPreferences(raw:unknown):SampleViewPreferences;
+export function sampleEntryPreferences(requested:string|null,saved:SampleViewPreferences):SampleViewPreferences;
 export function sampleViewPreferenceKey(userId:string|null,year?:string):string|null;
 export function readSampleViewPreferences(storage:Pick<Storage,"getItem">|null,key:string|null):SampleViewPreferences;
 export function writeSampleViewPreferences(storage:Pick<Storage,"setItem">|null,key:string|null,preferences:unknown):boolean;

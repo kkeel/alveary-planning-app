@@ -2070,3 +2070,11 @@
 .sc-agenda-paper-table .sc-agenda-paper-guidance.is-partly {color:#505050}
 .sc-agenda-paper-table .sc-agenda-paper-guidance {border-color:#505050}
 .sc-agenda-paper-table .sc-agenda-paper-guidance.is-guided {background:transparent;color:#505050}
+
+/* Match the sample/builder navigation without adding another crowded toolbar control. */
+.sc-counterpart-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 18px;margin-bottom:8px}
+.sc-counterpart-heading h1 {margin:0}
+.sc-page .sc-counterpart-link {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:33px;padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--sage);font-size:12px;font-weight:500;white-space:nowrap;text-decoration:none;box-sizing:border-box}
+.sc-page .sc-counterpart-link:hover {border-color:#9eae9b;background:#f6f8f4;color:#4d5a50}
+.sc-page .sc-counterpart-link:focus-visible {outline:2px solid #596e5e;outline-offset:2px}
+@media print {.sc-counterpart-link {display:none!important}}
