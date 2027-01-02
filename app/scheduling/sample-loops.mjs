@@ -172,8 +172,22 @@ export function planSampleLoopColumns(groups,columnCount=2){
 }
 // Full-width work panels split only between distinct series so regular and
 // longer sessions remain adjacent even when the panel is split into columns.
-export function planSampleLoopActivities(activities,wide,groupId){
+export function planSampleLoopActivities(activities,wide,groupId,columnCount=2){
  if(!wide||activities.length<2)return [activities];
+ if(columnCount===3&&activities.length>=3){
+  // Split only at series boundaries. Prefer intact afternoon families when
+  // similarly balanced choices exist, and keep the reading order intact.
+  const cuts=activities.map((a,i)=>i>0&&subjectKey(activities[i-1].row)!==subjectKey(a.row)?i:0).filter(Boolean);
+  const weight=col=>col.reduce((n,a)=>n+1+(a.row.title.length>48?0.5:0)+(a.row.note?1:0),0);
+  let best=null;
+  for(const i of cuts)for(const j of cuts.filter(j=>j>i)){
+   const cols=[activities.slice(0,i),activities.slice(i,j),activities.slice(j)];
+   const heights=cols.map(weight),breaks=groupId==="afternoon"?[i,j].filter(k=>afternoonFamily(activities[k-1].row)===afternoonFamily(activities[k].row)).length:0;
+   const score=Math.max(...heights)+breaks*.35+(Math.max(...heights)-Math.min(...heights))*.05;
+   if(!best||score<best.score)best={cols,score};
+  }
+  if(best)return best.cols;
+ }
  if(groupId==="afternoon"){
   const families=[...new Set(activities.map(a=>afternoonFamily(a.row)))].sort((a,b)=>a-b).map(f=>activities.filter(a=>afternoonFamily(a.row)===f));
   if(families.length>1){

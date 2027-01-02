@@ -24,7 +24,7 @@ export function LoopActivityLine({children}:{children:ReactNode}){
 }
 
 /** Collapse only the affected activity row; never rewrite the member's saved columns. */
-export function ResponsiveActivityRow({children,className,enabled}:{children:ReactNode;className:string;enabled:boolean}){
+export function ResponsiveActivityRow({children,className,enabled,wrapInsteadOfStack=false}:{children:ReactNode;className:string;enabled:boolean;wrapInsteadOfStack?:boolean}){
  const ref=useRef<HTMLDivElement>(null);
  const [stacked,setStacked]=useState(false);
  useEffect(()=>{
@@ -88,7 +88,7 @@ export function ResponsiveActivityRow({children,className,enabled}:{children:Rea
    row.dataset.activityAlignment="column";
    const columnNeeds=columns.map(measureColumn);
    const forcedStack=getComputedStyle(row).getPropertyValue("--sc-activity-force-stack").trim()==="1";
-   const needsStack=columns.length>1&&(forcedStack||columnNeeds.some(result=>result.needsStack));
+   const needsStack=columns.length>1&&(forcedStack||(!wrapInsteadOfStack&&columnNeeds.some(result=>result.needsStack)));
    // Once stacked, the former columns are a single visual list, including metadata slots.
    row.dataset.activityAlignment=needsStack?"stack":"column";
    if(needsStack){
@@ -111,7 +111,7 @@ export function ResponsiveActivityRow({children,className,enabled}:{children:Rea
   const observer=new ResizeObserver(measure);observer.observe(row);
   document.fonts?.ready.then(measure);
   return ()=>{active=false;observer.disconnect();};
- },[children,enabled]);
+ },[children,enabled,wrapInsteadOfStack]);
  return <div ref={ref} className={className+(enabled&&stacked?" sc-layout-content-stacked":"")}>{children}</div>;
 }
 

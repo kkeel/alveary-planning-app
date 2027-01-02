@@ -13,8 +13,10 @@ import {planPaperWritingSpace} from "./paper-writing.mjs";
 import SamplePaperWritingSpace from "./SamplePaperWritingSpace";
 
 type Options={guidance:boolean;arrangement:boolean;totals:boolean;notes:boolean;planning:boolean;colorTreatment:LoopColorOverride};
-type Plan={key:string;portrait:boolean;pages:LoopPrintPage[];capacity:number};
-type Paper={sample:Sample;groups:SampleLoopGroup[];options:Options;portrait:boolean};
+type AnchorColumns={daily:2|3;afternoon:2|3};
+type Plan={key:string;portrait:boolean;pages:LoopPrintPage[];capacity:number;anchorColumns:AnchorColumns};
+type Paper={sample:Sample;groups:SampleLoopGroup[];options:Options;portrait:boolean;anchorColumns:AnchorColumns};
+const anchorVariants:AnchorColumns[]=[{daily:2,afternoon:2},{daily:3,afternoon:2},{daily:2,afternoon:3},{daily:3,afternoon:3}];
 const GAP=8;
 const format=(n:number)=>Math.floor(n/60)?Math.floor(n/60)+"h"+(n%60?" "+n%60+"m":""):n+"m";
 const isWide=(id:string)=>id==="daily"||id==="afternoon";
@@ -30,9 +32,9 @@ function Lesson({activity,options}:{activity:SampleLoopActivity;options:Options}
   <span className="sc-loop-paper-checks" aria-label={entries.length+" recommended sessions"}>{entries.map(entry=><span className="sc-loop-paper-check" key={entry.id} aria-hidden="true"/>)}</span>
  </div>;
 }
-function Panel({group,options}:{group:SampleLoopGroup;options:Options}){
+function Panel({group,options,anchorColumns}:{group:SampleLoopGroup;options:Options;anchorColumns:AnchorColumns}){
  const colorMode=loopPaperColorMode(group,options.colorTreatment);
- const wide=isWide(group.id),columns=planSampleLoopActivities(group.activities,wide,group.id);
+ const wide=isWide(group.id),columns=planSampleLoopActivities(group.activities,wide,group.id,group.id==="daily"?anchorColumns.daily:anchorColumns.afternoon);
  const rows=group.activities.flatMap(a=>a.entries),weekly=rows.reduce((sum,row)=>sum+row.minutes,0);
  return <section className={"sc-loop-paper-card"+(colorMode==="full"?" is-full-color":" is-header-color")+(wide?" is-wide":"")+(group.id==="daily"?" is-daily":"")+(group.id==="afternoon"?" is-afternoon":"")} data-loop-card={group.id} style={{"--loop-paper-color":group.color,...checklistDayTones(group.color)} as CSSProperties}>
   <header className="sc-loop-paper-card-heading"><h3>{group.title}</h3>{options.totals&&<span>{format(weekly)}{rows.some(r=>r.minutesPlus)?"+":""}</span>}</header>
@@ -42,9 +44,9 @@ function Panel({group,options}:{group:SampleLoopGroup;options:Options}){
  </section>;
 }
 function Sheet({paper,page,probe=false,capacity=0}:{paper:Paper;page?:LoopPrintPage;probe?:boolean;capacity?:number}){
- const {sample,groups,options,portrait}=paper;
+ const {sample,groups,options,portrait,anchorColumns}=paper;
  const get=(id:string)=>groups.find(g=>g.id===id)!;
- const card=(id:string)=><Panel group={get(id)} options={options} key={id}/>;
+ const card=(id:string)=><Panel group={get(id)} options={options} anchorColumns={anchorColumns} key={id}/>;
  const writing=!probe&&page?planPaperWritingSpace(capacity,page.used,options.notes,options.planning):null;
  return <article className={"sc-print-sheet sc-time-paper-sheet sc-time-paper-timed sc-loop-paper"+(portrait?" is-spread-sheet":"")}><div className="sc-time-paper-content">
   <SchedulePrintHeader name={"Grade "+sample.grade} kind="Loop Schedule" imprint="Alveary · Sample schedule"/>
@@ -65,7 +67,7 @@ export default function SampleLoopPrintPreview({sample,groups,initialOrientation
  const probeRef=useRef<HTMLDivElement>(null),sheetsRef=useRef<HTMLDivElement>(null),closeRef=useRef<HTMLButtonElement>(null);
  const key=JSON.stringify([sample.id,groups.map(g=>[g.id,g.color,g.colorMode,g.activities.map(a=>a.entries.map(r=>r.id))]),orientation,ink,options]);
  const matching=plan?.key===key?plan:null;
- const paper={sample,groups:ordered,options,portrait:true};
+ const paper:Paper={sample,groups:ordered,options,portrait:true,anchorColumns:anchorVariants[0]};
  useEffect(()=>{closeRef.current?.focus({preventScroll:true});},[]);
  useEffect(()=>{const handler=(e:KeyboardEvent)=>{if(e.key==="Escape")onClose();};window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler);},[onClose]);
  useEffect(()=>{
@@ -81,9 +83,11 @@ export default function SampleLoopPrintPreview({sample,groups,initialOrientation
     const capacity=Math.floor(paperHeight(portrait)-(content.getBoundingClientRect().height-body.getBoundingClientRect().height)-8);
     const measured=Array.from(body.querySelectorAll<HTMLElement>("[data-loop-card]")).map(card=>({id:card.dataset.loopCard!,height:Math.ceil(card.getBoundingClientRect().height)}));
     const pages=planLoopPrintPages(measured,capacity,GAP,portrait?2:3);
-    if(pages?.length)candidates.push({key,portrait,pages,capacity});
+    const anchorColumns:AnchorColumns={daily:probe.dataset.loopDailyColumns==="3"?3:2,afternoon:probe.dataset.loopAfternoonColumns==="3"?3:2};
+    if(pages?.length)candidates.push({key,portrait,pages,capacity,anchorColumns});
    }
-   candidates.sort((a,b)=>a.pages.length-b.pages.length||Number(b.portrait)-Number(a.portrait));
+   // Retain the calmer two-column anchors unless an extra column saves a page.
+   candidates.sort((a,b)=>a.pages.length-b.pages.length||Number(b.portrait)-Number(a.portrait)||(a.anchorColumns.daily+a.anchorColumns.afternoon)-(b.anchorColumns.daily+b.anchorColumns.afternoon)||a.pages.reduce((n,p)=>n+p.used,0)-b.pages.reduce((n,p)=>n+p.used,0));
    const next=candidates[0]??null;
    setPlan(old=>JSON.stringify(old)===JSON.stringify(next)?old:next);setMeasuredKey(key);
   };
@@ -106,8 +110,8 @@ export default function SampleLoopPrintPreview({sample,groups,initialOrientation
     </div>
     <div className="sc-time-editor-bottom"><p className="sc-time-editor-estimate" role="status">{matching?"Letter · "+(matching.portrait?"portrait":"landscape")+" · "+matching.pages.length+(matching.pages.length===1?" page":" pages")+" estimated":measuredKey===key?"No safe page fit. Try another orientation.":"Measuring loop schedule…"}</p>{overflow&&<p className="sc-print-note" role="status">A sheet exceeds the paper area. Try the other orientation.</p>}<button className="sc-print-action" type="button" disabled={!matching||overflow} onClick={()=>window.print()}><Printer size={16} aria-hidden="true"/> Print / Save PDF</button></div>
    </header>
-   <div ref={probeRef} className="sc-time-paper-measure" aria-hidden="true">{[true,false].map(portrait=><div key={String(portrait)} data-loop-probe={portrait?"portrait":"landscape"}><Sheet paper={{...paper,portrait}} probe/></div>)}</div>
-   <div ref={sheetsRef} className="sc-print-sheets">{matching?.pages.map((page,i)=><Sheet key={i} paper={{...paper,portrait:matching.portrait}} page={page} capacity={matching.capacity}/>)}</div>
+   <div ref={probeRef} className="sc-time-paper-measure" aria-hidden="true">{[true,false].flatMap(portrait=>(portrait?anchorVariants.slice(0,1):anchorVariants).map(anchorColumns=><div key={`${portrait}-${anchorColumns.daily}-${anchorColumns.afternoon}`} data-loop-probe={portrait?"portrait":"landscape"} data-loop-daily-columns={anchorColumns.daily} data-loop-afternoon-columns={anchorColumns.afternoon}><Sheet paper={{...paper,portrait,anchorColumns}} probe/></div>))}</div>
+   <div ref={sheetsRef} className="sc-print-sheets">{matching?.pages.map((page,i)=><Sheet key={i} paper={{...paper,portrait:matching.portrait,anchorColumns:matching.anchorColumns}} page={page} capacity={matching.capacity}/>)}</div>
   </section>
  </div>,document.body);
 }
