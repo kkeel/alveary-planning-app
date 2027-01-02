@@ -83,8 +83,8 @@ function PlanningPrintRow({row}:{row:PrintPlanningRow}){
 
 function SavedPlanningSheet({paper,portrait}:{paper:PaperProps;portrait:boolean}){
  return <article className={"sc-print-sheet sc-time-paper-sheet sc-time-paper-timed sc-checklist-personal-planning"+(portrait?" is-spread-sheet":"")}><div className="sc-time-paper-content">
-  <SchedulePrintHeader name={paperName(paper.sample)} kind="Planning Notes" imprint={paperImprint(paper.sample)}/>
-  <div className="sc-checklist-paper-term">{paper.termLabel?"Term "+paper.termLabel:"Term __________"}</div>
+  <SchedulePrintHeader name={paperName(paper.sample)} kind="Term Checklist" imprint={paperImprint(paper.sample)}/>
+  <div className="sc-checklist-paper-term">{paper.termLabel?"Term "+paper.termLabel:"Term __________"}<span>Planning notes</span></div>
   {paper.sample.planning?.map(group=><section key={group.label} className="sc-saved-planning-group"><h3>{group.label}</h3>{group.rows.map((row,i)=><PlanningPrintRow key={i} row={row}/>)}</section>)}
  </div></article>;
 }
