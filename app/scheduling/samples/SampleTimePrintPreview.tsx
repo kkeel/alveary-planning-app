@@ -30,7 +30,7 @@ function paperBlocks(sample:PaperSchedule){
  if(!sample.builderTime)return projectSampleBlocks(sample.rows,paperDays(sample));
  return (sample.totalGroups??[]).flatMap(group=>(["Morning","Afternoon"] as const).flatMap(period=>{
   const cells=paperDays(sample).map(day=>{const lessons=sample.rows.filter(r=>r.day===day&&r.period===period&&r.totalGroupId===group.id);return {day,lessons,minutes:lessons.reduce((n,r)=>n+r.minutes,0)};});
-  return cells.some(c=>c.lessons.length)?[{...group,period,color:"#9690aa",cells}]:[];
+  return cells.some(c=>c.lessons.length)?[{...group,period,color:group.color??"#9690aa",cells}]:[];
  }));
 }
 
@@ -157,7 +157,7 @@ type ScaleWindow={start:number;end:number;skippedBefore?:{start:number;end:numbe
 type ScaleTimeline={start:number;end:number;sectionStarts:number[];cells:ScaleCell[]};
 type ScalePlan={key:string;scale:number;windows:ScaleWindow[]|null};
 function makeTimeline(sections:ScaleSection[]):ScaleTimeline{
- return {start:sections[0]?.start??0,end:sections[sections.length-1]?.end??0,sectionStarts:sections.map(s=>s.start),cells:days.map(day=>{
+ return {start:sections[0]?.start??0,end:sections[sections.length-1]?.end??0,sectionStarts:sections.map(s=>s.start),cells:Array.from(new Set(sections.flatMap(s=>s.cells.map(c=>c.day)))).map(day=>{
   const cells=sections.flatMap(s=>s.cells.filter(c=>c.day===day));
   return {day,lessons:cells.flatMap(c=>c.lessons),minutes:cells.reduce((sum,c)=>sum+c.minutes,0)};
  })};
