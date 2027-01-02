@@ -1579,20 +1579,20 @@
  .sc-agenda-day-heading .sc-agenda-week-group {font-size:11px}
  .sc-agenda-week-cell {padding:4px 0}
  .sc-agenda-afternoon-heading {font-size:14px;padding:4px 8px}
- .sc-agenda-layout .sc-activity-list-row .sc-loop-minutes {font-size:13px}
+ .sc-agenda-layout .sc-activity-list-row .sc-loop-minutes {font-size:12px}
  .sc-agenda-layout .sc-activity-details button>svg {width:14px;height:14px}
  .sc-agenda-layout .sc-activity-guidance,.sc-agenda-layout .sc-activity-combined {width:21px}
  .sc-agenda-layout .sc-activity-actions .sc-guidance-glyph {width:12px;height:12px;font-size:9px}
 }
 @container sc-agenda-sheet (min-width:790px) {
- .sc-agenda-layout {--sc-loop-body-size:15px;--sc-agenda-panel-title-size:22px;--sc-agenda-panel-padding:12px}
+ .sc-agenda-layout {--sc-loop-body-size:13px;--sc-agenda-panel-title-size:22px;--sc-agenda-panel-padding:12px}
  .sc-agenda-sheet>h3 {font-size:34px}
  .sc-agenda-layout .sc-agenda-day-title h4 {font-size:23px}
  .sc-agenda-period-meta,.sc-agenda-only-period {font-size:14px}
  .sc-agenda-day-heading .sc-agenda-week-group {font-size:12px}
  .sc-agenda-week-cell {padding:5px 0}
  .sc-agenda-afternoon-heading {font-size:15px;padding:5px 9px}
- .sc-agenda-layout .sc-activity-list-row .sc-loop-minutes {font-size:15px}
+ .sc-agenda-layout .sc-activity-list-row .sc-loop-minutes {font-size:12px}
  .sc-agenda-layout .sc-activity-details button>svg {width:16px;height:16px}
  .sc-agenda-layout .sc-activity-guidance,.sc-agenda-layout .sc-activity-combined {width:24px}
  .sc-agenda-layout .sc-activity-actions .sc-guidance-glyph {width:14px;height:14px;font-size:10px}
@@ -1629,7 +1629,7 @@
 .sc-agenda-paper-table tbody td,.sc-agenda-paper-table tbody th {border-bottom:1px solid var(--sc-agenda-paper-border);vertical-align:middle}
 .sc-agenda-paper-minutes {font-variant-numeric:tabular-nums;white-space:nowrap;color:#666d66;padding:3px 5px 3px 0;font-size:9.5pt;font-weight:400}
 .sc-agenda-paper-title {font-size:10pt;font-weight:400;text-align:left;padding:3px 7px 3px 0;overflow-wrap:anywhere}
-.sc-agenda-paper-title>div {display:flex;align-items:center;gap:5px;justify-content:space-between}
+.sc-agenda-paper-title>div {display:flex;align-items:center;gap:9px;justify-content:space-between}
 .sc-agenda-paper-title>div>span:first-child {min-width:0}
 .sc-agenda-paper-symbols {display:flex;align-items:center;gap:4px;flex:none;color:#596e5e}
 .sc-agenda-paper-symbols>span {display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px}
@@ -2019,7 +2019,8 @@
 .sc-page {
  --sc-paper-lesson-ink:#292929;
  --sc-paper-meta-ink:#646464;
- --sc-paper-symbol-ink:var(--sc-paper-lesson-ink);
+ --sc-paper-symbol-ink:#505050;
+ --sc-paper-symbol-gap:9px;
  --sc-paper-lesson-weight:500;
 }
 .sc-page :is(.sc-checklist-sheet,.sc-agenda-sheet,.sc-loop-zone,.sc-sample-loop-panel) .sc-activity-list-row .sc-loop-line .sc-activity-title,
@@ -2031,11 +2032,15 @@
 .sc-page :is(.sc-checklist-sheet,.sc-agenda-sheet,.sc-loop-zone,.sc-sample-loop-panel) .sc-activity-details .sc-guidance-glyph:not(.is-guided),
 .sc-page .sc-sample-weekly-symbols .sc-guidance-glyph:not(.is-guided) {color:var(--sc-paper-symbol-ink)}
 .sc-page :is(.sc-checklist-sheet,.sc-agenda-sheet,.sc-loop-zone,.sc-sample-loop-panel) .sc-activity-details .sc-guidance-glyph.is-guided,
-.sc-page .sc-sample-weekly-symbols .sc-guidance-glyph.is-guided {background:var(--sc-paper-symbol-ink);border-color:var(--sc-paper-symbol-ink);color:#fff;font-weight:600}
+.sc-page .sc-sample-weekly-symbols .sc-guidance-glyph.is-guided {background:transparent;border-color:currentColor;color:var(--sc-paper-symbol-ink);font-weight:500}
 .sc-page :is(.sc-checklist-sheet,.sc-agenda-sheet,.sc-loop-zone,.sc-sample-loop-panel) .sc-activity-details .sc-guidance-glyph,
-.sc-page .sc-sample-weekly-symbols .sc-guidance-glyph {width:calc(var(--sc-loop-body-size) - 1px);height:calc(var(--sc-loop-body-size) - 1px);font-size:calc(var(--sc-loop-body-size) - 3px)}
-/* Builder and sample weekly checklists use the same compact paper density.
-   The wider term canvas retains its existing larger reading scale. */
+.sc-page .sc-sample-weekly-symbols .sc-guidance-glyph {width:clamp(10px,calc(var(--sc-loop-body-size) - 2px),12px);height:clamp(10px,calc(var(--sc-loop-body-size) - 2px),12px);font-size:clamp(8px,calc(var(--sc-loop-body-size) - 4px),9px)}
+/* Add the same minimum title-to-symbol clearance inside the measured rows.
+   The alignment engine still sizes each column to its longest lesson. */
+.sc-page :is(.sc-checklist-sheet,.sc-agenda-sheet) .sc-activity-list-row .sc-activity-actions>.sc-activity-details {margin-inline-start:calc(var(--sc-paper-symbol-gap) - 5px)}
+.sc-page :is(.sc-loop-zone,.sc-sample-loop-panel) .sc-loop-lesson-info>.sc-activity-details {margin-inline-start:calc(var(--sc-paper-symbol-gap) - 3px)}
+.sc-page .sc-sample-weekly-symbols {padding-inline-start:calc(var(--sc-paper-symbol-gap) - 5px)}
+/* Builder and sample weekly and term checklists share the same compact paper density. */
 @container checklist-sheet (min-width:620px) {
  .sc-checklist-sheet .sc-weekly-sidebar-layout {--sc-loop-body-size:13px}
  .sc-checklist-sheet .sc-checklist-student-heading h3 {font-size:30px}
@@ -2052,7 +2057,7 @@
 .sc-page .sc-checklist-period-meta,
 .sc-page .sc-checklist-period-meta strong,
 .sc-page .sc-agenda-period-meta {color:var(--sc-paper-meta-ink)}
-.sc-page .sc-agenda-day-heading .sc-agenda-week-group {color:var(--sc-paper-symbol-ink)}
+.sc-page .sc-agenda-day-heading .sc-agenda-week-group {color:var(--sc-paper-lesson-ink)}
 .sc-agenda-day .sc-tracking-row {border-bottom-color:#dedfdb}
 /* Keep the builder's existing term-print projection synchronized with the
    shared weekday colors and type hierarchy without changing its page sizing. */
