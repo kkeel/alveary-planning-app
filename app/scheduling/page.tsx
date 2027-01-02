@@ -1570,7 +1570,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   return block?"block:"+block.id:"period:"+p.section;
  }
  function totalOptions(){
-  const options=(blocksAvailable?practice.blocks??[]:[]).map(b=>({id:"block:"+b.id,title:b.title}));
+  const options:{id:string;title:string;color?:string}[]=(blocksAvailable?practice.blocks??[]:[]).map(b=>({id:"block:"+b.id,title:b.title,color:b.color}));
   for(const section of ["Morning","Afternoon"] as const){
    const id="period:"+section;
    if(!options.length||!blocksAvailable||!(practice.blocks??[]).some(b=>b.section===section)||state.weekday.some(p=>p.section===section&&totalGroupId(p)===id))
