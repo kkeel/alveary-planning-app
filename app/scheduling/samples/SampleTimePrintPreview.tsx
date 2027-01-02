@@ -77,7 +77,7 @@ function Sheet({sample,view,shown,morning,afternoon,preference,sectionPreference
  return <article className={"sc-print-sheet sc-time-paper-sheet "+(timed?"sc-time-paper-timed":"sc-time-paper-blocks")+(spread?" is-spread-sheet":"")} style={columns}>
   <div className="sc-time-paper-content">
    <SchedulePrintHeader name={paperName(sample)} kind={timed?"Timetable":"Time Blocks"} imprint={paperImprint(sample)}/>
-   <div className={"sc-time-paper-week "+(timed?"sc-time-paper-clock-columns":"sc-time-paper-day-columns")} style={alignment?{minHeight:alignment.weekHeight,boxSizing:"border-box"}:undefined}>{timed&&<span/>}{week.map(day=><div key={day}><strong>{day}</strong>{options.daily&&<small>{dailyTotal(day)}</small>}</div>)}{showNotes&&<div><strong>Notes</strong></div>}</div>
+   <div className={"sc-time-paper-week "+(timed?"sc-time-paper-clock-columns":"sc-time-paper-day-columns")} style={alignment?{minHeight:alignment.weekHeight,boxSizing:"border-box"}:undefined}>{timed&&<span/>}{week.map(day=><div key={day}><strong>{sample.columnLabels?.[day]??day}</strong>{options.daily&&<small>{dailyTotal(day)}</small>}</div>)}{showNotes&&<div><strong>Notes</strong></div>}</div>
    {timed?<div className={"sc-time-paper-periods"+(notesSpace?" has-notes-space":"")}><div className="sc-time-paper-period-list">{sections.map(section=>{
     // One common clock grid per period; content may expand the clock rows on paper.
     // Optional exact lesson start times supplement the elastic clock grid.
@@ -124,7 +124,7 @@ function RhythmSheet({sample,week,kind,page,options,sectionPreference,preference
  return <article className={"sc-print-sheet sc-time-paper-sheet sc-time-paper-timed sc-time-paper-rhythm sc-rhythm-summary"+(blocks?" sc-block-print":"")+(kind!=="land"?" is-spread-sheet":"")+(probe?" is-rhythm-probe":"")} style={style}>
   <div className="sc-time-paper-content">
    <SchedulePrintHeader name={paperName(sample)} kind={blocks?"Time Blocks":"Weekly Rhythm"} imprint={paperImprint(sample)}/>
-   <div className="sc-time-paper-week sc-time-paper-day-columns">{week.map(day=><div key={day}><strong>{day}</strong>{blocks&&options.daily&&<small>{format(sections.filter(s=>!preference.excluded.includes(s.id)).reduce((n,s)=>n+(s.cells.find(c=>c.day===day)?.minutes??0),0))}</small>}</div>)}{side&&(sideNotes||probe)&&<div><strong>Notes</strong></div>}</div>
+   <div className="sc-time-paper-week sc-time-paper-day-columns">{week.map(day=><div key={day}><strong>{sample.columnLabels?.[day]??day}</strong>{blocks&&options.daily&&<small>{format(sections.filter(s=>!preference.excluded.includes(s.id)).reduce((n,s)=>n+(s.cells.find(c=>c.day===day)?.minutes??0),0))}</small>}</div>)}{side&&(sideNotes||probe)&&<div><strong>Notes</strong></div>}</div>
    <div className={"sc-rhythm-page-body"+(side?" has-rhythm-side":"")+(joinedNotes?" has-joined-notes":"")} style={joinedNotes?{minHeight:page.sideNotes}:undefined} data-rhythm-body>
     <div className="sc-rhythm-section-list">
      {page.slices.map(slice=>{
@@ -172,7 +172,7 @@ function TrueScaleSheet({sample,preference,sectionPreference,shown,week,spread,o
  return <article className={"sc-print-sheet sc-time-paper-sheet sc-time-paper-timed sc-time-paper-true-scale"+(spread?" is-spread-sheet":"")+(probe?" is-scale-probe":"")} style={style}>
   <div className="sc-time-paper-content">
    <SchedulePrintHeader name={paperName(sample)} kind="Timetable" imprint={paperImprint(sample)}/>
-   <div className="sc-time-paper-week sc-time-paper-clock-columns"><span/>{week.map(day=><div key={day}><strong>{day}</strong>{options.daily&&<small>{totals(day)}</small>}</div>)}{notes&&<div><strong>Notes</strong></div>}</div>
+   <div className="sc-time-paper-week sc-time-paper-clock-columns"><span/>{week.map(day=><div key={day}><strong>{sample.columnLabels?.[day]??day}</strong>{options.daily&&<small>{totals(day)}</small>}</div>)}{notes&&<div><strong>Notes</strong></div>}</div>
    <div className={"sc-time-paper-periods"+(notesSpace?" has-notes-space":"")}>
     <div className="sc-time-paper-period-list">
      <div className="sc-time-paper-skipped">{window?.skippedBefore&&<>Open time: {clockLabel(window.skippedBefore.start)} – {clockLabel(window.skippedBefore.end)} (not printed)</>}{probe&&"Open time: 11:00 AM – 2:00 PM (not printed)"}</div>
