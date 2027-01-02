@@ -3,7 +3,7 @@
 import {useEffect,useRef,useState,type ReactNode,type RefObject,type MouseEventHandler} from "react";
 import {Sun,Sunset,ArrowLeftRight} from "lucide-react";
 import Link from "next/link";
-import {scheduleCounterpartHref,scheduleAppearances,readScheduleAppearance,writeScheduleAppearance,type ScheduleAppearance} from "./view-preferences.mjs";
+import {scheduleCounterpartHref,scheduleAppearances,readScheduleAppearance,writeScheduleAppearance,type ScheduleAppearance,type DigitalScheduleAppearance} from "./view-preferences.mjs";
 import type {Guidance} from "./organization.mjs";
 import type {SchedulePeriodFilter} from "./DailyBoard";
 /** Link the matching read-only and editable views without transferring schedule data. */
@@ -11,17 +11,30 @@ export function ScheduleCounterpartLink({view,destination,beforeNavigate}:{view:
  const label=destination==="samples"?"View Samples":"Schedule Builder";
  return <Link className="sc-counterpart-link" href={scheduleCounterpartHref(view,destination)} onClick={e=>{if(beforeNavigate&&!beforeNavigate())e.preventDefault();}}><ArrowLeftRight size={15} aria-hidden="true"/>{label}</Link>;
 }
-const appearanceLabels:Record<ScheduleAppearance,string>={full:"Full Color",quiet:"Quiet Color",accent:"Accent Only",mono:"Black & White"};
+const appearanceLabels:Record<ScheduleAppearance,string>={full:"Color Fill",accent:"Color Accent",mono:"Black & White"};
 export function ScheduleAppearanceSelect({value,onChange}:{value:ScheduleAppearance;onChange:(value:ScheduleAppearance)=>void}){
  return <select className="sc-appearance-select" aria-label="Schedule appearance" title="Schedule appearance" value={value} onChange={e=>onChange(e.target.value as ScheduleAppearance)}>{scheduleAppearances.map(mode=><option key={mode} value={mode}>{appearanceLabels[mode]}</option>)}</select>;
+}
+/** Show the current treatment and switch to the other in one click. */
+export function ScheduleAppearanceToggle({value,onChange}:{value:DigitalScheduleAppearance;onChange:(value:DigitalScheduleAppearance)=>void}){
+ const filled=value==="full";
+ return <button type="button" className="sc-appearance-toggle" aria-label="Color Fill" aria-pressed={filled}
+  title={filled?"Color Fill · Switch to Color Accent":"Color Accent · Switch to Color Fill"}
+  onClick={()=>onChange(filled?"accent":"full")}>
+  <svg width="19" height="19" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false">
+   <rect x="2.75" y="3.75" width="14.5" height="12.5" rx="1.25" fill={filled?"currentColor":"none"} fillOpacity=".24" stroke="currentColor" strokeWidth="1.2"/>
+   <path d="M4 5v10" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"/>
+   <path d="M7.5 8h6M7.5 11.5h4" stroke="currentColor" strokeWidth="1" strokeLinecap="round"/>
+  </svg>
+ </button>;
 }
 function appearanceStorage(){try{return window.localStorage;}catch{return null;}}
 /** A display-only preference shared across navigation; no changes to the working draft. */
 export function useScheduleAppearance(key:string|null){
- const [saved,setSaved]=useState<{key:string|null;value:ScheduleAppearance}>({key,value:"full"});
+ const [saved,setSaved]=useState<{key:string|null;value:DigitalScheduleAppearance}>({key,value:"full"});
  useEffect(()=>{setSaved({key,value:readScheduleAppearance(appearanceStorage(),key)});},[key]);
  const value=saved.key===key?saved.value:"full";
- const setValue=(next:ScheduleAppearance)=>{setSaved({key,value:next});writeScheduleAppearance(appearanceStorage(),key,next);};
+ const setValue=(next:DigitalScheduleAppearance)=>{setSaved({key,value:next});writeScheduleAppearance(appearanceStorage(),key,next);};
  return [value,setValue] as const;
 }
 /** Try the largest readable toolbar first, then compact only as much as its actual width requires. */

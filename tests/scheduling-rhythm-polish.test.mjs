@@ -25,23 +25,25 @@ test("Rhythm card polish is shared, with explicit scope and read-only samples",(
 });
 
 test("Appearance is account-specific display state shared across sample and builder",async()=>{
- const {readScheduleAppearance,writeScheduleAppearance,schedulingPreferenceKey,normalizeScheduleAppearance}=await import("../app/scheduling/view-preferences.mjs");
+ const {readScheduleAppearance,writeScheduleAppearance,schedulingPreferenceKey,normalizeScheduleAppearance,scheduleAppearances}=await import("../app/scheduling/view-preferences.mjs");
  const values=new Map(),storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};
  const a=schedulingPreferenceKey("a"),b=schedulingPreferenceKey("b");
  assert.equal(readScheduleAppearance(storage,a),"full");
- for(const mode of ["full","quiet","accent","mono"]){
+ for(const mode of ["full","accent"]){
   assert.equal(writeScheduleAppearance(storage,a,mode),true);
   assert.equal(readScheduleAppearance(storage,a),mode);
   assert.equal(readScheduleAppearance(storage,b),"full");
  }
  assert.equal(normalizeScheduleAppearance("unknown"),"full");
- assert.equal(writeScheduleAppearance(storage,null,"quiet"),false);
+ assert.deepEqual(scheduleAppearances,["full","accent","mono"]);
+ for(const old of ["quiet","mono"]){values.set(a+":appearance",old);assert.equal(readScheduleAppearance(storage,a),"accent");}
+ assert.equal(writeScheduleAppearance(storage,null,"accent"),false);
  assert.match(builder,/useScheduleAppearance\(preferenceKey\)/);
  assert.match(sample,/useScheduleAppearance\(schedulingPreferenceKey\(userId\)\)/);
  assert.match(builder,/data-schedule-appearance=\{scheduleAppearance\}/);
  assert.match(sample,/data-schedule-appearance=\{scheduleAppearance\}/);
  assert.match(css,/data-schedule-appearance="full"\] \{--sc-color-fill:10%;--sc-color-accent:60%\}/);
- assert.match(css,/data-schedule-appearance="quiet"\] \{--sc-color-fill:4%;--sc-color-accent:72%\}/);
+ assert.doesNotMatch(css,/data-schedule-appearance="quiet"/);
  assert.match(css,/data-schedule-appearance="accent"\] \{--sc-color-fill:0%;--sc-color-accent:100%\}/);
  assert.match(builder,/timedScope\?" sc-timetable-appearance-card":""/);
  const print=read("app/scheduling/samples/SampleTimePrintPreview.tsx");
@@ -51,4 +53,16 @@ test("Appearance is account-specific display state shared across sample and buil
  assert.match(daily,/useState<ScheduleAppearance>\("accent"\)/);
  assert.match(print,/blocks\?<select/);
  assert.match(printCss,/sc-time-paper-sheet:not\(\.sc-block-print\)/);
+});
+
+test("Color Fill/Color Accent toggle is shared in the view controls and print keeps monochrome",()=>{
+ assert.match(presentation,/full:"Color Fill",accent:"Color Accent",mono:"Black & White"/);
+ assert.match(presentation,/aria-pressed=\{filled\}/);
+ assert.match(presentation,/onClick=\{\(\)=>onChange\(filled\?"accent":"full"\)\}/);
+ assert.match(builder,/sc-schedule-style-controls[\s\S]*?<ScheduleAppearanceToggle/);
+ assert.match(sample,/sc-schedule-style-controls[\s\S]*?<ScheduleAppearanceToggle/);
+ assert.doesNotMatch(builder,/<ScheduleAppearanceSelect/);
+ assert.doesNotMatch(sample,/<ScheduleAppearanceSelect/);
+ assert.match(css,/\.sc-print-toolbar select\.sc-appearance-select \{[\s\S]*?padding-inline-end:30px/);
+ assert.doesNotMatch(css,/\.sc-page\[data-schedule-appearance="mono"\]/);
 });
