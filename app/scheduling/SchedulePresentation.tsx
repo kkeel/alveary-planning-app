@@ -1,9 +1,16 @@
 "use client";
 // Shared, presentational schedule primitives. No persistence or family state.
 import {useEffect,useRef,useState,type ReactNode,type RefObject} from "react";
-import {Sun,Sunset} from "lucide-react";
+import {Sun,Sunset,ArrowLeftRight} from "lucide-react";
+import Link from "next/link";
+import {scheduleCounterpartHref} from "./view-preferences.mjs";
 import type {Guidance} from "./organization.mjs";
 import type {SchedulePeriodFilter} from "./DailyBoard";
+/** Link the matching read-only and editable views without transferring schedule data. */
+export function ScheduleCounterpartLink({view,destination,beforeNavigate}:{view:View;destination:"samples"|"builder";beforeNavigate?:()=>boolean}){
+ const label=destination==="samples"?"View Samples":"Schedule Builder";
+ return <Link className="sc-counterpart-link" href={scheduleCounterpartHref(view,destination)} onClick={e=>{if(beforeNavigate&&!beforeNavigate())e.preventDefault();}}><ArrowLeftRight size={15} aria-hidden="true"/>{label}</Link>;
+}
 /** Try the largest readable toolbar first, then compact only as much as its actual width requires. */
 export function fitSchedulingToolbar(toolbar:HTMLDivElement){
  const available=toolbar.clientWidth;
