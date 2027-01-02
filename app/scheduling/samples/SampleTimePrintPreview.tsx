@@ -3,6 +3,8 @@ import {Fragment,useEffect,useRef,useState,type CSSProperties} from "react";
 import {createPortal} from "react-dom";
 import {Printer} from "lucide-react";
 import SchedulePrintHeader from "../SchedulePrintHeader";
+import {ScheduleAppearanceSelect} from "../SchedulePresentation";
+import type {ScheduleAppearance} from "../view-preferences.mjs";
 import {subjectColor} from "../../courses/legacy-subject-colors.mjs";
 import {days,type Day,type Row,type Sample} from "../sample-catalog-client";
 import {clockLabel} from "../timetable.mjs";
@@ -213,7 +215,8 @@ type PaperFit={land:FitChoice;portrait:FitChoice;portraitNotes:FitChoice;split:F
 const DENSITIES=[1.45,1.2,1,.85,.7,.55,.4,.25,.1];
 export default function SampleTimePrintPreview(props:Props){
  const {view,onClose}=props;
- const [ink,setInk]=useState(false);
+ const [appearance,setAppearance]=useState<ScheduleAppearance>("accent");
+ const ink=appearance==="mono";
  const [layout,setLayout]=useState<"auto"|"landscape"|"spread">("auto");
  const [scaleMode,setScaleMode]=useState<"compact"|"true">("compact");
  const [rhythmMode,setRhythmMode]=useState<"summary"|"planner">("summary");
@@ -412,13 +415,13 @@ export default function SampleTimePrintPreview(props:Props){
   contents.forEach(c=>observer.observe(c));measure();
   return ()=>observer.disconnect();
  },[spread,split,periodSplit,density,notes,options,alignment,trueScale,matchingPlan,rhythmPlan]);
- return createPortal(<div className={"sc-print-root sc-time-paper-root"+(editorial?" is-timetable-print":"")+(ink?" is-ink-saver":"")+(spread?" is-spread":"")} role="dialog" aria-modal="true" aria-label={"Print sample "+(rhythm?"weekly rhythm":view.toLowerCase())} onClick={onClose}>
+ return createPortal(<div data-schedule-appearance={appearance} className={"sc-print-root sc-time-paper-root"+(editorial?" is-timetable-print":"")+(ink?" is-ink-saver":"")+(spread?" is-spread":"")} role="dialog" aria-modal="true" aria-label={"Print sample "+(rhythm?"weekly rhythm":view.toLowerCase())} onClick={onClose}>
   <section className="sc-print-preview sc-time-paper-preview" onClick={e=>e.stopPropagation()}>
    <header className="sc-print-toolbar sc-time-editor">
     <div className="sc-time-editor-heading"><div><h2>Print {rhythm?"Weekly Rhythm":view==="Blocks"?"Time Blocks":"Timetable"}</h2><p>Grade {props.sample.grade} · Sample schedule</p></div><button ref={closeRef} type="button" aria-label="Close print preview" onClick={onClose}>×</button></div>
     <div className="sc-time-editor-settings">
      <fieldset><legend>Paper</legend><label className="sc-time-editor-select">Orientation<select value={gridPrint&&rhythmMode==="planner"?"spread":layout} disabled={gridPrint&&rhythmMode==="planner"} onChange={e=>setLayout(e.target.value as typeof layout)}><option value="auto">Automatic</option><option value="landscape">Landscape</option><option value="spread">Portrait</option></select></label>
-     <label className="sc-time-editor-select">Appearance<select value={ink?"mono":"color"} onChange={e=>setInk(e.target.value==="mono")}><option value="color">Color</option><option value="mono">Black &amp; white</option></select></label>
+     <label className="sc-time-editor-select">Appearance{blocks?<select value={ink?"mono":"color"} onChange={e=>setAppearance(e.target.value==="mono"?"mono":"accent")}><option value="color">Color</option><option value="mono">Black &amp; white</option></select>:<ScheduleAppearanceSelect value={appearance} onChange={setAppearance}/>}</label>
      {gridPrint&&<div className="sc-time-editor-scale"><span>Layout style</span><label><input type="radio" name="sample-rhythm-layout" checked={rhythmMode==="summary"} onChange={()=>setRhythmMode("summary")}/><span>Weekly summary<small>All five weekdays together</small></span></label><label><input type="radio" name="sample-rhythm-layout" checked={rhythmMode==="planner"} onChange={()=>setRhythmMode("planner")}/><span>Planner spread<small>Portrait pages with room for notes</small></span></label></div>}
      {timed&&<div className="sc-time-editor-scale"><span>Time scale</span><label><input type="radio" name="sample-print-scale" checked={scaleMode==="compact"} onChange={()=>setScaleMode("compact")}/><span>Compact<small>Optimized for fewer pages</small></span></label><label><input type="radio" name="sample-print-scale" checked={scaleMode==="true"} onChange={()=>setScaleMode("true")}/><span>True to scale<small>Proportional lesson heights; may span many pages</small></span></label></div>}</fieldset>
      <fieldset><legend>Lesson details</legend>{(["starts","arrangement","guidance"] as const).filter(k=>k!=="starts"||timed).map(k=><label key={k}><input type="checkbox" checked={options[k]} onChange={e=>setOptions(old=>({...old,[k]:e.target.checked}))}/>{{starts:"Lesson start times",arrangement:"Shared lessons",guidance:"Teacher involvement"}[k]}</label>)}
