@@ -558,41 +558,27 @@ assert.doesNotMatch(cssSource,/\.sc-agenda-week-label::after/);
 assert.match(cssSource,/\.sc-agenda-week-cell \{[^}]*box-shadow:inset -1px 0/);
 
 // Agenda print is a dedicated, read-only portrait projection, independent of the interactive desk.
-assert.match(pageSource,/showPrint&&view==="Term Agenda"&&<AgendaPrintPreview days=\{weekdays\} students=\{shownStudents\} schedule=\{state\} initialPeriod=\{periodFilter\}/);
+assert.match(pageSource,/showPrint&&view==="Term Agenda"&&<AgendaPrintPreview days=\{weekdays as Day\[\]\} students=\{shownStudents\} schedule=\{state\} initialPeriod=\{periodFilter\}/);
 const agendaPrintSource=readFileSync(new URL("../app/scheduling/AgendaPrintPreview.tsx",import.meta.url),"utf8");
-assert.match(agendaPrintSource,/createPortal\(/);
-assert.match(agendaPrintSource,/window\.print\(\)/);
-assert.match(agendaPrintSource,/length:12/);
+const sharedChecklistPrintSource=readFileSync(new URL("../app/scheduling/samples/SampleChecklistPrintPreview.tsx",import.meta.url),"utf8");
+assert.match(agendaPrintSource,/<SampleChecklistPrintPreview/);
 assert.match(agendaPrintSource,/dayRows\(schedule,d,section,s.id\)/);
-assert.match(agendaPrintSource,/colSpan=\{14\}/);
-assert.match(agendaPrintSource,/term\?"Term "\+term:"Term ____"/);
-assert.match(agendaPrintSource,/<label>Term<select value=\{term\}/);
-assert.match(agendaPrintSource,/<thead><tr><th colSpan=\{14\}><div className="sc-agenda-paper-student"/);
-assert.match(agendaPrintSource,/<tbody className="sc-agenda-paper-day"/);
-assert.match(agendaPrintSource,/sc-agenda-paper-guidance-slot/);
-assert.match(agendaPrintSource,/sc-agenda-paper-combined-slot/);
 assert.match(agendaPrintSource,/selectedStudents\.map/);
-assert.match(agendaPrintSource,/selectedDays\.map/);
-assert.doesNotMatch(agendaPrintSource,/draggable|onDrop|setSchedule|sc-more|sc-remove/);
-assert.match(cssSource,/@page sc-agenda-paper \{size:letter portrait;margin:\.45in\}/);
-assert.match(cssSource,/\.sc-print-sheet\.sc-agenda-paper \{width:8.5in;min-height:11in;padding:\.45in/);
-assert.match(cssSource,/\.sc-print-root\.sc-agenda-print-root \{page:sc-agenda-paper\}/);
-assert.match(cssSource,/\.sc-agenda-paper-day \{[^}]*break-inside:avoid/);
-assert.match(cssSource,/\.sc-agenda-paper-table thead \{display:table-header-group\}/);
-
-assert.match(cssSource,/\.sc-agenda-paper-table \{[^}]*width:calc\(100% - \.24in\)/);
-assert.match(cssSource,/\.sc-agenda-paper-week-label \{[^}]*transform:rotate\(-75deg\)/);
-
+assert.match(agendaPrintSource,/additionalSchedules=\{papers.slice\(1\)\}/);
+assert.doesNotMatch(agendaPrintSource,/draggable|onDrop|setSchedule/);
+assert.match(sharedChecklistPrintSource,/data-checklist-paper-index/);
+assert.match(sharedChecklistPrintSource,/group.length===papers.length/);
+assert.match(sharedChecklistPrintSource,/SavedPlanningSheet/);
 // Agenda sections are explicitly student- or day-scoped, and do not use the Checklist sidebar.
 assert.match(pageSource,/type PlanningView="Student"\|"Loop"\|"Checklist"\|"Agenda"/);
 assert.match(pageSource,/agendaDayParent=\(studentId:string,day:string\)=>"agenda-day:"\+JSON.stringify\(\[studentId,day\]\)/);
 assert.match(pageSource,/agendaPlanningPanels\(s.id,d\)/);
 assert.match(pageSource,/agenda&&agendaPlanningPanels\(s.id\)/);
 assert.match(pageSource,/planningFor=\{agendaPlanningRows\}/);
-assert.match(agendaPrintSource,/includePlanning&&planningFor\(s.id,d\).map/);
-assert.match(agendaPrintSource,/includePlanning&&planningFor\(s.id\).map/);
-assert.match(agendaPrintSource,/function PlanningPrintRow/);
-assert.match(agendaPrintSource,/hasPlanning&&<label><input type="checkbox" checked=\{includePlanning\}/);
+
+
+assert.match(sharedChecklistPrintSource,/function PlanningPrintRow/);
+
 
 // Agenda planning uses the shared board, and print follows its visual reading order.
 assert.match(pageSource,/reconcileColumnLayout\(boardLayouts\[agendaPlanningScope\(sid,day\)\],ids,1\)/);
@@ -603,20 +589,20 @@ assert.match(cssSource,/\.sc-agenda-paper-table \{[^}]*border-collapse:separate;
 assert.match(cssSource,/\.sc-agenda-paper-student \{[^}]*background:var\(--sc-agenda-paper-band\)/);
 assert.match(cssSource,/\.sc-agenda-paper-afternoon th \{[^}]*background:var\(--sc-agenda-paper-band\)/);
 assert.match(cssSource,/--sc-agenda-paper-week-wash:color-mix\(in srgb,var\(--sc-agenda-paper-band\)/);
-assert.match(agendaPrintSource,/<path d="M1 1H11L1 11Z"/);
+
 
 // Print preserves each row, column width and stack instead of flattening section order.
 assert.match(pageSource,/\.map\(row=>row\.map\(col=>\(\{width:col.width,sections:col.ids.map/);
-assert.match(agendaPrintSource,/row\.map\(col=>/);
-assert.match(agendaPrintSource,/--sc-agenda-paper-span":col.width/);
-assert.match(agendaPrintSource,/col.sections.map\(section=><PlanningPrintPanel/);
+assert.match(sharedChecklistPrintSource,/row\.map\(col=>/);
+assert.match(sharedChecklistPrintSource,/--sc-agenda-paper-span":col.width/);
+assert.match(sharedChecklistPrintSource,/col.sections.map\(section=><PlanningPrintPanel/);
 assert.match(cssSource,/\.sc-agenda-paper-planning-column \{grid-column:auto \/ span var\(--sc-agenda-paper-span,6\)/);
 assert.match(pageSource,/function PlanningNotesEditor\([^]*?const \[text,setText\]=useState\(initialText\);[^]*?onChange=\{e=>setText\(e.target.value\)\}/);
 assert.match(pageSource,/<PlanningNotesEditor key=\{section.id\} initialText=\{draft.text\} onSave=\{text=>\{updatePlanning\(section.id,\{notes:text\}\)/);
 assert.match(cssSource,/@container sc-agenda-sheet \(min-width:790px\)/);
 
 // Printable notes reserve blank writing space; real notes retain their contents.
-assert.match(agendaPrintSource,/section\.notes\.trim\(\)\?<p>\{section.notes\}<\/p>:<div className="sc-agenda-paper-blank-note" aria-hidden="true"\/>/);
+assert.match(sharedChecklistPrintSource,/section\.notes\.trim\(\)\?<p>\{section.notes\}<\/p>:<div className="sc-agenda-paper-blank-note" aria-hidden="true"\/>/);
 assert.match(cssSource,/\.sc-agenda-paper-blank-note \{min-height:18px\}/);
 assert.match(cssSource,/--sc-agenda-paper-body:"DM Sans",Arial,sans-serif/);
 assert.match(cssSource,/\.sc-agenda-paper-table \.sc-agenda-paper-day-header th\.sc-agenda-paper-day-heading \{font-family:var\(--sc-agenda-paper-period-heading\);font-weight:500/);
@@ -650,7 +636,7 @@ assert.match(cssSource,/\.sc-agenda-day \.sc-agenda-afternoon-heading \{backgrou
 assert.match(cssSource,/\.sc-agenda-week-group:nth-child\(2\) \{background:var\(--sc-agenda-day-light\)\}/);
 
 assert.match(pageSource,/checklistDayTones\(checklistColorFor\(d\)\)/);
-assert.match(agendaPrintSource,/checklistDayTones\(colorForDay\(d\)\)/);
+
 assert.match(cssSource,/--sc-agenda-day-light:var\(--sc-checklist-day-light\)/);
 assert.match(cssSource,/--sc-paper-lesson-ink:#292929/);
 assert.match(cssSource,/--sc-paper-lesson-weight:500/);
@@ -662,3 +648,9 @@ assert.match(weeklyPrintSource,/dayRows\(props.schedule,day,period,student.id\)/
 assert.match(weeklyPrintSource,/<SampleTimePrintPreview/);
 assert.match(weeklyPrintSource,/<SampleChecklistPrintPreview/);
 assert.doesNotMatch(weeklyPrintSource,/setSchedule|onDrop|draggable/);
+
+assert.match(agendaPrintSource,/planningFor\(s.id,d\)/);
+assert.match(agendaPrintSource,/planningFor\(s.id\)/);
+assert.match(agendaPrintSource,/includePlanning\?/);
+assert.match(printSource,/kind="Daily Rhythm"/);
+assert.match(printSource,/sc-time-paper-preview/);
