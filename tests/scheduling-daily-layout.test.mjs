@@ -196,7 +196,7 @@ console.log("Weekly and Agenda show the same optional conflict reviews, cross-la
   }
  }
 }
-assert.match(pageSource,/\(view==="Daily"\|\|view==="Term Agenda"\|\|view==="Weekly"\|\|view==="Weekly Planner"\)&&<button ref=\{printTrigger\}/);
+assert.match(pageSource,/\(view==="Daily"\|\|view==="Term Agenda"\|\|view==="Weekly"\|\|view==="Weekly Planner"\|\|view==="Timetable"\|\|view==="Blocks"\)&&<button ref=\{printTrigger\}/);
 assert.match(pageSource,/<DailyPrintPreview days=\{weekdays\} students=\{shownStudents\} rows=\{state.weekday\}/);
 const printSource=readFileSync(new URL("../app/scheduling/DailyPrintPreview.tsx",import.meta.url),"utf8");
 assert.match(printSource,/window.print\(\)/);
