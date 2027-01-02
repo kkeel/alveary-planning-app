@@ -1,18 +1,19 @@
 "use client";
-import {Fragment,useEffect,useRef,useState,type CSSProperties} from "react";
+import {Fragment,useEffect,useRef,useState,type CSSProperties,type ReactNode} from "react";
 import {createPortal} from "react-dom";
 import {Printer} from "lucide-react";
 import SchedulePrintHeader from "../SchedulePrintHeader";
 import {ScheduleAppearanceSelect} from "../SchedulePresentation";
 import type {ScheduleAppearance} from "../view-preferences.mjs";
 import {subjectColor} from "../../courses/legacy-subject-colors.mjs";
-import {days,type Day,type Row,type Sample} from "../sample-catalog-client";
+import {days,type Day,type Row} from "../sample-catalog-client";
+import {paperName,paperImprint,paperDays,paperSharedLabel,paperPlannerWeeks,type PaperSchedule} from "../schedule-paper";
 import {clockLabel} from "../timetable.mjs";
 import {projectSampleTimetable,projectSampleBlocks,sampleBlockId,sampleBlockDefinitions} from "../sample-time.mjs";
 import {printClockWindows,trueScaleWindows,omitEmptyScaleWindows,planRhythmPages,planBlockPages,exposedEndRanges,type RhythmPageSlice} from "../time-print.mjs";
 import type {DailyTotalPreference} from "../DailyTotal";
 type Period=Row["period"];
-type Props={sample:Sample;view:"Timetable"|"Blocks"|"Weekly";shown:readonly Period[];morning:number;afternoon:number;preference:DailyTotalPreference;sectionPreference:DailyTotalPreference;onClose:()=>void};
+type Props={sample:PaperSchedule;view:"Timetable"|"Blocks"|"Weekly";shown:readonly Period[];morning:number;afternoon:number;preference:DailyTotalPreference;sectionPreference:DailyTotalPreference;onClose:()=>void;studentControl?:ReactNode;initialDetails?:{guidance:boolean;arrangement:boolean}};
 const format=(n:number)=>Math.floor(n/60)?Math.floor(n/60)+"h"+(n%60?" "+n%60+"m":""):n+"m";
 export function PrintGuidance({guidance}:{guidance:Row["guidance"]}){
  if(guidance==="Guided")return <span className="sc-guidance-glyph is-guided" aria-label="Guided">T</span>;
@@ -41,7 +42,7 @@ function ClockEndRules({cells,ticks}:{cells:readonly {day:Day;lessons:readonly {
 function NotesRules(){
  return <div className="sc-time-paper-notes-rules" aria-hidden="true">{Array.from({length:42},(_,i)=><span key={i}/>)}</div>;
 }
-function Sheet({sample,view,shown,morning,afternoon,preference,sectionPreference,week,spread=false,options,density=1,split=false,periodFilter,alignment,measureShared=false}:{sample:Sample;view:Props["view"];shown:Props["shown"];morning:number;afternoon:number;preference:DailyTotalPreference;sectionPreference:DailyTotalPreference;week:readonly Day[];spread?:boolean;options:PrintOptions;density?:number;split?:boolean;periodFilter?:Period;alignment?:PaperAlignment;measureShared?:boolean}){
+function Sheet({sample,view,shown,morning,afternoon,preference,sectionPreference,week,spread=false,options,density=1,split=false,periodFilter,alignment,measureShared=false}:{sample:PaperSchedule;view:Props["view"];shown:Props["shown"];morning:number;afternoon:number;preference:DailyTotalPreference;sectionPreference:DailyTotalPreference;week:readonly Day[];spread?:boolean;options:PrintOptions;density?:number;split?:boolean;periodFilter?:Period;alignment?:PaperAlignment;measureShared?:boolean}){
  const dailyTotal=(day:Day)=>format(sample.rows.filter(row=>row.day===day&&shown.includes(row.period)&&!preference.excluded.includes(sampleBlockId(row,"suggested"))).reduce((n,row)=>n+row.minutes,0));
  const timed=view==="Timetable";
  const editorial=timed;
@@ -55,7 +56,7 @@ function Sheet({sample,view,shown,morning,afternoon,preference,sectionPreference
  if(measureShared)columns.width="calc(13.5666667in - 43.3333333px)";
  return <article className={"sc-print-sheet sc-time-paper-sheet "+(timed?"sc-time-paper-timed":"sc-time-paper-blocks")+(spread?" is-spread-sheet":"")} style={columns}>
   <div className="sc-time-paper-content">
-   <SchedulePrintHeader name={"Grade "+sample.grade} kind={timed?"Timetable":"Time Blocks"} imprint="Alveary · Sample schedule"/>
+   <SchedulePrintHeader name={paperName(sample)} kind={timed?"Timetable":"Time Blocks"} imprint={paperImprint(sample)}/>
    <div className={"sc-time-paper-week "+(timed?"sc-time-paper-clock-columns":"sc-time-paper-day-columns")} style={alignment?{minHeight:alignment.weekHeight,boxSizing:"border-box"}:undefined}>{timed&&<span/>}{week.map(day=><div key={day}><strong>{day}</strong>{options.daily&&<small>{dailyTotal(day)}</small>}</div>)}{showNotes&&<div><strong>Notes</strong></div>}</div>
    {timed?<div className={"sc-time-paper-periods"+(notesSpace?" has-notes-space":"")}><div className="sc-time-paper-period-list">{sections.map(section=>{
     // One common clock grid per period; content may expand the clock rows on paper.
@@ -78,7 +79,7 @@ function Sheet({sample,view,shown,morning,afternoon,preference,sectionPreference
      {cell.lessons.map(row=><Lesson row={row} color={section.color} key={row.id} arrangement={options.arrangement} guidance={options.guidance}/>)}
     </div>)}</div>
    </section>)}
-   <footer className="sc-time-paper-footer">{(options.arrangement||options.guidance)&&<p className="sc-time-paper-legend">{editorial?<>{options.arrangement&&<span>↔ Shared across grades</span>}{options.arrangement&&options.guidance&&" · "}{options.guidance&&<><PrintGuidance guidance="Guided"/> Guided · <PrintGuidance guidance="Partly Guided"/> Partly guided · <PrintGuidance guidance="Independent"/> Independent</>}</>:[options.arrangement?"↔ Shared across grades":"",options.guidance?"T Guided · ◩ Partly guided · □ Independent":""].filter(Boolean).join(" · ")}</p>}{timed&&<p className="sc-time-paper-disclaimer">* Clock rows expand to fit text.{options.starts?" Lesson start times are exact example times.":""}</p>}</footer>
+   <footer className="sc-time-paper-footer">{(options.arrangement||options.guidance)&&<p className="sc-time-paper-legend">{editorial?<>{options.arrangement&&<span>↔ {paperSharedLabel(sample)}</span>}{options.arrangement&&options.guidance&&" · "}{options.guidance&&<><PrintGuidance guidance="Guided"/> Guided · <PrintGuidance guidance="Partly Guided"/> Partly guided · <PrintGuidance guidance="Independent"/> Independent</>}</>:[options.arrangement?"↔ "+paperSharedLabel(sample):"",options.guidance?"T Guided · ◩ Partly guided · □ Independent":""].filter(Boolean).join(" · ")}</p>}{timed&&<p className="sc-time-paper-disclaimer">* Clock rows expand to fit text.{options.starts?" Lesson start times are exact example times.":""}</p>}</footer>
   </div>
  </article>;
 }
@@ -90,19 +91,19 @@ const RHYTHM_GAP=6;
 const RHYTHM_MIN_NOTES=64;
 type GridPrintSection={id:string;title:string;preferenceId:string;color?:string;cells:{day:Day;rows:Row[];minutes:number}[]};
 const gridRows=(section:GridPrintSection)=>Math.max(0,...section.cells.map(cell=>cell.rows.length));
-function gridPrintSections(sample:Sample,shown:readonly Period[],blocks:boolean):GridPrintSection[]{
+function gridPrintSections(sample:PaperSchedule,shown:readonly Period[],blocks:boolean):GridPrintSection[]{
  if(blocks)return projectSampleBlocks(sample.rows,days).filter(s=>shown.includes(s.period)).map(s=>({id:s.id,title:s.title,preferenceId:s.id,color:s.color,cells:s.cells.map(c=>({day:c.day,rows:c.lessons,minutes:c.minutes}))}));
- return shown.filter(period=>sample.rows.some(row=>row.period===period)).map(period=>({id:period,title:period==="Morning"?"Morning":"Afternoon Work",preferenceId:period==="Morning"?"morning":"afternoon",cells:days.map(day=>{const rows=sample.rows.filter(row=>row.day===day&&row.period===period);return {day,rows,minutes:rows.reduce((n,row)=>n+row.minutes,0)};})}));
+ return shown.filter(period=>sample.rows.some(row=>row.period===period)).map(period=>({id:period,title:period==="Morning"?"Morning":"Afternoon Work",preferenceId:period==="Morning"?"morning":"afternoon",cells:paperDays(sample).map(day=>{const rows=sample.rows.filter(row=>row.day===day&&row.period===period);return {day,rows,minutes:rows.reduce((n,row)=>n+row.minutes,0)};})}));
 }
-function RhythmSheet({sample,week,kind,page,options,sectionPreference,preference,sections,blocks=false,density=1,slotHeight,slotHeights,rowHeights,probe=false,notes=false}:{sample:Sample;week:readonly Day[];kind:RhythmKind;page:RhythmPage;options:PrintOptions;sectionPreference:DailyTotalPreference;preference:DailyTotalPreference;sections:GridPrintSection[];blocks?:boolean;density?:number;slotHeight?:number;slotHeights?:Record<string,number>;rowHeights?:Record<string,number[]>;probe?:boolean;notes?:boolean}){
+function RhythmSheet({sample,week,kind,page,options,sectionPreference,preference,sections,blocks=false,density=1,slotHeight,slotHeights,rowHeights,probe=false,notes=false}:{sample:PaperSchedule;week:readonly Day[];kind:RhythmKind;page:RhythmPage;options:PrintOptions;sectionPreference:DailyTotalPreference;preference:DailyTotalPreference;sections:GridPrintSection[];blocks?:boolean;density?:number;slotHeight?:number;slotHeights?:Record<string,number>;rowHeights?:Record<string,number[]>;probe?:boolean;notes?:boolean}){
  const planner=kind==="planner",side=planner&&week.length===2;
  const sideNotes=side&&notes;
  const joinedNotes=sideNotes&&page.bottomNotes>=RHYTHM_MIN_NOTES;
  const bottomNotes=!side&&notes&&page.bottomNotes>=RHYTHM_MIN_NOTES;
- const style={"--paper-days":planner?3:5,"--paper-density":density} as CSSProperties;
+ const style={"--paper-days":planner?3:week.length,"--paper-density":density} as CSSProperties;
  return <article className={"sc-print-sheet sc-time-paper-sheet sc-time-paper-timed sc-time-paper-rhythm sc-rhythm-summary"+(blocks?" sc-block-print":"")+(kind!=="land"?" is-spread-sheet":"")+(probe?" is-rhythm-probe":"")} style={style}>
   <div className="sc-time-paper-content">
-   <SchedulePrintHeader name={"Grade "+sample.grade} kind={blocks?"Time Blocks":"Weekly Rhythm"} imprint="Alveary · Sample schedule"/>
+   <SchedulePrintHeader name={paperName(sample)} kind={blocks?"Time Blocks":"Weekly Rhythm"} imprint={paperImprint(sample)}/>
    <div className="sc-time-paper-week sc-time-paper-day-columns">{week.map(day=><div key={day}><strong>{day}</strong>{blocks&&options.daily&&<small>{format(sections.filter(s=>!preference.excluded.includes(s.id)).reduce((n,s)=>n+(s.cells.find(c=>c.day===day)?.minutes??0),0))}</small>}</div>)}{side&&(sideNotes||probe)&&<div><strong>Notes</strong></div>}</div>
    <div className={"sc-rhythm-page-body"+(side?" has-rhythm-side":"")+(joinedNotes?" has-joined-notes":"")} style={joinedNotes?{minHeight:page.sideNotes}:undefined} data-rhythm-body>
     <div className="sc-rhythm-section-list">
@@ -125,7 +126,7 @@ function RhythmSheet({sample,week,kind,page,options,sectionPreference,preference
     {joinedNotes&&<div className="sc-time-paper-notes sc-rhythm-joined-notes"><NotesRules/></div>}
    </div>
    {bottomNotes&&<div className="sc-rhythm-bottom-notes" style={{height:page.bottomNotes}}><strong>Notes</strong><div className="sc-time-paper-notes"><NotesRules/></div></div>}
-   <footer className="sc-time-paper-footer">{(options.arrangement||options.guidance)&&<p className="sc-time-paper-legend">{options.arrangement&&<span>↔ Shared across grades</span>}{options.arrangement&&options.guidance&&" · "}{options.guidance&&<><PrintGuidance guidance="Guided"/> Guided · <PrintGuidance guidance="Partly Guided"/> Partly guided · <PrintGuidance guidance="Independent"/> Independent</>}</p>}</footer>
+   <footer className="sc-time-paper-footer">{(options.arrangement||options.guidance)&&<p className="sc-time-paper-legend">{options.arrangement&&<span>↔ {paperSharedLabel(sample)}</span>}{options.arrangement&&options.guidance&&" · "}{options.guidance&&<><PrintGuidance guidance="Guided"/> Guided · <PrintGuidance guidance="Partly Guided"/> Partly guided · <PrintGuidance guidance="Independent"/> Independent</>}</p>}</footer>
   </div>
  </article>;
 }
@@ -141,7 +142,7 @@ function makeTimeline(sections:ScaleSection[]):ScaleTimeline{
   return {day,lessons:cells.flatMap(c=>c.lessons),minutes:cells.reduce((sum,c)=>sum+c.minutes,0)};
  })};
 }
-function TrueScaleSheet({sample,preference,sectionPreference,shown,week,spread,options,sections,timeline,window,scale=1,probe=false,pageNumber,pageCount}:{sample:Sample;preference:DailyTotalPreference;sectionPreference:DailyTotalPreference;shown:readonly Period[];week:readonly Day[];spread:boolean;options:PrintOptions;sections:ScaleSection[];timeline:ScaleTimeline;window?:ScaleWindow;scale?:number;probe?:boolean;pageNumber?:number;pageCount?:number}){
+function TrueScaleSheet({sample,preference,sectionPreference,shown,week,spread,options,sections,timeline,window,scale=1,probe=false,pageNumber,pageCount}:{sample:PaperSchedule;preference:DailyTotalPreference;sectionPreference:DailyTotalPreference;shown:readonly Period[];week:readonly Day[];spread:boolean;options:PrintOptions;sections:ScaleSection[];timeline:ScaleTimeline;window?:ScaleWindow;scale?:number;probe?:boolean;pageNumber?:number;pageCount?:number}){
  const notesSpace=spread&&week.length===2;
  const notes=notesSpace&&options.notes;
  const visible=window?sections.filter(s=>s.start<window.end&&s.end>window.start):sections;
@@ -150,7 +151,7 @@ function TrueScaleSheet({sample,preference,sectionPreference,shown,week,spread,o
  const renderLesson=(l:ScaleLesson)=><Lesson row={l.row} color={subjectColor(l.row.subject??undefined)} start={options.starts?l.start:undefined} arrangement={options.arrangement} guidance={options.guidance} timed/>;
  return <article className={"sc-print-sheet sc-time-paper-sheet sc-time-paper-timed sc-time-paper-true-scale"+(spread?" is-spread-sheet":"")+(probe?" is-scale-probe":"")} style={style}>
   <div className="sc-time-paper-content">
-   <SchedulePrintHeader name={"Grade "+sample.grade} kind="Timetable" imprint="Alveary · Sample schedule"/>
+   <SchedulePrintHeader name={paperName(sample)} kind="Timetable" imprint={paperImprint(sample)}/>
    <div className="sc-time-paper-week sc-time-paper-clock-columns"><span/>{week.map(day=><div key={day}><strong>{day}</strong>{options.daily&&<small>{totals(day)}</small>}</div>)}{notes&&<div><strong>Notes</strong></div>}</div>
    <div className={"sc-time-paper-periods"+(notesSpace?" has-notes-space":"")}>
     <div className="sc-time-paper-period-list">
@@ -170,7 +171,7 @@ function TrueScaleSheet({sample,preference,sectionPreference,shown,week,spread,o
      </section>
     </div>{notes&&<div className="sc-time-paper-notes"><NotesRules/></div>}
    </div>
-   <footer className="sc-time-paper-footer">{(options.arrangement||options.guidance)&&<p className="sc-time-paper-legend">{options.arrangement&&<span>↔ Shared across grades</span>}{options.arrangement&&options.guidance&&" · "}{options.guidance&&<><PrintGuidance guidance="Guided"/> Guided · <PrintGuidance guidance="Partly Guided"/> Partly guided · <PrintGuidance guidance="Independent"/> Independent</>}</p>}<p className="sc-time-paper-disclaimer">* Equal clock intervals on every page. Dashed edges mark continuations.{options.sections?" Section totals cover the full period.":""}</p></footer>
+   <footer className="sc-time-paper-footer">{(options.arrangement||options.guidance)&&<p className="sc-time-paper-legend">{options.arrangement&&<span>↔ {paperSharedLabel(sample)}</span>}{options.arrangement&&options.guidance&&" · "}{options.guidance&&<><PrintGuidance guidance="Guided"/> Guided · <PrintGuidance guidance="Partly Guided"/> Partly guided · <PrintGuidance guidance="Independent"/> Independent</>}</p>}<p className="sc-time-paper-disclaimer">* Equal clock intervals on every page. Dashed edges mark continuations.{options.sections?" Section totals cover the full period.":""}</p></footer>
   </div>
  </article>;
 }
@@ -215,6 +216,7 @@ type PaperFit={land:FitChoice;portrait:FitChoice;portraitNotes:FitChoice;split:F
 const DENSITIES=[1.45,1.2,1,.85,.7,.55,.4,.25,.1];
 export default function SampleTimePrintPreview(props:Props){
  const {view,onClose}=props;
+ const printDays=paperDays(props.sample),plannerWeeks=paperPlannerWeeks(printDays);
  const [appearance,setAppearance]=useState<ScheduleAppearance>("accent");
  const ink=appearance==="mono";
  const [layout,setLayout]=useState<"auto"|"landscape"|"spread">("auto");
@@ -222,7 +224,7 @@ export default function SampleTimePrintPreview(props:Props){
  const [rhythmMode,setRhythmMode]=useState<"summary"|"planner">("summary");
  const [rhythmPlans,setRhythmPlans]=useState<RhythmPlans|null>(null);
  const [scaledPlan,setScaledPlan]=useState<ScalePlan|null>(null);
- const [options,setOptions]=useState<PrintOptions>({daily:view!=="Weekly",sections:true,starts:view==="Timetable",arrangement:true,guidance:true});
+ const [options,setOptions]=useState<PrintOptions>({daily:view!=="Weekly",sections:true,starts:view==="Timetable",arrangement:props.initialDetails?.arrangement??true,guidance:props.initialDetails?.guidance??true});
  const [notesChoice,setNotesChoice]=useState<boolean|null>(null);
  const [dailyExcluded,setDailyExcluded]=useState(props.preference.excluded);
  const [sectionExcluded,setSectionExcluded]=useState(props.sectionPreference.excluded);
@@ -238,7 +240,7 @@ export default function SampleTimePrintPreview(props:Props){
  const editorial=timed||gridPrint;
  const printSections=gridPrintSections(props.sample,props.shown,blocks);
  const trueScale=timed&&scaleMode==="true";
- const rhythmKey=JSON.stringify([props.sample.id,props.shown,view,ink,options.daily,options.sections,options.arrangement,options.guidance,dailyExcluded,sectionExcluded]);
+ const rhythmKey=JSON.stringify([props.sample.id,printDays,props.shown,view,ink,options.daily,options.sections,options.arrangement,options.guidance,dailyExcluded,sectionExcluded]);
  const measuredRhythm=gridPrint&&rhythmPlans?.key===rhythmKey?rhythmPlans.plans:null;
  const rhythmKind:RhythmKind=rhythmMode==="planner"?"planner":layout==="spread"?"portrait":layout==="landscape"?"land":measuredRhythm?.land&&(!measuredRhythm.portrait||measuredRhythm.land.pages.length<=measuredRhythm.portrait.pages.length)?"land":measuredRhythm?.portrait?"portrait":"land";
  const rhythmPlan=measuredRhythm?.[rhythmKind]??null;
@@ -264,7 +266,7 @@ export default function SampleTimePrintPreview(props:Props){
  const matchingPlan=trueScale&&scaledPlan?.key===scaleKey?scaledPlan:null;
  const scalePages=matchingPlan?.windows?omitEmptyScaleWindows(matchingPlan.windows):[];
  const pageCount=scalePages.length*scaleWeeks.length;
- const estimatedPages=gridPrint?(rhythmPlan?.pages.length??0)*(rhythmKind==="planner"?2:1):trueScale?pageCount:spread||split?2:1;
+ const estimatedPages=gridPrint?(rhythmPlan?.pages.length??0)*(rhythmKind==="planner"?plannerWeeks.length:1):trueScale?pageCount:spread||split?2:1;
  const ready=gridPrint?!!estimatedPages&&!overflow:trueScale?!!pageCount&&!overflow:timed?fit!==null:needsSpread!==null;
  const sectionChoices=(view==="Blocks"?sampleBlockDefinitions:[{id:"morning",title:"Morning"},{id:"afternoon",title:"Afternoon Work"}]).filter(def=>view==="Blocks"?props.shown.includes(sampleBlockDefinitions.find(b=>b.id===def.id)!.period as Period):props.shown.includes(def.id==="morning"?"Morning":"Afternoon"));
  const dailyChoices=sampleBlockDefinitions.filter(def=>props.shown.includes(def.period as Period));
@@ -415,14 +417,14 @@ export default function SampleTimePrintPreview(props:Props){
   contents.forEach(c=>observer.observe(c));measure();
   return ()=>observer.disconnect();
  },[spread,split,periodSplit,density,notes,options,alignment,trueScale,matchingPlan,rhythmPlan]);
- return createPortal(<div data-schedule-appearance={appearance} className={"sc-print-root sc-time-paper-root"+(editorial?" is-timetable-print":"")+(ink?" is-ink-saver":"")+(spread?" is-spread":"")} role="dialog" aria-modal="true" aria-label={"Print sample "+(rhythm?"weekly rhythm":view.toLowerCase())} onClick={onClose}>
+ return createPortal(<div data-schedule-appearance={appearance} className={"sc-print-root sc-time-paper-root"+(editorial?" is-timetable-print":"")+(ink?" is-ink-saver":"")+(spread?" is-spread":"")} role="dialog" aria-modal="true" aria-label={"Print "+(rhythm?"weekly rhythm":view.toLowerCase())} onClick={onClose}>
   <section className="sc-print-preview sc-time-paper-preview" onClick={e=>e.stopPropagation()}>
    <header className="sc-print-toolbar sc-time-editor">
-    <div className="sc-time-editor-heading"><div><h2>Print {rhythm?"Weekly Rhythm":view==="Blocks"?"Time Blocks":"Timetable"}</h2><p>Grade {props.sample.grade} · Sample schedule</p></div><button ref={closeRef} type="button" aria-label="Close print preview" onClick={onClose}>×</button></div>
+    <div className="sc-time-editor-heading"><div><h2>Print {rhythm?"Weekly Rhythm":view==="Blocks"?"Time Blocks":"Timetable"}</h2><p>{paperName(props.sample)} · {props.sample.name!==undefined?"Your schedule":"Sample schedule"}</p></div><button ref={closeRef} type="button" aria-label="Close print preview" onClick={onClose}>×</button></div>
     <div className="sc-time-editor-settings">
-     <fieldset><legend>Paper</legend><label className="sc-time-editor-select">Orientation<select value={gridPrint&&rhythmMode==="planner"?"spread":layout} disabled={gridPrint&&rhythmMode==="planner"} onChange={e=>setLayout(e.target.value as typeof layout)}><option value="auto">Automatic</option><option value="landscape">Landscape</option><option value="spread">Portrait</option></select></label>
+     <fieldset><legend>Paper</legend>{props.studentControl}<label className="sc-time-editor-select">Orientation<select value={gridPrint&&rhythmMode==="planner"?"spread":layout} disabled={gridPrint&&rhythmMode==="planner"} onChange={e=>setLayout(e.target.value as typeof layout)}><option value="auto">Automatic</option><option value="landscape">Landscape</option><option value="spread">Portrait</option></select></label>
      <label className="sc-time-editor-select">Appearance{blocks?<select value={ink?"mono":"color"} onChange={e=>setAppearance(e.target.value==="mono"?"mono":"accent")}><option value="color">Color</option><option value="mono">Black &amp; white</option></select>:<ScheduleAppearanceSelect value={appearance} onChange={setAppearance}/>}</label>
-     {gridPrint&&<div className="sc-time-editor-scale"><span>Layout style</span><label><input type="radio" name="sample-rhythm-layout" checked={rhythmMode==="summary"} onChange={()=>setRhythmMode("summary")}/><span>Weekly summary<small>All five weekdays together</small></span></label><label><input type="radio" name="sample-rhythm-layout" checked={rhythmMode==="planner"} onChange={()=>setRhythmMode("planner")}/><span>Planner spread<small>Portrait pages with room for notes</small></span></label></div>}
+     {gridPrint&&<div className="sc-time-editor-scale"><span>Layout style</span><label><input type="radio" name="sample-rhythm-layout" checked={rhythmMode==="summary"} onChange={()=>setRhythmMode("summary")}/><span>Weekly summary<small>All visible school days together</small></span></label><label><input type="radio" name="sample-rhythm-layout" checked={rhythmMode==="planner"} onChange={()=>setRhythmMode("planner")}/><span>Planner spread<small>Portrait pages with room for notes</small></span></label></div>}
      {timed&&<div className="sc-time-editor-scale"><span>Time scale</span><label><input type="radio" name="sample-print-scale" checked={scaleMode==="compact"} onChange={()=>setScaleMode("compact")}/><span>Compact<small>Optimized for fewer pages</small></span></label><label><input type="radio" name="sample-print-scale" checked={scaleMode==="true"} onChange={()=>setScaleMode("true")}/><span>True to scale<small>Proportional lesson heights; may span many pages</small></span></label></div>}</fieldset>
      <fieldset><legend>Lesson details</legend>{(["starts","arrangement","guidance"] as const).filter(k=>k!=="starts"||timed).map(k=><label key={k}><input type="checkbox" checked={options[k]} onChange={e=>setOptions(old=>({...old,[k]:e.target.checked}))}/>{{starts:"Lesson start times",arrangement:"Shared lessons",guidance:"Teacher involvement"}[k]}</label>)}
      {canHaveNotes&&<label><input type="checkbox" checked={notes} onChange={e=>setNotesChoice(e.target.checked)}/>{gridPrint?"Notes space":"Notes column"}</label>}{gridPrint&&rhythmPlan&&!canHaveNotes&&<small className="sc-print-note">No extra notes space fits in this layout.</small>}{!gridPrint&&canHaveNotes&&!trueScale&&notesFit&&!notesFit.ok&&<small className="sc-print-note">Notes may require extra page space.</small>}</fieldset>
@@ -432,18 +434,18 @@ export default function SampleTimePrintPreview(props:Props){
      {options.sections&&<details className="sc-time-editor-detail"><summary>Show section totals for</summary>{sectionChoices.map(def=><label key={def.id}><input type="checkbox" checked={!sectionExcluded.includes(def.id)} onChange={e=>setSectionExcluded(old=>e.target.checked?old.filter(id=>id!==def.id):[...old,def.id])}/>{def.title}</label>)}</details>}</fieldset>
     </div>
     <div className="sc-time-editor-bottom"><p className="sc-time-editor-estimate" role="status">{spread?"Letter · portrait": "Letter · landscape"}{ready&&!overflow?" · "+estimatedPages+(estimatedPages===1?" page":" pages")+" estimated":""}</p>
-     {gridPrint&&measuredRhythm&&!rhythmPlan&&<p className="sc-print-note" role="status">This layout could not fit a full lesson row. Try another orientation.</p>}
+     {gridPrint&&!printSections.length&&<p className="sc-print-note" role="status">No scheduled lessons in this selection.</p>}{gridPrint&&printSections.length>0&&measuredRhythm&&!rhythmPlan&&<p className="sc-print-note" role="status">This layout could not fit a full lesson row. Try another orientation.</p>}
      {trueScale&&matchingPlan&&!pageCount&&<p className="sc-print-note" role="status">No safe page break at this scale. Try another orientation or Compact.</p>}
      {overflow&&<p className="sc-print-note" role="status">{trueScale?"A page exceeds the paper area. Try another orientation or Compact.":"This schedule may need extra pages. Check the print preview."}</p>}
      <button className="sc-print-action" type="button" disabled={!ready} onClick={()=>window.print()}><Printer size={16} aria-hidden="true"/> Print / Save PDF</button>
     </div>
    </header>
-   <div ref={measureRef} className="sc-time-paper-measure" aria-hidden="true">{gridPrint?([1,.7,.4,.1].flatMap(d=>(["land","portrait","planner"] as const).map(kind=><div key={kind+d} data-rhythm-fit={kind} data-density={d}>{(kind==="planner"?[days.slice(0,3),days.slice(3)]:[days]).map(week=><RhythmSheet key={week[0]} {...paperProps} kind={kind} week={week} options={paperOptions} sections={printSections} blocks={blocks} density={d} page={{slices:printSections.map(section=>({period:section.id,start:0,end:gridRows(section)})),bottomNotes:0,sideNotes:0}} probe/>)}</div>))):trueScale?scaleWeeks.map(week=><TrueScaleSheet key={week[0]} {...paperProps} options={paperOptions} week={week} spread={spread} sections={scaleSections} timeline={timeline} probe/>):editorial?DENSITIES.flatMap(d=>["land","portrait","portraitNotes",...(timed?["portraitShared"]:[]),"split","splitNotes",...(visiblePeriods.length===2?["period"]:[])].map(kind=>{
+   <div ref={measureRef} className="sc-time-paper-measure" aria-hidden="true">{gridPrint?([1,.7,.4,.1].flatMap(d=>(["land","portrait","planner"] as const).map(kind=><div key={kind+d} data-rhythm-fit={kind} data-density={d}>{(kind==="planner"?plannerWeeks:[printDays]).map(week=><RhythmSheet key={week[0]} {...paperProps} kind={kind} week={week} options={paperOptions} sections={printSections} blocks={blocks} density={d} page={{slices:printSections.map(section=>({period:section.id,start:0,end:gridRows(section)})),bottomNotes:0,sideNotes:0}} probe/>)}</div>))):trueScale?scaleWeeks.map(week=><TrueScaleSheet key={week[0]} {...paperProps} options={paperOptions} week={week} spread={spread} sections={scaleSections} timeline={timeline} probe/>):editorial?DENSITIES.flatMap(d=>["land","portrait","portraitNotes",...(timed?["portraitShared"]:[]),"split","splitNotes",...(visiblePeriods.length===2?["period"]:[])].map(kind=>{
     const candidateOptions={...options,notes:kind.endsWith("Notes")};
     return <div key={kind+d} data-fit={kind} data-density={d}>{kind==="land"||kind==="portraitShared"?<Sheet {...paperProps} options={candidateOptions} week={days} density={d} measureShared={kind==="portraitShared"}/>:kind==="period"?visiblePeriods.map(period=><Sheet key={period} {...paperProps} options={candidateOptions} week={days} density={d} periodFilter={period}/>):<>{!kind.endsWith("Notes")&&<Sheet {...paperProps} options={candidateOptions} week={days.slice(0,3)} spread={kind.startsWith("portrait")} split={kind.startsWith("split")} density={d}/>}<Sheet {...paperProps} options={candidateOptions} week={days.slice(3)} spread={kind.startsWith("portrait")} split={kind.startsWith("split")} density={d}/></>}</div>;
    })):<Sheet {...paperProps} options={options} week={days}/>}</div>
    <div ref={sheetsRef} className="sc-print-sheets">
-    {gridPrint?rhythmPlan?.pages.flatMap((page,i)=>(rhythmKind==="planner"?[days.slice(0,3),days.slice(3)]:[days]).map(week=><RhythmSheet key={i+":"+week[0]} {...paperProps} kind={rhythmKind} week={week} page={page} options={paperOptions} sections={printSections} blocks={blocks} density={rhythmPlan.density} slotHeight={rhythmPlan.slotHeight} slotHeights={rhythmPlan.slotHeights} rowHeights={rhythmPlan.rowHeights} notes={notes}/>)):trueScale?scalePages.flatMap((window,i)=>scaleWeeks.map((week,j)=><TrueScaleSheet key={window.start+":"+week[0]} {...paperProps} options={paperOptions} week={week} spread={spread} sections={scaleSections} timeline={timeline} window={window} scale={matchingPlan?.scale} pageNumber={i*scaleWeeks.length+j+1} pageCount={pageCount}/>)):periodSplit?visiblePeriods.map(period=><Sheet key={period} {...paperProps} options={paperOptions} week={days} density={density} periodFilter={period}/>):spread||split?<><Sheet {...paperProps} options={paperOptions} week={days.slice(0,3)} spread={spread} split={split} density={density} alignment={alignment}/><Sheet {...paperProps} options={paperOptions} week={days.slice(3)} spread={spread} split={split} density={density} alignment={alignment}/></>:<Sheet {...paperProps} options={paperOptions} week={days} density={density}/>}
+    {gridPrint?rhythmPlan?.pages.flatMap((page,i)=>(rhythmKind==="planner"?plannerWeeks:[printDays]).map(week=><RhythmSheet key={i+":"+week[0]} {...paperProps} kind={rhythmKind} week={week} page={page} options={paperOptions} sections={printSections} blocks={blocks} density={rhythmPlan.density} slotHeight={rhythmPlan.slotHeight} slotHeights={rhythmPlan.slotHeights} rowHeights={rhythmPlan.rowHeights} notes={notes}/>)):trueScale?scalePages.flatMap((window,i)=>scaleWeeks.map((week,j)=><TrueScaleSheet key={window.start+":"+week[0]} {...paperProps} options={paperOptions} week={week} spread={spread} sections={scaleSections} timeline={timeline} window={window} scale={matchingPlan?.scale} pageNumber={i*scaleWeeks.length+j+1} pageCount={pageCount}/>)):periodSplit?visiblePeriods.map(period=><Sheet key={period} {...paperProps} options={paperOptions} week={days} density={density} periodFilter={period}/>):spread||split?<><Sheet {...paperProps} options={paperOptions} week={days.slice(0,3)} spread={spread} split={split} density={density} alignment={alignment}/><Sheet {...paperProps} options={paperOptions} week={days.slice(3)} spread={spread} split={split} density={density} alignment={alignment}/></>:<Sheet {...paperProps} options={paperOptions} week={days} density={density}/>}
    </div>
   </section>
  </div>,document.body);
