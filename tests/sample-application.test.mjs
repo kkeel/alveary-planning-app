@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {previewSampleApplication} from "../app/scheduling/sample-application.mjs";
+const activity={key:JSON.stringify(["edition","student"]),identity:"edition",studentId:"student",status:"Ready",method:"Choose one",recommendations:[{id:"rec"},{id:"other"}]};
+const row={id:"one",editionId:"edition",recommendationId:"rec",day:"Monday",period:"Morning",position:1,title:"Lesson",minutes:20};
+const input={sample:{id:"sample",rows:[row]},studentId:"student",activities:[activity],state:{weekday:[]}};
+test("matches exact identity without mutating inputs",()=>{const before=JSON.stringify(input);const p=previewSampleApplication(input);assert.equal(p.matches.length,1);assert.equal(p.issues.length,0);assert.equal(JSON.stringify(input),before);});
+test("never matches titles or another student's activity",()=>{assert.equal(previewSampleApplication({...input,studentId:"other"}).matches.length,0);assert.equal(previewSampleApplication({...input,sample:{id:"sample",rows:[{...row,editionId:undefined}]}}).matches.length,0);});
+test("reports existing recommendation conflict and disabled days",()=>{assert.equal(previewSampleApplication({...input,choices:{[activity.key]:"other"}}).matches.length,0);assert.equal(previewSampleApplication({...input,enabledDays:["Tuesday"]}).matches.length,0);});
+test("duplicate placement is reported",()=>{const p=previewSampleApplication({...input,sample:{id:"sample",rows:[row,row]}});assert.equal(p.matches.length,1);assert.equal(p.issues.length,1);});
