@@ -2139,3 +2139,28 @@
  border-inline-start-color:color-mix(in srgb,var(--paper-lesson-color,#596e5e) var(--sc-color-accent,100%),white);
 }
 .sc-print-root[data-schedule-appearance="mono"] .sc-print-table td.sc-print-activity {border-inline-start-color:#777}
+
+/* Personal paper schedules share the sample editorial treatment. */
+.sc-daily-rhythm-period {margin-top:10px}
+.sc-daily-rhythm-period h3 {text-align:left;background:#eff0e9;color:#292929;padding:4px 6px;margin:0;font-size:14pt}
+.sc-daily-rhythm-table {font:400 10pt/1.25 var(--font-circular),"DM Sans",Arial,sans-serif}
+.sc-daily-rhythm-table th {background:#fff;font-family:var(--font-plantin),Georgia,serif;font-weight:400;font-size:13pt;text-align:left}
+.sc-daily-rhythm-table th small {font-family:var(--font-circular),"DM Sans",Arial,sans-serif}
+.sc-daily-rhythm-table td {vertical-align:top;padding:4px 6px;border-color:#d9dad5}
+.sc-daily-rhythm-table td.sc-print-activity {border-inline-start-width:2px}
+.sc-daily-rhythm-table .sc-time-paper-line {display:flex;align-items:baseline;gap:6px}
+.sc-daily-rhythm-table .sc-time-paper-duration {flex:none}
+.sc-daily-rhythm-table .sc-time-paper-lesson-title {min-width:0}
+.sc-daily-rhythm-table .sc-time-paper-symbols {white-space:nowrap}
+.sc-checklist-personal-planning {--sc-agenda-paper-heading:var(--font-plantin),Georgia,serif}
+.sc-saved-planning-group {margin-top:12px}
+.sc-saved-planning-group>h3 {font:400 14pt var(--font-plantin),Georgia,serif;border-bottom:1px solid #d2d6d2;padding-bottom:4px;margin:0 0 6px;break-after:avoid}
+.sc-saved-planning-row {margin:6px 0}
+.sc-checklist-personal-planning .sc-agenda-paper-planning {border-radius:0}
+.sc-checklist-personal-planning .sc-agenda-paper-planning h3 {color:#292929}
+.sc-print-root.is-ink-saver .sc-checklist-personal-planning .sc-agenda-paper-planning h3 {border-color:#777!important}
+@media print {
+ .sc-print-root.sc-daily-rhythm-print .sc-daily-rhythm-sheet,.sc-print-root.is-timetable-print .sc-checklist-personal-planning {break-inside:auto;min-height:0;height:auto;overflow:visible}
+ .sc-print-root.sc-daily-rhythm-print .sc-time-paper-content,.sc-print-root .sc-checklist-personal-planning .sc-time-paper-content {height:auto;overflow:visible}
+ .sc-daily-rhythm-period h3 {break-after:avoid}
+}
