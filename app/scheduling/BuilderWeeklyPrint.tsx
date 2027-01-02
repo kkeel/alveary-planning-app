@@ -1,14 +1,16 @@
 "use client";
 import {useState} from "react";
-import {dayRows,type ScheduleState,type WeekdayPlacement,type Guidance} from "./organization.mjs";
+import {dayRows,dailyWorkId,studentForKey,type ScheduleState,type WeekdayPlacement,type Guidance} from "./organization.mjs";
 import type {Day} from "./sample-catalog-client";
 import type {PaperSchedule} from "./schedule-paper";
 import type {SchedulePeriodFilter} from "./DailyBoard";
 import type {DailyTotalPreference} from "./DailyTotal";
 import SampleTimePrintPreview from "./samples/SampleTimePrintPreview";
 import SampleChecklistPrintPreview from "./samples/SampleChecklistPrintPreview";
+import SampleLoopPrintPreview from "./samples/SampleLoopPrintPreview";
+import type {SampleLoopGroup} from "./sample-loops.mjs";
 type Props={
- view:"Weekly"|"Weekly Planner"|"Timetable"|"Blocks";clockFor?:(p:WeekdayPlacement)=>{clockStart?:number;clockEnd?:number};students:{id:string;displayName:string}[];days:Day[];schedule:ScheduleState;period:SchedulePeriodFilter;
+ view:"Weekly"|"Weekly Planner"|"Timetable"|"Blocks"|"Loop";loopAppearance?:(id:string,sid:string)=>{title?:string;color?:string;style?:"full"|"header"};clockFor?:(p:WeekdayPlacement)=>{clockStart?:number;clockEnd?:number};students:{id:string;displayName:string}[];days:Day[];schedule:ScheduleState;period:SchedulePeriodFilter;
  duration:(key:string)=>number;titleFor:(key:string)=>string;subjectFor:(key:string)=>string|null;minutesPlusFor:(key:string)=>boolean;
  guidanceFor:(key:string)=>Guidance|null;sharedFor:(p:WeekdayPlacement)=>boolean;groupFor:(p:WeekdayPlacement)=>string;totalGroups:{id:string;title:string}[];dayColor:(day:string)=>string;
  preference:DailyTotalPreference;sectionPreference:DailyTotalPreference;details:{guidance:boolean;arrangement:boolean};onClose:()=>void;
@@ -29,6 +31,18 @@ export default function BuilderWeeklyPrint(props:Props){
   })))):[]
  };
  const studentControl=props.students.length>1?<label className="sc-time-editor-select">Student<select value={student?.id??""} onChange={e=>setSelected(e.target.value)}>{props.students.map(s=><option key={s.id} value={s.id}>{s.displayName}</option>)}</select></label>:null;
+ if(props.view==="Loop"){
+  const groups:SampleLoopGroup[]=[{id:dailyWorkId,title:"Daily work",color:"#596e5e"},...props.schedule.loops].flatMap(loop=>{
+   const appearance=props.loopAppearance?.(loop.id,student?.id??"");
+   const entries=props.schedule.entries.filter(e=>e.loopId===loop.id&&studentForKey(e.key)===student?.id);
+   const activities=Array.from(new Set(entries.map(e=>e.key))).map(key=>{
+    const rows=entries.filter(e=>e.key===key).map((e,position)=>({id:e.id,day:props.days[0]??"Monday",period:"Morning" as const,position,title:props.titleFor(key),minutes:props.duration(key),minutesPlus:props.minutesPlusFor(key),guidance:props.guidanceFor(key),shared:props.schedule.loops.find(l=>l.id===loop.id)?.arrangement==="Combined",subject:props.subjectFor(key),note:null}));
+    return {id:key,row:rows[0],entries:rows};
+   });
+   return activities.length?[{id:loop.id===dailyWorkId?"daily":loop.id,title:appearance?.title??loop.title,color:appearance?.color??loop.color??"#596e5e",colorMode:appearance?.style??(loop.id===dailyWorkId?"full":"header"),activities}]:[];
+  });
+  return <SampleLoopPrintPreview sample={sample} groups={groups} studentControl={studentControl} onClose={props.onClose}/>;
+ }
  const sectionPreference={...props.sectionPreference,excluded:props.sectionPreference.excluded.map(id=>id==="period:Morning"?"morning":id==="period:Afternoon"?"afternoon":id)};
  const common={sample,shown,preference:props.preference,sectionPreference,onClose:props.onClose,studentControl,initialDetails:props.details};
  return props.view!=="Weekly Planner"?<SampleTimePrintPreview {...common} view={props.view} morning={0} afternoon={0}/>:<SampleChecklistPrintPreview {...common} view="Weekly Planner" initialOrientation="portrait"/>;
