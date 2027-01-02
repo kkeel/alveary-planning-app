@@ -21,12 +21,12 @@
    the editable builder's content-driven column collapse. */
 .sc-sample-weekly-lesson-columns {display:grid;grid-template-columns:repeat(var(--sample-weekly-columns),minmax(0,1fr));gap:8px;min-width:0}
 .sc-sample-weekly-lesson-column {display:grid;grid-template-columns:13px max-content minmax(0,max-content) max-content;column-gap:5px;align-content:start;min-width:0}
-.sc-sample-weekly-lesson {display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:start;min-width:0;padding:1px 0;font-size:var(--sc-loop-body-size);line-height:1.35;color:#292929}
+.sc-sample-weekly-lesson {display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:start;min-width:0;padding:1px 0;font-size:var(--sc-loop-body-size);line-height:1.35;color:var(--sc-paper-lesson-ink)}
 .sc-sample-weekly-lesson>.sc-print-check {width:13px;height:13px;box-sizing:border-box;margin-top:2px}
-.sc-sample-weekly-minutes {font-size:calc(var(--sc-loop-body-size) - 1px);font-variant-numeric:tabular-nums;color:#646464;white-space:nowrap;padding-top:1px}
-.sc-sample-weekly-lesson-title {font-weight:500;min-width:0;overflow-wrap:anywhere}
+.sc-sample-weekly-minutes {font-size:calc(var(--sc-loop-body-size) - 1px);font-variant-numeric:tabular-nums;color:var(--sc-paper-meta-ink);white-space:nowrap;padding-top:1px}
+.sc-sample-weekly-lesson-title {font-weight:var(--sc-paper-lesson-weight);min-width:0;overflow-wrap:anywhere}
 .sc-sample-weekly-lesson-title .sc-sample-note {display:block;font-size:calc(var(--sc-loop-body-size) - 2px)}
-.sc-sample-weekly-symbols {display:flex;gap:3px;align-items:flex-start;color:#505050;padding-top:2px}
+.sc-sample-weekly-symbols {display:flex;gap:3px;align-items:flex-start;color:var(--sc-paper-symbol-ink);padding-top:2px}
 .sc-sample-weekly-guidance,.sc-sample-weekly-shared {width:15px;display:flex;justify-content:center;align-items:center;font-size:11px}
 .sc-sample-weekly-lesson-column:not(:has(.sc-sample-weekly-guidance:not(:empty))) .sc-sample-weekly-guidance,
 .sc-sample-weekly-lesson-column:not(:has(.sc-sample-weekly-shared:not(:empty))) .sc-sample-weekly-shared,
@@ -540,8 +540,6 @@
 .sc-sample-loop-panel .sc-loop-lesson-info strong {align-items:flex-start}
 .sc-sample-loop-panel .sc-loop-completion-activity .sc-loop-checks {gap:4px;align-content:center}
 .sc-sample-loop-panel .sc-loop-checks .sc-print-check {flex:none;width:12px;height:12px;border-color:#737373}
-.sc-sample-loop-panel .sc-activity-details .sc-inline-pref {color:#505050}
-.sc-sample-loop-panel .sc-activity-details .sc-guidance-glyph.is-guided {background:transparent;color:#505050;border-color:#505050;font-weight:500}
 .sc-sample-loop-panel .sc-loop-completion-activity:last-child {border-bottom:0}
 @container sc-sample-paper (max-width:680px) {
  .sc-sample-loop-columns,.sc-sample-loop-columns.is-three {grid-template-columns:minmax(0,1fr);align-items:start}
