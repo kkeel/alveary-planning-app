@@ -1,7 +1,7 @@
 "use client";
 // Shared, presentational schedule primitives. No persistence or family state.
 import {useEffect,useRef,useState,type ReactNode,type RefObject,type MouseEventHandler} from "react";
-import {Sun,Sunset,ArrowLeftRight,PaintBucket} from "lucide-react";
+import {Sun,Sunset,ArrowLeftRight,Droplet} from "lucide-react";
 import Link from "next/link";
 import {scheduleCounterpartHref,scheduleAppearances,readScheduleAppearance,writeScheduleAppearance,type ScheduleAppearance,type DigitalScheduleAppearance} from "./view-preferences.mjs";
 import type {Guidance} from "./organization.mjs";
@@ -21,7 +21,7 @@ export function ScheduleAppearanceToggle({value,onChange}:{value:DigitalSchedule
  return <button type="button" className="sc-appearance-toggle" aria-label="Color Fill" aria-pressed={filled}
   title={filled?"Color Fill · Switch to Color Accent":"Color Accent · Switch to Color Fill"}
   onClick={()=>onChange(filled?"accent":"full")}>
-  <PaintBucket size={18} strokeWidth={1.7} aria-hidden="true" focusable="false"/>
+  <Droplet size={18} strokeWidth={1.7} aria-hidden="true" focusable="false"/>
  </button>;
 }
 function appearanceStorage(){try{return window.localStorage;}catch{return null;}}
