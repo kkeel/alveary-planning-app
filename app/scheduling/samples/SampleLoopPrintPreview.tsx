@@ -4,7 +4,8 @@ import {createPortal} from "react-dom";
 import {Printer} from "lucide-react";
 import SchedulePrintHeader from "../SchedulePrintHeader";
 import {checklistDayTones} from "../SchedulePresentation";
-import type {Sample} from "../sample-catalog-client";
+import {paperName,paperImprint,paperSharedLabel,type PaperSchedule} from "../schedule-paper";
+import type {ReactNode} from "react";
 import type {SamplePaperOrientation} from "../view-preferences.mjs";
 import {planSampleLoopActivities,type SampleLoopActivity,type SampleLoopGroup} from "../sample-loops.mjs";
 import {PaperTitle,PrintGuidance} from "./SampleTimePrintPreview";
@@ -15,7 +16,7 @@ import SamplePaperWritingSpace from "./SamplePaperWritingSpace";
 type Options={guidance:boolean;arrangement:boolean;totals:boolean;notes:boolean;planning:boolean;colorTreatment:LoopColorOverride};
 type AnchorColumns={daily:2|3;afternoon:2|3};
 type Plan={key:string;portrait:boolean;pages:LoopPrintPage[];capacity:number;anchorColumns:AnchorColumns};
-type Paper={sample:Sample;groups:SampleLoopGroup[];options:Options;portrait:boolean;anchorColumns:AnchorColumns};
+type Paper={sample:PaperSchedule;groups:SampleLoopGroup[];options:Options;portrait:boolean;anchorColumns:AnchorColumns};
 const anchorVariants:AnchorColumns[]=[{daily:2,afternoon:2},{daily:3,afternoon:2},{daily:2,afternoon:3},{daily:3,afternoon:3}];
 const GAP=8;
 const format=(n:number)=>Math.floor(n/60)?Math.floor(n/60)+"h"+(n%60?" "+n%60+"m":""):n+"m";
@@ -49,18 +50,18 @@ function Sheet({paper,page,probe=false,capacity=0}:{paper:Paper;page?:LoopPrintP
  const card=(id:string)=><Panel group={get(id)} options={options} anchorColumns={anchorColumns} key={id}/>;
  const writing=!probe&&page?planPaperWritingSpace(capacity,page.used,options.notes,options.planning):null;
  return <article className={"sc-print-sheet sc-time-paper-sheet sc-time-paper-timed sc-loop-paper"+(portrait?" is-spread-sheet":"")}><div className="sc-time-paper-content">
-  <SchedulePrintHeader name={"Grade "+sample.grade} kind="Loop Schedule" imprint="Alveary · Sample schedule"/>
+  <SchedulePrintHeader name={paperName(sample)} kind="Loop Schedule" imprint={paperImprint(sample)}/>
   {probe?<div className="sc-loop-paper-probe-body" data-loop-body>{groups.map(g=>card(g.id))}</div>:page&&<div className="sc-loop-paper-body" data-loop-body>
    {page.top&&card(page.top)}
    {page.columns.some(c=>c.length>0)&&<div className={"sc-loop-paper-stacks"+(page.bottom&&page.columns.every(c=>c.length>0)?" is-balanced":"")}>{page.columns.map((col,i)=><div className="sc-loop-paper-stack" key={i}>{col.map(card)}</div>)}</div>}
    {page.bottom&&card(page.bottom)}
   </div>}
   <SamplePaperWritingSpace plan={writing}/>
-  {(options.arrangement||options.guidance)&&<footer className="sc-time-paper-footer"><p className="sc-time-paper-legend">{options.arrangement&&"↔ Shared across grades"}{options.arrangement&&options.guidance&&" · "}{options.guidance&&<><PrintGuidance guidance="Guided"/> Guided · <PrintGuidance guidance="Partly Guided"/> Partly guided</>}</p></footer>}
+  {(options.arrangement||options.guidance)&&<footer className="sc-time-paper-footer"><p className="sc-time-paper-legend">{options.arrangement&&("↔ "+paperSharedLabel(sample))}{options.arrangement&&options.guidance&&" · "}{options.guidance&&<><PrintGuidance guidance="Guided"/> Guided · <PrintGuidance guidance="Partly Guided"/> Partly guided</>}</p></footer>}
  </div></article>;
 }
 
-export default function SampleLoopPrintPreview({sample,groups,initialOrientation="portrait",onOrientationChange,onClose}:{sample:Sample;groups:SampleLoopGroup[];initialOrientation?:SamplePaperOrientation;onOrientationChange?:(value:SamplePaperOrientation)=>void;onClose:()=>void}){
+export default function SampleLoopPrintPreview({sample,groups,initialOrientation="portrait",onOrientationChange,onClose,studentControl}:{sample:PaperSchedule;groups:SampleLoopGroup[];initialOrientation?:SamplePaperOrientation;onOrientationChange?:(value:SamplePaperOrientation)=>void;onClose:()=>void;studentControl?:ReactNode}){
  const ordered=[...groups.filter(g=>g.id==="daily"),...groups.filter(g=>!isWide(g.id)),...groups.filter(g=>g.id==="afternoon")];
  const [orientation,setOrientation]=useState<"auto"|SamplePaperOrientation>(initialOrientation),[ink,setInk]=useState(false),[options,setOptions]=useState<Options>({guidance:true,arrangement:true,totals:false,notes:true,planning:true,colorTreatment:"as-shown"});
  const [plan,setPlan]=useState<Plan|null>(null),[measuredKey,setMeasuredKey]=useState(""),[overflow,setOverflow]=useState(false);
@@ -100,12 +101,12 @@ export default function SampleLoopPrintPreview({sample,groups,initialOrientation
   const observer=new ResizeObserver(measure);contents.forEach(c=>observer.observe(c));measure();return()=>observer.disconnect();
  },[matching]);
  const toggle=(field:Exclude<keyof Options,"colorTreatment">,value:boolean)=>setOptions(old=>({...old,[field]:value}));
- return createPortal(<div className={"sc-print-root sc-time-paper-root is-timetable-print sc-loop-print-root"+(ink?" is-ink-saver":"")+(matching?.portrait?" is-spread":"")} role="dialog" aria-modal="true" aria-label="Print sample loop schedule" onClick={onClose}>
+ return createPortal(<div className={"sc-print-root sc-time-paper-root is-timetable-print sc-loop-print-root"+(ink?" is-ink-saver":"")+(matching?.portrait?" is-spread":"")} role="dialog" aria-modal="true" aria-label="Print loop schedule" onClick={onClose}>
   <section className="sc-print-preview sc-time-paper-preview" onClick={e=>e.stopPropagation()}>
    <header className="sc-print-toolbar sc-time-editor">
-    <div className="sc-time-editor-heading"><div><h2>Print Loop Schedule</h2><p>Grade {sample.grade} · Sample schedule</p></div><button ref={closeRef} type="button" aria-label="Close print preview" onClick={onClose}>×</button></div>
+    <div className="sc-time-editor-heading"><div><h2>Print Loop Schedule</h2><p>{paperName(sample)} · {sample.name?"Schedule":"Sample schedule"}</p></div><button ref={closeRef} type="button" aria-label="Close print preview" onClick={onClose}>×</button></div>
     <div className="sc-time-editor-settings">
-     <fieldset><legend>Paper</legend><label className="sc-time-editor-select">Orientation<select value={orientation} onChange={e=>{const value=e.target.value as "auto"|SamplePaperOrientation;setOrientation(value);if(value!=="auto")onOrientationChange?.(value);}}><option value="auto">Automatic</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label><label className="sc-time-editor-select">Appearance<select value={ink?"mono":"color"} onChange={e=>setInk(e.target.value==="mono")}><option value="color">Color</option><option value="mono">Black &amp; white</option></select></label><label className="sc-time-editor-select">Loop color treatment<select value={options.colorTreatment} onChange={e=>setOptions(old=>({...old,colorTreatment:e.target.value as LoopColorOverride}))}><option value="as-shown">As shown</option><option value="header">Title only</option><option value="full">Full block</option></select></label></fieldset>
+     <fieldset><legend>Paper</legend>{studentControl}<label className="sc-time-editor-select">Orientation<select value={orientation} onChange={e=>{const value=e.target.value as "auto"|SamplePaperOrientation;setOrientation(value);if(value!=="auto")onOrientationChange?.(value);}}><option value="auto">Automatic</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label><label className="sc-time-editor-select">Appearance<select value={ink?"mono":"color"} onChange={e=>setInk(e.target.value==="mono")}><option value="color">Color</option><option value="mono">Black &amp; white</option></select></label><label className="sc-time-editor-select">Loop color treatment<select value={options.colorTreatment} onChange={e=>setOptions(old=>({...old,colorTreatment:e.target.value as LoopColorOverride}))}><option value="as-shown">As shown</option><option value="header">Title only</option><option value="full">Full block</option></select></label></fieldset>
      <fieldset><legend>Lesson details</legend><label><input type="checkbox" checked={options.arrangement} onChange={e=>toggle("arrangement",e.target.checked)}/>Shared lessons</label><label><input type="checkbox" checked={options.guidance} onChange={e=>toggle("guidance",e.target.checked)}/>Teacher involvement</label><label><input type="checkbox" checked={options.totals} onChange={e=>toggle("totals",e.target.checked)}/>Loop time totals</label><label><input type="checkbox" checked={options.notes} onChange={e=>toggle("notes",e.target.checked)}/>Notes space when it fits</label>{options.notes&&<label><input type="checkbox" checked={options.planning} onChange={e=>toggle("planning",e.target.checked)}/>Include priorities and goals when spacious</label>}</fieldset>
     </div>
     <div className="sc-time-editor-bottom"><p className="sc-time-editor-estimate" role="status">{matching?"Letter · "+(matching.portrait?"portrait":"landscape")+" · "+matching.pages.length+(matching.pages.length===1?" page":" pages")+" estimated":measuredKey===key?"No safe page fit. Try another orientation.":"Measuring loop schedule…"}</p>{overflow&&<p className="sc-print-note" role="status">A sheet exceeds the paper area. Try the other orientation.</p>}<button className="sc-print-action" type="button" disabled={!matching||overflow} onClick={()=>window.print()}><Printer size={16} aria-hidden="true"/> Print / Save PDF</button></div>
