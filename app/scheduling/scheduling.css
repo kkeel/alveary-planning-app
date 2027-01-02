@@ -2013,15 +2013,46 @@
 .sc-agenda-day .sc-activity-details .sc-guidance-glyph.is-guided {background:var(--sc-agenda-symbol-color);border-color:var(--sc-agenda-symbol-color);color:#fff}
 .sc-agenda-day .sc-print-check {border-color:#737373}
 
-/* Same compact hierarchy in both digital checklist modes, including the
-   builder's editable duration and guidance controls. */
-:is(.sc-checklist-sheet,.sc-agenda-sheet) .sc-activity-list-row .sc-loop-line .sc-activity-title {font-weight:500;color:#292929}
-.sc-page :is(.sc-checklist-sheet,.sc-agenda-sheet) .sc-activity-list-row .sc-loop-line .sc-loop-minutes,
-.sc-sample-page :is(.sc-checklist-sheet,.sc-agenda-sheet) .sc-activity-list-row .sc-loop-line .sc-loop-minutes {font-size:calc(var(--sc-loop-body-size) - 1px);font-weight:400;color:#646464}
-:is(.sc-checklist-sheet,.sc-agenda-sheet) .sc-activity-details :is(.sc-inline-pref,.sc-guidance-glyph:not(.is-guided),.sc-compact-combined,button),
-.sc-page :is(.sc-checklist-sheet,.sc-agenda-sheet) .sc-activity-details :is(button.sc-inline-pref,button.planning-icon-control),
-.sc-sample-page :is(.sc-checklist-sheet,.sc-agenda-sheet) .sc-tile .sc-activity-details .sc-inline-pref {color:#505050}
-:is(.sc-checklist-sheet,.sc-agenda-sheet) .sc-activity-details .sc-guidance-glyph.is-guided {background:transparent;border-color:#505050;color:#505050;font-weight:500}
+/* Shared DIGITAL paper-style typography. Keep subject-tinted cards in rhythm,
+   timetable, blocks and their quick looks outside these scopes. Print previews
+   are portaled outside .sc-page and deliberately retain outlined guidance. */
+.sc-page {
+ --sc-paper-lesson-ink:#292929;
+ --sc-paper-meta-ink:#646464;
+ --sc-paper-symbol-ink:var(--sc-paper-lesson-ink);
+ --sc-paper-lesson-weight:500;
+}
+.sc-page :is(.sc-checklist-sheet,.sc-agenda-sheet,.sc-loop-zone,.sc-sample-loop-panel) .sc-activity-list-row .sc-loop-line .sc-activity-title,
+.sc-page .sc-sample-weekly-lesson-title {font-family:"DM Sans",sans-serif;font-size:var(--sc-loop-body-size);font-weight:var(--sc-paper-lesson-weight);color:var(--sc-paper-lesson-ink)}
+.sc-page :is(.sc-checklist-sheet,.sc-agenda-sheet,.sc-loop-zone,.sc-sample-loop-panel) .sc-activity-list-row .sc-loop-line .sc-loop-minutes,
+.sc-page .sc-sample-weekly-minutes {font-size:calc(var(--sc-loop-body-size) - 1px);font-weight:400;color:var(--sc-paper-meta-ink)}
+.sc-page :is(.sc-checklist-sheet,.sc-agenda-sheet,.sc-loop-zone,.sc-sample-loop-panel) .sc-activity-details :is(.sc-inline-pref,.sc-compact-combined,button),
+.sc-page .sc-sample-weekly-symbols {color:var(--sc-paper-symbol-ink)}
+.sc-page :is(.sc-checklist-sheet,.sc-agenda-sheet,.sc-loop-zone,.sc-sample-loop-panel) .sc-activity-details .sc-guidance-glyph:not(.is-guided),
+.sc-page .sc-sample-weekly-symbols .sc-guidance-glyph:not(.is-guided) {color:var(--sc-paper-symbol-ink)}
+.sc-page :is(.sc-checklist-sheet,.sc-agenda-sheet,.sc-loop-zone,.sc-sample-loop-panel) .sc-activity-details .sc-guidance-glyph.is-guided,
+.sc-page .sc-sample-weekly-symbols .sc-guidance-glyph.is-guided {background:var(--sc-paper-symbol-ink);border-color:var(--sc-paper-symbol-ink);color:#fff;font-weight:600}
+.sc-page :is(.sc-checklist-sheet,.sc-agenda-sheet,.sc-loop-zone,.sc-sample-loop-panel) .sc-activity-details .sc-guidance-glyph,
+.sc-page .sc-sample-weekly-symbols .sc-guidance-glyph {width:calc(var(--sc-loop-body-size) - 1px);height:calc(var(--sc-loop-body-size) - 1px);font-size:calc(var(--sc-loop-body-size) - 3px)}
+/* Builder and sample weekly checklists use the same compact paper density.
+   The wider term canvas retains its existing larger reading scale. */
+@container checklist-sheet (min-width:620px) {
+ .sc-checklist-sheet .sc-weekly-sidebar-layout {--sc-loop-body-size:13px}
+ .sc-checklist-sheet .sc-checklist-student-heading h3 {font-size:30px}
+}
+@container checklist-sheet (min-width:790px) {
+ .sc-checklist-sheet .sc-checklist-student-heading h3 {font-size:34px}
+}
+@container loop-panel (min-width:400px) {
+ .sc-loop-zone .sc-loop-activity-list {--sc-loop-body-size:13px}
+}
+.sc-page :is(.sc-checklist-sheet,.sc-agenda-sheet) {background:#fff}
+.sc-page .sc-loop-zone.sc-loop-header-color {background:#fff}
+.sc-page .sc-loop-zone.sc-loop-default-daily {background:#fbfbf9;border-color:#babbac}
+.sc-page .sc-checklist-period-meta,
+.sc-page .sc-checklist-period-meta strong,
+.sc-page .sc-agenda-period-meta {color:var(--sc-paper-meta-ink)}
+.sc-page .sc-agenda-day-heading .sc-agenda-week-group {color:var(--sc-paper-symbol-ink)}
 .sc-agenda-day .sc-tracking-row {border-bottom-color:#dedfdb}
 /* Keep the builder's existing term-print projection synchronized with the
    shared weekday colors and type hierarchy without changing its page sizing. */
