@@ -21,11 +21,7 @@ export function ScheduleAppearanceToggle({value,onChange}:{value:DigitalSchedule
  return <button type="button" className="sc-appearance-toggle" aria-label="Color Fill" aria-pressed={filled}
   title={filled?"Color Fill · Switch to Color Accent":"Color Accent · Switch to Color Fill"}
   onClick={()=>onChange(filled?"accent":"full")}>
-  {filled?<PaintBucket size={18} strokeWidth={1.7} aria-hidden="true" focusable="false"/>:<svg width="19" height="19" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false">
-   <rect x="2.75" y="3.75" width="14.5" height="12.5" rx="1.25" stroke="currentColor" strokeWidth="1.2"/>
-   <path d="M4 5v10" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"/>
-   <path d="M7.5 8h6M7.5 11.5h4" stroke="currentColor" strokeWidth="1" strokeLinecap="round"/>
-  </svg>}
+  <PaintBucket size={18} strokeWidth={1.7} aria-hidden="true" focusable="false"/>
  </button>;
 }
 function appearanceStorage(){try{return window.localStorage;}catch{return null;}}
