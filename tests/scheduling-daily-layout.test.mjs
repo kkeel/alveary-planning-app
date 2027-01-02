@@ -440,9 +440,9 @@ assert.match(pageSource,/<h3>\{s.displayName\}\{singlePeriodHeading\(\)\}<\/h3><
 assert.match(pageSource,/<h3 tabIndex=\{-1\}>\{d\}\{singlePeriodHeading\(\)\}<\/h3>\{familyDailyBoard/);
 assert.match(pageSource,/Quick look\{singlePeriodHeading\(\)\}/);
 assert.equal((pageSource.match(/periodFilter==="Both"&&<div className="sc-section-divider"/g)??[]).length,2);
-// The three compact activity menus share a nested guidance screen without changing the opener.
+// Activity menus share a nested guidance screen, including the new Rhythm title editor.
 assert.equal((pageSource.match(/loopMenuStage==="guidance"\?guidanceChoices\(/g)??[]).length,3);
-assert.equal((pageSource.match(/onClick=\{\(\)=>setLoopMenuStage\("guidance"\)\}>Guidance/g)??[]).length,4);
+assert.equal((pageSource.match(/onClick=\{\(\)=>setLoopMenuStage\("guidance"\)\}>Guidance/g)??[]).length,5);
 assert.match(pageSource,/cardAnchor.current=e.currentTarget.closest\("\.sc-tile-top,\.sc-activity-actions"\)/);
 assert.match(pageSource,/else if\(loopMenuStage!=="main"\)setLoopMenuStage\("main"\)/);
 assert.match(pageSource,/nested\?<button type="button" className="sc-action-back" onClick=\{onDone\}>‹ Guidance/);

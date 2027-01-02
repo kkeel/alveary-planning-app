@@ -1,0 +1,25 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
+const builder=read("app/scheduling/page.tsx");
+const sample=read("app/scheduling/samples/page.tsx");
+const presentation=read("app/scheduling/SchedulePresentation.tsx");
+const css=read("app/scheduling/scheduling.css");
+test("Rhythm card polish is shared, with explicit scope and read-only samples",()=>{
+ const card=builder.slice(builder.indexOf("function weekdayCard("),builder.indexOf("function loopCard("));
+ assert.match(card,/const rhythmScope=\["main","daily","quick","quick-day"\]\.includes\(scope\)/);
+ assert.match(card,/rhythmScope\?" sc-rhythm-card":""/);
+ assert.match(card,/onTitleClick=\{rhythmScope\?e=>showMenu/);
+ assert.match(card,/actions=\{rhythmScope\?null:/);
+ assert.match(card,/rhythmScope&&<div className="sc-rhythm-editor-heading"/);
+ assert.match(card,/removeCard\(p\)/);
+ assert.match(card,/durationMenu\(p.key,rhythmScope\)/);
+ assert.match(presentation,/onTitleClick\?<button type="button" className="sc-lesson-title-trigger"/);
+ assert.match(presentation,/\{title\}<\/button>:title/);
+ assert.match(sample,/function Tile\(\{row,rhythm=false\}/);
+ const grid=sample.slice(sample.indexOf("function Grid("),sample.indexOf("function ChecklistPeriod("));
+ assert.match(grid,/<Tile row=\{r\} rhythm\/>/);
+ assert.equal((sample.match(/<Tile [^>]* rhythm\/>/g)||[]).length,1);
+ assert.match(css,/\.sc-page \.sc-tile\.sc-rhythm-card \{\s*background:color-mix/);
+});
