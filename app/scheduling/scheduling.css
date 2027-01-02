@@ -2208,3 +2208,17 @@
 .sc-page .sc-editor-tools .sc-toolbar-right > button:hover:not(:disabled) {background:#ded9c8;color:#262B26;border-color:transparent;box-shadow:none}
 .sc-page .sc-editor-tools svg {width:16px;height:16px}
 .sc-page .sc-editor-tools .sc-toolbar-right {gap:4px}
+
+.sc-page .sc-editor-tools {padding:6px 12px;gap:5px;min-height:42px}
+.sc-page .sc-editor-tools > button.sc-appearance-toggle,
+.sc-page .sc-editor-tools .sc-view-switch > button,
+.sc-page .sc-editor-tools .sc-toolbar-right > button,
+.sc-page .sc-editor-tools .sc-editor-settings > button {height:28px;min-height:28px;min-width:28px;padding:3px 6px;border-radius:8px;box-shadow:none}
+.sc-page .sc-editor-tools .sc-editor-settings {display:flex;align-items:center;gap:3px;padding:0 6px}
+.sc-page .sc-editor-tools .sc-editor-settings > button {background:transparent;color:#262B26;border:1px solid transparent}
+.sc-page .sc-editor-tools .sc-editor-settings > button[aria-expanded="true"],
+.sc-page .sc-editor-tools .sc-editor-settings > button[aria-pressed="true"] {background:#fff;color:#262B26}
+.sc-page .sc-editor-tools .sc-editor-settings > button:hover:not(:disabled) {background:#ded9c8;color:#262B26;border-color:transparent}
+.sc-page .sc-editor-navigation .sc-editor-choice summary {min-width:0;gap:12px;padding:5px 8px}
+.sc-page .sc-editor-choice .sc-format-options {min-width:150px;width:max-content;max-width:280px}
+.sc-page .sc-editor-choice .sc-format-options button {display:flex;justify-content:space-between;gap:16px}
