@@ -1956,14 +1956,17 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   </section>;
  }
  return <div ref={pageRef} data-schedule-appearance={scheduleAppearance} className={"sc-page"+" sc-compact"+(dragging?" sc-dragging":"")}>
-  <div className="sc-counterpart-heading"><h1>Schedule Builder</h1><ScheduleCounterpartLink view={view} destination="samples" beforeNavigate={workingStore?undefined:()=>window.confirm("Practice schedules and time edits reset when you leave. View sample schedules anyway?")}/></div>
+  <div className="sc-counterpart-heading"><h1>Schedule Builder</h1></div>
   <p className="sc-builder-intro">Choose a style and view. Drag activities from the Scheduling Desk, use Quick Add, or select + on the board.{!workingStore&&<> Practice schedules and time edits reset when you leave or refresh.</>}</p>
-  <div ref={toolbarRef} className="sc-toolbar">
-   <div className="sc-schedule-style-controls">
+  <div ref={toolbarRef} className="sc-toolbar sc-editor-toolbar">
+   <div className="sc-schedule-style-controls sc-editor-navigation">
    <ScheduleFormatSelector scheduleStyle={scheduleStyle} chooseStyle={chooseStyle} formatMenuRef={formatMenuRef}/>
-    {scheduleStyle==="Loops"?<div className="sc-tabs sc-view-switch" role="group" aria-label="Loop organization">{(["Student","Loop"] as const).map(v=><button key={v} type="button" aria-pressed={loopOrientation===v} onClick={()=>{setEditing(null);setLoopOrientation(v);}}>{v}</button>)}</div>:<div className="sc-tabs sc-view-switch" role="group" aria-label={(scheduleStyle==="Grid"?"Rhythm":scheduleStyle)+" view"}>{styleViews[scheduleStyle].map(option=><button key={option.value} type="button" disabled={option.value==="Blocks"&&!blocksAvailable} title={option.value==="Blocks"&&!blocksAvailable?"Blocks — schedule service update required":option.description} aria-pressed={view===option.value} onClick={()=>chooseScheduleView(option.value)}>{option.label}</button>)}</div>}
-    {(view==="Weekly"||view==="Daily"||view==="Timetable")&&<ScheduleAppearanceToggle value={scheduleAppearance} onChange={setScheduleAppearance}/>}
+    {scheduleStyle==="Loops"?<select aria-label="Loop organization" value={loopOrientation} onChange={e=>{setEditing(null);setLoopOrientation(e.target.value as "Student"|"Loop");}}><option value="Student">By Student</option><option value="Loop">By Loop</option></select>:<select aria-label="Schedule view" value={view} onChange={e=>chooseScheduleView(e.target.value as View)}>{styleViews[scheduleStyle].map(option=><option key={option.value} value={option.value} disabled={option.value==="Blocks"&&!blocksAvailable}>{option.value==="Blocks"&&!blocksAvailable?"Blocks — schedule service update required":option.label}</option>)}</select>}
+    <select aria-label="Visible student" value={student} onChange={e=>{setReviewOnly(false);setStudent(e.target.value);}}><option value="">All students</option>{orderedStudents.map(s=><option key={s.id} value={s.id}>{s.displayName}</option>)}</select>
+    <div className="sc-editor-samples"><ScheduleCounterpartLink view={view} destination="samples" beforeNavigate={workingStore?undefined:()=>window.confirm("Practice schedules and time edits reset when you leave. View sample schedules anyway?")}/></div>
    </div>
+   <div className="sc-editor-tools">
+    {(view==="Weekly"||view==="Daily"||view==="Timetable")&&<ScheduleAppearanceToggle value={scheduleAppearance} onChange={setScheduleAppearance}/>}
    <div className="sc-view-switch"><button type="button" className="sc-desk-toggle" aria-expanded={desk} aria-controls="sc-scheduling-desk" aria-label={desk?"Hide Scheduling Desk":"Show Scheduling Desk"} title={desk?"Hide Scheduling Desk":"Show Scheduling Desk"} onClick={()=>setDesk(v=>!v)}><PanelLeft size={15} aria-hidden="true"/><span className="sc-toolbar-action-label">Scheduling Desk</span></button></div>
    {view!=="Loop"&&periodFilterControls()}
    {view==="Daily"&&dailyDensityControls()}
@@ -1989,6 +1992,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
    <div className="sc-toolbar-right">
    {(view==="Daily"||view==="Term Agenda"||view==="Weekly"||view==="Weekly Planner"||view==="Timetable"||view==="Blocks"||view==="Loop")&&<button ref={printTrigger} type="button" aria-label="Print" title="Print" onClick={()=>{setEditing(null);setShowPrint(true);}}><Printer size={15} aria-hidden="true"/><span className="sc-toolbar-action-label">Print</span></button>}
    <button ref={timeSummaryTrigger} type="button" aria-label="Time Summary" title="Time Summary" aria-expanded={showTotals} onClick={()=>setShowTotals(v=>!v)}><ChartNoAxesColumn size={15} aria-hidden="true"/><span className="sc-toolbar-action-label">Time Summary</span></button>
+   </div>
    </div>
   </div>
   {issues.filter(i=>!student||i.studentId===student).map((i,n)=><p className="sc-preview" key={n}>{catalog.courses.find(c=>c.id===i.courseId)?.title??i.courseId}: {i.message}</p>)}

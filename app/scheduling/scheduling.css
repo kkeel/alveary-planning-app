@@ -2164,3 +2164,19 @@
  .sc-print-root.sc-daily-rhythm-print .sc-time-paper-content,.sc-print-root .sc-checklist-personal-planning .sc-time-paper-content {height:auto;overflow:visible}
  .sc-daily-rhythm-period h3 {break-after:avoid}
 }
+
+/* Editor-style navigation and contextual tool strip; builder only. */
+.sc-page .sc-editor-toolbar {display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:5px 0 9px}
+.sc-editor-toolbar .sc-editor-navigation {gap:14px;padding:0 8px;min-height:32px}
+.sc-editor-navigation select,.sc-editor-navigation .sc-format-menu summary {background:transparent;border:0;border-radius:5px;color:#262B26;font:inherit;font-size:13px;padding:5px 7px;cursor:pointer}
+.sc-editor-navigation select:hover,.sc-editor-navigation .sc-format-menu summary:hover {background:#EEE8D5}
+.sc-editor-samples {margin-left:auto}
+.sc-editor-tools {display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:5px 10px;background:#EEE8D5;border-radius:24px;color:#262B26;min-height:42px}
+.sc-page .sc-editor-tools .sc-tabs {background:transparent;border:0;gap:2px;padding:0}
+.sc-page .sc-editor-tools .sc-view-switch button,.sc-page .sc-editor-tools .sc-toolbar-right > button,.sc-page .sc-editor-tools .sc-settings-trigger {background:transparent;border:1px solid transparent;border-radius:8px;min-width:32px;min-height:32px;padding:5px;color:#262B26}
+.sc-page .sc-editor-tools button[aria-pressed="true"],.sc-page .sc-editor-tools button[aria-expanded="true"] {background:#fff;border-color:#D4D5D4}
+.sc-page .sc-editor-tools .sc-view-switch button:hover,.sc-page .sc-editor-tools .sc-toolbar-right > button:hover {background:#fff;border-color:#D4D5D4}
+.sc-editor-tools .sc-toolbar-action-label,.sc-editor-tools .sc-toolbar-detail-label {display:none}
+.sc-editor-tools .sc-toolbar-right {border-left:1px solid #D4D5D4;padding-left:8px}
+.sc-editor-toolbar :focus-visible {outline:2px solid #676B67;outline-offset:2px}
+@media(max-width:600px){.sc-editor-toolbar .sc-editor-navigation {gap:4px;padding:0}.sc-editor-samples {margin-left:0}.sc-editor-tools {border-radius:16px}.sc-editor-tools .sc-toolbar-right {margin-left:0}}
