@@ -59,8 +59,8 @@ test("Color Fill/Color Accent toggle is shared in the view controls and print ke
  assert.match(presentation,/full:"Color Fill",accent:"Color Accent",mono:"Black & White"/);
  assert.match(presentation,/aria-pressed=\{filled\}/);
  const toggle=presentation.slice(presentation.indexOf("export function ScheduleAppearanceToggle("),presentation.indexOf("function appearanceStorage()"));
- assert.equal((toggle.match(/<PaintBucket\b/g)||[]).length,1);
- assert.doesNotMatch(toggle,/<svg|filled\?<PaintBucket/);
+ assert.equal((toggle.match(/<Droplet\b/g)||[]).length,1);
+ assert.doesNotMatch(toggle,/<svg|filled\?<Droplet/);
  assert.match(css,/\.sc-page button\.sc-appearance-toggle\[aria-pressed=true\] \{background:#596e5e;border-color:#596e5e;color:#fff\}/);
  assert.match(presentation,/onClick=\{\(\)=>onChange\(filled\?"accent":"full"\)\}/);
  assert.match(builder,/sc-schedule-style-controls[\s\S]*?<ScheduleAppearanceToggle/);
