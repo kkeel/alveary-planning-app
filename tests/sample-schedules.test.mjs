@@ -690,12 +690,19 @@ test("weekly checklist samples retain the print column split and wrap long title
 });
 
 
-test("paper-style digital schedule symbols use lesson ink while print remains outlined",()=>{
+test("paper-style digital schedule symbols use soft charcoal outlines and aligned spacing",()=>{
  const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
  const shared=read("app/scheduling/scheduling.css"),sample=read("app/scheduling/samples/samples.css");
- assert.match(shared,/--sc-paper-symbol-ink:var\(--sc-paper-lesson-ink\)/);
- assert.match(shared,/\.sc-page :is\(\.sc-checklist-sheet,\.sc-agenda-sheet,\.sc-loop-zone,\.sc-sample-loop-panel\) \.sc-activity-details \.sc-guidance-glyph\.is-guided,\s*\.sc-page \.sc-sample-weekly-symbols \.sc-guidance-glyph\.is-guided \{background:var\(--sc-paper-symbol-ink\);border-color:var\(--sc-paper-symbol-ink\);color:#fff/);
+ assert.match(shared,/--sc-paper-symbol-ink:#505050/);
+ assert.match(shared,/--sc-paper-symbol-gap:9px/);
+ assert.match(shared,/\.sc-page :is\(\.sc-checklist-sheet,\.sc-agenda-sheet,\.sc-loop-zone,\.sc-sample-loop-panel\) \.sc-activity-details \.sc-guidance-glyph\.is-guided,\s*\.sc-page \.sc-sample-weekly-symbols \.sc-guidance-glyph\.is-guided \{background:transparent;border-color:currentColor;color:var\(--sc-paper-symbol-ink\);font-weight:500/);
  assert.doesNotMatch(sample,/\.sc-sample-loop-panel \.sc-activity-details \.sc-guidance-glyph\.is-guided \{background:transparent/);
+ assert.match(shared,/\.sc-activity-actions>\.sc-activity-details \{margin-inline-start:calc\(var\(--sc-paper-symbol-gap\) - 5px\)\}/);
+ assert.match(shared,/\.sc-loop-lesson-info>\.sc-activity-details \{margin-inline-start:calc\(var\(--sc-paper-symbol-gap\) - 3px\)\}/);
+ assert.match(shared,/\.sc-sample-weekly-symbols \{padding-inline-start:calc\(var\(--sc-paper-symbol-gap\) - 5px\)\}/);
+ assert.match(shared,/@container sc-agenda-sheet \(min-width:790px\) \{\s*\.sc-agenda-layout \{--sc-loop-body-size:13px/);
+ assert.match(sample,/\.sc-checklist-paper\.has-checklist-symbols \.sc-checklist-paper-lesson-title \{padding-inline-end:8px\}/);
+ assert.match(sample,/\.sc-loop-paper-title \{[^}]*padding-inline-end:6px;color:#292929/);
  assert.match(shared,/@container checklist-sheet \(min-width:620px\) \{\s*\.sc-checklist-sheet \.sc-weekly-sidebar-layout \{--sc-loop-body-size:13px\}/);
  assert.match(shared,/\.sc-guidance-glyph\.is-guided\{background:var\(--sc-teaching-color,#596e5e\)/);
  assert.match(sample,/\.sc-time-paper-timed \.sc-guidance-glyph\.is-guided \{background:transparent/);
