@@ -58,6 +58,7 @@ test("Appearance is account-specific display state shared across sample and buil
 test("Color Fill/Color Accent toggle is shared in the view controls and print keeps monochrome",()=>{
  assert.match(presentation,/full:"Color Fill",accent:"Color Accent",mono:"Black & White"/);
  assert.match(presentation,/aria-pressed=\{filled\}/);
+ assert.match(presentation,/filled\?<PaintBucket[^>]+\/>:<svg/);
  assert.match(presentation,/onClick=\{\(\)=>onChange\(filled\?"accent":"full"\)\}/);
  assert.match(builder,/sc-schedule-style-controls[\s\S]*?<ScheduleAppearanceToggle/);
  assert.match(sample,/sc-schedule-style-controls[\s\S]*?<ScheduleAppearanceToggle/);
