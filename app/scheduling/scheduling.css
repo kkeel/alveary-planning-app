@@ -2124,6 +2124,8 @@
  color:#596e5e;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:0;cursor:pointer;
 }
 .sc-page button.sc-appearance-toggle:hover:not(:disabled) {color:#405845;background:#f0f3eb;border-color:#9eae9b}
+.sc-page button.sc-appearance-toggle[aria-pressed=true] {background:#596e5e;border-color:#596e5e;color:#fff}
+.sc-page button.sc-appearance-toggle[aria-pressed=true]:hover:not(:disabled) {background:#405845;border-color:#405845;color:#fff}
 .sc-page button.sc-appearance-toggle:focus-visible {outline:2px solid #596e5e;outline-offset:2px}
 .sc-print-toolbar select.sc-appearance-select {
  appearance:none;-webkit-appearance:none;box-sizing:border-box;padding-inline-end:30px;
