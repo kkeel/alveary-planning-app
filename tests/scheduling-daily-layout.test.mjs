@@ -643,7 +643,7 @@ assert.match(cssSource,/--sc-paper-lesson-weight:500/);
 assert.match(cssSource,/\.sc-sample-weekly-lesson-title \{[^}]*font-weight:var\(--sc-paper-lesson-weight\);color:var\(--sc-paper-lesson-ink\)/);
 
 const weeklyPrintSource=readFileSync(new URL("../app/scheduling/BuilderWeeklyPrint.tsx",import.meta.url),"utf8");
-assert.match(pageSource,/showPrint&&\(view==="Weekly"\|\|view==="Weekly Planner"\)&&<BuilderWeeklyPrint/);
+assert.match(pageSource,/showPrint&&\(view==="Weekly"\|\|view==="Weekly Planner"\|\|view==="Timetable"\|\|view==="Blocks"\)&&<BuilderWeeklyPrint/);
 assert.match(weeklyPrintSource,/dayRows\(props.schedule,day,period,student.id\)/);
 assert.match(weeklyPrintSource,/<SampleTimePrintPreview/);
 assert.match(weeklyPrintSource,/<SampleChecklistPrintPreview/);
