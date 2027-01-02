@@ -25,3 +25,9 @@ export function sampleViewPreferenceKey(userId:string|null,year?:string):string|
 export function readSampleViewPreferences(storage:Pick<Storage,"getItem">|null,key:string|null):SampleViewPreferences;
 export function writeSampleViewPreferences(storage:Pick<Storage,"setItem">|null,key:string|null,preferences:unknown):boolean;
 export function resolveSampleGrade(available:readonly number[],requested:string|null,saved:number|null):number|null;
+
+export type ScheduleAppearance="full"|"quiet"|"accent"|"mono";
+export const scheduleAppearances:readonly ScheduleAppearance[];
+export function normalizeScheduleAppearance(value:unknown,fallback?:ScheduleAppearance):ScheduleAppearance;
+export function readScheduleAppearance(storage:Pick<Storage,"getItem">|null,key:string|null):ScheduleAppearance;
+export function writeScheduleAppearance(storage:Pick<Storage,"setItem">|null,key:string|null,appearance:ScheduleAppearance):boolean;
