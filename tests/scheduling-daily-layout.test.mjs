@@ -652,4 +652,6 @@ assert.match(cssSource,/\.sc-agenda-week-group:nth-child\(2\) \{background:var\(
 assert.match(pageSource,/checklistDayTones\(checklistColorFor\(d\)\)/);
 assert.match(agendaPrintSource,/checklistDayTones\(colorForDay\(d\)\)/);
 assert.match(cssSource,/--sc-agenda-day-light:var\(--sc-checklist-day-light\)/);
-assert.match(cssSource,/\.sc-activity-title \{font-weight:500;color:#292929\}/);
+assert.match(cssSource,/--sc-paper-lesson-ink:#292929/);
+assert.match(cssSource,/--sc-paper-lesson-weight:500/);
+assert.match(cssSource,/\.sc-sample-weekly-lesson-title \{[^}]*font-weight:var\(--sc-paper-lesson-weight\);color:var\(--sc-paper-lesson-ink\)/);
