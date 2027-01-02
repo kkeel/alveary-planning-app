@@ -2079,12 +2079,15 @@
 .sc-page .sc-counterpart-link:focus-visible {outline:2px solid #596e5e;outline-offset:2px}
 @media print {.sc-counterpart-link {display:none!important}}
 
-/* Rhythm only: print-inspired subject accents on a nearly white card.
-   Timetable, Time Blocks, checklists and loops keep their own treatments. */
+/* Shared subject appearance tokens; no layout changes or impact on other views. */
+[data-schedule-appearance="full"] {--sc-color-fill:10%;--sc-color-accent:60%}
+[data-schedule-appearance="quiet"] {--sc-color-fill:4%;--sc-color-accent:72%}
+[data-schedule-appearance="accent"] {--sc-color-fill:0%;--sc-color-accent:100%}
+[data-schedule-appearance="mono"] {--sc-color-fill:0%;--sc-color-accent:100%}
 .sc-page .sc-tile.sc-rhythm-card {
- background:color-mix(in srgb,var(--sc-subject,var(--sage)) 4%,white);
+ background:color-mix(in srgb,var(--sc-subject,var(--sage)) var(--sc-color-fill,10%),white);
  border-color:#dcded7;
- border-left:2px solid color-mix(in srgb,var(--sc-subject,var(--sage)) 72%,white);
+ border-left:2px solid color-mix(in srgb,var(--sc-subject,var(--sage)) var(--sc-color-accent,60%),white);
  border-radius:2px;
 }
 .sc-page .sc-tile.sc-rhythm-card .sc-tile-top strong {
@@ -2110,3 +2113,24 @@
 }
 .sc-floating-root .sc-rhythm-editor-heading strong {font-weight:500;font-size:13px;color:#292929}
 .sc-floating-root .sc-rhythm-editor-heading small {color:#646464;font-size:11px}
+
+/* Timetable uses the same color values without changing its card geometry. */
+.sc-page .sc-tile.sc-timetable-appearance-card {
+ background:color-mix(in srgb,var(--sc-subject,var(--sage)) var(--sc-color-fill,10%),white);
+ border-color:#dcded7;
+ border-inline-start-color:color-mix(in srgb,var(--sc-subject,var(--sage)) var(--sc-color-accent,60%),white);
+}
+.sc-page[data-schedule-appearance="mono"] :is(.sc-rhythm-card,.sc-timetable-appearance-card) {
+ --sc-subject:#767a74!important;
+}
+.sc-page .sc-toolbar>.sc-appearance-select {
+ font:inherit;font-size:12px;color:var(--ink);background:var(--surface);border:1px solid var(--line);
+ border-radius:4px;min-height:32px;padding:4px 5px;flex:none;
+}
+.sc-appearance-setting {display:grid;gap:4px;padding:4px 6px}
+.sc-appearance-setting select {width:100%}
+.sc-print-root[data-schedule-appearance] .sc-print-table td.sc-print-activity {
+ background:color-mix(in srgb,var(--paper-lesson-color,#596e5e) var(--sc-color-fill,0%),white);
+ border-inline-start-color:color-mix(in srgb,var(--paper-lesson-color,#596e5e) var(--sc-color-accent,100%),white);
+}
+.sc-print-root[data-schedule-appearance="mono"] .sc-print-table td.sc-print-activity {border-inline-start-color:#777}
