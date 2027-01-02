@@ -336,7 +336,7 @@ assert.match(pageSource,/fitLoopEditor\(rect,window.innerWidth,window.innerHeigh
 assert.match(builderSource,/className="sc-schedule-style-controls sc-editor-navigation">\s*<ScheduleFormatSelector/);
 assert.match(presentationSource,/className="sc-format-select"/);
 assert.match(pageSource,/styleViews\[scheduleStyle\]\.map\(option=>/);
-assert.match(pageSource,/aria-label="Loop organization"[^\n]*setLoopOrientation\(e.target.value as "Student"\|"Loop"\)/);
+assert.match(pageSource,/label="Loop organization"[^\n]*setLoopOrientation\(v as "Student"\|"Loop"\)/);
 assert.match(pageSource,/Grid:\[\{value:"Weekly",label:"Weekly"[^\n]*value:"Daily",label:"Daily"/);
 assert.match(pageSource,/Checklist:\[\{value:"Weekly Planner",label:"Weekly"[^\n]*value:"Term Agenda",label:"Term"/);
 assert.match(pageSource,/chooseScheduleView\(next==="Grid"\?lastGridView:next==="Checklist"\?lastChecklistView:next==="Time"\?\(lastTimeView==="Blocks"&&!blocksAvailable\?"Timetable":lastTimeView\):"Loop"\)/);
