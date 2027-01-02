@@ -7,7 +7,7 @@ import {usePlannerAuth} from "../components/PlannerAuthProvider";
 import {getWorkingScheduleStore,workingScheduleEnabled} from "./working-schedule-client";
 import {type ScheduleStore} from "./working-schedule-store.mjs";
 import {emptyWorkingDraft,type WorkingDraft} from "../../supabase/functions/demo-working-schedule/snapshot.mjs";
-import {normalizeSchedulePreferences,scheduleEntryPreferences,consumeScheduleEntryStyle,schedulingPreferenceKey,readSchedulePreferences,writeSchedulePreferences,readDismissedTeacherOverlaps,rememberDismissedTeacherOverlaps,type ScheduleViewPreferences} from "./view-preferences.mjs";
+import {normalizeSchedulePreferences,scheduleEntryPreferences,resolveScheduleEntryView,consumeScheduleEntryStyle,schedulingPreferenceKey,readSchedulePreferences,writeSchedulePreferences,readDismissedTeacherOverlaps,rememberDismissedTeacherOverlaps,type ScheduleViewPreferences} from "./view-preferences.mjs";
 import {resolveActivities,resolveCustomActivities,schedulingSubjectComparator,type Activity,type CustomActivity} from "./activity-resolver.mjs";
 import {weekdays as defaultWeekdays,allDays,sections,dailyWorkId,studentForKey,dropWeekday,emptySchedule,intentKey,changeIntent,recommendedGuidance,effectiveGuidance,type Guidance,addWeekday,moveWeekday,removeWeekday,reorderWeekday,fitLoopEditor,reconcileColumnLayout,initialActivityLayout,reconcileActivityLayout,projectColumnLayout,moveColumnLayoutItem,resizeLayoutColumn,type ColumnLayout,type ColumnLayoutTarget,addScopedLoop,loopAllows,toggleDailyWork,colorLoop,allocateLoopInstances,remainingLoopInstances,groupLoopInstances,moveLoopInstances,removeLoopEntry,dayRows,loopRows,combinedLoopMembers,addCombinedLoop,combinedLoopSessions,moveCombinedLoopSession,removeCombinedLoopSession,commonLoopOptions,addConnectedLoopSession,type ConnectedCandidate,type WeekdayPlacement,type LoopEntry,type Intent} from "./organization.mjs";
 import {subjectColor,subjectColors} from "../courses/legacy-subject-colors.mjs";
@@ -39,7 +39,7 @@ import {moveDailyOccurrence,insertDailyOpening} from "./daily-movement.mjs";
 import {customPlacementCount,removeCustomActivity,editCustomActivity,registerCustomActivity} from "./custom-activity-management.mjs";
 import {resolveDailyAlignment,dailyOrderReview,dailyOrderPreview,applyDailyOrderReview,teacherGuidedOverlaps,teacherOverlapKey,teacherOverlapMinutes} from "./daily-alignment.mjs";
 import {AlignJustify,ListTree,Plus,Split} from "lucide-react";
-import {fitSchedulingToolbar,LoopActivityLine,ResponsiveActivityRow,checklistDayPalette,checklistDayInk,checklistDayTones,type View,type ScheduleStyle,styleForView,styleViews,guidanceGlyph,agendaWeekGroups,PeriodFilterControls,ScheduleFormatSelector,GridLessonBody,CompactLessonBody} from "./SchedulePresentation";
+import {fitSchedulingToolbar,LoopActivityLine,ResponsiveActivityRow,checklistDayPalette,checklistDayInk,checklistDayTones,type View,type ScheduleStyle,styleForView,styleViews,guidanceGlyph,agendaWeekGroups,PeriodFilterControls,ScheduleFormatSelector,ScheduleCounterpartLink,GridLessonBody,CompactLessonBody} from "./SchedulePresentation";
 import "./scheduling.css";
 
 // Keep the draft local: changing text must not re-render and remeasure every schedule row.
@@ -123,9 +123,9 @@ function WorkingScheduleWorkspace({store,preferenceKey,savedPreferences}:{store:
 
 function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingStore,blocksAvailable=true}:{preferenceKey:string|null;savedPreferences:ScheduleViewPreferences;initialDraft?:WorkingDraft;workingStore?:ScheduleStore;blocksAvailable?:boolean}){
  const draft=useRef(initialDraft??emptyWorkingDraft()).current;
- const requestedStyle=useSearchParams().get("style");
- const initialPreferences=useRef(scheduleEntryPreferences(requestedStyle,savedPreferences)).current;
- const previousStyle=useRef(requestedStyle);
+ const entryParams=useSearchParams(),requestedStyle=entryParams.get("style"),requestedView=entryParams.get("view");
+ const initialPreferences=useRef(scheduleEntryPreferences(requestedStyle,savedPreferences,requestedView)).current;
+ const previousEntry=useRef({style:requestedStyle,view:requestedView});
  const {courses:catalog}=useCurriculum(),plan=useDemoPlan();
  const compareSubjects=useMemo(()=>schedulingSubjectComparator(catalog.courses),[catalog.courses]);
  const {activities:curriculumActivities,issues}=useMemo(()=>resolveActivities(catalog,plan),[catalog,plan]);
@@ -180,21 +180,23 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   else if(next==="Timetable"||next==="Blocks")setLastTimeView(next);
  }
  function chooseStyle(next:ScheduleStyle){chooseScheduleView(next==="Grid"?lastGridView:next==="Checklist"?lastChecklistView:next==="Time"?(lastTimeView==="Blocks"&&!blocksAvailable?"Timetable":lastTimeView):"Loop");}
- // The dashboard's style parameter is only an entry request. Consume it
- // without a navigation so refreshing resumes the member's actual last view.
+ // One-shot dashboard style and counterpart view requests must not override
+ // later manual selections or trigger a route reload when consumed.
  useEffect(()=>{
   const style=requestedStyle;
-  if(previousStyle.current!==style){
-   previousStyle.current=style;
-   if(style==="grid")chooseStyle("Grid");
+  if(previousEntry.current.style!==style||previousEntry.current.view!==requestedView){
+   previousEntry.current={style,view:requestedView};
+   const exact=resolveScheduleEntryView(requestedView);
+   if(exact)chooseScheduleView(exact==="Blocks"&&!blocksAvailable?"Timetable":exact);
+   else if(style==="grid")chooseStyle("Grid");
    else if(style==="checklist")chooseStyle("Checklist");
    else if(style==="time")chooseStyle("Time");
    else if(style==="loops")chooseStyle("Loops");
   }
-  if(!style)return;
+  if(!style&&!requestedView)return;
   const cleaned=consumeScheduleEntryStyle(window.location.href);
   if(cleaned!==null)window.history.replaceState(null,"",cleaned);
- },[requestedStyle]);
+ },[requestedStyle,requestedView]);
  const [clockMorning,setClockMorning]=useState(initialPreferences.clockMorning),[clockAfternoon,setClockAfternoon]=useState(initialPreferences.clockAfternoon);
  const [timetableDay,setTimetableDay]=useState("");
  const [timeEditor,setTimeEditor]=useState<{placementId:string;value:string;error:string}|null>(null);
@@ -1940,7 +1942,7 @@ function SchedulingBuilder({preferenceKey,savedPreferences,initialDraft,workingS
   </section>;
  }
  return <div ref={pageRef} className={"sc-page"+" sc-compact"+(dragging?" sc-dragging":"")}>
-  <h1>Schedule Builder</h1>
+  <div className="sc-counterpart-heading"><h1>Schedule Builder</h1><ScheduleCounterpartLink view={view} destination="samples" beforeNavigate={workingStore?undefined:()=>window.confirm("Practice schedules and time edits reset when you leave. View sample schedules anyway?")}/></div>
   <p className="sc-builder-intro">Choose a style and view. Drag activities from the Scheduling Desk, use Quick Add, or select + on the board.{!workingStore&&<> Practice schedules and time edits reset when you leave or refresh.</>}</p>
   <div ref={toolbarRef} className="sc-toolbar">
    <div className="sc-schedule-style-controls">
