@@ -196,7 +196,7 @@ console.log("Weekly and Agenda show the same optional conflict reviews, cross-la
   }
  }
 }
-assert.match(pageSource,/\(view==="Daily"\|\|view==="Term Agenda"\)&&<button ref=\{printTrigger\}/);
+assert.match(pageSource,/\(view==="Daily"\|\|view==="Term Agenda"\|\|view==="Weekly"\|\|view==="Weekly Planner"\)&&<button ref=\{printTrigger\}/);
 assert.match(pageSource,/<DailyPrintPreview days=\{weekdays\} students=\{shownStudents\} rows=\{state.weekday\}/);
 const printSource=readFileSync(new URL("../app/scheduling/DailyPrintPreview.tsx",import.meta.url),"utf8");
 assert.match(printSource,/window.print\(\)/);
@@ -655,3 +655,10 @@ assert.match(cssSource,/--sc-agenda-day-light:var\(--sc-checklist-day-light\)/);
 assert.match(cssSource,/--sc-paper-lesson-ink:#292929/);
 assert.match(cssSource,/--sc-paper-lesson-weight:500/);
 assert.match(cssSource,/\.sc-sample-weekly-lesson-title \{[^}]*font-weight:var\(--sc-paper-lesson-weight\);color:var\(--sc-paper-lesson-ink\)/);
+
+const weeklyPrintSource=readFileSync(new URL("../app/scheduling/BuilderWeeklyPrint.tsx",import.meta.url),"utf8");
+assert.match(pageSource,/showPrint&&\(view==="Weekly"\|\|view==="Weekly Planner"\)&&<BuilderWeeklyPrint/);
+assert.match(weeklyPrintSource,/dayRows\(props.schedule,day,period,student.id\)/);
+assert.match(weeklyPrintSource,/<SampleTimePrintPreview/);
+assert.match(weeklyPrintSource,/<SampleChecklistPrintPreview/);
+assert.doesNotMatch(weeklyPrintSource,/setSchedule|onDrop|draggable/);

@@ -1,7 +1,8 @@
 "use client";
-export const days=["Monday","Tuesday","Wednesday","Thursday","Friday"] as const;
+export type Day="Monday"|"Tuesday"|"Wednesday"|"Thursday"|"Friday"|"Saturday"|"Sunday";
+export const days:readonly Day[]=["Monday","Tuesday","Wednesday","Thursday","Friday"];
 export const periods=["Morning","Afternoon"] as const;
-export type Day=typeof days[number];type Period=typeof periods[number];
+type Period=typeof periods[number];
 export type Row={id:string;day:Day;period:Period;recommendationPeriod?:Period|"Either"|null;position:number;title:string;shared?:boolean;minutes:number;minutesPlus:boolean;guidance:"Guided"|"Partly Guided"|"Independent"|null;subject:string|null;note:string|null};
 export type Sample={id:string;grade:number;rotation:string;notes:string|null;rows:Row[]};
 export function valid(data:unknown):data is {year:string;revision:number;samples:Sample[]} {

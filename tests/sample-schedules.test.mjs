@@ -251,7 +251,7 @@ test("rhythm uses measured uniform slots, full-week summary and optional portrai
  assert.match(preview,/useState<"summary"\|"planner">\("summary"\)/);
  assert.match(preview,/height\+"px"/);
  assert.match(preview,/daily:view!=="Weekly"/);
- assert.match(preview,/kind==="planner"\?\[days.slice\(0,3\),days.slice\(3\)\]:\[days\]/);
+ assert.match(preview,/kind==="planner"\?plannerWeeks:\[printDays\]/);
 });
 
 import {exposedEndRanges} from "../app/scheduling/time-print.mjs";
