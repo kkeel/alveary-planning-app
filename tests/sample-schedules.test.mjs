@@ -278,7 +278,7 @@ test("sample paper uses exposed ends for both timetables and rhythm and joins pl
 });
  test("block paper uses suggested arrangement, daily inclusion choices and quiet block headings",()=>{
  const preview=readFileSync(new URL("../app/scheduling/samples/SampleTimePrintPreview.tsx",import.meta.url),"utf8");
- assert.match(preview,/if\(blocks\)return projectSampleBlocks/);
+ assert.match(preview,/if\(blocks\)return paperBlocks/);
  assert.match(preview,/blocks&&options.daily/);
  assert.match(preview,/sections.filter\(s=>!preference.excluded.includes\(s.id\)\)/);
  assert.match(preview,/sc-block-print-heading/);
